@@ -444,6 +444,9 @@ class TripTrackingService
             'outage_kind' => $trackingUnavailable ? ($finalLocation['tracking_outage_kind'] ?? 'fresh_fix_unavailable') : null,
             'driver_reason' => $trackingUnavailable ? trim((string) ($finalLocation['tracking_unavailable_reason'] ?? '')) : null,
             'client_recorded_at' => $finalLocation['client_recorded_at'] ?? null,
+            'driver_reported_distance_km' => is_numeric($finalLocation['tracked_distance_km'] ?? null)
+                ? round((float) $finalLocation['tracked_distance_km'], 3)
+                : null,
             'server_completed_at' => $completedAt->toIso8601String(),
             'final_location_recorded' => !$trackingUnavailable,
             'pricing_effect' => 'none',
