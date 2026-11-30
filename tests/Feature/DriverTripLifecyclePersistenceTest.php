@@ -1439,6 +1439,73 @@ it('keeps cancelled bookings and trips out of every operational mobile assignmen
     ['rejected', 'item'],
 ]);
 
+it('retries dispatch push when only the websocket broadcast succeeds', function () {
+    if (!Schema::hasTable('driver_assignment_notifications')) {
+        Schema::create('driver_assignment_notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('assignment_id');
+            $table->uuid('driver_id');
+            $table->uuid('database_notification_id')->nullable();
+            $table->timestamp('delivered_at')->nullable();
+            $table->string('delivery_channel')->nullable();
+            $table->timestamp('acknowledged_at')->nullable();
+            $table->string('acknowledgement_source')->nullable();
+            $table->timestamp('fallback_due_at')->nullable();
+            $table->timestamp('fallback_checked_at')->nullable();
+            $table->string('fallback_result')->nullable();
+            $table->uuid('fallback_sms_message_id')->nullable();
+            $table->json('meta')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    $bookingId = (string) \Illuminate\Support\Str::uuid();
+    $driverId = (string) \Illuminate\Support\Str::uuid();
+    $assignmentId = (string) \Illuminate\Support\Str::uuid();
+    DB::table('bookings')->insert([
+        'id' => $bookingId,
+        'status' => 'confirmed',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('drivers')->insert([
+        'id' => $driverId,
+        'code' => 'DISPATCH-PUSH-RETRY',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('driver_assignments')->insert([
+        'id' => $assignmentId,
+        'booking_id' => $bookingId,
+        'driver_id' => $driverId,
+        'status' => 'active',
+        'trip_phase' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $booking = Booking::findOrFail($bookingId);
+    $driver = Driver::findOrFail($driverId);
+    $assignment = DriverAssignment::findOrFail($assignmentId);
+    $driver->setRelation('user', null);
+    $booking->setRelation('customer', null);
+    $assignment->setRelation('driver', $driver);
+    $assignment->setRelation('booking', $booking);
+    $assignment->setRelation('bookingItem', null);
+    $context = ['dispatch_action' => 'dispatch'];
+
+    $notifications = Mockery::mock(NotificationTriggerService::class)->makePartial();
+    $notifications->shouldReceive('buildPayload')->once()->andReturn([
+        'event_type' => 'booking_dispatch',
+        'notification_type' => 'booking_dispatch',
+    ]);
+    $notifications->shouldReceive('deliverViaWebSocket')->once()->andReturn('websocket');
+    $notifications->shouldReceive('deliverViaPush')->once()->andReturn(false);
+    $notifications->shouldNotReceive('recordDelivery');
+    $notifications->shouldReceive('queueRetry')->once()->with($assignment, 2, $context);
+
+    $notifications->processAssignmentNotificationAttempt($assignment, 1, $context);
+});
+
 it('uses lifecycle final pricing as the single open package charge owner', function () {
     $booking = Booking::create([
         'status' => 'confirmed',

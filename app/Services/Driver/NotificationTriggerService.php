@@ -153,6 +153,36 @@ class NotificationTriggerService
             return;
         }
 
+        $notification = DriverAssignmentNotification::query()
+            ->where('assignment_id', $assignment->id)
+            ->where('driver_id', $assignment->driver_id)
+            ->first();
+        $dispatchGeneration = implode('|', array_filter([
+            $context['dispatch_id'] ?? null,
+            $context['dispatched_at'] ?? null,
+        ], fn ($value) => $value !== null && $value !== ''));
+        if ($notification && $dispatchGeneration !== '') {
+            $meta = $notification->meta ?? [];
+            if (($meta['dispatch_generation'] ?? null) !== $dispatchGeneration) {
+                $notification->update([
+                    'acknowledged_at' => null,
+                    'acknowledgement_source' => null,
+                    'meta' => [...$meta, 'dispatch_generation' => $dispatchGeneration],
+                ]);
+                $notification->refresh();
+            }
+        }
+        if ($notification?->acknowledged_at) {
+            Log::info('Driver assignment notification already acknowledged', [
+                'assignment_id' => $assignment->id,
+                'attempt' => $attempt,
+            ]);
+            return;
+        }
+        if ($notification && empty($context['notification_id'])) {
+            $context['notification_id'] = $notification->id;
+        }
+
         $payload = $this->buildPayload($assignment, $context);
         $message = $this->buildAssignmentMessage($assignment, $payload);
         $payload['title'] = $message['title'];
@@ -186,7 +216,7 @@ class NotificationTriggerService
             $channels[] = $pushChannel;
         }
 
-        if (!empty($channels)) {
+        if ($pushChannel) {
             $channel = implode('+', array_unique($channels));
             $this->recordDelivery($assignment, $channel, Carbon::now());
             if (!empty($payload['notification_id'])) {
@@ -195,15 +225,30 @@ class NotificationTriggerService
                     'delivery_channel' => $channel,
                 ]);
             }
-            Log::info('Driver assignment notification delivered', [
+            Log::info('Driver assignment push accepted; awaiting app receipt', [
                 'assignment_id' => $assignment->id,
                 'driver_id' => $assignment->driver_id,
                 'channel' => $channel,
                 'attempt' => $attempt,
             ]);
+            if (!empty($context['dispatch_action'])
+                && $attempt < SendAssignmentNotificationJob::MAX_ATTEMPTS) {
+                $this->queueRetry($assignment, $attempt + 1, $context);
+            } elseif (!empty($context['dispatch_action'])) {
+                Log::warning('Driver assignment push was not acknowledged by the app', [
+                    'assignment_id' => $assignment->id,
+                    'attempt' => $attempt,
+                ]);
+            }
             return;
         }
 
+        Log::warning('Driver assignment push was not accepted', [
+            'assignment_id' => $assignment->id,
+            'driver_id' => $assignment->driver_id,
+            'attempt' => $attempt,
+            'websocket_accepted' => (bool) $websocketChannel,
+        ]);
         $this->queueRetry($assignment, $attempt + 1, $context);
     }
 

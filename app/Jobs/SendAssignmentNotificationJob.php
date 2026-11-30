@@ -28,7 +28,7 @@ class SendAssignmentNotificationJob implements ShouldQueue
     /**
      * Delay in seconds between retry attempts.
      */
-    public const RETRY_DELAY_SECONDS = 30;
+    public const RETRY_DELAY_SECONDS = 15;
 
     /**
      * Disable queue worker auto-retries; we retry explicitly in service.

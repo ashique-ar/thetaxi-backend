@@ -729,6 +729,15 @@ class BookingLifecycleService
                     'assignment_id' => $assignment->id,
                     'error' => $exception->getMessage(),
                 ]);
+                try {
+                    $this->notificationTriggerService->queueRetry($assignment, 1, $notificationContext);
+                } catch (\Throwable $queueException) {
+                    Log::error('Failed to queue dispatch notification retry', [
+                        'booking_id' => $bookingId,
+                        'assignment_id' => $assignment->id,
+                        'error' => $queueException->getMessage(),
+                    ]);
+                }
             }
         }
     }

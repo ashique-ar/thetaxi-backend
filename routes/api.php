@@ -3037,7 +3037,6 @@ Route::middleware(['auth:api'])->group(function () {
         Route::post('{id}/refund', [PaymentController::class, 'refundTransaction'])->middleware('permission:payments.refund');
     });
 
-    // â”€â”€ Invoice Routes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     Route::prefix('invoices')->group(function () {
         Route::get('/', [InvoiceController::class, 'adminIndex']);
         Route::get('{id}', [InvoiceController::class, 'show']);
