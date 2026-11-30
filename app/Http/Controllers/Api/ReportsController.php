@@ -752,7 +752,7 @@ class ReportsController extends Controller
             ->whereNull('dispatch.deleted_at');
         $dispatches = (clone $dispatchQuery)->orderByDesc('dispatch.dispatched_at')->limit(50)
             ->get(['bookings.id', 'bookings.booking_number', 'dispatch.dispatch_status', 'dispatch.dispatched_at', 'dispatch.actual_return_at'])
-            ->map(fn ($row) => ['id' => (string) $row->id, 'booking_number' => $row->booking_number, 'status' => $row->dispatch_status, 'dispatched_at' => $row->dispatched_at, 'returned_at' => $row->actual_return_at])->values();
+            ->map(fn ($row) => ['id' => (string) $row->id, 'booking_number' => $row->booking_number, 'status' => $row->dispatch_status, 'dispatched_at' => $row->dispatched_at ? Carbon::parse($row->dispatched_at, 'UTC')->toIso8601String() : null, 'returned_at' => $row->actual_return_at ? Carbon::parse($row->actual_return_at, 'UTC')->toIso8601String() : null])->values();
         $dispatchEvents = $dispatches->map(fn ($row) => ['kind' => 'booking_dispatch', 'reference' => $row['booking_number'], 'event' => 'dispatch', 'result' => $row['status'], 'occurred_at' => $row['dispatched_at']]);
         $cancellationEvents = $cancellations->map(fn ($row) => ['kind' => 'booking_cancellation', 'reference' => $row['booking_number'], 'event' => 'cancellation', 'result' => $row['reason'] ?? '', 'occurred_at' => $row['cancelled_at']]);
 
