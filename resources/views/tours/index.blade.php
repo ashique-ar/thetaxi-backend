@@ -1404,6 +1404,10 @@
             let preferredRouteChoice = 'suggested';
             let currentTourQuote = null;
             let currentRouteOptions = null;
+            let currentLiveRouteOptions = null;
+            let currentLiveRouteChoice = 'original';
+            let liveRoutePreviewTimer = null;
+            let liveRoutePreviewRequest = 0;
             let autoPriceRefreshTimer = null;
             let activeEditDay = null;
             let knownStopSelection = new Set();
@@ -1457,25 +1461,14 @@
             }
             function estimateSelectedTourDistanceKm() {
                 if (!catalogue || !startSelect.value) return 0;
-                const destinations = new Map((catalogue.destinations || []).map(item => [String(item.id), item]));
-                const activities = new Map((catalogue.destinations || []).flatMap(item => (item.activities || []).map(activity => [String(activity.id), activity])));
-                const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
+                const planKey = selectedTourPlanKey();
+                const selectedLiveRoute = currentLiveRouteOptions?.[currentLiveRouteChoice] || currentLiveRouteOptions;
+                const liveDistance = currentLiveRouteOptions?.planKey === planKey ? Number(selectedLiveRoute.distance_km) : NaN;
+                if (Number.isFinite(liveDistance)) return Math.round(liveDistance);
                 let totalKm = 0;
-                for (let day = 1; day <= days; day++) {
-                    const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
-                    const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
-                    const startPt = tourLocationPoint(destinations.get(String(startId))?.location);
-                    const endPt = tourLocationPoint(destinations.get(String(endId))?.location);
-                    const destPts = [...destinationList.querySelectorAll('.tour-destination:checked')]
-                        .filter(input => Number(document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`)?.value) === day)
-                        .map(input => tourLocationPoint(destinations.get(String(input.value))?.location))
-                        .filter(Boolean);
-                    const actPts = [...destinationList.querySelectorAll('.tour-activity:checked')]
-                        .filter(input => Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value) === day)
-                        .map(input => tourLocationPoint(activities.get(String(input.value))?.location))
-                        .filter(Boolean);
-                    totalKm += estimateDayMetrics(startPt, [...destPts, ...actPts], endPt).km;
-                }
+                buildSelectedTourDayPlans().forEach(day => {
+                    totalKm += estimateDayMetrics(day.startPoint, day.stops.map(stop => stop.point).filter(Boolean), day.endPoint).km;
+                });
                 return Math.round(totalKm);
             }
             function computeLiveClassEstimate(item, dayCount, estimatedKm) {
@@ -1585,18 +1578,13 @@
 
                 const selectedRoute = routeOptions?.[routeChoice];
                 const routeDays = selectedRoute?.days;
+                const selectedPlans = buildSelectedTourDayPlans();
                 const dayRows = routeDays?.length ? routeDays.map(day => {
                     const stops = (day.schedule || []).map(stop => stop.stop_name).filter(Boolean);
                     return `<li><span class="tour-summary-day-num">${escapeHtml(day.day_number)}</span><span><strong>Day ${escapeHtml(day.day_number)}:</strong> ${escapeHtml(stops.join(' → ') || 'Route stops to be selected')}</span></li>`;
                 }) : Array.from({ length: dayCount }, (_, index) => {
                     const day = index + 1;
-                    const destinations = [...document.querySelectorAll('.tour-destination:checked')]
-                        .filter(input => Number(document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`)?.value) === day)
-                        .map(input => places.get(String(input.value))?.name);
-                    const activities = [...document.querySelectorAll('.tour-activity:checked')]
-                        .filter(input => Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value) === day)
-                        .map(input => (catalogue?.destinations || []).flatMap(place => place.activities || []).find(activity => String(activity.id) === String(input.value))?.name);
-                    const names = [...destinations, ...activities].filter(Boolean);
+                    const names = (selectedPlans[index]?.stops || []).map(stop => stop.name).filter(Boolean);
                     return `<li><span class="tour-summary-day-num">${day}</span><span><strong>Day ${day}:</strong> ${escapeHtml(names.join(' → ') || 'Choose places or activities')}</span></li>`;
                 });
                 document.getElementById('tour-summary-route-stops').innerHTML = dayRows.join('');
@@ -1703,33 +1691,53 @@
                     ? [latitude, longitude]
                     : null;
             }
-            function selectedTourMapStops() {
-                if (!catalogue || !startSelect.value) return [];
+            function buildSelectedTourDayPlans() {
+                if (!catalogue) return [];
                 const destinations = new Map((catalogue.destinations || []).map(item => [String(item.id), item]));
                 const activities = new Map((catalogue.destinations || []).flatMap(item => (item.activities || []).map(activity => [String(activity.id), activity])));
-                const days = Number(document.getElementById('tour-days').value) || 1;
+                const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 return Array.from({ length: days }, (_, index) => {
                     const day = index + 1;
                     const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
                     const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
+                    const stops = [];
+                    [...destinationList.querySelectorAll('.tour-highlight-item')].forEach(card => {
+                        const destinationInput = card.querySelector('.tour-destination');
+                        if (!destinationInput) return;
+                        const destination = destinations.get(String(destinationInput.value));
+                        const placeDay = Number(document.getElementById(`tour-place-day-${destinationInput.id.replace('tour-destination-', '')}`)?.value);
+                        if (destinationInput.checked && placeDay === day && destination) {
+                            stops.push({ kind: 'destination', id: String(destination.id), name: destination.name, item: destination, point: tourLocationPoint(destination.location) });
+                        }
+                        card.querySelectorAll('.tour-activity:checked').forEach(activityInput => {
+                            const activityDay = Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(activityInput.value)}"]`)?.value);
+                            const activity = activities.get(String(activityInput.value));
+                            if (activityDay === day && activity) {
+                                stops.push({ kind: 'activity', id: String(activity.id), name: activity.name, item: activity, point: tourLocationPoint(activity.location) });
+                            }
+                        });
+                    });
                     const start = destinations.get(String(startId));
                     const end = destinations.get(String(endId));
-                    const places = [...destinationList.querySelectorAll('.tour-destination:checked')]
-                        .filter(input => Number(document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`)?.value) === day)
-                        .map(input => destinations.get(String(input.value)))
-                        .filter(Boolean)
-                        .map(item => ({ name: item.name, point: tourLocationPoint(item.location) }));
-                    const visits = [...destinationList.querySelectorAll('.tour-activity:checked')]
-                        .filter(input => Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value) === day)
-                        .map(input => activities.get(String(input.value)))
-                        .filter(Boolean)
-                        .map(item => ({ name: item.name, point: tourLocationPoint(item.location) }));
-                    return { day, points: [
-                        ...(start ? [{ name: `Start · ${start.name}`, point: tourLocationPoint(start.location) }] : []),
-                        ...places, ...visits,
-                        ...(end ? [{ name: `${day === days ? 'Finish' : 'Overnight'} · ${end.name}`, point: tourLocationPoint(end.location) }] : []),
-                    ].filter(item => item.point) };
-                }).filter(day => day.points.length);
+                    return {
+                        day, startId: String(startId || ''), endId: String(endId || ''), start, end, stops,
+                        startPoint: tourLocationPoint(start?.location), endPoint: tourLocationPoint(end?.location),
+                    };
+                });
+            }
+            function selectedTourPlanKey() {
+                return JSON.stringify(buildSelectedTourDayPlans().map(day => [day.day, day.startId, day.endId, day.stops.map(stop => `${stop.kind}:${stop.id}`)]));
+            }
+            function selectedTourMapStops() {
+                return buildSelectedTourDayPlans().map(plan => ({
+                    day: plan.day,
+                    planKey: selectedTourPlanKey(),
+                    points: [
+                        ...(plan.start ? [{ name: `Start · ${plan.start.name}`, point: plan.startPoint }] : []),
+                        ...plan.stops.map(stop => ({ name: stop.name, point: stop.point })),
+                        ...(plan.end ? [{ name: `${plan.day === Number(document.getElementById('tour-days').value) ? 'Finish' : 'Overnight'} · ${plan.end.name}`, point: plan.endPoint }] : []),
+                    ].filter(item => item.point),
+                })).filter(day => day.points.length);
             }
             function drawTourMap(dayRoutes, helpText) {
                 const help = document.getElementById('tour-map-help');
@@ -1771,7 +1779,15 @@
                             icon: { path: google.maps.SymbolPath.CIRCLE, scale: 13, fillColor: color, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 },
                         }));
                     });
-                    if (points.length > 1) tourMapOverlays.push(new google.maps.Polyline({ map: tourMap, path: points, strokeColor: color, strokeOpacity: 0.85, strokeWeight: 4 }));
+                    const roadPaths = (day.roadPaths || []).filter(path => path.length > 1);
+                    if (roadPaths.length) {
+                        roadPaths.forEach(path => {
+                            path.forEach(point => bounds.push(point));
+                            tourMapOverlays.push(new google.maps.Polyline({ map: tourMap, path, strokeColor: color, strokeOpacity: 0.88, strokeWeight: 4 }));
+                        });
+                    } else if (points.length > 1) {
+                        tourMapOverlays.push(new google.maps.Polyline({ map: tourMap, path: points, strokeColor: color, strokeOpacity: 0.55, strokeWeight: 3, geodesic: true }));
+                    }
                 });
                 if (bounds.length > 1) {
                     const extent = new google.maps.LatLngBounds();
@@ -1783,15 +1799,37 @@
                 help.textContent = helpText || 'Stops are numbered in visit order. The line shows the order between places, not the road-by-road route.';
             }
             function itemName(value) { return String(value ?? 'Tour stop'); }
+            function decodeRoutePolyline(encoded) {
+                if (!encoded) return [];
+                const points = [];
+                let index = 0;
+                let lat = 0;
+                let lng = 0;
+                while (index < encoded.length) {
+                    let result = 0;
+                    let shift = 0;
+                    let byte;
+                    do { byte = encoded.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20 && index < encoded.length);
+                    lat += result & 1 ? ~(result >> 1) : result >> 1;
+                    result = 0;
+                    shift = 0;
+                    do { byte = encoded.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20 && index < encoded.length);
+                    lng += result & 1 ? ~(result >> 1) : result >> 1;
+                    points.push({ lat: lat / 1e5, lng: lng / 1e5 });
+                }
+                return points;
+            }
             function renderSelectedTourMap() {
                 routeMapOptions = null;
                 document.getElementById('tour-map-route-options').hidden = true;
                 drawTourMap(selectedTourMapStops());
+                scheduleLiveRoutePreview();
             }
             function renderComparedTourMap(routeOptions) {
                 routeMapOptions = routeOptions;
                 const hasSuggestion = routeOptions?.changed === true;
                 mapRouteSelection = hasSuggestion && routeOptions?.[preferredRouteChoice] ? preferredRouteChoice : 'original';
+                currentLiveRouteChoice = mapRouteSelection;
                 document.getElementById('tour-map-route-options').hidden = !hasSuggestion;
                 drawComparedTourMap(mapRouteSelection);
             }
@@ -1807,6 +1845,7 @@
                 const route = routeMapOptions?.[which];
                 if (!route) return renderSelectedTourMap();
                 mapRouteSelection = which;
+                currentLiveRouteChoice = which;
                 const destinations = new Map((catalogue?.destinations || []).map(item => [String(item.id), item]));
                 const activities = new Map((catalogue?.destinations || []).flatMap(item => (item.activities || []).map(activity => [String(activity.id), activity])));
                 const days = Number(document.getElementById('tour-days').value) || 1;
@@ -1816,7 +1855,7 @@
                     const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
                     endpoints.push({ day, start: destinations.get(String(startId)), end: destinations.get(String(endId)) });
                 }
-                const routeDays = Array.from({ length: days }, (_, index) => ({ day: index + 1, points: [] }));
+                const routeDays = Array.from({ length: days }, (_, index) => ({ day: index + 1, points: [], roadPaths: [] }));
                 (route.stops || []).forEach(stop => {
                     const day = Number(stop.day_number) || 1;
                     const plan = routeDays[day - 1];
@@ -1829,7 +1868,12 @@
                     }
                     plan.points.push({ name: stop.name, point: tourLocationPoint(location) || tourLocationPoint(stop) });
                 });
-                drawTourMap(routeDays, `${which === 'suggested' ? 'Suggested route' : 'Your selected order'} shown. Lines connect stops in order and do not show exact roads.`);
+                (route.legs || []).forEach(leg => {
+                    const plan = routeDays[(Number(leg.day_number) || 1) - 1];
+                    const path = decodeRoutePolyline(leg.polyline);
+                    if (plan && path.length > 1) plan.roadPaths.push(path);
+                });
+                drawTourMap(routeDays, `${which === 'suggested' ? 'Suggested route' : 'Your selected order'} with road directions.`);
                 document.querySelectorAll('[data-map-route]').forEach(button => button.classList.toggle('active', button.dataset.mapRoute === which));
             }
             const initializeGoogleMaps = window.initializeGoogleMaps;
@@ -2079,6 +2123,8 @@
                 const destinations = new Map((catalogue.destinations || []).map(item => [String(item.id), item]));
                 const activities = new Map((catalogue.destinations || []).flatMap(item => (item.activities || []).map(activity => [String(activity.id), activity])));
                 const totalDays = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
+                const selectedPlans = buildSelectedTourDayPlans();
+                const liveRoute = currentLiveRouteOptions?.planKey === selectedTourPlanKey() ? currentLiveRouteOptions : null;
                 const stopCount = destinationList.querySelectorAll('.tour-destination:checked, .tour-activity:checked').length;
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
                 const optActions = document.getElementById('tour-optimize-actions');
@@ -2091,24 +2137,15 @@
                     const endItem = destinations.get(String(endId));
                     const startName = startItem?.name || 'Choose a start place';
                     const endName = endItem?.name || (day === totalDays ? 'Choose a finish place' : 'Choose an overnight place');
-                    const destStops = [...destinationList.querySelectorAll('.tour-destination:checked')]
-                        .filter(input => Number(document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`)?.value) === day)
-                        .map(input => ({ kind: 'destination', id: input.value, item: destinations.get(String(input.value)) }))
-                        .filter(s => s.item);
-                    const actStops = [...destinationList.querySelectorAll('.tour-activity:checked')]
-                        .filter(input => Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value) === day)
-                        .map(input => ({ kind: 'activity', id: input.value, item: activities.get(String(input.value)) }))
-                        .filter(s => s.item);
-                    const stops = [
-                        ...destStops.map(s => ({ kind: 'destination', id: s.id, name: s.item.name })),
-                        ...actStops.map(s => ({ kind: 'activity', id: s.id, name: s.item.name })),
-                    ];
-                    const stopPoints = [
-                        ...destStops.map(s => tourLocationPoint(s.item.location)),
-                        ...actStops.map(s => tourLocationPoint(s.item.location)),
-                    ].filter(Boolean);
-                    const metrics = estimateDayMetrics(tourLocationPoint(startItem?.location), stopPoints, tourLocationPoint(endItem?.location));
-                    const actMins = actStops.reduce((sum, s) => sum + Number(s.item.visit_duration_minutes || 0), 0);
+                    const dayPlan = selectedPlans[index];
+                    const stops = dayPlan.stops;
+                    const liveDay = (liveRoute?.[currentLiveRouteChoice]?.days || liveRoute?.days || []).find(item => Number(item.day_number) === day);
+                    const metrics = liveDay ? {
+                        km: Math.round(Number(liveDay.distance_km) || 0),
+                        driveHours: (Number(liveDay.duration_seconds) || 0) / 3600,
+                        detourKm: 0,
+                    } : estimateDayMetrics(dayPlan.startPoint, stops.map(stop => stop.point).filter(Boolean), dayPlan.endPoint);
+                    const actMins = stops.filter(stop => stop.kind === 'activity').reduce((sum, stop) => sum + Number(stop.item.visit_duration_minutes || 0), 0);
                     const totalHours = metrics.driveHours + (actMins / 60);
                     const metaParts = [];
                     if (metrics.km > 0) metaParts.push(`~${metrics.km} km • ~${formatDurationHours(metrics.driveHours)} drive`);
@@ -2201,6 +2238,55 @@
                     throw new Error(messages || 'We could not load tour information. Please try again.');
                 }
                 return body.data;
+            }
+            function scheduleLiveRoutePreview() {
+                clearTimeout(liveRoutePreviewTimer);
+                const sequence = ++liveRoutePreviewRequest;
+                const plans = buildSelectedTourDayPlans();
+                const planKey = selectedTourPlanKey();
+                if (!startSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) return;
+                if (currentLiveRouteOptions?.planKey === planKey) {
+                    renderComparedTourMap(currentLiveRouteOptions);
+                    return;
+                }
+                currentLiveRouteOptions = null;
+                currentLiveRouteChoice = 'original';
+                document.getElementById('tour-summary-price-status').textContent = 'Updating the route and estimate…';
+                liveRoutePreviewTimer = setTimeout(async () => {
+                    try {
+                        const route = await request(`${api}/route-preview`, {
+                            method: 'POST',
+                            body: JSON.stringify({ days: plans.map(day => ({
+                                day_number: day.day,
+                                start_destination_id: day.startId,
+                                end_destination_id: day.endId,
+                                start_time: document.getElementById('tour-time').value || '09:00',
+                                stops: day.stops.map((stop, index) => ({
+                                    visit_id: `day-${day.day}-stop-${index + 1}`,
+                                    kind: stop.kind,
+                                    catalogue_id: stop.id,
+                                })),
+                            })) }),
+                        });
+                        if (sequence !== liveRoutePreviewRequest) return;
+                        if (route.status === 'unavailable' || !Number.isFinite(Number(route.distance_km))) {
+                            const help = document.getElementById('tour-map-help');
+                            if (help) help.textContent = 'Road directions are temporarily unavailable. Your selected places remain in the plan.';
+                            document.getElementById('tour-summary-price-status').textContent = 'Showing an approximate price until road directions are available.';
+                            return;
+                        }
+                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey };
+                        renderComparedTourMap(currentLiveRouteOptions);
+                        renderTourItinerarySummary();
+                        renderTourSummaryDetails();
+                        renderClassCards();
+                    } catch (_) {
+                        if (sequence !== liveRoutePreviewRequest) return;
+                        const help = document.getElementById('tour-map-help');
+                        if (help) help.textContent = 'Road directions are temporarily unavailable. Your selected places remain in the plan.';
+                        document.getElementById('tour-summary-price-status').textContent = 'Showing an approximate price until road directions are available.';
+                    }
+                }, 650);
             }
             function currentService() { return selectedService; }
             function renderTourActivity(activity, destinationIndex, destinationId, selected, visitDay) {
@@ -2521,11 +2607,10 @@
                     if (!startId || !endId) throw new Error('Choose an overnight location for each day.');
                     const stops = [];
                     const templateStop = (kind, id) => templateDay?.stops?.find(item => item.kind === kind && item.catalogue_id === id) || {};
-                    selected.filter(box => Number(document.getElementById(box.id.replace('tour-destination-', 'tour-place-day-')).value) === day).forEach(box => {
-                        const destination = destinations.get(box.value);
-                        if (destination) { const preset = templateStop('destination', destination.id); stops.push({ kind: 'destination', catalogue_id: destination.id, is_locked: !!preset.is_locked, arrival_time: preset.arrival_time || null }); }
+                    buildSelectedTourDayPlans()[index].stops.forEach(stop => {
+                        const preset = templateStop(stop.kind, stop.id);
+                        stops.push({ kind: stop.kind, catalogue_id: stop.id, is_locked: !!preset.is_locked, arrival_time: preset.arrival_time || null });
                     });
-                    [...document.querySelectorAll('.tour-activity:checked')].filter(activity => Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(activity.value)}"]`)?.value) === day).forEach(activity => { const preset = templateStop('activity', activity.value); stops.push({ kind: 'activity', catalogue_id: activity.value, is_locked: !!preset.is_locked, arrival_time: preset.arrival_time || null }); });
                     const startPlace = destinations.get(startId);
                     return { day_number: day, timezone: templateDay?.timezone || startPlace?.timezone || 'Asia/Colombo', start_time: templateDay?.start_time || document.getElementById('tour-time').value, start_destination_id: startId, end_destination_id: endId, overnight_destination_id: day < count ? endId : null, is_locked: !!templateDay?.is_locked, stops };
                 });
@@ -2608,6 +2693,8 @@
                     } else if (!hadPriorRouteOptions || routes[preferredRouteChoice]?.quote?.status !== 'priced') {
                         preferredRouteChoice = routes.suggested?.quote?.status === 'priced' ? 'suggested' : 'original';
                     }
+                    currentLiveRouteOptions = { ...routes, planKey: selectedTourPlanKey() };
+                    currentLiveRouteChoice = preferredRouteChoice;
                     document.getElementById('tour-summary-request-quote').hidden = false;
                     button.textContent = 'Update route and price';
                     results.innerHTML = renderRoute(routes) + `<div id="tour-quote" class="mt-4"></div>`;
@@ -3164,7 +3251,7 @@
                 services = data.services || [];
                 if (!services.length) throw new Error('Tours are not available at the moment.');
                 selectedService = services[0]; fillOptions(); return loadCatalogue();
-            }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourSummaryDetails(); loading.hidden = true; form.hidden = false; }).catch(exception => { loading.hidden = true; showError(exception.message); });
+            }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourItinerarySummary(); renderTourSummaryDetails(); renderSelectedTourMap(); loading.hidden = true; form.hidden = false; }).catch(exception => { loading.hidden = true; showError(exception.message); });
         })();
     </script>
 @endpush

@@ -288,6 +288,7 @@ Route::prefix('public')->group(function () {
     Route::prefix('tours')->middleware('tours.schema')->group(function (): void {
         Route::get('services', [TourCatalogueController::class, 'publishedServices'])->middleware('throttle:60,1');
         Route::get('catalogue', [TourCatalogueController::class, 'published'])->middleware('throttle:60,1');
+        Route::post('route-preview', [TourCatalogueController::class, 'previewRoute'])->middleware('throttle:30,1');
         Route::post('route-suggestion', [TourCatalogueController::class, 'suggestRoute'])->middleware('throttle:30,1');
         Route::post('suggestions', [TourCatalogueController::class, 'suggestPublicItinerary'])->middleware('throttle:3,1');
     });

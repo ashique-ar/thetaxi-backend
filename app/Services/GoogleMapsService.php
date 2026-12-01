@@ -114,7 +114,7 @@ class GoogleMapsService
         }
 
         $blockedKey = 'gm:routes:permission-denied:' . md5($this->apiKey);
-        $cacheKey = 'gm:routes:v1:' . md5(json_encode([$o, $d, $mode, $avoidTolls, $avoidHighways]));
+        $cacheKey = 'gm:routes:v2:' . md5(json_encode([$o, $d, $mode, $avoidTolls, $avoidHighways]));
         return Cache::remember($cacheKey, $this->ttl, function () use ($o, $d, $mode, $avoidTolls, $avoidHighways, $blockedKey) {
             if (Cache::has($blockedKey)) {
                 throw new \RuntimeException('Google Routes API access is blocked for this key.');
@@ -131,7 +131,7 @@ class GoogleMapsService
                 $response = Http::withHeaders($this->getHeaders() + [
                     'Content-Type' => 'application/json',
                     'X-Goog-Api-Key' => $this->apiKey,
-                    'X-Goog-FieldMask' => 'routes.distanceMeters,routes.duration',
+                    'X-Goog-FieldMask' => 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
                 ])->timeout(12)->post('https://routes.googleapis.com/directions/v2:computeRoutes', [
                     'origin' => $this->routeWaypoint($o),
                     'destination' => $this->routeWaypoint($d),
@@ -165,6 +165,7 @@ class GoogleMapsService
                 return [
                     'distance_km' => round((float) $route['distanceMeters'] / 1000, 3),
                     'duration_seconds' => (int) round((float) rtrim((string) ($route['duration'] ?? '0s'), 's')),
+                    'polyline' => (string) data_get($route, 'polyline.encodedPolyline', ''),
                 ];
             } catch (\Throwable $e) {
                 if (!$e instanceof \RuntimeException) {

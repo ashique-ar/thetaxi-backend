@@ -10,6 +10,46 @@ class TourRoutePlanner
 {
     public function __construct(private readonly GoogleMapsService $maps) {}
 
+    public function measureDays(array $days): array
+    {
+        $cache = [];
+        $plans = [];
+        $issues = [];
+        $distance = 0.0;
+        $duration = 0;
+
+        foreach (array_values($days) as $day) {
+            $stops = [$day['start'], ...$day['visits'], $day['end']];
+            $this->validateStops($stops, $day['start_time']);
+            $route = $this->measure($stops, $cache, $day['start_time']);
+            $dayNumber = (int) $day['day_number'];
+            $distance += $route['distance_km'];
+            $duration += $route['duration_seconds'];
+            foreach ($route['timing_issues'] as $issue) $issues[] = $issue + ['day_number' => $dayNumber];
+            $plans[] = [
+                'day_number' => $dayNumber,
+                'start_time' => $day['start_time'],
+                'distance_km' => $route['distance_km'],
+                'duration_seconds' => $route['duration_seconds'],
+                'schedule' => $route['schedule'],
+                'stops' => array_map(fn (array $stop): array => $stop + ['day_number' => $dayNumber], $route['stops']),
+                'legs' => array_map(fn (array $leg): array => $leg + ['day_number' => $dayNumber], $route['legs']),
+                'timing_issues' => $route['timing_issues'],
+            ];
+        }
+
+        return [
+            'status' => $issues === [] ? 'ready' : 'review_required',
+            'changed' => false,
+            'issues' => $issues,
+            'distance_km' => round($distance, 3),
+            'duration_seconds' => $duration,
+            'days' => $plans,
+            'stops' => array_merge(...array_map(fn (array $day): array => $day['stops'], $plans)),
+            'legs' => array_merge(...array_map(fn (array $day): array => $day['legs'], $plans)),
+        ];
+    }
+
     public function suggestDays(array $days): array
     {
         // shortcut: day-aware search caps at 256 route legs and 256 candidate plans to bound Maps costs.
@@ -272,7 +312,11 @@ class TourRoutePlanner
                         throw new RuntimeException('The routing provider returned invalid '.$field.'.');
                     }
                 }
-                $cache[$key] = ['distance_km' => (float) $leg['distance_km'], 'duration_seconds' => (int) round($leg['duration_seconds'])];
+                $cache[$key] = [
+                    'distance_km' => (float) $leg['distance_km'],
+                    'duration_seconds' => (int) round($leg['duration_seconds']),
+                    'polyline' => (string) ($leg['polyline'] ?? ''),
+                ];
             }
             $leg = $cache[$key];
             $legs[] = ['from_stop_id' => $stops[$index - 1]['id'], 'to_stop_id' => $stops[$index]['id']] + $leg;

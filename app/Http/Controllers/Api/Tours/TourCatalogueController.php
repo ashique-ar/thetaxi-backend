@@ -500,6 +500,108 @@ class TourCatalogueController extends Controller
         return response()->json(['success' => true, 'data' => $suggestion]);
     }
 
+    public function previewRoute(Request $request, TourRoutePlanner $planner): JsonResponse
+    {
+        $data = $request->validate([
+            'days' => 'required|array|min:1|max:60',
+            'days.*.day_number' => 'required|integer|min:1|max:60|distinct',
+            'days.*.start_destination_id' => 'required|uuid',
+            'days.*.end_destination_id' => 'required|uuid',
+            'days.*.start_time' => 'required|date_format:H:i',
+            'days.*.stops' => 'present|array|max:38',
+            'days.*.stops.*.visit_id' => 'required|string|max:100|distinct',
+            'days.*.stops.*.kind' => ['required', Rule::in(['destination', 'activity'])],
+            'days.*.stops.*.catalogue_id' => 'required|uuid',
+            'days.*.stops.*.locked' => 'sometimes|boolean',
+            'days.*.stops.*.arrival_time' => 'sometimes|date_format:H:i',
+        ]);
+        $service = app(WebsiteSettingsService::class)->getTourService(true);
+        abort_unless($service, 404);
+        $totalStops = collect($data['days'])->sum(fn (array $day): int => count($day['stops']));
+        if ($totalStops > 38) {
+            throw ValidationException::withMessages(['days' => 'A live Tour route can include up to 38 selected stops.']);
+        }
+
+        $destinationStop = function (string $destinationId, string $visitId) use ($service): array {
+            $destination = TourDestination::query()
+                ->where('service_type_id', $service->id)
+                ->where('is_published', true)
+                ->with('location:id,google_place_id')
+                ->findOrFail($destinationId);
+            if (!$destination->location?->google_place_id) {
+                throw ValidationException::withMessages(['days' => 'A selected Tour place is missing its route location.']);
+            }
+
+            return [
+                'id' => $visitId, 'kind' => 'destination', 'catalogue_id' => (string) $destination->id,
+                'name' => $destination->name, 'place_id' => $destination->location->google_place_id,
+                'visit_minutes' => 0, 'locked' => true,
+            ];
+        };
+
+        $routeDays = [];
+        foreach ($data['days'] as $day) {
+            $visits = [];
+            foreach ($day['stops'] as $stop) {
+                if ($stop['kind'] === 'destination') {
+                    $destination = TourDestination::query()
+                        ->where('service_type_id', $service->id)
+                        ->where('is_published', true)
+                        ->with('location:id,google_place_id')
+                        ->findOrFail($stop['catalogue_id']);
+                    $location = $destination->location;
+                    $name = $destination->name;
+                    $visitMinutes = 0;
+                    $opensAt = $closesAt = null;
+                } else {
+                    $activity = TourActivity::query()
+                        ->where('is_published', true)
+                        ->where('is_selectable', true)
+                        ->whereHas('destination', fn ($query) => $query->where('service_type_id', $service->id)->where('is_published', true))
+                        ->with('location:id,google_place_id')
+                        ->findOrFail($stop['catalogue_id']);
+                    $location = $activity->location;
+                    $name = $activity->name;
+                    $visitMinutes = (int) $activity->visit_duration_minutes;
+                    $opensAt = $activity->opens_at ? substr((string) $activity->opens_at, 0, 5) : null;
+                    $closesAt = $activity->closes_at ? substr((string) $activity->closes_at, 0, 5) : null;
+                }
+                if (!$location?->google_place_id) {
+                    throw ValidationException::withMessages(['days' => 'A selected Tour stop is missing its route location.']);
+                }
+                $visits[] = [
+                    'id' => $stop['visit_id'], 'kind' => $stop['kind'], 'catalogue_id' => (string) $stop['catalogue_id'],
+                    'name' => $name, 'place_id' => $location->google_place_id,
+                    'visit_minutes' => $visitMinutes, 'locked' => (bool) ($stop['locked'] ?? false),
+                    ...($opensAt ? ['opens_at' => $opensAt] : []),
+                    ...($closesAt ? ['closes_at' => $closesAt] : []),
+                    ...(isset($stop['arrival_time']) ? ['arrival_time' => $stop['arrival_time']] : []),
+                ];
+            }
+
+            $routeDays[] = [
+                'day_number' => (int) $day['day_number'],
+                'start_time' => $day['start_time'],
+                'locked' => false,
+                'start' => $destinationStop($day['start_destination_id'], 'day-'.$day['day_number'].'-start'),
+                'visits' => $visits,
+                'end' => $destinationStop($day['end_destination_id'], 'day-'.$day['day_number'].'-end'),
+            ];
+        }
+
+        try {
+            $route = $planner->measureDays($routeDays);
+        } catch (\Throwable $exception) {
+            report($exception);
+            return response()->json(['success' => true, 'data' => [
+                'status' => 'unavailable',
+                'reason' => 'We could not refresh the road route right now. Your selected places are still saved in the plan.',
+            ]]);
+        }
+
+        return response()->json(['success' => true, 'data' => $route]);
+    }
+
     public function manageIndex(): JsonResponse
     {
         $service = app(WebsiteSettingsService::class)->getTourService();
