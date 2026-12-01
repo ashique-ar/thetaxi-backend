@@ -1627,7 +1627,7 @@
             function showEstimatedSummary(routes, routeChoice = preferredRouteChoice) {
                 renderTourSummaryDetails(routes, routeChoice);
                 const route = routes?.[routeChoice];
-                const estimate = route?.quote;
+                const estimate = classPriceEstimates.get(String(classSelect.value)) || route?.quote;
                 document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Choose a vehicle'} (${document.getElementById('tour-days').value} Days)`;
                 document.getElementById('tour-summary-price-label').textContent = 'Transport';
                 if (estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))) {
@@ -2380,7 +2380,7 @@
                     const selected = String(classSelect.value) === classId;
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const estimate = classPriceEstimates.get(String(item.id));
-                    const live = null; // Show a trip total only after the server applies the complete pricing rules.
+                    const live = null; // Live price comes from the server's route estimate.
                     const rateInfo = live ? `<div class="tour-class-rates"><span><strong>${escapeHtml(live.currency)} ${Number(live.perDayRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong> / day</span>${live.includedKmPerDay != null ? `<span><strong>${escapeHtml(live.includedKmPerDay)} km/day</strong> included</span>` : ''}${live.extraKmRate != null ? `<span>Extra km: <strong>${escapeHtml(live.currency)} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km</strong></span>` : ''}</div>` : '';
                     const estimatePrice = estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
                         ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
@@ -2812,9 +2812,12 @@
                     document.getElementById('tour-summary-terms').hidden = true;
                     document.getElementById('tour-summary-checkout').hidden = true;
                     document.getElementById('tour-summary-goto-contact').hidden = false;
-                    classPriceEstimates.clear();
-                    classPriceRouteLabel = null;
-                    renderTourSummaryDetails();
+                    const selectedEstimate = classPriceEstimates.get(String(input.value));
+                    if (selectedEstimate?.status === 'priced' && currentRouteOptions) {
+                        showEstimatedSummary(currentRouteOptions, preferredRouteChoice);
+                    } else {
+                        renderTourSummaryDetails();
+                    }
                     scheduleAutomaticPriceRefresh();
                     trackTourEvent('tour_vehicle_selected', { vehicle_class_id: input.value });
                     return;
