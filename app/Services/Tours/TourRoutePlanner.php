@@ -161,7 +161,7 @@ class TourRoutePlanner
                 return ['day_number' => $day['day_number'], 'start_time' => $day['start_time'], 'original' => $route, 'suggested' => $route, 'suggested_stop_ids' => array_column($day['visits'], 'id'), 'changed' => false, 'issues' => []];
             }, $days);
 
-            return ['days' => $unavailable, 'status' => 'unavailable', 'issues' => [['code' => 'route_unavailable', 'message' => 'We could not verify a shorter route. Keep your selected route or ask our team to review it.']], 'changed' => false];
+            return ['days' => $unavailable, 'status' => 'unavailable', 'issues' => [['code' => 'route_unavailable', 'message' => 'We could not confirm a shorter route. Keep your selected route or request a quotation.']], 'changed' => false];
         }
     }
 
@@ -250,7 +250,7 @@ class TourRoutePlanner
                 'original' => $unavailable,
                 'suggested' => $unavailable,
                 'changed' => false,
-                'issues' => [['code' => 'route_unavailable', 'message' => 'The required route could not be verified. Keep the selected visits and retry or request staff assistance.']],
+                'issues' => [['code' => 'route_unavailable', 'message' => 'We could not confirm this route. Keep your selected visits or request a quotation.']],
             ];
         }
     }

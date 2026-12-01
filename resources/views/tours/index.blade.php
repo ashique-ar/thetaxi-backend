@@ -2243,8 +2243,21 @@
                 renderTourItinerarySummary();
             }
             async function request(url, options = {}) {
-                const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, ...(options.headers || {}) } });
-                const body = await response.json().catch(() => ({}));
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 30000);
+                let response;
+                let body;
+                try {
+                    response = await fetch(url, { credentials: 'same-origin', ...options, signal: options.signal || controller.signal, headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, ...(options.headers || {}) } });
+                    body = await response.json().catch(() => ({}));
+                } catch (error) {
+                    if (error?.name === 'AbortError') {
+                        throw new Error('This is taking longer than expected. Please try again.');
+                    }
+                    throw error;
+                } finally {
+                    clearTimeout(timeout);
+                }
                 if (!response.ok || body.success === false) {
                     const messages = body.errors ? Object.values(body.errors).flat().join(' ') : body.message;
                     throw new Error(messages || 'We could not load tour information. Please try again.');
@@ -3287,6 +3300,12 @@
             });
             document.getElementById('tour-optimize-route')?.addEventListener('click', () => {
                 if (!catalogue) return;
+                const selectedStops = destinationList.querySelectorAll('.tour-destination:checked').length;
+                if (selectedStops < 2) {
+                    showError('Add at least two destinations before optimizing the stop order.');
+                    return;
+                }
+                clearError();
                 savePreOptimizeSnapshot();
                 const destinations = new Map((catalogue.destinations || []).map(item => [String(item.id), item]));
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
@@ -3330,7 +3349,11 @@
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const startPt = tourLocationPoint(destinations.get(String(startSelect.value))?.location);
                 const checked = [...destinationList.querySelectorAll('.tour-destination:checked')];
-                if (checked.length < 2) return;
+                if (checked.length < 2) {
+                    showError('Add at least two destinations before optimizing the entire plan.');
+                    return;
+                }
+                clearError();
                 savePreOptimizeSnapshot();
                 const ordered = orderDestinationsNearest(startPt, checked.map(input => ({
                     input,

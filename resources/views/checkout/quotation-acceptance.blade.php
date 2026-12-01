@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Review Your Quotation')
+@section('title', 'Review Your Quote')
 @section('seo_exact_title', 'true')
 
 @push('meta')
@@ -24,7 +24,7 @@
 
     <div class="breadcrumb-section quotation-review-hero">
         <div class="container banner-content">
-            <h1>Review your quotation</h1>
+            <h1>Review your quote</h1>
             <p class="subtitle">Check the booking details and terms before accepting this offer.</p>
         </div>
     </div>
@@ -34,18 +34,18 @@
             <div class="alert alert-danger" role="alert">{{ session('error') }}</div>
         @endif
         @if ($errors->any())
-            <div class="alert alert-danger" role="alert">Please accept the quotation terms to continue.</div>
+            <div class="alert alert-danger" role="alert">Please agree to the offer terms to continue.</div>
         @endif
 
         <section class="card p-4 mb-4 quotation-summary-card">
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>
-                    <p class="text-muted mb-1">Quotation reference</p>
+                    <p class="text-muted mb-1">Quote reference</p>
                     <h2 class="h4 mb-1">{{ $booking->booking_number ?: $booking->id }}</h2>
                     <p class="mb-0">Prepared for {{ $customerName }}</p>
                 </div>
                 <div class="text-md-end">
-                    <p class="text-muted mb-1">Offer revision {{ $revisionNumber }}</p>
+                    <p class="text-muted mb-1">Updated offer</p>
                     <p class="mb-0">Valid until
                         {{ \Illuminate\Support\Carbon::parse($expiresAt)->timezone(config('app.timezone'))->format('M j, Y g:i A') }}
                     </p>
@@ -128,7 +128,7 @@
                     @endif
                 </article>
             @empty
-                <p class="text-muted">No item details were saved for this quotation. Contact our team before accepting.</p>
+                <p class="text-muted">Trip details are unavailable for this offer. Please contact us before accepting.</p>
             @endforelse
 
             @if (empty($quotation['options']))
@@ -157,7 +157,7 @@
                     <div class="transaction-terms-content">{{ \App\Services\PendingPaymentManager::quotationTermText($term['content']) }}</div>
                 </article>
             @empty
-                <p class="text-muted">No additional service terms apply to this quotation.</p>
+                <p class="text-muted">No additional terms apply to this offer.</p>
             @endforelse
         </section>
 
@@ -175,7 +175,7 @@
             @endif
             <label class="d-flex align-items-start gap-2 mb-3">
                 <input id="accept-quotation-terms" type="checkbox" name="accept_terms" value="1" required aria-invalid="{{ $errors->has('accept_terms') ? 'true' : 'false' }}" @if ($errors->has('accept_terms')) aria-describedby="accept-quotation-terms-error" @endif style="margin-top: 5px;">
-                <span>I have reviewed my selected quotation option and the terms above. I accept this offer and understand that I will
+                <span>I have reviewed my selected option and the terms above. I accept this offer and understand that I will
                     continue to payment.</span>
             </label>
             @error('accept_terms')

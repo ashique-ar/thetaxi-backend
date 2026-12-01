@@ -894,7 +894,7 @@ class CheckoutController extends Controller
         $hasTourItem = collect($cart)->contains(fn ($item) => is_array($item) && !empty($item['is_tour']));
         $tourSessionCustomer = $hasTourItem ? $this->sessionTourCustomer($cart) : null;
         if ($hasTourItem && ! $tourSessionCustomer) {
-            throw ValidationException::withMessages(['email' => ['Your Tour checkout session has expired. Return to Tours and try again.']]);
+            throw ValidationException::withMessages(['email' => ['Your trip details have expired. Please start again from Tours.']]);
         }
         if ($tourSessionCustomer
             && mb_strtolower(trim((string) $tourSessionCustomer->user?->email)) !== mb_strtolower(trim((string) ($validated['email'] ?? '')))) {
@@ -2087,12 +2087,12 @@ class CheckoutController extends Controller
                         return $this->redirectTourPaymentResume($booking, 'The payment was declined. You can retry securely below.');
                     }
 
-                    return redirect()->route('checkout')->with('error', 'We could not safely confirm the payment result. Your booking is being held while the team checks it.');
+                    return redirect()->route('checkout')->with('error', 'We couldn’t confirm your payment. Your booking is on hold while we verify it.');
                 }
 
                 return redirect()->route('checkout')->with('error', $verifiedDecline
                     ? 'The payment was declined. Please try again or choose another payment method.'
-                    : 'We could not confirm the payment result. Your booking is being held while the team checks it.');
+                    : 'We couldn’t confirm your payment. Your booking is on hold while we verify it.');
             }
         } catch (\Exception $e) {
             while (DB::transactionLevel() > $initialTransactionLevel) {
@@ -2103,7 +2103,7 @@ class CheckoutController extends Controller
                 'request' => $request->all()
             ]);
 
-            return redirect()->route('checkout')->with('error', 'Payment processing error. Please contact support.');
+            return redirect()->route('checkout')->with('error', 'We couldn’t complete your payment. Please contact us for help.');
         }
     }
 
@@ -2223,7 +2223,7 @@ class CheckoutController extends Controller
         if (!$paymentData) {
             Log::error('WebXPay redirect attempted without payment data in session');
             return redirect()->route('checkout')
-                ->with('error', 'Payment session expired. Please try again.');
+                ->with('error', 'This payment link has expired. Please try again.');
         }
 
         // Pass RSA encrypted data to view for form submission
@@ -2712,7 +2712,7 @@ class CheckoutController extends Controller
             // Validate the payment link
             $paymentLinkData = \App\Services\PendingPaymentManager::retrievePaymentLink($token);
             if (!$paymentLinkData) {
-                return back()->with('error', 'Payment session expired. Please try again.');
+                return back()->with('error', 'This payment link has expired. Please try again.');
             }
 
             $booking = $paymentLinkData['booking'];

@@ -68,8 +68,8 @@
                     {{-- <div class="success-icon quotation">
                         <i class="bi bi-file-text-fill"></i>
                     </div> --}}
-                    <h1>Quotation Request Submitted!</h1>
-                    <p class="lead">{{ $isTourInquiry ? 'Thank you. We’ll review your Tour plan and contact you with a quotation.' : 'Thank you for your interest. Our team will review your request and contact you with a quotation.' }}</p>
+<h1>Quote Request Sent</h1>
+<p class="lead">{{ $isTourInquiry ? 'Thank you. We’ve received your Tour plan and will contact you with an offer.' : 'Thank you. We’ve received your request and will contact you with an offer.' }}</p>
                 @elseif($isAdvancePayment)
                     {{-- <div class="success-icon paid">
                         <i class="bi bi-check-circle-fill"></i>
@@ -117,7 +117,7 @@
 
                         <p class="intro-text">
                             @if ($isQuotation)
-                                {{ $isTourInquiry ? 'Thank you for your Tour quotation request. We’ll review your itinerary and contact you with an offer.' : 'Thank you for your quotation request. Our team will review your requirements and contact you with an offer.' }}
+                                {{ $isTourInquiry ? 'Thank you for your Tour quote request. We’ve received your itinerary and will contact you with an offer.' : 'Thank you for your quote request. We’ve received your details and will contact you with an offer.' }}
                             @elseif($isAdvancePayment)
                                 Thank you for your advance payment with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}!
                                 Your {{ $advancePercentage }}% advance payment is confirmed, and your booking is confirmed. The remaining balance is due {{ $tourOnlyBooking ? 'according to your Tour booking terms' : 'at vehicle pickup' }}.
@@ -242,12 +242,11 @@
 
                                 @if ($isQuotation)
                                     <div class="highlight-box info">
-                                        <h3>Your Request is Being Processed</h3>
+                                        <h3>Your Request Has Been Received</h3>
                                         <ol class="quotation-next-steps">
-                                            <li>Our team will review your quotation request.</li>
-                                            <li>We’ll contact you at <strong>{{ $booking->customer->phone ?? 'your provided number' }}</strong> as soon as possible.</li>
-                                            <li>The prices in your quotation are valid for 7 days.</li>
-                                            <li>The secure checkout link sent by email expires 7 days after it is issued. Contact us if the quotation or link has expired.</li>
+                                            <li>We’ll contact you at <strong>{{ $booking->customer->phone ?? 'your provided number' }}</strong> with an offer.</li>
+                                            <li>Offer prices are valid for 7 days.</li>
+                                            <li>The payment link sent by email expires after 7 days. Contact us if it has expired.</li>
                                         </ol>
                                     </div>
                                 @elseif($isAdvancePayment)
@@ -431,7 +430,7 @@
                                 $tourDays = (array) ($tourPayload['days'] ?? []);
                             @endphp
                             <div class="reference-box">
-                                <div class="reference-label">Quotation Reference</div>
+                                <div class="reference-label">Quote Reference</div>
                                 <div class="reference-number">{{ $tourInquiry->inquiry_number }}</div>
                             </div>
                             <div class="section">
@@ -463,7 +462,7 @@
                                 @endif
                             </div>
                             <div class="highlight-box info">
-                                <p class="mb-0">This is a quotation request only. No vehicle has been reserved and no payment has been taken.</p>
+                                <p class="mb-0">This is a price request. No vehicle has been reserved and no payment has been taken.</p>
                             </div>
                             <div class="btn-container">
                                 <a href="{{ route('tours.index') }}" class="btn btn-new">Plan another Tour</a>

@@ -1,8 +1,8 @@
 @extends('emails.layouts.master')
 
-@section('title', 'Quotation Request Received - ' . config('app.name'))
+@section('title', 'Quote Request Received - ' . config('app.name'))
 
-@section('header_title', 'Quotation Request Received')
+@section('header_title', 'Quote Request Received')
 
 @section('header_subtitle', 'Your Premium Transport Experience Awaits')
 
@@ -33,7 +33,7 @@
     </p>
 
     <div class="reference-box">
-        <div class="reference-label">Quotation Reference</div>
+            <div class="reference-label">Quote Reference</div>
         <div class="reference-number">{{ $quotationNumber }}</div>
     </div>
 
@@ -156,14 +156,13 @@
             <span class="icon">Next</span> What's Next?
         </h2>
         <div class="highlight-box info">
-            <h3>Your Request is Being Processed</h3>
-            <p><strong>Step 1:</strong> Our team will review your quotation request</p>
-            <p><strong>Step 2:</strong> We'll contact you at
+            <h3>Your Request Has Been Received</h3>
+            <p><strong>Next:</strong> We'll contact you at
                 <strong>{{ $requestData['customer_phone'] ?? 'your provided number' }}</strong> within
                 {{ $estimatedResponseTime }}
             </p>
-            <p><strong>Step 3:</strong> You'll receive a detailed quote with vehicle options and pricing</p>
-            <p style="margin-bottom: 0;"><strong>Step 4:</strong> Once approved, we'll send the next steps to confirm your
+            <p><strong>Then:</strong> You'll receive trip pricing and available vehicle options</p>
+            <p style="margin-bottom: 0;">When you’re ready, we’ll send the next steps to confirm your
                 booking</p>
         </div>
     </div>

@@ -449,11 +449,11 @@
                         // Close modal and show success
                         $('#requestQuotationModal').modal('hide');
                         showSuccessNotification(
-                            'Quotation request submitted successfully! Our team will contact you shortly.'
+                    'Your quote request has been sent. We’ll contact you shortly.'
                         );
                         $form[0].reset();
                     } else {
-                        showErrorNotification(response.message || 'Failed to submit quotation request. Please try again.');
+                showErrorNotification(response.message || 'We couldn’t send your quote request. Please try again.');
                     }
                 },
                 error: function(xhr) {

@@ -21,7 +21,7 @@
         @endif
         <label data-v2-choice class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
             <input type="radio" name="payment_type" value="quotation" id="payment_quotation" form="checkout-form" @checked($paymentType === 'quotation') class="mt-0.5 h-4 w-4 shrink-0 text-checkout-accent">
-            <span class="min-w-0 flex-1"><span class="flex flex-wrap items-baseline justify-between gap-2"><strong class="text-xs font-bold text-slate-900">Request Official Quotation</strong><b class="text-xs font-extrabold text-slate-900">No payment now</b></span><small class="mt-0.5 block text-[11px] text-slate-500">Get detailed pricing from our team.</small></span>
+            <span class="min-w-0 flex-1"><span class="flex flex-wrap items-baseline justify-between gap-2"><strong class="text-xs font-bold text-slate-900">Request a Quote</strong><b class="text-xs font-extrabold text-slate-900">No payment now</b></span><small class="mt-0.5 block text-[11px] text-slate-500">Get pricing for your trip.</small></span>
         </label>
     </div>
 </section>

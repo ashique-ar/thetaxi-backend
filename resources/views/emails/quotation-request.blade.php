@@ -229,7 +229,7 @@
         </h2>
         <div class="highlight-box info">
             <h3>What Happens Now?</h3>
-            <p style="margin-bottom: 0;">@if ($staffRequested) Your quotation is ready. Please review the details and let us know if you have questions. @else Our team will review your quotation request and contact you as soon as possible with a detailed quote and options tailored to your needs. @endif</p>
+            <p style="margin-bottom: 0;">@if ($staffRequested) Your quote is ready. Please review the details and let us know if you have questions. @else We’ve received your trip details and will contact you with pricing and available options. @endif</p>
         </div>
     </div>
 

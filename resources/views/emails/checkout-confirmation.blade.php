@@ -253,13 +253,12 @@
 
         @if ($booking->status === 'quotation_requested')
             <div class="highlight-box info">
-                <h3>Your Request is Being Processed</h3>
-                <p><strong>Step 1:</strong> Our team will review your quotation request</p>
-                <p><strong>Step 2:</strong> We'll contact you at
+                <h3>Your Request Has Been Received</h3>
+                <p><strong>Next:</strong> We'll contact you at
                     <strong>{{ $customerPhone ?: 'your provided number' }}</strong>  as soon as possible
                 </p>
-                <p><strong>Step 3:</strong> You'll receive a detailed quote with vehicle options and pricing</p>
-                <p style="margin-bottom: 0;"><strong>Step 4:</strong> Once approved, we'll send a secure payment link to
+                <p><strong>Then:</strong> You'll receive trip pricing and available vehicle options</p>
+                <p style="margin-bottom: 0;">When you’re ready, we’ll send a payment link to
                     confirm your booking</p>
             </div>
         @elseif($booking->payment_type === 'advance' && $booking->payment_status === 'paid')

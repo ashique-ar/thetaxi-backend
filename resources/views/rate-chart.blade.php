@@ -886,7 +886,7 @@
                         <i class="bi bi-info-circle"></i>
                         <strong>Vehicle:</strong> <span id="quotation_vehicle_name"></span>
                         <br>
-                        <small class="text-muted">This vehicle requires a quotation request. Our team will contact you with pricing details.</small>
+                        <small class="text-muted">Request a quote to get pricing for this vehicle.</small>
                     </div>
 
                     <div class="row g-3">

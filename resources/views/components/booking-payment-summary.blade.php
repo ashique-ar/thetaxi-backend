@@ -79,16 +79,16 @@
         $effectiveAdvancePercentage = round(($amountToPay / $totalEstimated) * 100, 2);
     }
 
-    $totalLabel = $isQuotation ? 'Estimated Quotation Total' : 'Total Amount';
+    $totalLabel = $isQuotation ? 'Estimated Quote Total' : 'Total Amount';
     $paymentMethodLabel = match ($booking->payment_method ?? null) {
         'webxpay', 'online' => 'Online Payment',
         'bank_transfer' => 'Bank Transfer',
         'online_banking' => 'Online Banking',
-        null => $isQuotation ? 'Not required for quotation' : 'N/A',
+        null => $isQuotation ? 'Not needed for a quote' : 'N/A',
         default => ucwords(str_replace('_', ' ', (string) $booking->payment_method)),
     };
     $paymentStatusLabel = $isQuotation
-        ? 'Quotation requested'
+        ? 'Quote requested'
         : ucwords(str_replace('_', ' ', (string) ($paymentStatus ?? 'pending')));
 
     $paymentRows = [];
@@ -161,7 +161,7 @@
         $paymentStatusBadgeText = 'Paid';
     } elseif ($isQuotation) {
         $paymentStatusBadgeClass = 'status-processing';
-        $paymentStatusBadgeText = 'Quotation requested';
+        $paymentStatusBadgeText = 'Quote requested';
     } elseif ($paymentStatus === 'pending') {
         $paymentStatusBadgeClass = 'status-pending';
         $paymentStatusBadgeText = 'Pending';

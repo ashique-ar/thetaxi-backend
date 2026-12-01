@@ -89,10 +89,10 @@
                         <div class="section">
                             <h2 class="section-title">
                                 <span class="icon">{{ $hasTours ? '🗺️' : '🚗' }}</span>
-                                {{ $hasTours ? 'Trip and Tour Details' : 'Vehicle Wise Trip Details' }}
+                                {{ $hasTours ? 'Trip and Tour Details' : 'Vehicle and Trip Details' }}
                             </h2>
                             @if ($canEditVehicles)
-                                <p class="vehicle-selection-hint">Choose the vehicles you want to keep. Your original quotation is preserved.</p>
+                                <p class="vehicle-selection-hint">Choose the vehicles you want to keep. Your original offer will stay available.</p>
                                 <form id="vehicle-selection-form" method="POST" action="{{ route('checkout.payment-resume.vehicles', ['token' => $token]) }}">
                                     @csrf
                             @endif
@@ -370,7 +370,7 @@
                                         </div>
                                     </form>
                                 @elseif ($hasMultipleVehicles && !$hasTours)
-                                    <p style="color:#777;">To change this older quotation, please contact our booking team.</p>
+                                    <p style="color:#777;">To change this older offer, please contact us.</p>
                                 @endif
                         </div>
 
@@ -419,12 +419,12 @@
                                 <h2 class="section-title">Updated booking summary</h2>
                                 <table class="info-table">
                                     <tr>
-                                        <td>Original quotation total</td>
+                                        <td>Original offer total</td>
                                         <td>{{ $currencySymbol }}
                                             {{ number_format((float) ($context['pricing']['total_estimated'] ?? 0), 2) }}</td>
                                     </tr>
                                     <tr>
-                                        <td>Revised booking total</td>
+                                        <td>Updated trip total</td>
                                         <td><strong>{{ $currencySymbol }}
                                                 {{ number_format((float) ($paymentData['revision_total'] ?? 0), 2) }}</strong></td>
                                     </tr>

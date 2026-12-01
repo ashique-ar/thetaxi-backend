@@ -543,7 +543,7 @@
                 <button type="button" class="btn btn-warning w-100 mb-2 request-quotation-btn"
                     data-group-id="{{ $vehicle['id'] }}" data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
                     data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}" data-bs-toggle="modal" data-bs-target="#requestQuotationModal">
-                    <i class="bi bi-calculator"></i> Request Quotation
+ <i class="bi bi-calculator"></i> Request a Quote
                 </button>
                 <p class="text-muted small mb-0 text-center">
                     <i class="bi bi-info-circle"></i>
