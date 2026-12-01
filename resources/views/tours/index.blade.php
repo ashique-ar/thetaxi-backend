@@ -607,6 +607,10 @@
         .tour-summary-route-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin-bottom: 0.6rem; }
         .tour-summary-route ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.78rem; }
         .tour-summary-route li { display: flex; align-items: flex-start; gap: 0.55rem; color: #334155; line-height: 1.35; }
+        .tour-summary-route-day-text { flex: 1 1 auto; min-width: 0; }
+        .tour-summary-route-edit { border: 0; padding: 0; background: transparent; color: var(--tour-primary); font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+        .tour-summary-route-edit:hover { text-decoration: underline; }
+        .tour-results .col-md-6 { width: 100%; }
         .tour-summary-day-num { width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fef2f2; color: var(--tour-primary); font-size: 0.68rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.05rem; }
         .tour-summary-price { padding: 0.95rem 0; }
         .tour-summary-price-class { font-size: 0.78rem; color: #475569; font-weight: 500; }
@@ -838,8 +842,7 @@
                     <nav class="tour-nav-pills" aria-label="Tour planner steps">
                         <a class="tour-nav-pill is-active" href="#tour-step-1">1. Trip &amp; Vehicle</a>
                         <a class="tour-nav-pill" href="#tour-step-2">2. Route &amp; Stops</a>
-                        <a class="tour-nav-pill" href="#tour-step-3">3. Price &amp; Route</a>
-                        <a class="tour-nav-pill" href="#tour-contact-section">4. Contact</a>
+                        <a class="tour-nav-pill" href="#tour-contact-section">3. Contact</a>
                     </nav>
                     <div class="tour-live-indicator d-none d-md-inline-flex">
                         <span class="tour-live-dot" aria-hidden="true"></span>
@@ -868,6 +871,8 @@
             </div>
 
             <form id="tour-form" class="row g-4 align-items-start" hidden>
+                <button id="tour-plan" type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+                <span id="tour-working" hidden aria-hidden="true"></span>
                 <!-- LEFT COLUMN: Step-by-Step Interactive Planner (8 Cols) -->
                 <div class="col-lg-8 d-flex flex-column gap-4">
 
@@ -1094,43 +1099,10 @@
                         </div>
                     </section>
 
-                    <!-- STEP 3: Review Route & Transport Price -->
-                    <section id="tour-step-3" class="tour-card p-3 p-md-4">
-                        <div class="tour-card-header">
-                            <span class="tour-step-badge">3</span>
-                            <div>
-                                <h2 class="tour-card-title">Your Tour Price</h2>
-                                <p class="tour-card-subtitle">Your transport estimate updates as you plan your tour.</p>
-                            </div>
-                        </div>
-
-                        <div class="d-flex flex-wrap align-items-center gap-3">
-                            <button id="tour-plan" class="btn tour-btn-primary" type="submit" hidden>Refresh estimate</button>
-                            <span id="tour-working" class="small tour-muted fw-medium" hidden>Refreshing estimate…</span>
-                        </div>
-                        <div class="row g-3 mt-3 pt-3 border-top small">
-                            <div class="col-md-6">
-                                <div class="fw-bold text-success mb-1"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Included in transport quote</div>
-                                <ul class="list-unstyled mb-0 tour-muted d-flex flex-column gap-1">
-                                    <li>• Private A/C vehicle &amp; English-speaking chauffeur-guide</li>
-                                    <li>• Fuel, highway tolls, parking &amp; driver meals/lodging</li>
-                                </ul>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="fw-bold text-secondary mb-1"><i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>Arranged separately</div>
-                                <ul class="list-unstyled mb-0 tour-muted d-flex flex-column gap-1">
-                                    <li>• Hotel stays &amp; personal meals</li>
-                                    <li>• Attraction entry tickets &amp; safari jeep fees</li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div id="tour-results" class="mt-4" hidden></div>
-                    </section>
-
-                    <!-- STEP 4: Lead Passenger Contact -->
+                    <!-- STEP 3: Lead Passenger Contact -->
                     <section id="tour-contact-section" class="tour-card p-3 p-md-4">
                         <div class="tour-card-header">
-                            <span class="tour-step-badge">4</span>
+                            <span class="tour-step-badge">3</span>
                             <div>
                                 <h2 class="tour-card-title">Your Contact Details</h2>
                                 <p class="tour-card-subtitle">Add your details so we can save your trip plan and price.</p>
@@ -1247,12 +1219,13 @@
                                 <ol id="tour-summary-route-stops" aria-live="polite">
                                     <li><span class="tour-summary-day-num">1</span><span>Choose places to build your route</span></li>
                                 </ol>
+                                <div id="tour-results" class="tour-results mt-3" hidden></div>
                             </section>
 
                             <section id="tour-total-summary" class="tour-summary-price" aria-live="polite">
                                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                                     <span id="tour-summary-price-label" class="tour-summary-price-class">Estimated transport price</span>
-                                    <span id="tour-total-distance" class="small tour-muted" hidden></span>
+                                    <span id="tour-total-distance" class="small tour-muted"></span>
                                 </div>
                                 <div class="tour-summary-breakdown-line mb-1">
                                     <span id="tour-summary-price-class" class="tour-summary-price-class">Choose a vehicle</span>
@@ -1520,7 +1493,7 @@
                 document.getElementById('tour-summary-currency').textContent = quote.currency;
                 document.getElementById('tour-summary-price-label').textContent = 'Transport';
                 document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Selected vehicle'} (${document.getElementById('tour-days').value} Days)`;
-                document.getElementById('tour-total-distance').textContent = `${quote.distance_km} km estimated`;
+                document.getElementById('tour-total-distance').textContent = quote.distance_km == null ? '' : `${Number(quote.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
                 document.getElementById('tour-summary-price-status').textContent = 'Price held for 30 minutes.';
                 renderAdvanceNote(Number(quote.total_amount), quote.currency);
                 updateMobileSummaryBar(formatted);
@@ -1581,18 +1554,20 @@
                 const selectedPlans = buildSelectedTourDayPlans();
                 const dayRows = routeDays?.length ? routeDays.map(day => {
                     const stops = (day.schedule || []).map(stop => stop.stop_name).filter(Boolean);
-                    return `<li><span class="tour-summary-day-num">${escapeHtml(day.day_number)}</span><span><strong>Day ${escapeHtml(day.day_number)}:</strong> ${escapeHtml(stops.join(' → ') || 'Route stops to be selected')}</span></li>`;
+                    return `<li><span class="tour-summary-day-num">${escapeHtml(day.day_number)}</span><span class="tour-summary-route-day-text"><strong>Day ${escapeHtml(day.day_number)}:</strong> ${escapeHtml(stops.join(' → ') || 'Route stops to be selected')}</span><button type="button" class="tour-summary-route-edit" data-edit-summary-day="${escapeHtml(day.day_number)}">Edit</button></li>`;
                 }) : Array.from({ length: dayCount }, (_, index) => {
                     const day = index + 1;
                     const names = (selectedPlans[index]?.stops || []).map(stop => stop.name).filter(Boolean);
-                    return `<li><span class="tour-summary-day-num">${day}</span><span><strong>Day ${day}:</strong> ${escapeHtml(names.join(' → ') || 'Choose places or activities')}</span></li>`;
+                    return `<li><span class="tour-summary-day-num">${day}</span><span class="tour-summary-route-day-text"><strong>Day ${day}:</strong> ${escapeHtml(names.join(' → ') || 'Choose places or activities')}</span><button type="button" class="tour-summary-route-edit" data-edit-summary-day="${day}">Edit</button></li>`;
                 });
                 document.getElementById('tour-summary-route-stops').innerHTML = dayRows.join('');
                 if (!currentTourQuote && !selectedRoute?.quote) {
                     const estimatedKm = selectedRoute?.distance_km != null ? Number(selectedRoute.distance_km) : estimateSelectedTourDistanceKm();
                     const live = computeLiveClassEstimate(classDetails, dayCount, estimatedKm);
                     document.getElementById('tour-summary-price-class').textContent = `${classDetails?.display_name || selectedClass} (${dayCount} ${dayCount === 1 ? 'Day' : 'Days'})`;
-                    document.getElementById('tour-total-distance').textContent = '';
+                    document.getElementById('tour-total-distance').textContent = estimatedKm > 0
+                        ? `${selectedRoute?.distance_km == null ? '~' : ''}${estimatedKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`
+                        : '';
                     if (live) {
                         const fmt = value => Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                         const breakdownEl = document.getElementById('tour-summary-breakdown');
@@ -1626,6 +1601,10 @@
                 }
                 updateWhatsappShareLink(dayCount, start?.name || 'TBD', selectedClass);
             }
+            document.getElementById('tour-summary-route-stops').addEventListener('click', event => {
+                const button = event.target.closest('[data-edit-summary-day]');
+                if (button) openTourDayEditor(Number(button.dataset.editSummaryDay));
+            });
             function updateWhatsappShareLink(dayCount, startName, vehicleName) {
                 const link = document.getElementById('tour-whatsapp-share');
                 if (!link || !whatsappSupportNumber) return;
@@ -1656,7 +1635,7 @@
                     const formatted = `${estimate.currency} ${Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                     document.getElementById('tour-total-amount').textContent = Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     document.getElementById('tour-summary-currency').textContent = estimate.currency;
-                    document.getElementById('tour-total-distance').textContent = `${route.distance_km} km estimated`;
+                    document.getElementById('tour-total-distance').textContent = route.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
                     document.getElementById('tour-summary-price-status').textContent = 'Estimate updates as your trip changes.';
                     renderAdvanceNote(Number(estimate.total_amount), estimate.currency);
                     updateMobileSummaryBar(formatted);
@@ -1665,7 +1644,7 @@
                     document.getElementById('tour-summary-currency').textContent = '';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
-                    document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? 'Route distance pending review' : `${route.distance_km} km estimated`;
+                    document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
                     document.getElementById('tour-summary-price-status').textContent = estimate?.reason || 'Our team will prepare a quotation for this route.';
                     updateMobileSummaryBar('Request quote');
                 }
@@ -2906,7 +2885,7 @@
                 } else if (!results.hidden) {
                     results.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 } else {
-                    document.getElementById('tour-plan').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    document.getElementById('tour-summary-route-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             });
             document.getElementById('tour-summary-goto-contact')?.addEventListener('click', () => {
