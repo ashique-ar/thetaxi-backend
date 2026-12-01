@@ -1219,13 +1219,15 @@
                             </section>
 
                             <section class="tour-subpanel tour-summary-map mt-3" aria-labelledby="tour-map-title">
-                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                                    <div>
-                                        <h3 id="tour-map-title" class="h6 fw-bold mb-1">Route map</h3>
-                                        <p class="small tour-muted mb-0">A route overview of your selected places.</p>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <h3 id="tour-map-title" class="h6 fw-bold mb-0">Route map</h3>
+                                            <button type="button" id="tour-map-toggle" class="btn btn-sm tour-btn-outline flex-shrink-0" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
+                                        </div>
+                                        <p class="small tour-muted mb-0 mt-1">A route overview of your selected places.</p>
                                     </div>
                                     <div class="d-flex flex-wrap align-items-center gap-2">
-                                        <button type="button" id="tour-map-toggle" class="btn btn-sm tour-btn-outline" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
                                         <div id="tour-map-route-options" class="btn-group btn-group-sm" role="group" aria-label="Choose route to show" hidden>
                                             <button type="button" class="btn tour-btn-outline" data-map-route="original">Your selected order</button>
                                             <button type="button" class="btn tour-btn-outline" data-map-route="suggested">Suggested route</button>
@@ -1383,6 +1385,7 @@
             let catalogue = null;
             let classPriceEstimates = new Map();
             let classPriceRouteLabel = null;
+            let classEstimatesLoading = true;
             let tourMap = null;
             let tourMapOverlays = [];
             let tourMapInfoWindow = null;
@@ -2246,6 +2249,8 @@
             function scheduleLiveRoutePreview() {
                 clearTimeout(liveRoutePreviewTimer);
                 const sequence = ++liveRoutePreviewRequest;
+                classEstimatesLoading = true;
+                renderClassCards();
                 const plans = buildSelectedTourDayPlans();
                 const planKey = selectedTourPlanKey();
                 if (!startSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) {
@@ -2268,6 +2273,7 @@
                                 if (item.original) classPriceEstimates.set(String(item.vehicle_class_id), item.original);
                             });
                             classPriceRouteLabel = 'DAY RATE ESTIMATE';
+                            classEstimatesLoading = false;
                             renderClassCards();
                             const estimate = classPriceEstimates.get(String(classSelect.value));
                             if (estimate?.status === 'priced') {
@@ -2280,12 +2286,14 @@
                                 updateMobileSummaryBar(formatted);
                             }
                         } catch (_) {
-                            if (sequence === liveRoutePreviewRequest) document.getElementById('tour-summary-price-status').textContent = 'Day-rate estimate is temporarily unavailable.';
+                            if (sequence === liveRoutePreviewRequest) { classEstimatesLoading = false; renderClassCards(); document.getElementById('tour-summary-price-status').textContent = 'Day-rate estimate is temporarily unavailable.'; }
                         }
                     }, 650);
                     return;
                 }
                 if (currentLiveRouteOptions?.planKey === planKey) {
+                    classEstimatesLoading = false;
+                    renderClassCards();
                     renderComparedTourMap(currentLiveRouteOptions);
                     return;
                 }
@@ -2321,6 +2329,8 @@
                         });
                         if (sequence !== liveRoutePreviewRequest) return;
                         if (route.status === 'unavailable' || !Number.isFinite(Number(route.distance_km))) {
+                            classEstimatesLoading = false;
+                            renderClassCards();
                             const help = document.getElementById('tour-map-help');
                             if (help) help.textContent = 'Road directions are temporarily unavailable. Your selected places remain in the plan.';
                             document.getElementById('tour-summary-price-status').textContent = 'Showing an approximate price until road directions are available.';
@@ -2328,12 +2338,16 @@
                         }
                         currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey };
                         setClassPriceEstimates(currentLiveRouteOptions, 'original');
+                        classEstimatesLoading = false;
+                        renderClassCards();
                         renderComparedTourMap(currentLiveRouteOptions);
                         renderTourItinerarySummary();
                         renderTourSummaryDetails();
                         showEstimatedSummary(currentLiveRouteOptions, 'original');
                     } catch (_) {
                         if (sequence !== liveRoutePreviewRequest) return;
+                        classEstimatesLoading = false;
+                        renderClassCards();
                         const help = document.getElementById('tour-map-help');
                         if (help) help.textContent = 'Road directions are temporarily unavailable. Your selected places remain in the plan.';
                         document.getElementById('tour-summary-price-status').textContent = 'Showing an approximate price until road directions are available.';
@@ -2407,7 +2421,9 @@
                         ? `<span class="tour-class-estimate"><small>${escapeHtml(classPriceRouteLabel || 'TRIP ESTIMATE')}</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
                         : estimate?.status === 'quotation_required'
                             ? `<span class="tour-class-estimate"><small>PRICE</small><strong>Price on request</strong></span>`
-                            : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'After route plan'}</strong></span>`;
+                             : classEstimatesLoading
+                                ? `<span class="tour-class-estimate" aria-live="polite"><small>ESTIMATED PRICE</small><strong><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Calculating…</strong></span>`
+                                : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'After route plan'}</strong></span>`;
                     return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-center justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${estimatePrice}</div><div class="tour-class-meta small tour-muted d-flex flex-wrap"><span class="tour-class-capacity" title="Up to ${escapeHtml(item.max_passengers)} travellers" aria-label="Up to ${escapeHtml(item.max_passengers)} travellers"><i class="bi bi-people-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_passengers)}</span></span><span class="tour-class-capacity" title="${escapeHtml(item.max_luggage)} luggage items" aria-label="${escapeHtml(item.max_luggage)} luggage items"><i class="bi bi-briefcase-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_luggage)}</span></span></div>${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
                 }).join('');
                 const capWarn = document.getElementById('tour-capacity-warning');
@@ -3368,7 +3384,7 @@
                     updateMobileSummaryBar(formatted);
                 }
                 return loadCatalogue();
-            }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourItinerarySummary(); renderTourSummaryDetails(); renderSelectedTourMap(); loading.hidden = true; form.hidden = false; }).catch(exception => { loading.hidden = true; showError(exception.message); });
+            }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourItinerarySummary(); renderTourSummaryDetails(); renderSelectedTourMap(); loading.hidden = true; form.hidden = false; scheduleLiveRoutePreview(); }).catch(exception => { loading.hidden = true; showError(exception.message); });
         })();
     </script>
 @endpush
