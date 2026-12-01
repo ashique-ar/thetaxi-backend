@@ -2283,7 +2283,15 @@
                     try {
                         const route = await request(`${api}/route-preview`, {
                             method: 'POST',
-                            body: JSON.stringify({ days: plans.map(day => ({
+                            body: JSON.stringify({
+                                vehicle_class_id: classSelect.value,
+                                service_package_id: packageSelect.value || null,
+                                start_date: document.getElementById('tour-date').value,
+                                duration_days: Number(document.getElementById('tour-days').value) || 1,
+                                adult_count: Number(document.getElementById('tour-adults').value) || 0,
+                                child_count: Number(document.getElementById('tour-children').value) || 0,
+                                luggage_count: Number(document.getElementById('tour-luggage').value) || 0,
+                                days: plans.map(day => ({
                                 day_number: day.day,
                                 start_destination_id: day.startId,
                                 end_destination_id: day.endId,
@@ -2305,10 +2313,11 @@
                             return;
                         }
                         currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey };
+                        setClassPriceEstimates(currentLiveRouteOptions, 'original');
                         renderComparedTourMap(currentLiveRouteOptions);
                         renderTourItinerarySummary();
                         renderTourSummaryDetails();
-                        renderClassCards();
+                        showEstimatedSummary(currentLiveRouteOptions, 'original');
                     } catch (_) {
                         if (sequence !== liveRoutePreviewRequest) return;
                         const help = document.getElementById('tour-map-help');
@@ -2813,8 +2822,9 @@
                     document.getElementById('tour-summary-checkout').hidden = true;
                     document.getElementById('tour-summary-goto-contact').hidden = false;
                     const selectedEstimate = classPriceEstimates.get(String(input.value));
-                    if (selectedEstimate?.status === 'priced' && currentRouteOptions) {
-                        showEstimatedSummary(currentRouteOptions, preferredRouteChoice);
+                    const estimateRoutes = currentLiveRouteOptions || currentRouteOptions;
+                    if (selectedEstimate?.status === 'priced' && estimateRoutes) {
+                        showEstimatedSummary(estimateRoutes, preferredRouteChoice);
                     } else {
                         renderTourSummaryDetails();
                     }
@@ -2833,6 +2843,10 @@
                 if (isPricingField(input)) {
                     invalidateDisplayedQuote();
                     scheduleAutomaticPriceRefresh();
+                    if (!input.matches('.tour-class-choice')) {
+                        currentLiveRouteOptions = null;
+                        scheduleLiveRoutePreview();
+                    }
                 }
             }
             form.addEventListener('input', handleTripFormChange);

@@ -68,6 +68,31 @@ class TourItineraryQuoteService
         return $routes;
     }
 
+    public function previewClassEstimates(array $context, float $distance): array
+    {
+        $itinerary = new TourItinerary([
+            'service_type_id' => $context['service_type_id'],
+            'vehicle_class_id' => $context['vehicle_class_id'],
+            'service_package_id' => $context['service_package_id'] ?? null,
+            'start_date' => $context['start_date'],
+            'duration_days' => (int) $context['duration_days'],
+            'adult_count' => (int) $context['adult_count'],
+            'child_count' => (int) $context['child_count'],
+            'luggage_count' => (int) $context['luggage_count'],
+            'currency' => $context['currency'],
+            'pricing_context' => 'public',
+        ]);
+        $route = [
+            'distance_km' => $distance,
+            'quote' => ['status' => 'estimate_unavailable'],
+        ];
+
+        return $this->classEstimates($itinerary, [
+            'original' => $route,
+            'suggested' => $route,
+        ]);
+    }
+
     public function createQuote(TourItinerary $itinerary, int $revision): TourQuote
     {
         if ($itinerary->status === 'accepted') {
@@ -325,11 +350,12 @@ class TourItineraryQuoteService
 
                 try {
                     $original = $classId === (string) $itinerary->vehicle_class_id
-                        ? $routes['original']['quote']
-                        : $this->calculatePricing($itinerary, (float) $routes['original']['distance_km'], false, $classId)['public'];
+                        && ($routes['original']['quote']['status'] ?? null) === 'priced'
+                            ? $routes['original']['quote']
+                            : $this->calculatePricing($itinerary, (float) $routes['original']['distance_km'], false, $classId)['public'];
                     $suggested = $routes['original']['distance_km'] === $routes['suggested']['distance_km']
                         ? $original
-                        : ($classId === (string) $itinerary->vehicle_class_id
+                        : ($classId === (string) $itinerary->vehicle_class_id && ($routes['suggested']['quote']['status'] ?? null) === 'priced'
                             ? $routes['suggested']['quote']
                             : $this->calculatePricing($itinerary, (float) $routes['suggested']['distance_km'], false, $classId)['public']);
                 } catch (\Throwable) {

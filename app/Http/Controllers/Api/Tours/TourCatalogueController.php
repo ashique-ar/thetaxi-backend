@@ -508,9 +508,16 @@ class TourCatalogueController extends Controller
         return response()->json(['success' => true, 'data' => $suggestion]);
     }
 
-    public function previewRoute(Request $request, TourRoutePlanner $planner): JsonResponse
+    public function previewRoute(Request $request, TourRoutePlanner $planner, \App\Services\Tours\TourItineraryQuoteService $quotes): JsonResponse
     {
         $data = $request->validate([
+            'vehicle_class_id' => 'required|uuid',
+            'service_package_id' => 'nullable|uuid',
+            'start_date' => 'required|date|after_or_equal:today',
+            'duration_days' => 'required|integer|min:1|max:60',
+            'adult_count' => 'required|integer|min:0|max:100',
+            'child_count' => 'required|integer|min:0|max:100',
+            'luggage_count' => 'required|integer|min:0|max:100',
             'days' => 'required|array|min:1|max:60',
             'days.*.day_number' => 'required|integer|min:1|max:60|distinct',
             'days.*.start_destination_id' => 'required|uuid',
@@ -525,6 +532,20 @@ class TourCatalogueController extends Controller
         ]);
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
+        abort_unless((int) $data['duration_days'] === count($data['days']), 422, 'Add one route plan for every trip day.');
+        abort_unless(ServiceVehicleClassSetting::query()
+            ->where('service_type_id', $service->id)
+            ->where('vehicle_class_id', $data['vehicle_class_id'])
+            ->where('is_active', true)
+            ->where('is_hidden', false)
+            ->exists(), 422, 'Choose an available Tour vehicle.');
+        if (!empty($data['service_package_id'])) {
+            abort_unless(ServicePackage::query()
+                ->whereKey($data['service_package_id'])
+                ->where('service_type_id', $service->id)
+                ->where('is_active', true)
+                ->exists(), 422, 'Choose an available Tour package.');
+        }
         $totalStops = collect($data['days'])->sum(fn (array $day): int => count($day['stops']));
         if ($totalStops > 38) {
             throw ValidationException::withMessages(['days' => 'A live Tour route can include up to 38 selected stops.']);
@@ -605,6 +626,20 @@ class TourCatalogueController extends Controller
                 'status' => 'unavailable',
                 'reason' => 'We could not refresh the road route right now. Your selected places are still saved in the plan.',
             ]]);
+        }
+
+        if (($route['status'] ?? null) === 'ready' && is_numeric($route['distance_km'] ?? null)) {
+            $route['class_estimates'] = $quotes->previewClassEstimates([
+                'service_type_id' => (string) $service->id,
+                'vehicle_class_id' => (string) $data['vehicle_class_id'],
+                'service_package_id' => $data['service_package_id'] ?? null,
+                'start_date' => $data['start_date'],
+                'duration_days' => (int) $data['duration_days'],
+                'adult_count' => (int) $data['adult_count'],
+                'child_count' => (int) $data['child_count'],
+                'luggage_count' => (int) $data['luggage_count'],
+                'currency' => app(\App\Services\CurrencyService::class)->getSelectedCurrency(),
+            ], (float) $route['distance_km']);
         }
 
         return response()->json(['success' => true, 'data' => $route]);
