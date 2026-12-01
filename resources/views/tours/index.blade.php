@@ -611,6 +611,10 @@
         .tour-summary-route-edit { border: 0; padding: 0; background: transparent; color: var(--tour-primary); font-size: 0.7rem; font-weight: 700; cursor: pointer; }
         .tour-summary-route-edit:hover { text-decoration: underline; }
         .tour-results .col-md-6 { width: 100%; }
+        .tour-map-stop-card { min-width: 190px; max-width: 260px; padding: 0.15rem; color: #1e293b; }
+        .tour-map-stop-card h4 { margin: 0 0 0.35rem; font-size: 0.9rem; font-weight: 700; }
+        .tour-map-stop-card p { margin: 0; color: #64748b; font-size: 0.75rem; }
+        .tour-map-stop-card + .tour-map-stop-card { border-top: 1px solid #e2e8f0; margin-top: 0.6rem; padding-top: 0.6rem; }
         .tour-summary-day-num { width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fef2f2; color: var(--tour-primary); font-size: 0.68rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.05rem; }
         .tour-summary-price { padding: 0.95rem 0; }
         .tour-summary-price-class { font-size: 0.78rem; color: #475569; font-weight: 500; }
@@ -1369,6 +1373,9 @@
             let classPriceRouteLabel = null;
             let tourMap = null;
             let tourMapOverlays = [];
+            let tourMapInfoWindow = null;
+            let tourMapRoutes = [];
+            let tourMapHelpText = '';
             let routeMapOptions = null;
             let mapRouteSelection = 'suggested';
             let savedItinerary = null;
@@ -1717,16 +1724,18 @@
                     day: plan.day,
                     planKey: selectedTourPlanKey(),
                     points: [
-                        ...(plan.start ? [{ name: `Start · ${plan.start.name}`, point: plan.startPoint }] : []),
-                        ...plan.stops.map(stop => ({ name: stop.name, point: stop.point })),
-                        ...(plan.end ? [{ name: `${plan.day === Number(document.getElementById('tour-days').value) ? 'Finish' : 'Overnight'} · ${plan.end.name}`, point: plan.endPoint }] : []),
+                        ...(plan.start ? [{ name: plan.start.name, role: 'Start', kind: 'Starting location', point: plan.startPoint }] : []),
+                        ...plan.stops.map(stop => ({ name: stop.name, role: 'Stop', kind: stop.kind === 'activity' ? 'Activity' : 'Destination', point: stop.point })),
+                        ...(plan.end ? [{ name: plan.end.name, role: plan.day === Number(document.getElementById('tour-days').value) ? 'Finish' : 'Overnight', kind: 'Route endpoint', point: plan.endPoint }] : []),
                     ].filter(item => item.point),
                 })).filter(day => day.points.length);
             }
-            function drawTourMap(dayRoutes, helpText) {
+            function drawTourMap(dayRoutes, helpText, fitMap = true) {
                 const help = document.getElementById('tour-map-help');
                 const mapElement = document.getElementById('tour-route-map');
                 const validRoutes = (dayRoutes || []).map(day => ({ ...day, points: (day.points || []).filter(item => item.point) })).filter(day => day.points.length);
+                tourMapRoutes = validRoutes;
+                tourMapHelpText = helpText || 'Stops are grouped when they are close together. Select a marker to see its day and place.';
                 tourMapOverlays.forEach(overlay => overlay.setMap(null));
                 tourMapOverlays = [];
                 if (!validRoutes.length) {
@@ -1747,22 +1756,17 @@
                         fullscreenControl: true,
                         gestureHandling: 'cooperative',
                     });
+                    tourMapInfoWindow = new google.maps.InfoWindow();
+                    tourMap.addListener('zoom_changed', () => {
+                        if (tourMapRoutes.length) drawTourMap(tourMapRoutes, tourMapHelpText, false);
+                    });
                 }
                 const bounds = [];
                 const colors = ['#bf2629', '#126b9a', '#23835b', '#7650a0', '#c27616'];
                 validRoutes.forEach((day, dayIndex) => {
                     const color = colors[dayIndex % colors.length];
                     const points = day.points.map(item => ({ lat: item.point[0], lng: item.point[1] }));
-                    points.forEach((point, index) => {
-                        bounds.push(point);
-                        tourMapOverlays.push(new google.maps.Marker({
-                            map: tourMap,
-                            position: point,
-                            title: `Day ${day.day}: ${itemName(day.points[index].name)}`,
-                            label: { text: String(index + 1), color: '#fff', fontWeight: '700' },
-                            icon: { path: google.maps.SymbolPath.CIRCLE, scale: 13, fillColor: color, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 },
-                        }));
-                    });
+                    points.forEach(point => bounds.push(point));
                     const roadPaths = (day.roadPaths || []).filter(path => path.length > 1);
                     if (roadPaths.length) {
                         roadPaths.forEach(path => {
@@ -1773,14 +1777,54 @@
                         tourMapOverlays.push(new google.maps.Polyline({ map: tourMap, path: points, strokeColor: color, strokeOpacity: 0.55, strokeWeight: 3, geodesic: true }));
                     }
                 });
-                if (bounds.length > 1) {
+                if (fitMap && bounds.length > 1) {
                     const extent = new google.maps.LatLngBounds();
                     bounds.forEach(point => extent.extend(point));
                     tourMap.fitBounds(extent, 48);
                 }
-                else tourMap.setCenter(bounds[0]);
-                if (bounds.length === 1) tourMap.setZoom(9);
-                help.textContent = helpText || 'Stops are numbered in visit order. The line shows the order between places, not the road-by-road route.';
+                else if (fitMap && bounds.length === 1) { tourMap.setCenter(bounds[0]); tourMap.setZoom(9); }
+
+                const markerPoints = validRoutes.flatMap((day, dayIndex) => day.points.map((item, index) => ({
+                    point: { lat: item.point[0], lng: item.point[1] },
+                    day: day.day,
+                    index: index + 1,
+                    name: item.name,
+                    role: item.role || 'Stop',
+                    kind: item.kind || 'Tour stop',
+                    color: colors[dayIndex % colors.length],
+                })));
+                const zoom = tourMap.getZoom() || 7;
+                const latitude = tourMap.getCenter()?.lat() || 7.8;
+                const clusterRadiusMeters = 48 * 156543.03392 * Math.cos(latitude * Math.PI / 180) / Math.pow(2, zoom);
+                const clusters = [];
+                markerPoints.forEach(marker => {
+                    const cluster = clusters.find(candidate => {
+                        const latDelta = (candidate.center.lat - marker.point.lat) * 111320;
+                        const lngDelta = (candidate.center.lng - marker.point.lng) * 111320 * Math.cos(latitude * Math.PI / 180);
+                        return Math.hypot(latDelta, lngDelta) <= clusterRadiusMeters;
+                    });
+                    if (cluster) cluster.markers.push(marker);
+                    else clusters.push({ center: marker.point, markers: [marker] });
+                });
+                clusters.forEach(cluster => {
+                    const grouped = cluster.markers.length > 1;
+                    const first = cluster.markers[0];
+                    const marker = new google.maps.Marker({
+                        map: tourMap,
+                        position: cluster.center,
+                        title: grouped ? `${cluster.markers.length} nearby tour stops` : `Day ${first.day}, stop ${first.index}: ${itemName(first.name)}`,
+                        label: { text: grouped ? String(cluster.markers.length) : String(first.index), color: '#fff', fontWeight: '700' },
+                        icon: { path: google.maps.SymbolPath.CIRCLE, scale: grouped ? 16 : 13, fillColor: first.color, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 },
+                        zIndex: grouped ? 1000 : first.index,
+                    });
+                    marker.addListener('click', () => {
+                        const details = cluster.markers.map(stop => `<div class="tour-map-stop-card"><h4>${escapeHtml(stop.name)}</h4><p>Day ${escapeHtml(stop.day)} · Point ${escapeHtml(stop.index)} · ${escapeHtml(stop.role)} · ${escapeHtml(stop.kind)}</p></div>`).join('');
+                        tourMapInfoWindow.setContent(`<div class="tour-map-stop-details">${details}</div>`);
+                        tourMapInfoWindow.open({ map: tourMap, anchor: marker });
+                    });
+                    tourMapOverlays.push(marker);
+                });
+                help.textContent = tourMapHelpText;
             }
             function itemName(value) { return String(value ?? 'Tour stop'); }
             function decodeRoutePolyline(encoded) {
@@ -1850,7 +1894,14 @@
                         const endpoint = endpoints[day - 1];
                         location = String(stop.id || '').startsWith('start-') ? endpoint?.start?.location : endpoint?.end?.location;
                     }
-                    plan.points.push({ name: stop.name, point: tourLocationPoint(location) || tourLocationPoint(stop) });
+                    const role = String(stop.id || '').startsWith('start-') ? 'Start'
+                        : String(stop.id || '').startsWith('end-') ? (day === days ? 'Finish' : 'Overnight') : 'Stop';
+                    plan.points.push({
+                        name: stop.name,
+                        role,
+                        kind: stop.kind === 'activity' ? 'Activity' : role === 'Stop' ? 'Destination' : 'Route endpoint',
+                        point: tourLocationPoint(location) || tourLocationPoint(stop),
+                    });
                 });
                 (route.legs || []).forEach(leg => {
                     const plan = routeDays[(Number(leg.day_number) || 1) - 1];
