@@ -216,6 +216,25 @@
             }
         }
 
+        if (!empty($faqItems)) {
+            $faqEntries = collect($faqItems)->map(function ($faq) {
+                $question = data_get($faq, 'question');
+                $answer = data_get($faq, 'answer');
+                if (!$question || !$answer) return null;
+
+                return [
+                    '@type' => 'Question',
+                    'name' => trim(strip_tags((string) $question)),
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => trim(preg_replace('/\s+/', ' ', strip_tags((string) $answer))),
+                    ],
+                ];
+            })->filter()->values()->all();
+
+            if ($faqEntries) $jsonLd['@graph'][] = ['@type' => 'FAQPage', 'mainEntity' => $faqEntries];
+        }
+
         $contentTypeSlug = !empty($model) && $model instanceof \App\Models\Website\CmsContent
             ? ($model->contentType->slug ?? null)
             : null;

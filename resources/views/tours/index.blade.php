@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Plan your tour')
+@section('title', 'Private Sri Lanka Tours | Plan Your Tour')
+
+@push('meta')
+    @include('partials.seo', [
+        'pageTitle' => 'Plan a Private Sri Lanka Tour',
+        'metaDescription' => 'Create a private Sri Lanka tour itinerary. Choose your travel dates, destinations, activities and vehicle, then review an estimated price or request a quote.',
+        'canonicalUrl' => route('tours.index'),
+        'faqItems' => $tourFaqs,
+    ])
+@endpush
 
 @push('styles')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
