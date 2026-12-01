@@ -1101,14 +1101,14 @@
                         <div class="tour-card-header">
                             <span class="tour-step-badge">3</span>
                             <div>
-                                <h2 class="tour-card-title">Review Your Route &amp; Transport Price</h2>
-                                <p class="tour-card-subtitle">Compare your route and estimated transport price. Our team may need to check some trips.</p>
+                                <h2 class="tour-card-title">Your Tour Price</h2>
+                                <p class="tour-card-subtitle">Your transport estimate updates as you plan your tour.</p>
                             </div>
                         </div>
 
                         <div class="d-flex flex-wrap align-items-center gap-3">
-                            <button id="tour-plan" class="btn tour-btn-primary" type="submit">Compare route and price</button>
-                            <span id="tour-working" class="small tour-muted fw-medium" hidden>Checking route and price…</span>
+                            <button id="tour-plan" class="btn tour-btn-primary" type="submit" hidden>Refresh estimate</button>
+                            <span id="tour-working" class="small tour-muted fw-medium" hidden>Refreshing estimate…</span>
                         </div>
                         <div class="row g-3 mt-3 pt-3 border-top small">
                             <div class="col-md-6">
@@ -1219,7 +1219,6 @@
                         <header class="tour-summary-head">
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <span id="tour-summary-duration" class="tour-summary-duration">3 Days / 2 Nights</span>
-                                <span class="tour-summary-lock"><span class="tour-summary-lock-dot" aria-hidden="true"></span>Instant Lock</span>
                             </div>
                             <h2>Private Island Tour Summary</h2>
                             <span id="tour-summary-vehicle" class="tour-summary-vehicle-sub">Choose your vehicle</span>
@@ -1260,7 +1259,7 @@
                                 <div class="tour-summary-breakdown-line mb-1">
                                     <span id="tour-summary-price-class" class="tour-summary-price-class">Choose a vehicle</span>
                                 </div>
-                                <div id="tour-summary-breakdown" class="tour-summary-breakdown" hidden></div>
+                                <div id="tour-summary-breakdown" class="tour-summary-breakdown" hidden aria-hidden="true"></div>
                                 <div class="tour-summary-total d-flex justify-content-between align-items-center gap-2">
                                     <div>
                                         <strong class="d-block text-dark" style="font-size: 0.95rem; font-weight: 800;">Total Payable</strong>
@@ -1532,7 +1531,6 @@
                 document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Selected vehicle'} (${document.getElementById('tour-days').value} Days)`;
                 document.getElementById('tour-total-distance').textContent = `${quote.distance_km} km estimated`;
                 document.getElementById('tour-summary-price-status').textContent = 'Price held for 30 minutes.';
-                renderPricingBreakdown(quote.breakdown, quote.currency);
                 renderAdvanceNote(Number(quote.total_amount), quote.currency);
                 updateMobileSummaryBar(formatted);
                 const terms = quote.terms_snapshot || [];
@@ -1714,7 +1712,6 @@
                     document.getElementById('tour-summary-currency').textContent = estimate.currency;
                     document.getElementById('tour-total-distance').textContent = `${route.distance_km} km estimated`;
                     document.getElementById('tour-summary-price-status').textContent = 'Estimate updates as your trip changes.';
-                    renderPricingBreakdown(estimate.breakdown, estimate.currency);
                     renderAdvanceNote(Number(estimate.total_amount), estimate.currency);
                     updateMobileSummaryBar(formatted);
                 } else {
@@ -3196,7 +3193,13 @@
                 saveLocalDraft();
                 scheduleAutomaticPriceRefresh();
             });
-            form.addEventListener('change', saveLocalDraft);
+            form.addEventListener('change', event => {
+                saveLocalDraft();
+                if (!event.target.matches('.tour-class-choice')) return;
+                invalidateDisplayedQuote();
+                renderTourSummaryDetails();
+                scheduleAutomaticPriceRefresh();
+            });
             request(`${api}/services`).then(data => {
                 services = data.services || [];
                 if (!services.length) throw new Error('Tours are not available at the moment.');
