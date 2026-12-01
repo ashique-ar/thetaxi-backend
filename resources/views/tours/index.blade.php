@@ -392,10 +392,12 @@
             transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .tour-class-option { padding: 0.75rem 0.875rem; border-radius: 0.7rem; }
-        .tour-class-option .tour-class-meta { padding-top: 0.5rem; gap: 0.75rem !important; }
-        .tour-class-rates { display: flex; flex-wrap: wrap; gap: 0.35rem 0.65rem; margin-top: 0.45rem; padding: 0.35rem 0.5rem; border-radius: 0.45rem; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.72rem; color: var(--tour-ink-soft); }
+        .tour-class-option { padding: 0.65rem 0.75rem; border-radius: 0.7rem; min-height: 5.25rem; }
+        .tour-class-rates { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin-top: 0.45rem; padding: 0.3rem 0.45rem; border-radius: 0.4rem; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.68rem; color: var(--tour-ink-soft); }
         .tour-class-rates strong { color: var(--tour-ink); font-weight: 700; }
+        .tour-class-option .tour-class-meta { padding-top: 0.4rem; gap: 0.85rem !important; }
+        .tour-class-capacity { display: inline-flex; align-items: center; gap: 0.3rem; }
+        .tour-class-capacity i { color: var(--tour-muted); font-size: 0.85rem; }
         .tour-class-estimate { max-width: 48%; text-align: right; line-height: 1.2; }
         .tour-class-estimate strong { display: block; color: var(--tour-primary); font-size: 0.95rem; }
         .tour-class-estimate small { display: block; font-size: 0.65rem; }
@@ -945,10 +947,6 @@
                             </div>
                             <div class="d-flex flex-wrap gap-3 mt-3 pt-2 border-top small">
                                 <label class="form-check mb-0" style="cursor: pointer;">
-                                    <input class="form-check-input tour-gear-toggle" type="checkbox" id="tour-gear-airport" value="Airport pickup">
-                                    <span class="form-check-label">Airport pickup</span>
-                                </label>
-                                <label class="form-check mb-0" style="cursor: pointer;">
                                     <input class="form-check-input tour-gear-toggle" type="checkbox" id="tour-gear-surfboard" value="Surfboard roof rack">
                                     <span class="form-check-label">Surfboard rack</span>
                                 </label>
@@ -1278,7 +1276,7 @@
                             <div class="d-grid gap-2">
                                 <button id="tour-summary-checkout" type="button" class="btn tour-btn-primary tour-summary-pay tour-summary-cta-primary" hidden disabled>Confirm &amp; Reserve Driver <span aria-hidden="true">→</span></button>
                                 <button id="tour-summary-request-quote" type="button" class="btn tour-btn-outline tour-summary-request" hidden>Request a quotation</button>
-                                <button id="tour-summary-goto-contact" type="button" class="btn tour-btn-primary tour-summary-cta-primary">Continue to Contact &amp; Price <span aria-hidden="true">→</span></button>
+                                <button id="tour-summary-goto-contact" type="button" class="btn tour-btn-primary tour-summary-cta-primary">Review Route &amp; Final Price <span aria-hidden="true">→</span></button>
                                 @if (!empty($supportWhatsapp))
                                     <a id="tour-whatsapp-share" href="https://wa.me/{{ $supportWhatsapp }}" target="_blank" rel="noopener noreferrer" class="tour-summary-cta-wa">
                                         <i class="bi bi-whatsapp" aria-hidden="true"></i> Talk with Route Planner on WhatsApp
@@ -2270,21 +2268,15 @@
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const estimate = classPriceEstimates.get(String(item.id));
                     const live = computeLiveClassEstimate(item, dayCount, estimatedKm);
-                    const rateParts = [];
-                    if (live) {
-                        rateParts.push(`<span><strong>${escapeHtml(live.currency)} ${Number(live.perDayRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong> / day</span>`);
-                        if (live.includedKmPerDay != null) rateParts.push(`<span><strong>${escapeHtml(live.includedKmPerDay)} km/day</strong> included</span>`);
-                        if (live.extraKmRate != null) rateParts.push(`<span>Extra km: <strong>${escapeHtml(live.currency)} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km</strong></span>`);
-                    }
-                    const rateStrip = rateParts.length ? `<div class="tour-class-rates">${rateParts.join('')}</div>` : '';
+                    const rateInfo = live ? `<div class="tour-class-rates"><span><strong>${escapeHtml(live.currency)} ${Number(live.perDayRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong> / day</span>${live.includedKmPerDay != null ? `<span><strong>${escapeHtml(live.includedKmPerDay)} km/day</strong> included</span>` : ''}${live.extraKmRate != null ? `<span>Extra km: <strong>${escapeHtml(live.currency)} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km</strong></span>` : ''}</div>` : '';
                     const estimatePrice = estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
-                        ? `<span class="tour-class-estimate"><small>${escapeHtml(classPriceRouteLabel || 'ESTIMATED TOTAL')}</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong><small>for this Tour</small></span>`
+                        ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
                         : estimate?.status === 'quotation_required'
                             ? `<span class="tour-class-estimate"><small>PRICE</small><strong>Team review</strong></span>`
                             : live
-                                ? `<span class="tour-class-estimate"><small>LIVE ESTIMATE</small><strong>${escapeHtml(live.currency)} ${Math.round(live.totalAmount).toLocaleString()}</strong><small>${live.isDistanceBased ? `~${estimatedKm.toLocaleString()} km est.` : `${dayCount} ${dayCount === 1 ? 'day' : 'days'} base`}</small></span>`
+                                ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(live.currency)} ${Math.round(live.totalAmount).toLocaleString()}</strong></span>`
                                 : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Team review' : 'After route plan'}</strong></span>`;
-                    return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-start justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${estimatePrice}</div>${item.description ? `<span class="d-block small tour-muted mt-1">${escapeHtml(item.description)}</span>` : ''}${rateStrip}<div class="tour-class-meta small tour-muted mt-auto d-flex flex-wrap"><span>Up to ${escapeHtml(item.max_passengers)} travellers</span><span>${escapeHtml(item.max_luggage)} luggage items</span></div>${item.is_inquiry_only ? '<span class="d-block small text-warning fw-semibold mt-2">Availability confirmed by our team</span>' : ''}${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
+                    return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-center justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${estimatePrice}</div>${rateInfo}<div class="tour-class-meta small tour-muted d-flex flex-wrap"><span class="tour-class-capacity" title="Up to ${escapeHtml(item.max_passengers)} travellers" aria-label="Up to ${escapeHtml(item.max_passengers)} travellers"><i class="bi bi-people-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_passengers)}</span></span><span class="tour-class-capacity" title="${escapeHtml(item.max_luggage)} luggage items" aria-label="${escapeHtml(item.max_luggage)} luggage items"><i class="bi bi-briefcase-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_luggage)}</span></span></div>${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
                 }).join('');
                 const capWarn = document.getElementById('tour-capacity-warning');
                 if (capWarn) {
@@ -2803,11 +2795,16 @@
                 }
             });
             document.getElementById('tour-summary-goto-contact')?.addEventListener('click', () => {
-                const contactValid = document.getElementById('tour-first-name').value.trim()
-                    && document.getElementById('tour-email').value.trim()
-                    && document.getElementById('tour-phone').value.trim();
-                const target = contactValid ? document.getElementById('tour-plan') : document.getElementById('tour-contact-section');
-                target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const firstMissingContactField = ['tour-first-name', 'tour-email', 'tour-phone']
+                    .map(id => document.getElementById(id))
+                    .find(field => !field.value.trim());
+                if (firstMissingContactField) {
+                    document.getElementById('tour-contact-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstMissingContactField.focus({ preventScroll: true });
+                    firstMissingContactField.reportValidity();
+                    return;
+                }
+                form.requestSubmit();
             });
             document.querySelectorAll('.tour-stepper-btn').forEach(button => button.addEventListener('click', () => {
                 const input = document.getElementById(button.dataset.stepTarget);
