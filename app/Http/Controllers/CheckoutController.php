@@ -233,6 +233,33 @@ class CheckoutController extends Controller
         $this->cartService->updateTotals($cart);
     }
 
+    private function pendingTourCheckoutItem(array $pending, ServiceType $serviceType): array
+    {
+        $plan = $pending['plan'] ?? [];
+        $estimate = is_array($pending['estimate'] ?? null) ? $pending['estimate'] : [];
+        $startDate = (string) ($plan['start_date'] ?? '');
+        $days = max(1, (int) ($plan['duration_days'] ?? 1));
+        $estimatedTotal = is_numeric($estimate['amount'] ?? null) ? max(0, (float) $estimate['amount']) : 0;
+
+        return [
+            'name' => 'Private Tour Plan',
+            'is_tour_pending' => true,
+            'is_tour' => true,
+            'service_type' => $serviceType->code,
+            'service_type_data' => ['id' => (string) $serviceType->id, 'code' => $serviceType->code, 'name' => $serviceType->name],
+            'pickup_date' => $startDate,
+            'return_date' => $startDate ? \Illuminate\Support\Carbon::parse($startDate)->addDays($days - 1)->toDateString() : null,
+            'days' => $days,
+            'passenger_count' => (int) ($plan['adult_count'] ?? 0) + (int) ($plan['child_count'] ?? 0),
+            'luggage_count' => (int) ($plan['luggage_count'] ?? 0),
+            'child_seat_count' => (int) ($plan['child_seat_count'] ?? 0),
+            'price' => $estimatedTotal,
+            'total_price' => $estimatedTotal,
+            'tour_distance_km' => 0,
+            'tour_days_snapshot' => [],
+        ];
+    }
+
     private function sessionTourCustomer(array $cart): ?Customer
     {
         $tourItems = collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']));
@@ -524,7 +551,35 @@ class CheckoutController extends Controller
             $cartData['items'] = $cart;
 
             if (empty($cart)) {
-                return redirect()->route('home')->with('error', 'Your cart is empty.');
+                $pending = $request->session()->get('tour_checkout_pending');
+                $tourService = is_array($pending)
+                    ? $this->websiteSettingsService->getTourService(true)
+                    : null;
+                if (!$tourService || !is_array($pending['plan'] ?? null)) {
+                    return redirect()->route('home')->with('error', 'Your cart is empty.');
+                }
+                $estimate = is_array($pending['estimate'] ?? null) ? $pending['estimate'] : [];
+                $estimatedTotal = is_numeric($estimate['amount'] ?? null) ? max(0, (float) $estimate['amount']) : 0;
+                $cart = [$this->pendingTourCheckoutItem($pending, $tourService)];
+                $cartData['items'] = $cart;
+                $cartData['totals'] = array_merge($cartData['totals'] ?? [], [
+                    'subtotal' => $estimatedTotal,
+                    'service_fee' => 0,
+                    'addon_charges' => 0,
+                    'extra_km_charges' => 0,
+                    'tax' => 0,
+                    'vat' => 0,
+                    'coupon_discount' => 0,
+                    'total' => $estimatedTotal,
+                ]);
+            } elseif ($request->session()->has('tour_checkout_pending')) {
+                $pending = $request->session()->get('tour_checkout_pending');
+                $tourService = $this->websiteSettingsService->getTourService(true);
+                if ($tourService && is_array($pending['plan'] ?? null)) {
+                    $estimate = is_array($pending['estimate'] ?? null) ? $pending['estimate'] : [];
+                    $cart[] = $this->pendingTourCheckoutItem($pending, $tourService);
+                    $cartData['items'] = $cart;
+                }
             }
         } catch (\Exception $e) {
             if ($e instanceof ValidationException) {
@@ -592,7 +647,14 @@ class CheckoutController extends Controller
         }
         if ($offlinePaymentEnabled) $allowedPaymentTypes[] = 'checkin';
 
-        $paymentType = $request->old('payment_type', $request->query('type', 'full'));
+        $pendingTourCheckout = $request->session()->get('tour_checkout_pending');
+        $tourPlanPending = is_array($pendingTourCheckout) && is_array($pendingTourCheckout['plan'] ?? null);
+        $tourPlanPendingIntent = data_get($pendingTourCheckout, 'intent', 'booking');
+        $tourPlanPendingEstimate = data_get($pendingTourCheckout, 'estimate');
+        $paymentType = $request->old('payment_type', $request->query('type', data_get($pendingTourCheckout, 'intent') === 'quotation' ? 'quotation' : 'full'));
+        if ($tourPlanPending && $tourPlanPendingIntent === 'quotation') {
+            $paymentType = 'quotation';
+        }
         if (! in_array($paymentType, $allowedPaymentTypes, true)) {
             $paymentType = $onlinePaymentEnabled ? 'full' : ($offlinePaymentEnabled ? 'checkin' : 'quotation');
         }
@@ -645,7 +707,10 @@ class CheckoutController extends Controller
             'customerLookupEnabled',
             'verificationResendAfter',
             'verifiedCheckoutCustomer',
-            'tourCheckoutCustomer'
+            'tourCheckoutCustomer',
+            'tourPlanPending',
+            'tourPlanPendingIntent',
+            'tourPlanPendingEstimate'
         ));
     }
 
@@ -880,6 +945,99 @@ class CheckoutController extends Controller
                 }
                 $validated['payment_method'] = 'online';
                 break;
+        }
+
+        $pendingTour = $request->session()->get('tour_checkout_pending');
+        if (is_array($pendingTour) && is_array($pendingTour['plan'] ?? null)) {
+            $tourService = $this->websiteSettingsService->getTourService(true);
+            if (!$tourService) {
+                return redirect()->route('tours.index')->with('error', 'Tours are unavailable right now. Please try again later.');
+            }
+
+            $pendingCart = [$this->pendingTourCheckoutItem($pendingTour, $tourService)];
+            $requiredTerms = collect($this->getCheckoutServiceTerms($pendingCart))->flatMap(fn ($terms) => $terms)
+                ->merge(TermsAndCondition::getPaymentTermsForCheckout($paymentType))
+                ->unique('id');
+            $acceptedTerms = $request->input('terms_accepted', []);
+            foreach ($requiredTerms->pluck('id')->unique()->all() as $termId) {
+                if (empty($acceptedTerms[$termId])) {
+                    return redirect()->back()->withInput()->withErrors(['terms_accepted' => 'You must accept all applicable terms and conditions to proceed.']);
+                }
+            }
+
+            $plan = $pendingTour['plan'];
+            $customAnswers = is_array($plan['custom_answers'] ?? null) ? $plan['custom_answers'] : [];
+            if (filled($validated['special_notes'] ?? null)) {
+                $customAnswers['special_requests'] = trim((string) $validated['special_notes']);
+            }
+            $request->merge($plan);
+            $request->merge([
+                'first_name' => $validated['first_name'],
+                'last_name' => $validated['last_name'] ?? null,
+                'email' => $validated['email'],
+                'phone' => $validated['phone_international'] ?? $validated['phone'],
+                'custom_answers' => $customAnswers,
+            ]);
+
+            $tourController = app(\App\Http\Controllers\Website\TourController::class);
+            $created = $tourController->storeDraft($request, $this->customerService, $this->currencyService)->getData(true)['data'] ?? [];
+            $itinerary = $created['itinerary'] ?? null;
+            $routeOptions = $created['route_options'] ?? [];
+            if (!$itinerary || empty($itinerary['id'])) {
+                return redirect()->back()->withInput()->with('error', 'We could not save your Tour plan. Please try again.');
+            }
+            $itineraryId = (string) $itinerary['id'];
+
+            if (($pendingTour['intent'] ?? 'booking') === 'quotation' || $paymentType === 'quotation') {
+                $quotation = $tourController->requestQuotation($request, $itineraryId)->getData(true)['data'] ?? [];
+                return redirect()->to($quotation['confirmation_url'] ?? route('tours.confirmation'));
+            }
+
+            $routeChoice = data_get($routeOptions, 'original.quote.status') === 'priced'
+                ? 'original'
+                : (data_get($routeOptions, 'suggested.quote.status') === 'priced' ? 'suggested' : null);
+            if (!$routeChoice) {
+                $pendingTour['intent'] = 'quotation';
+                $request->session()->put('tour_checkout_pending', $pendingTour);
+                return redirect()->route('checkout')->withInput()->with('error', 'The backend could not confirm an online price for this trip. Request a quotation to continue.');
+            }
+
+            $revision = (int) $itinerary['revision'];
+            if ($routeChoice === 'suggested' && !empty($routeOptions['changed'])) {
+                $request->merge([
+                    'expected_revision' => $revision,
+                    'days' => array_map(fn (array $day): array => [
+                        'day_number' => (int) ($day['day_number'] ?? 0),
+                        'stop_ids' => $day['suggested_stop_ids'] ?? [],
+                    ], $routeOptions['days'] ?? []),
+                ]);
+                $itinerary = $tourController->applyRoute($request, $itineraryId)->getData(true)['data'] ?? $itinerary;
+                $revision = (int) ($itinerary['revision'] ?? $revision);
+            }
+
+            try {
+                $request->merge(['expected_revision' => $revision]);
+                $quote = $tourController->quote($request, $itineraryId)->getData(true)['data'] ?? [];
+            } catch (\Throwable $exception) {
+                report($exception);
+                $pendingTour['intent'] = 'quotation';
+                $request->session()->put('tour_checkout_pending', $pendingTour);
+                return redirect()->route('checkout')->withInput()->with('error', 'The price could not be confirmed online. Request a quotation to continue.');
+            }
+
+            $quoteId = (string) ($quote['id'] ?? '');
+            if (!$quoteId || !is_numeric($quote['total_amount'] ?? null)) {
+                $pendingTour['intent'] = 'quotation';
+                $request->session()->put('tour_checkout_pending', $pendingTour);
+                return redirect()->route('checkout')->withInput()->with('error', 'The price could not be confirmed online. Request a quotation to continue.');
+            }
+
+            $request->merge(['expected_revision' => $revision, 'accept_terms' => true]);
+            $tourController->acceptQuote($request, $itineraryId, $quoteId);
+            $request->merge(['quote_id' => $quoteId, 'expected_revision' => $revision]);
+            $booking = $tourController->submitBooking($request, $itineraryId, $this->cartService)->getData(true)['data'] ?? [];
+
+            return redirect()->to($booking['checkout_url'] ?? route('checkout'));
         }
 
         // Get cart from database

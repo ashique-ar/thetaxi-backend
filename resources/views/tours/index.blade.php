@@ -405,7 +405,9 @@
         .tour-itinerary-day { border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.85rem 0.95rem; background: #fff; transition: border-color 0.15s ease; }
         .tour-itinerary-day:hover { border-color: #cbd5e1; }
         .tour-itinerary-day + .tour-itinerary-day { margin-top: 0.65rem; }
-        .tour-itinerary-route { font-size: 0.85rem; font-weight: 700; color: #14213d; }
+        .tour-itinerary-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.25rem; margin-top: 0.25rem; font-size: 0.8rem; color: #14213d; }
+        .tour-itinerary-route-label { color: var(--tour-muted); font-weight: 600; }
+        .tour-itinerary-route-place { font-weight: 700; }
         .tour-itinerary-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--tour-muted); }
         .tour-itinerary-warning { display: flex; width: fit-content; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 0.4rem; padding: 0.25rem 0.55rem; margin-top: 0.4rem; }
         .tour-text-action { background: none; border: 0; padding: 0; color: var(--tour-primary); font-size: 0.8rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
@@ -861,7 +863,6 @@
                     <nav class="tour-nav-pills" aria-label="Tour planner steps">
                         <a class="tour-nav-pill is-active" href="#tour-step-1">1. Trip &amp; Vehicle</a>
                         <a class="tour-nav-pill" href="#tour-step-2">2. Route &amp; Stops</a>
-                        <a class="tour-nav-pill" href="#tour-contact-section">3. Contact</a>
                     </nav>
                     <div class="tour-live-indicator d-none d-md-inline-flex">
                         <span class="tour-live-dot" aria-hidden="true"></span>
@@ -1098,70 +1099,7 @@
                         </div>
                     </section>
 
-                    <!-- STEP 3: Lead Passenger Contact -->
-                    <section id="tour-contact-section" class="tour-card p-3 p-md-4">
-                        <div class="tour-card-header">
-                            <span class="tour-step-badge">3</span>
-                            <div>
-                                <h2 class="tour-card-title">Your Contact Details</h2>
-                                <p class="tour-card-subtitle">Add your details so we can save your trip plan and price.</p>
-                            </div>
-                        </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label for="tour-first-name" class="form-label">First name *</label>
-                                <input id="tour-first-name" class="form-control" autocomplete="given-name" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="tour-last-name" class="form-label">Last name</label>
-                                <input id="tour-last-name" class="form-control" autocomplete="family-name">
-                            </div>
-                            <div class="col-md-6">
-                                <label for="tour-email" class="form-label">Email address *</label>
-                                <input id="tour-email" type="email" class="form-control" autocomplete="email"
-                                    autocorrect="off" autocapitalize="none" spellcheck="false" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="tour-phone" class="form-label">Mobile number *</label>
-                                <input id="tour-phone" type="tel" class="form-control" autocomplete="tel" required>
-                            </div>
-                            <div class="col-md-6">
-                                <label for="tour-whatsapp" class="form-label">WhatsApp number <span class="small tour-muted">(optional)</span></label>
-                                <input id="tour-whatsapp" type="tel" class="form-control" autocomplete="tel-national" data-custom-name="contact_whatsapp">
-                            </div>
-                            <div class="col-12">
-                                <label for="tour-special-requests" class="form-label">Special Requests or Flight Numbers <span class="small tour-muted">(Optional)</span></label>
-                                <textarea id="tour-special-requests" class="form-control" rows="3" maxlength="2000" placeholder="For example, your flight number or any special requests for the trip." data-custom-name="special_requests"></textarea>
-                            </div>
-                        </div>
-
-                        <div class="mt-3 pt-3 border-top">
-                            @if ($guestBookingEnabled)
-                                <p class="small tour-muted mb-2">Already booked with us? Enter the same email and continue. Your booking will be saved with your existing account. You can verify by email to fill in your saved details here.</p>
-                            @elseif ($customerLookupEnabled)
-                                <p class="small tour-muted mb-2">Returning customers can verify their email to continue. New customers need to sign in.</p>
-                            @else
-                                <p class="small tour-muted mb-2">Please sign in before planning a Tour.</p>
-                            @endif
-                            @if ($customerLookupEnabled)
-                                <button id="tour-send-code" class="btn btn-link px-0 text-decoration-none fw-semibold" style="color: var(--tour-primary);" type="button">
-                                    Verify email and load saved details
-                                </button>
-                                <div class="row g-2 align-items-end mt-1" id="tour-code-panel" hidden>
-                                    <div class="col-sm-6">
-                                        <label for="tour-code" class="form-label">6-digit email code</label>
-                                        <input id="tour-code" class="form-control" inputmode="numeric" autocomplete="one-time-code"
-                                            autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="6">
-                                    </div>
-                                    <div class="col-sm-auto">
-                                        <button id="tour-verify-code" class="btn tour-btn-outline" type="button">Verify and load details</button>
-                                    </div>
-                                </div>
-                                <div id="tour-code-status" class="small mt-2 tour-muted" role="status" aria-live="polite"></div>
-                            @endif
-                        </div>
-                    </section>
 
                     <!-- Transparency & Planning Guarantee Callout -->
                     <div class="tour-guarantee-box">
@@ -1270,7 +1208,7 @@
                             <div class="d-grid gap-2">
                                 <button id="tour-summary-checkout" type="button" class="btn tour-btn-primary tour-summary-pay tour-summary-cta-primary" hidden disabled>Confirm &amp; Reserve Driver <span aria-hidden="true">→</span></button>
                                 <button id="tour-summary-request-quote" type="button" class="btn tour-btn-outline tour-summary-request" hidden>Request a quote</button>
-                                <button id="tour-summary-goto-contact" type="button" class="btn tour-btn-primary tour-summary-cta-primary">Get trip price <span aria-hidden="true">→</span></button>
+                                <button id="tour-summary-goto-contact" type="button" class="btn tour-btn-primary tour-summary-cta-primary">Book now <span aria-hidden="true">→</span></button>
                                 @if (!empty($supportWhatsapp))
                                     <a id="tour-whatsapp-share" href="https://wa.me/{{ $supportWhatsapp }}" target="_blank" rel="noopener noreferrer" class="tour-summary-cta-wa">
                                         <i class="bi bi-whatsapp" aria-hidden="true"></i> Talk with Route Planner on WhatsApp
@@ -1348,22 +1286,10 @@
 @endsection
 
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         (() => {
             const form = document.getElementById('tour-form');
-            const mobileInput = document.getElementById('tour-phone');
-            const whatsappInput = document.getElementById('tour-whatsapp');
-            const phoneInputOptions = {
-                initialCountry: 'lk',
-                preferredCountries: ['lk', 'gb', 'us', 'in', 'au'],
-                separateDialCode: true,
-                nationalMode: true,
-                utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js',
-            };
-            const mobilePhoneInput = typeof window.intlTelInput === 'function' ? window.intlTelInput(mobileInput, phoneInputOptions) : null;
-            const whatsappPhoneInput = typeof window.intlTelInput === 'function' ? window.intlTelInput(whatsappInput, phoneInputOptions) : null;
             const loading = document.getElementById('tour-loading');
             const error = document.getElementById('tour-error');
             const classSelect = document.getElementById('tour-class');
@@ -1466,6 +1392,7 @@
                 }
                 renderClassCards();
                 renderTourSummaryDetails();
+                updateTourBookingActions();
             }
             function updateMobileSummaryBar(priceText = null) {
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
@@ -1845,6 +1772,32 @@
                     if (item[routeChoice]) classPriceEstimates.set(String(item.vehicle_class_id), item[routeChoice]);
                 });
                 renderClassCards();
+                updateTourBookingActions();
+            }
+            function updateTourBookingActions() {
+                const bookButton = document.getElementById('tour-summary-goto-contact');
+                const quoteButton = document.getElementById('tour-summary-request-quote');
+                if (!bookButton || !quoteButton) return;
+                let planReady = false;
+                try {
+                    const days = itineraryDays();
+                    planReady = days.some(day => day.stops.length > 0);
+                } catch (_) {}
+                const hasCurrentRoute = !!currentLiveRouteOptions
+                    && (!currentLiveRouteOptions.planKey || currentLiveRouteOptions.planKey === selectedTourPlanKey());
+                const selectedRoute = currentLiveRouteOptions?.[currentLiveRouteChoice] || currentLiveRouteOptions;
+                const estimate = classPriceEstimates.get(String(classSelect.value))
+                    || (String(currentLiveRouteOptions?.vehicle_class_id || '') === String(classSelect.value) ? selectedRoute?.quote : null);
+                const priced = hasCurrentRoute && selectedRoute?.status !== 'unavailable'
+                    && estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount));
+
+                bookButton.hidden = !planReady || (!priced && !classEstimatesLoading);
+                bookButton.disabled = !planReady || classEstimatesLoading || !hasCurrentRoute || !priced;
+                bookButton.innerHTML = classEstimatesLoading && planReady
+                    ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Checking trip price…'
+                    : 'Book now <span aria-hidden="true">→</span>';
+                quoteButton.hidden = !planReady || classEstimatesLoading || priced;
+                quoteButton.disabled = !planReady || classEstimatesLoading;
             }
             function drawComparedTourMap(which) {
                 const route = routeMapOptions?.[which];
@@ -2168,8 +2121,7 @@
                     } else if (metrics.detourKm > 85) {
                         warningHtml = `<div class="tour-itinerary-warning"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i><span>Includes a ~${metrics.detourKm} km detour off the direct route.</span></div>`;
                     }
-                    const routeLine = [startName, endName].join(' → ');
-                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-day-badge">Day ${day}</span><span class="tour-itinerary-route">${escapeHtml(routeLine)}</span></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><span class="small tour-muted">${day === totalDays ? 'Finish' : `Overnight: ${escapeHtml(endName)}`}</span><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button></div></div>${metaParts.length ? `<div class="tour-itinerary-meta mt-1"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
+                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div><span class="tour-day-badge">Day ${day}</span><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">From</span><span class="tour-itinerary-route-place">${escapeHtml(startName)}</span><span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span><span class="tour-itinerary-route-place">${escapeHtml(endName)}</span></div></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><span class="small tour-muted">${day === totalDays ? 'Finish' : `Overnight: ${escapeHtml(endName)}`}</span><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button></div></div>${metaParts.length ? `<div class="tour-itinerary-meta mt-1"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
                 }).join('');
             }
             itineraryDaysSummary.addEventListener('click', event => {
@@ -2264,6 +2216,119 @@
                 }
                 return body.data;
             }
+            function tourPlanForCheckout() {
+                const customAnswers = Object.fromEntries([...document.querySelectorAll('[data-custom-name]')].reduce((entries, input) => {
+                    if (input.type === 'radio') {
+                        if (input.checked) entries.push([input.dataset.customName, input.value]);
+                    } else {
+                        entries.push([input.dataset.customName, input.type === 'checkbox' ? input.checked : input.value]);
+                    }
+                    return entries;
+                }, []));
+                const gear = selectedGearList();
+                if (gear.length) {
+                    const existingNote = (customAnswers.special_requests || '').trim();
+                    const gearNote = `Requested extras: ${gear.join(', ')}`;
+                    customAnswers.special_requests = existingNote ? `${existingNote}\n${gearNote}` : gearNote;
+                }
+                return {
+                    vehicle_class_id: classSelect.value,
+                    service_package_id: packageSelect.value || null,
+                    start_date: document.getElementById('tour-date').value,
+                    duration_days: Number(document.getElementById('tour-days').value),
+                    adult_count: Number(document.getElementById('tour-adults').value),
+                    child_count: Number(document.getElementById('tour-children').value),
+                    child_seat_count: Number(document.getElementById('tour-child-seats').value),
+                    luggage_count: Number(document.getElementById('tour-luggage').value),
+                    days: itineraryDays(),
+                    custom_answers: customAnswers,
+                };
+            }
+            async function startTourCheckout(intent = 'booking', button = null) {
+                const action = button || document.getElementById('tour-summary-goto-contact');
+                if (!classSelect.value) {
+                    showError('Choose a vehicle before continuing.');
+                    return;
+                }
+                if (action) {
+                    action.disabled = true;
+                    action.dataset.originalText ||= action.textContent.trim();
+                    action.textContent = intent === 'quotation' ? 'Opening quotation…' : 'Opening checkout…';
+                }
+                try {
+                    const estimate = classPriceEstimates.get(String(classSelect.value));
+                    const started = await request('/tours/checkout/start', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            intent,
+                            plan: tourPlanForCheckout(),
+                            estimate: estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
+                                ? { amount: Number(estimate.total_amount), currency: estimate.currency || 'LKR' }
+                                : null,
+                        }),
+                    });
+                    window.location.assign(started.checkout_url);
+                } catch (exception) {
+                    showError(exception.message || 'We could not continue to checkout. Check your trip plan and try again.');
+                    if (action) {
+                        action.disabled = false;
+                        action.textContent = action.dataset.originalText || 'Book now →';
+                    }
+                }
+            }
+            async function loadDayRateFallback(sequence, reason) {
+                classEstimatesLoading = true;
+                classPriceEstimates.clear();
+                classPriceRouteLabel = null;
+                renderClassCards();
+                updateTourBookingActions();
+                const pricingParams = new URLSearchParams({
+                    pricing_start_date: document.getElementById('tour-date').value,
+                    pricing_duration_days: document.getElementById('tour-days').value,
+                    pricing_adults: document.getElementById('tour-adults').value,
+                    pricing_children: document.getElementById('tour-children').value,
+                    pricing_luggage: document.getElementById('tour-luggage').value,
+                    pricing_package_id: packageSelect.value || '',
+                });
+                try {
+                    const data = await request(`${api}/services?${pricingParams.toString()}`);
+                    if (sequence !== liveRoutePreviewRequest) return;
+                    const estimates = data.services?.[0]?.class_estimates || [];
+                    estimates.forEach(item => {
+                        if (item.original) classPriceEstimates.set(String(item.vehicle_class_id), item.original);
+                    });
+                    classPriceRouteLabel = 'DAY RATE ESTIMATE';
+                    classEstimatesLoading = false;
+                    renderClassCards();
+                    updateTourBookingActions();
+                    const estimate = classPriceEstimates.get(String(classSelect.value));
+                    if (estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))) {
+                        const formatted = `${estimate.currency} ${Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                        document.getElementById('tour-total-amount').textContent = Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        document.getElementById('tour-total-amount').classList.remove('is-pending');
+                        document.getElementById('tour-summary-currency').textContent = estimate.currency;
+                        document.getElementById('tour-summary-total-label').textContent = 'Estimated day rate';
+                        document.getElementById('tour-summary-price-status').textContent = `${reason} This is a day-rate estimate; request a quotation for the full trip price.`;
+                        updateMobileSummaryBar(formatted);
+                    } else {
+                        document.getElementById('tour-total-amount').textContent = 'Pending';
+                        document.getElementById('tour-total-amount').classList.add('is-pending');
+                        document.getElementById('tour-summary-currency').textContent = '';
+                        document.getElementById('tour-summary-price-status').textContent = 'A price is not available for this trip. Request a quotation to continue.';
+                    }
+                } catch (_) {
+                    if (sequence !== liveRoutePreviewRequest) return;
+                    classPriceEstimates.clear();
+                    classPriceRouteLabel = null;
+                    classEstimatesLoading = false;
+                    renderClassCards();
+                    updateTourBookingActions();
+                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').classList.add('is-pending');
+                    document.getElementById('tour-summary-currency').textContent = '';
+                    document.getElementById('tour-summary-price-status').textContent = 'A price is not available for this trip. Request a quotation to continue.';
+                }
+            }
             function scheduleLiveRoutePreview() {
                 clearTimeout(liveRoutePreviewTimer);
                 const sequence = ++liveRoutePreviewRequest;
@@ -2275,6 +2340,7 @@
                     classPriceEstimates.clear();
                     classPriceRouteLabel = null;
                     renderClassCards();
+                    updateTourBookingActions();
                     document.getElementById('tour-total-amount').textContent = 'Pending';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
@@ -2298,6 +2364,7 @@
                             classPriceRouteLabel = 'DAY RATE ESTIMATE';
                             classEstimatesLoading = false;
                             renderClassCards();
+                            updateTourBookingActions();
                             const estimate = classPriceEstimates.get(String(classSelect.value));
                             if (estimate?.status === 'priced') {
                                 const formatted = `${estimate.currency} ${Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -2314,6 +2381,7 @@
                                 classPriceRouteLabel = null;
                                 classEstimatesLoading = false;
                                 renderClassCards();
+                                updateTourBookingActions();
                                 document.getElementById('tour-total-amount').textContent = 'Pending';
                                 document.getElementById('tour-total-amount').classList.add('is-pending');
                                 document.getElementById('tour-summary-currency').textContent = '';
@@ -2327,6 +2395,7 @@
                     classEstimatesLoading = false;
                     renderClassCards();
                     renderComparedTourMap(currentLiveRouteOptions);
+                    updateTourBookingActions();
                     return;
                 }
                 classEstimatesLoading = true;
@@ -2368,39 +2437,25 @@
                         });
                         if (sequence !== liveRoutePreviewRequest) return;
                         if (route.status === 'unavailable' || !Number.isFinite(Number(route.distance_km))) {
-                            classPriceEstimates.clear();
-                            classPriceRouteLabel = null;
-                            classEstimatesLoading = false;
-                            renderClassCards();
-                            document.getElementById('tour-total-amount').textContent = 'Pending';
-                            document.getElementById('tour-total-amount').classList.add('is-pending');
-                            document.getElementById('tour-summary-currency').textContent = '';
-                            classEstimatesLoading = false;
+                            await loadDayRateFallback(sequence, 'We could not confirm the route.');
                             const help = document.getElementById('tour-map-help');
                             if (help) help.textContent = 'We could not map the drive between all your stops. Your selected places are still saved.';
-                            document.getElementById('tour-summary-price-status').textContent = 'A price is not available for this trip. Request a quote to continue.';
                             return;
                         }
-                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey };
+                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey, vehicle_class_id: String(classSelect.value) };
                         setClassPriceEstimates(currentLiveRouteOptions, 'original');
                         classEstimatesLoading = false;
                         renderClassCards();
+                        updateTourBookingActions();
                         renderComparedTourMap(currentLiveRouteOptions);
                         renderTourItinerarySummary();
                         renderTourSummaryDetails();
                         showEstimatedSummary(currentLiveRouteOptions, 'original');
                     } catch (_) {
                         if (sequence !== liveRoutePreviewRequest) return;
-                        classPriceEstimates.clear();
-                        classPriceRouteLabel = null;
-                        classEstimatesLoading = false;
-                        renderClassCards();
-                        document.getElementById('tour-total-amount').textContent = 'Pending';
-                        document.getElementById('tour-total-amount').classList.add('is-pending');
-                        document.getElementById('tour-summary-currency').textContent = '';
+                        await loadDayRateFallback(sequence, 'We could not confirm the full route price.');
                         const help = document.getElementById('tour-map-help');
                         if (help) help.textContent = 'We could not map the drive between all your stops. Your selected places are still saved.';
-                        document.getElementById('tour-summary-price-status').textContent = 'A price is not available for this trip. Request a quote to continue.';
                     }
                 }, 650);
             }
@@ -2769,105 +2824,11 @@
                 const issues = (data.issues || []).map(issue => `<li><strong>Day ${escapeHtml(issue.day_number)}:</strong> ${escapeHtml(issueMessage(issue))}</li>`).join('');
                 return `<div class="tour-route-feedback mb-3" role="status">${routeMessage}</div><div class="row g-3">${renderAggregate(data.original, data.changed ? 'Your selected order' : 'Your route')}${data.changed ? renderAggregate(data.suggested, 'Suggested route') : ''}</div>${issues ? `<ul class="tour-route-review-issues">${issues}</ul>` : ''}`;
             }
-            form.addEventListener('submit', async event => {
-                event.preventDefault(); clearError(); invalidateDisplayedQuote();
-                const button = document.getElementById('tour-plan'); button.disabled = true; document.getElementById('tour-working').hidden = false;
-                const busyControls = [...form.querySelectorAll('input,select,textarea,button')].filter(control => control !== button);
-                const priorDisabled = busyControls.map(control => control.disabled);
-                busyControls.forEach(control => { control.disabled = true; });
-                try {
-                    const mobileNumber = mobileInput.value.trim();
-                    const whatsappNumber = whatsappInput.value.trim();
-                    if (mobilePhoneInput) {
-                        await mobilePhoneInput.promise;
-                        if (!mobileNumber || !mobilePhoneInput.isValidNumber()) throw new Error('Enter a valid mobile number, including its country code.');
-                    } else if (!mobileNumber) {
-                        throw new Error('Enter your mobile number.');
-                    }
-                    if (whatsappNumber && whatsappPhoneInput) {
-                        await whatsappPhoneInput.promise;
-                        if (!whatsappPhoneInput.isValidNumber()) throw new Error('Enter a valid WhatsApp number, including its country code.');
-                    }
-                    const payload = {
-                        first_name: document.getElementById('tour-first-name').value,
-                        last_name: document.getElementById('tour-last-name').value,
-                        email: document.getElementById('tour-email').value,
-                        phone: mobilePhoneInput ? mobilePhoneInput.getNumber() : mobileNumber,
-                        vehicle_class_id: classSelect.value,
-                        service_package_id: packageSelect.value || null,
-                        start_date: document.getElementById('tour-date').value,
-                        duration_days: Number(document.getElementById('tour-days').value),
-                        adult_count: Number(document.getElementById('tour-adults').value),
-                        child_count: Number(document.getElementById('tour-children').value),
-                        child_seat_count: Number(document.getElementById('tour-child-seats').value),
-                        luggage_count: Number(document.getElementById('tour-luggage').value),
-                        days: itineraryDays(),
-                        custom_answers: Object.fromEntries([...document.querySelectorAll('[data-custom-name]')].reduce((entries, input) => { if (input.type === 'radio') { if (input.checked) entries.push([input.dataset.customName, input.value]); } else entries.push([input.dataset.customName, input.type === 'checkbox' ? input.checked : input.value]); return entries; }, [])),
-                    };
-                    if (whatsappNumber) payload.custom_answers.contact_whatsapp = whatsappPhoneInput ? whatsappPhoneInput.getNumber() : whatsappNumber;
-                    const gear = selectedGearList();
-                    if (gear.length) {
-                        const existingNote = (payload.custom_answers.special_requests || '').trim();
-                        const gearNote = `Requested extras: ${gear.join(', ')}`;
-                        payload.custom_answers.special_requests = existingNote ? `${existingNote}\n${gearNote}` : gearNote;
-                    }
-                    if (!payload.vehicle_class_id) throw new Error('Choose a vehicle type.');
-                    trackTourEvent('tour_quote_requested', { duration_days: payload.duration_days, vehicle_class_id: payload.vehicle_class_id });
-                    const created = await request('/tours/drafts', { method: 'POST', body: JSON.stringify(payload) });
-                    savedItinerary = created.itinerary;
-                    const routes = created.route_options;
-                    const hadPriorRouteOptions = !!currentRouteOptions;
-                    currentRouteOptions = routes;
-                    if (!routes.changed) {
-                        preferredRouteChoice = 'original';
-                    } else if (!hadPriorRouteOptions || routes[preferredRouteChoice]?.quote?.status !== 'priced') {
-                        preferredRouteChoice = routes.suggested?.quote?.status === 'priced' ? 'suggested' : 'original';
-                    }
-                    currentLiveRouteOptions = { ...routes, planKey: selectedTourPlanKey() };
-                    currentLiveRouteChoice = preferredRouteChoice;
-                    document.getElementById('tour-summary-request-quote').hidden = false;
-                    button.textContent = 'Update route and price';
-                    results.innerHTML = renderRoute(routes) + `<div id="tour-quote" class="mt-4"></div>`;
-                    results.hidden = false;
-                    renderComparedTourMap(routes);
-                    setClassPriceEstimates(routes, preferredRouteChoice);
-                    showEstimatedSummary(routes, preferredRouteChoice);
-                    results.querySelectorAll('.tour-use-route').forEach(button => button.addEventListener('click', async () => {
-                        preferredRouteChoice = button.dataset.route;
-                        currentTourQuote = null;
-                        document.getElementById('tour-summary-checkout').hidden = true;
-                        document.getElementById('tour-summary-terms').hidden = true;
-                        setClassPriceEstimates(routes, button.dataset.route);
-                        showEstimatedSummary(routes, preferredRouteChoice);
-                        renderTourSummaryDetails(routes, preferredRouteChoice);
-                        drawComparedTourMap(preferredRouteChoice);
-                        button.disabled = true;
-                        results.querySelectorAll('.tour-use-route').forEach(option => { option.disabled = true; });
-                        try {
-                            if (button.dataset.route === 'suggested' && routes.changed) {
-                                const routeDays = (routes.days || []).map(day => ({ day_number: day.day_number, stop_ids: day.suggested_stop_ids || [] }));
-                                const applied = await request(`/tours/drafts/${savedItinerary.id}/route`, { method: 'POST', body: JSON.stringify({ expected_revision: savedItinerary.revision, days: routeDays }) });
-                                savedItinerary = applied;
-                                currentRouteOptions = { ...routes, changed: false };
-                            }
-                            if (routes.status === 'unavailable' || routes[button.dataset.route]?.quote?.status !== 'priced') {
-                                showEstimatedSummary(routes, preferredRouteChoice);
-                                document.getElementById('tour-quote').innerHTML = '<div class="alert alert-warning border small mb-0">We could not confirm this price, so checkout is unavailable. Request a quote to continue.</div>';
-                                return;
-                            }
-                            const quote = await request(`/tours/drafts/${savedItinerary.id}/quote`, { method: 'POST', body: JSON.stringify({ expected_revision: savedItinerary.revision }) });
-                            const q = quote;
-                            const amount = Number(q.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                            showQuoteSummary(q);
-                            renderTourSummaryDetails(routes, preferredRouteChoice);
-                            document.getElementById('tour-quote').innerHTML = `<div class="alert alert-success border small mb-0">${escapeHtml(q.currency)} ${amount} is held for 30 minutes. Your summary is ready to continue to checkout.</div>`;
-                        } catch (exception) {
-                            showError(exception.message || 'We could not prepare the quote. Please review your route and try again.');
-                } finally { results.querySelectorAll('.tour-use-route').forEach(option => { option.disabled = currentRouteOptions?.status === 'unavailable' || currentRouteOptions?.[option.dataset.route]?.quote?.status !== 'priced'; }); }
-                    }));
-                    results.querySelectorAll('.tour-result-quotation').forEach(button => button.addEventListener('click', () => sendTourQuotationRequest(button, button.dataset.route)));
-                } catch (exception) { showError(exception.message || 'We could not plan this route. Please check your choices and try again.'); }
-                finally { busyControls.forEach((control, index) => { control.disabled = priorDisabled[index]; }); button.disabled = false; document.getElementById('tour-working').hidden = true; }
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                clearError();
+                scheduleLiveRoutePreview();
+                document.getElementById('tour-summary-price-status').textContent = 'Refreshing the route and price from the booking backend…';
             });
             packageSelect.addEventListener('change', () => {
                 clearAiSuggestion();
@@ -2911,6 +2872,7 @@
                     } else {
                         renderTourSummaryDetails();
                     }
+                    updateTourBookingActions();
                     scheduleAutomaticPriceRefresh();
                     trackTourEvent('tour_vehicle_selected', { vehicle_class_id: input.value });
                     return;
@@ -2932,6 +2894,7 @@
                         scheduleLiveRoutePreview();
                     }
                 }
+                updateTourBookingActions();
             }
             form.addEventListener('input', handleTripFormChange);
             form.addEventListener('change', handleTripFormChange);
@@ -2964,18 +2927,6 @@
                 renderTourSummaryDetails();
                 invalidateDisplayedQuote();
                 scheduleAutomaticPriceRefresh();
-            });
-            document.getElementById('tour-send-code')?.addEventListener('click', async () => {
-                const email = document.getElementById('tour-email').value.trim();
-                if (!email) { showError('Enter your email first.'); return; }
-                const status = document.getElementById('tour-code-status');
-                try { const response = await request('/checkout/customer-email/send-code', { method: 'POST', body: JSON.stringify({ channel: 'email', value: email }) }); status.textContent = response.message || 'If these details match a previous booking, check your email for a code.'; document.getElementById('tour-code-panel').hidden = false; }
-                catch (exception) { status.textContent = exception.message; }
-            });
-            document.getElementById('tour-verify-code')?.addEventListener('click', async () => {
-                const status = document.getElementById('tour-code-status');
-                try { const customer = await request('/checkout/customer-email/verify-code', { method: 'POST', body: JSON.stringify({ channel: 'email', value: document.getElementById('tour-email').value.trim(), code: document.getElementById('tour-code').value.trim() }) }); for (const [field, id] of [['first_name', 'tour-first-name'], ['last_name', 'tour-last-name'], ['email', 'tour-email']]) if (customer[field]) document.getElementById(id).value = customer[field]; if (customer.phone) mobilePhoneInput ? mobilePhoneInput.setNumber(customer.phone) : mobileInput.value = customer.phone; status.textContent = 'Your details are verified.'; }
-                catch (exception) { status.textContent = exception.message; }
             });
             document.getElementById('tour-ai-suggest').addEventListener('click', async event => {
                 const button = event.currentTarget;
@@ -3041,7 +2992,7 @@
                     button.disabled = false;
                 }
             }
-            document.getElementById('tour-summary-request-quote').addEventListener('click', event => sendTourQuotationRequest(event.currentTarget, preferredRouteChoice));
+            document.getElementById('tour-summary-request-quote').addEventListener('click', event => startTourCheckout('quotation', event.currentTarget));
             document.getElementById('tour-mobile-review').addEventListener('click', () => {
                 if (!document.getElementById('tour-summary-checkout').hidden) {
                     document.getElementById('tour-summary-checkout').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3052,16 +3003,7 @@
                 }
             });
             document.getElementById('tour-summary-goto-contact')?.addEventListener('click', () => {
-                const firstMissingContactField = ['tour-first-name', 'tour-email', 'tour-phone']
-                    .map(id => document.getElementById(id))
-                    .find(field => !field.value.trim());
-                if (firstMissingContactField) {
-                    document.getElementById('tour-contact-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    firstMissingContactField.focus({ preventScroll: true });
-                    firstMissingContactField.reportValidity();
-                    return;
-                }
-                form.requestSubmit();
+                startTourCheckout('booking');
             });
             document.querySelectorAll('.tour-stepper-btn').forEach(button => button.addEventListener('click', () => {
                 const input = document.getElementById(button.dataset.stepTarget);
@@ -3342,6 +3284,7 @@
                 invalidateDisplayedQuote();
                 saveLocalDraft();
                 trackTourEvent('tour_route_optimized', { days, mode: 'stop_order' });
+                scheduleLiveRoutePreview();
             });
             document.getElementById('tour-optimize-plan')?.addEventListener('click', () => {
                 if (!catalogue) return;
@@ -3389,6 +3332,7 @@
                 invalidateDisplayedQuote();
                 saveLocalDraft();
                 trackTourEvent('tour_route_optimized', { days, mode: 'entire_plan' });
+                scheduleLiveRoutePreview();
             });
             document.getElementById('tour-whatsapp-share')?.addEventListener('click', () => {
                 trackTourEvent('tour_whatsapp_share');

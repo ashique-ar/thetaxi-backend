@@ -102,6 +102,30 @@ class TourController extends Controller
         ]);
     }
 
+    public function startCheckout(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'intent' => 'required|in:booking,quotation',
+            'plan' => 'required|array',
+            'plan.vehicle_class_id' => 'required|uuid',
+            'plan.start_date' => 'required|date|after_or_equal:today',
+            'plan.duration_days' => 'required|integer|min:1|max:60',
+            'plan.days' => 'required|array|min:1|max:60',
+            'estimate' => 'nullable|array',
+            'estimate.amount' => 'nullable|numeric|min:0',
+            'estimate.currency' => 'nullable|string|size:3',
+        ]);
+        abort_unless(count($data['plan']['days']) === (int) $data['plan']['duration_days'], 422, 'Add a route plan for every trip day.');
+
+        $request->session()->put('tour_checkout_pending', [
+            'intent' => $data['intent'],
+            'plan' => $data['plan'],
+            'estimate' => $data['estimate'] ?? null,
+        ]);
+
+        return response()->json(['success' => true, 'data' => ['checkout_url' => route('checkout')]]);
+    }
+
     public function storeDraft(Request $request, CustomerService $customers, CurrencyService $currency): JsonResponse
     {
         $data = $request->validate([
@@ -286,6 +310,7 @@ class TourController extends Controller
             'tour_checkout_quote_id' => (string) $quote->id,
         ]);
         $request->session()->forget('tour_checkout_inquiry_id');
+        $request->session()->forget('tour_checkout_pending');
 
         return response()->json(['success' => true, 'data' => ['checkout_url' => route('checkout')]]);
     }
@@ -393,6 +418,7 @@ class TourController extends Controller
 
         $request->session()->put('tour_checkout_inquiry_id', (string) $inquiry->id);
         $request->session()->forget('tour_checkout_booking_id');
+        $request->session()->forget('tour_checkout_pending');
 
         return response()->json([
             'success' => true,

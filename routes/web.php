@@ -30,6 +30,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::middleware('tours.schema')->group(function (): void {
     Route::get('/tours', [TourController::class, 'index'])->name('tours.index');
     Route::get('/tours/confirmation', [TourController::class, 'confirmation'])->name('tours.confirmation');
+    Route::post('/tours/checkout/start', [TourController::class, 'startCheckout'])->middleware('throttle:30,1')->name('tours.checkout.start');
     Route::post('/tours/drafts', [TourController::class, 'storeDraft'])
         ->defaults('tour_pricing_context', 'public')->defaults('tour_booking_context', 'customer')
         ->middleware('throttle:30,1')->name('tours.drafts.store');

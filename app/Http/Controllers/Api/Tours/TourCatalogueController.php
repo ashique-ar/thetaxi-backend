@@ -11,10 +11,6 @@ use App\Models\Service\ServiceVehicleClassSetting;
 use App\Models\Tours\TourActivity;
 use App\Models\Tours\TourDestination;
 use App\Models\User;
-use App\Models\Vehicle\VehiclePricing\VehicleGroupCommonRatePricing;
-use App\Models\Vehicle\VehiclePricing\VehicleGroupPricing;
-use App\Models\Vehicle\VehiclePricing\VehiclePricingCommonRateDefinition;
-use App\Models\Vehicle\VehiclePricing\VehiclePricingSlabDefinition;
 use App\Services\AIContentService;
 use App\Services\BookingFlowService;
 use App\Services\CurrencyService;
@@ -30,7 +26,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Collection;
 
 class TourCatalogueController extends Controller
@@ -53,7 +48,6 @@ class TourCatalogueController extends Controller
         $aiItineraryEnabled = filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL);
         $roundTripDefault = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);
         $tourService = app(WebsiteSettingsService::class)->getTourService(true);
-        $currency = app(CurrencyService::class)->getBookingBaseCurrency();
         $initialPricing = null;
         if ($request->filled('pricing_start_date') && $request->filled('pricing_duration_days')) {
             $initialPricing = $request->validate([
@@ -73,7 +67,7 @@ class TourCatalogueController extends Controller
                 ->exists(), 422, 'Choose an available Tour package.');
         }
         $services = collect($tourService ? [$tourService] : [])
-            ->map(function (ServiceType $service) use ($aiItineraryEnabled, $roundTripDefault, $currency, $initialPricing, $quotes): array {
+            ->map(function (ServiceType $service) use ($aiItineraryEnabled, $roundTripDefault, $initialPricing, $quotes): array {
                 $settings = ServiceVehicleClassSetting::query()
                     ->with('vehicleClass:id,name,description')
                     ->where('service_type_id', $service->id)
@@ -92,71 +86,7 @@ class TourCatalogueController extends Controller
                     })
                     ->values();
 
-                $classIds = $settings->pluck('vehicle_class_id')->filter()->values()->all();
-                $hasSlabTables = $classIds !== []
-                    && Schema::hasTable('vehicle_pricing_slab_definitions')
-                    && Schema::hasTable('vehicle_group_pricing');
-                $slabs = !$hasSlabTables ? collect() : VehiclePricingSlabDefinition::query()
-                    ->where('service_type_id', $service->id)
-                    ->where('is_active', true)
-                    ->whereNull('owner_type')
-                    ->whereNull('owner_id')
-                    ->whereNull('service_package_id')
-                    ->orderBy('min_days')
-                    ->orderBy('sort_order')
-                    ->get(['id', 'min_days', 'max_days', 'max_km_per_day']);
-                $slabRates = (!$hasSlabTables || $slabs->isEmpty()) ? collect() : VehicleGroupPricing::query()
-                    ->whereIn('slab_definition_id', $slabs->pluck('id'))
-                    ->whereIn('vehicle_class_id', $classIds)
-                    ->where('rate_type', 'per_day')
-                    ->where('is_active', true)
-                    ->whereNull('owner_type')
-                    ->whereNull('owner_id')
-                    ->orderByDesc('priority')
-                    ->get(['vehicle_class_id', 'slab_definition_id', 'rate'])
-                    ->groupBy('vehicle_class_id');
-                $hasCommonRateTables = $classIds !== []
-                    && Schema::hasTable('vehicle_pricing_common_rate_definitions')
-                    && Schema::hasTable('vehicle_group_common_rate_pricing');
-                $distanceDefs = !$hasCommonRateTables ? collect() : VehiclePricingCommonRateDefinition::query()
-                    ->whereIn('code', ['distance_rate', 'extra_km_rate'])
-                    ->where('is_active', true)
-                    ->whereNull('owner_type')
-                    ->whereNull('owner_id')
-                    ->where(fn($query) => $query->where('service_type_id', $service->id)->orWhereNull('service_type_id'))
-                    ->orderByRaw('CASE WHEN service_type_id IS NOT NULL THEN 0 ELSE 1 END')
-                    ->orderBy('sort_order')
-                    ->pluck('id');
-                $distanceRates = (!$hasCommonRateTables || $distanceDefs->isEmpty()) ? collect() : VehicleGroupCommonRatePricing::query()
-                    ->whereIn('common_rate_definition_id', $distanceDefs)
-                    ->whereIn('vehicle_class_id', $classIds)
-                    ->where('is_active', true)
-                    ->whereNull('owner_type')
-                    ->whereNull('owner_id')
-                    ->orderByDesc('priority')
-                    ->get(['vehicle_class_id', 'value'])
-                    ->keyBy('vehicle_class_id');
-
-                $classes = $settings->map(function (ServiceVehicleClassSetting $setting) use ($slabs, $slabRates, $distanceRates, $currency): array {
-                    $classSlabs = [];
-                    if (!$setting->is_inquiry_only) {
-                        $bySlab = ($slabRates->get($setting->vehicle_class_id) ?? collect())->keyBy('slab_definition_id');
-                        foreach ($slabs as $slab) {
-                            $priceRow = $bySlab->get($slab->id);
-                            if ($priceRow && is_numeric($priceRow->rate)) {
-                                $classSlabs[] = [
-                                    'min_days' => $slab->min_days !== null ? (int) $slab->min_days : 1,
-                                    'max_days' => $slab->max_days !== null ? (int) $slab->max_days : null,
-                                    'per_day_rate' => (float) $priceRow->rate,
-                                    'included_km_per_day' => $slab->max_km_per_day !== null ? (int) $slab->max_km_per_day : null,
-                                ];
-                            }
-                        }
-                    }
-                    $defaultSlab = $classSlabs[0] ?? null;
-                    $extraKmRow = !$setting->is_inquiry_only ? $distanceRates->get($setting->vehicle_class_id) : null;
-                    $extraKmRate = ($extraKmRow && is_numeric($extraKmRow->value)) ? (float) $extraKmRow->value : null;
-
+                $classes = $settings->map(function (ServiceVehicleClassSetting $setting): array {
                     return [
                         'id' => $setting->vehicle_class_id,
                         'name' => $setting->vehicleClass?->name,
@@ -165,11 +95,6 @@ class TourCatalogueController extends Controller
                         'max_passengers' => $setting->max_passengers,
                         'max_luggage' => $setting->max_luggage,
                         'is_inquiry_only' => $setting->is_inquiry_only,
-                        'currency' => $currency,
-                        'per_day_rate' => $defaultSlab['per_day_rate'] ?? null,
-                        'included_km_per_day' => $defaultSlab['included_km_per_day'] ?? null,
-                        'extra_km_rate' => $extraKmRate,
-                        'rate_slabs' => $classSlabs,
                     ];
                 })->values();
                 $packages = ServicePackage::query()
