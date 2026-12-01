@@ -1434,22 +1434,6 @@
             }
             const showError = (message) => { error.textContent = message; error.hidden = false; error.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
             const clearError = () => { error.textContent = ''; error.hidden = true; };
-            function resolveClassRateForDays(item, dayCount) {
-                if (!item || item.is_inquiry_only) return null;
-                const days = Math.max(1, Number(dayCount) || 1);
-                const slabs = Array.isArray(item.rate_slabs) ? item.rate_slabs : [];
-                const matched = slabs.find(slab => days >= (Number(slab.min_days) || 1) && (slab.max_days == null || days <= Number(slab.max_days))) || slabs[0];
-                const perDayRate = matched?.per_day_rate ?? item.per_day_rate;
-                const includedKmPerDay = matched?.included_km_per_day ?? item.included_km_per_day;
-                const extraKmRate = item.extra_km_rate;
-                if (!Number.isFinite(Number(perDayRate))) return null;
-                return {
-                    currency: item.currency || 'LKR',
-                    perDayRate: Number(perDayRate),
-                    includedKmPerDay: Number.isFinite(Number(includedKmPerDay)) ? Number(includedKmPerDay) : null,
-                    extraKmRate: Number.isFinite(Number(extraKmRate)) ? Number(extraKmRate) : null,
-                };
-            }
             function estimateSelectedTourDistanceKm() {
                 if (!catalogue || !startSelect.value) return 0;
                 const planKey = selectedTourPlanKey();
@@ -1461,25 +1445,6 @@
                     totalKm += estimateDayMetrics(day.startPoint, day.stops.map(stop => stop.point).filter(Boolean), day.endPoint).km;
                 });
                 return Math.round(totalKm);
-            }
-            function computeLiveClassEstimate(item, dayCount, estimatedKm) {
-                const rate = resolveClassRateForDays(item, dayCount);
-                if (!rate) return null;
-                const days = Math.max(1, Number(dayCount) || 1);
-                const km = Math.max(0, Number(estimatedKm) || 0);
-                const baseTotal = days * rate.perDayRate;
-                const includedKmTotal = rate.includedKmPerDay != null ? days * rate.includedKmPerDay : null;
-                const isDistanceBased = km > 0 && includedKmTotal != null && km > includedKmTotal && rate.extraKmRate != null;
-                const totalAmount = isDistanceBased ? km * rate.extraKmRate : baseTotal;
-                return {
-                    ...rate,
-                    days,
-                    estimatedKm: km,
-                    baseTotal,
-                    includedKmTotal,
-                    isDistanceBased,
-                    totalAmount,
-                };
             }
             function invalidateDisplayedQuote() {
                 results.hidden = true;
@@ -2271,7 +2236,42 @@
                 const sequence = ++liveRoutePreviewRequest;
                 const plans = buildSelectedTourDayPlans();
                 const planKey = selectedTourPlanKey();
-                if (!startSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) return;
+                if (!startSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) {
+                    currentLiveRouteOptions = null;
+                    liveRoutePreviewTimer = setTimeout(async () => {
+                        const pricingParams = new URLSearchParams({
+                            pricing_start_date: document.getElementById('tour-date').value,
+                            pricing_duration_days: document.getElementById('tour-days').value,
+                            pricing_adults: document.getElementById('tour-adults').value,
+                            pricing_children: document.getElementById('tour-children').value,
+                            pricing_luggage: document.getElementById('tour-luggage').value,
+                            pricing_package_id: packageSelect.value || '',
+                        });
+                        try {
+                            const data = await request(`${api}/services?${pricingParams.toString()}`);
+                            if (sequence !== liveRoutePreviewRequest) return;
+                            const estimates = data.services?.[0]?.class_estimates || [];
+                            classPriceEstimates.clear();
+                            estimates.forEach(item => {
+                                if (item.original) classPriceEstimates.set(String(item.vehicle_class_id), item.original);
+                            });
+                            classPriceRouteLabel = 'DAY RATE ESTIMATE';
+                            renderClassCards();
+                            const estimate = classPriceEstimates.get(String(classSelect.value));
+                            if (estimate?.status === 'priced') {
+                                const formatted = `${estimate.currency} ${Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                                document.getElementById('tour-total-amount').textContent = Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                document.getElementById('tour-summary-currency').textContent = estimate.currency;
+                                document.getElementById('tour-summary-price-label').textContent = 'Transport (day-rate estimate)';
+                                document.getElementById('tour-summary-price-status').textContent = 'Day rate estimate. Route distance may change the final price.';
+                                updateMobileSummaryBar(formatted);
+                            }
+                        } catch (_) {
+                            if (sequence === liveRoutePreviewRequest) document.getElementById('tour-summary-price-status').textContent = 'Day-rate estimate is temporarily unavailable.';
+                        }
+                    }, 650);
+                    return;
+                }
                 if (currentLiveRouteOptions?.planKey === planKey) {
                     renderComparedTourMap(currentLiveRouteOptions);
                     return;
@@ -2292,18 +2292,19 @@
                                 child_count: Number(document.getElementById('tour-children').value) || 0,
                                 luggage_count: Number(document.getElementById('tour-luggage').value) || 0,
                                 days: plans.map(day => ({
-                                day_number: day.day,
-                                start_destination_id: day.startId,
-                                end_destination_id: day.endId,
-                                start_time: day.startTime,
-                                stops: day.stops.map((stop, index) => ({
-                                    visit_id: `day-${day.day}-stop-${index + 1}`,
-                                    kind: stop.kind,
-                                    catalogue_id: stop.id,
-                                    locked: stop.locked,
-                                    ...(stop.arrivalTime ? { arrival_time: stop.arrivalTime } : {}),
+                                    day_number: day.day,
+                                    start_destination_id: day.startId,
+                                    end_destination_id: day.endId,
+                                    start_time: day.startTime,
+                                    stops: day.stops.map((stop, index) => ({
+                                        visit_id: `day-${day.day}-stop-${index + 1}`,
+                                        kind: stop.kind,
+                                        catalogue_id: stop.id,
+                                        locked: stop.locked,
+                                        ...(stop.arrivalTime ? { arrival_time: stop.arrivalTime } : {}),
+                                    })),
                                 })),
-                            })) }),
+                            }),
                         });
                         if (sequence !== liveRoutePreviewRequest) return;
                         if (route.status === 'unavailable' || !Number.isFinite(Number(route.distance_km))) {
@@ -2389,16 +2390,12 @@
                     const selected = String(classSelect.value) === classId;
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const estimate = classPriceEstimates.get(String(item.id));
-                    const live = null; // Live price comes from the server's route estimate.
-                    const rateInfo = live ? `<div class="tour-class-rates"><span><strong>${escapeHtml(live.currency)} ${Number(live.perDayRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong> / day</span>${live.includedKmPerDay != null ? `<span><strong>${escapeHtml(live.includedKmPerDay)} km/day</strong> included</span>` : ''}${live.extraKmRate != null ? `<span>Extra km: <strong>${escapeHtml(live.currency)} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km</strong></span>` : ''}</div>` : '';
                     const estimatePrice = estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
-                        ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
+                        ? `<span class="tour-class-estimate"><small>${escapeHtml(classPriceRouteLabel || 'TRIP ESTIMATE')}</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
                         : estimate?.status === 'quotation_required'
                             ? `<span class="tour-class-estimate"><small>PRICE</small><strong>Price on request</strong></span>`
-                            : live
-                                ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(live.currency)} ${Math.round(live.totalAmount).toLocaleString()}</strong></span>`
-                                : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'After route plan'}</strong></span>`;
-                    return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-center justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${estimatePrice}</div>${rateInfo}<div class="tour-class-meta small tour-muted d-flex flex-wrap"><span class="tour-class-capacity" title="Up to ${escapeHtml(item.max_passengers)} travellers" aria-label="Up to ${escapeHtml(item.max_passengers)} travellers"><i class="bi bi-people-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_passengers)}</span></span><span class="tour-class-capacity" title="${escapeHtml(item.max_luggage)} luggage items" aria-label="${escapeHtml(item.max_luggage)} luggage items"><i class="bi bi-briefcase-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_luggage)}</span></span></div>${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
+                            : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'After route plan'}</strong></span>`;
+                    return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-center justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${estimatePrice}</div><div class="tour-class-meta small tour-muted d-flex flex-wrap"><span class="tour-class-capacity" title="Up to ${escapeHtml(item.max_passengers)} travellers" aria-label="Up to ${escapeHtml(item.max_passengers)} travellers"><i class="bi bi-people-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_passengers)}</span></span><span class="tour-class-capacity" title="${escapeHtml(item.max_luggage)} luggage items" aria-label="${escapeHtml(item.max_luggage)} luggage items"><i class="bi bi-briefcase-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_luggage)}</span></span></div>${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
                 }).join('');
                 const capWarn = document.getElementById('tour-capacity-warning');
                 if (capWarn) {
@@ -2825,6 +2822,14 @@
                     const estimateRoutes = currentLiveRouteOptions || currentRouteOptions;
                     if (selectedEstimate?.status === 'priced' && estimateRoutes) {
                         showEstimatedSummary(estimateRoutes, preferredRouteChoice);
+                    } else if (selectedEstimate?.status === 'priced') {
+                        const formatted = `${selectedEstimate.currency} ${Number(selectedEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                        document.getElementById('tour-total-amount').textContent = Number(selectedEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        document.getElementById('tour-summary-currency').textContent = selectedEstimate.currency;
+                        document.getElementById('tour-summary-price-label').textContent = 'Transport (day-rate estimate)';
+                        document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Selected vehicle'} (${document.getElementById('tour-days').value} Days)`;
+                        document.getElementById('tour-summary-price-status').textContent = 'Day rate estimate. Route distance may change the final price.';
+                        updateMobileSummaryBar(formatted);
                     } else {
                         renderTourSummaryDetails();
                     }
@@ -2845,6 +2850,7 @@
                     scheduleAutomaticPriceRefresh();
                     if (!input.matches('.tour-class-choice')) {
                         currentLiveRouteOptions = null;
+                        currentRouteOptions = null;
                         scheduleLiveRoutePreview();
                     }
                 }
@@ -3319,10 +3325,34 @@
                 saveLocalDraft();
                 scheduleAutomaticPriceRefresh();
             });
-            request(`${api}/services`).then(data => {
+            const initialPricingParams = new URLSearchParams({
+                pricing_start_date: document.getElementById('tour-date').value,
+                pricing_duration_days: document.getElementById('tour-days').value,
+                pricing_adults: document.getElementById('tour-adults').value,
+                pricing_children: document.getElementById('tour-children').value,
+                pricing_luggage: document.getElementById('tour-luggage').value,
+                pricing_package_id: packageSelect.value || '',
+            });
+            request(`${api}/services?${initialPricingParams.toString()}`).then(data => {
                 services = data.services || [];
                 if (!services.length) throw new Error('Tours are not available at the moment.');
-                selectedService = services[0]; fillOptions(); return loadCatalogue();
+                selectedService = services[0];
+                classPriceEstimates.clear();
+                (selectedService.class_estimates || []).forEach(item => {
+                    if (item.original) classPriceEstimates.set(String(item.vehicle_class_id), item.original);
+                });
+                classPriceRouteLabel = 'DAY RATE ESTIMATE';
+                fillOptions();
+                const initialEstimate = classPriceEstimates.get(String(classSelect.value));
+                if (initialEstimate?.status === 'priced') {
+                    const formatted = `${initialEstimate.currency} ${Number(initialEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    document.getElementById('tour-total-amount').textContent = Number(initialEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    document.getElementById('tour-summary-currency').textContent = initialEstimate.currency;
+                    document.getElementById('tour-summary-price-label').textContent = 'Transport (day-rate estimate)';
+                    document.getElementById('tour-summary-price-status').textContent = 'Day rate estimate. Route distance may change the final price.';
+                    updateMobileSummaryBar(formatted);
+                }
+                return loadCatalogue();
             }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourItinerarySummary(); renderTourSummaryDetails(); renderSelectedTourMap(); loading.hidden = true; form.hidden = false; }).catch(exception => { loading.hidden = true; showError(exception.message); });
         })();
     </script>

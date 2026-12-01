@@ -48,14 +48,32 @@ class TourCatalogueController extends Controller
         ]);
     }
 
-    public function publishedServices(): JsonResponse
+    public function publishedServices(Request $request, \App\Services\Tours\TourItineraryQuoteService $quotes): JsonResponse
     {
         $aiItineraryEnabled = filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL);
         $roundTripDefault = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);
         $tourService = app(WebsiteSettingsService::class)->getTourService(true);
         $currency = app(CurrencyService::class)->getBookingBaseCurrency();
+        $initialPricing = null;
+        if ($request->filled('pricing_start_date') && $request->filled('pricing_duration_days')) {
+            $initialPricing = $request->validate([
+                'pricing_start_date' => 'required|date|after_or_equal:today',
+                'pricing_duration_days' => 'required|integer|min:1|max:60',
+                'pricing_adults' => 'required|integer|min:0|max:100',
+                'pricing_children' => 'required|integer|min:0|max:100',
+                'pricing_luggage' => 'required|integer|min:0|max:100',
+                'pricing_package_id' => 'nullable|uuid',
+            ]);
+        }
+        if ($initialPricing && !empty($initialPricing['pricing_package_id'])) {
+            abort_unless(ServicePackage::query()
+                ->whereKey($initialPricing['pricing_package_id'])
+                ->where('service_type_id', $tourService?->id)
+                ->where('is_active', true)
+                ->exists(), 422, 'Choose an available Tour package.');
+        }
         $services = collect($tourService ? [$tourService] : [])
-            ->map(function (ServiceType $service) use ($aiItineraryEnabled, $roundTripDefault, $currency): array {
+            ->map(function (ServiceType $service) use ($aiItineraryEnabled, $roundTripDefault, $currency, $initialPricing, $quotes): array {
                 $settings = ServiceVehicleClassSetting::query()
                     ->with('vehicleClass:id,name,description')
                     ->where('service_type_id', $service->id)
@@ -159,6 +177,36 @@ class TourCatalogueController extends Controller
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->get(['id', 'name', 'description', 'default_vehicle_class_id', 'allowed_upgrade_class_ids', 'tour_itinerary_template', 'tour_itinerary_template_version']);
+                $classEstimates = [];
+                if ($initialPricing && $settings->isNotEmpty()) {
+                    $package = !empty($initialPricing['pricing_package_id'])
+                        ? $packages->firstWhere('id', $initialPricing['pricing_package_id'])
+                        : ($packages->count() === 1 ? $packages->first() : null);
+                    $initialItinerary = new \App\Models\Tours\TourItinerary([
+                        'service_type_id' => (string) $service->id,
+                        'vehicle_class_id' => (string) ($package?->default_vehicle_class_id ?: $settings->first()->vehicle_class_id),
+                        'service_package_id' => $package?->id,
+                        'start_date' => $initialPricing['pricing_start_date'],
+                        'duration_days' => (int) $initialPricing['pricing_duration_days'],
+                        'adult_count' => (int) $initialPricing['pricing_adults'],
+                        'child_count' => (int) $initialPricing['pricing_children'],
+                        'luggage_count' => (int) $initialPricing['pricing_luggage'],
+                        'currency' => app(CurrencyService::class)->getSelectedCurrency(),
+                        'pricing_context' => 'public',
+                    ]);
+                    $dailyRateRoute = [
+                        'distance_km' => 0,
+                        'quote' => ['status' => 'estimate_unavailable'],
+                    ];
+                    $initialOptions = $quotes->options($initialItinerary, [
+                        'status' => 'ready',
+                        'original' => $dailyRateRoute,
+                        'suggested' => $dailyRateRoute,
+                        'changed' => false,
+                        'issues' => [],
+                    ]);
+                    $classEstimates = $initialOptions['class_estimates'] ?? [];
+                }
 
                 return [
                     'description' => $service->description,
@@ -166,6 +214,7 @@ class TourCatalogueController extends Controller
                     'ai_itinerary_helper_enabled' => $aiItineraryEnabled,
                     'round_trip_default' => $roundTripDefault,
                     'classes' => $classes,
+                    'class_estimates' => $classEstimates,
                     'packages' => $packages,
                 ];
             });
@@ -629,7 +678,7 @@ class TourCatalogueController extends Controller
         }
 
         if (($route['status'] ?? null) === 'ready' && is_numeric($route['distance_km'] ?? null)) {
-            $route['class_estimates'] = $quotes->previewClassEstimates([
+            $itinerary = new \App\Models\Tours\TourItinerary([
                 'service_type_id' => (string) $service->id,
                 'vehicle_class_id' => (string) $data['vehicle_class_id'],
                 'service_package_id' => $data['service_package_id'] ?? null,
@@ -639,7 +688,18 @@ class TourCatalogueController extends Controller
                 'child_count' => (int) $data['child_count'],
                 'luggage_count' => (int) $data['luggage_count'],
                 'currency' => app(\App\Services\CurrencyService::class)->getSelectedCurrency(),
-            ], (float) $route['distance_km']);
+                'pricing_context' => 'public',
+            ]);
+            $routeForQuote = $route + ['quote' => ['status' => 'estimate_unavailable']];
+            $options = $quotes->options($itinerary, [
+                'status' => 'ready',
+                'original' => $routeForQuote,
+                'suggested' => $routeForQuote,
+                'changed' => false,
+                'issues' => $route['issues'] ?? [],
+            ]);
+            $route['quote'] = $options['original']['quote'];
+            $route['class_estimates'] = $options['class_estimates'] ?? [];
         }
 
         return response()->json(['success' => true, 'data' => $route]);

@@ -27,9 +27,9 @@ class TourItineraryQuoteService
     {
     }
 
-    public function options(TourItinerary $itinerary): array
+    public function options(TourItinerary $itinerary, ?array $plannedRoutes = null): array
     {
-        $routes = $this->plan($itinerary);
+        $routes = $plannedRoutes ?? $this->plan($itinerary);
         if ($routes['status'] === 'unavailable') {
             return $routes + ['price_difference' => null];
         }
@@ -66,31 +66,6 @@ class TourItineraryQuoteService
         $routes['class_estimates'] = $this->classEstimates($itinerary, $routes);
 
         return $routes;
-    }
-
-    public function previewClassEstimates(array $context, float $distance): array
-    {
-        $itinerary = new TourItinerary([
-            'service_type_id' => $context['service_type_id'],
-            'vehicle_class_id' => $context['vehicle_class_id'],
-            'service_package_id' => $context['service_package_id'] ?? null,
-            'start_date' => $context['start_date'],
-            'duration_days' => (int) $context['duration_days'],
-            'adult_count' => (int) $context['adult_count'],
-            'child_count' => (int) $context['child_count'],
-            'luggage_count' => (int) $context['luggage_count'],
-            'currency' => $context['currency'],
-            'pricing_context' => 'public',
-        ]);
-        $route = [
-            'distance_km' => $distance,
-            'quote' => ['status' => 'estimate_unavailable'],
-        ];
-
-        return $this->classEstimates($itinerary, [
-            'original' => $route,
-            'suggested' => $route,
-        ]);
     }
 
     public function createQuote(TourItinerary $itinerary, int $revision): TourQuote
