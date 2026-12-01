@@ -16,8 +16,8 @@
                 <div class="space-y-6 lg:col-span-7">
                     @if ($tourPlanPending)
                         <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="status">
-                            <strong>{{ $tourPlanPendingIntent === 'quotation' ? 'Request a Tour quotation' : 'Confirm your Tour plan' }}</strong>
-                            <p class="mt-1 mb-0 text-xs text-sky-800">Use the checkout contact details below. We will calculate and confirm the full Tour price before any payment.</p>
+                            <strong>{{ $tourPlanPendingIntent === 'quotation' ? 'Request a Tour quotation' : 'Complete your Tour booking' }}</strong>
+                            <p class="mt-1 mb-0 text-xs text-sky-800">Choose a payment option below. We will confirm the final route price before processing your payment.</p>
                         </div>
                     @endif
                     @include('checkout.v2.customer')

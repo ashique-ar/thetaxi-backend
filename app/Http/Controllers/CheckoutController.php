@@ -1035,9 +1035,7 @@ class CheckoutController extends Controller
             $request->merge(['expected_revision' => $revision, 'accept_terms' => true]);
             $tourController->acceptQuote($request, $itineraryId, $quoteId);
             $request->merge(['quote_id' => $quoteId, 'expected_revision' => $revision]);
-            $booking = $tourController->submitBooking($request, $itineraryId, $this->cartService)->getData(true)['data'] ?? [];
-
-            return redirect()->to($booking['checkout_url'] ?? route('checkout'));
+            $tourController->submitBooking($request, $itineraryId, $this->cartService);
         }
 
         // Get cart from database

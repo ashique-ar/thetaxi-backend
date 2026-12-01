@@ -435,7 +435,7 @@
         .tour-editor-top-panel { background: #fff; border: 1px solid var(--tour-border); border-radius: 0.75rem; padding: 0.75rem 0.9rem; }
         .tour-category-scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 0.45rem; padding-bottom: 0.2rem; }
         .tour-category-scroll::-webkit-scrollbar { display: none; }
-        .tour-stop-chip { border: 0; border-radius: 999px; padding: 0.25rem 0.6rem; background: #eef8f4; color: #155f4b; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; }
+        .tour-stop-chip { border: 0; border-radius: 999px; padding: 0 0.6rem; background: #eef8f4; color: #155f4b; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; }
         .tour-stop-chip:hover { background: #dcfce7; }
         .tour-category-chip { border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 34px; font-size: 0.78rem; font-weight: 600; }
         .tour-category-chip.active { background: #14213d; border-color: #14213d; color: #fff; }
