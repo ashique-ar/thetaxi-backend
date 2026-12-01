@@ -75,7 +75,15 @@ class TourController extends Controller
         $inquiryId = $request->session()->get('tour_checkout_inquiry_id');
         abort_unless($customer && ($bookingId || $inquiryId), 404);
         $booking = $bookingId
-            ? Booking::query()->with('bookingItems.vehicleClass')->whereKey($bookingId)->where('customer_id', $customer->id)->firstOrFail()
+            ? Booking::query()->with([
+                'customer.user',
+                'bookingAddons.addon',
+                'bookingItems.vehicleGroup',
+                'bookingItems.serviceType',
+                'bookingItems.booking',
+                'bookingItems.vehicleClass',
+                'acceptedTerms.terms',
+            ])->whereKey($bookingId)->where('customer_id', $customer->id)->firstOrFail()
             : null;
         $inquiry = $inquiryId
             ? Inquiry::query()->whereKey($inquiryId)->where('customer_id', $customer->id)->firstOrFail()
@@ -84,7 +92,14 @@ class TourController extends Controller
             $booking->setAttribute('public_reference', $booking->booking_number ?: (string) $booking->id);
         }
 
-        return view('tours.confirmation', compact('booking', 'inquiry'));
+        return view('checkout.success', [
+            'type' => $booking ? 'payment' : 'quotation',
+            'reference' => $booking?->booking_number ?: $inquiry?->inquiry_number,
+            'method' => null,
+            'status' => $booking?->status ?: 'received',
+            'booking' => $booking,
+            'tourInquiry' => $inquiry,
+        ]);
     }
 
     public function storeDraft(Request $request, CustomerService $customers, CurrencyService $currency): JsonResponse

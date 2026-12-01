@@ -470,7 +470,15 @@ class TourCatalogueController extends Controller
                 || !is_finite((float) $pricing['total_amount'])
                 || (float) $pricing['total_amount'] < 0
             ) {
-                return ['status' => 'quotation_required', 'reason' => 'Transport pricing needs staff review because a complete class rate configuration was not available.'];
+                Log::warning('Tour route estimate could not resolve a complete vehicle class rate.', [
+                    'service_type_id' => $service->id,
+                    'vehicle_class_id' => $data['vehicle_class_id'],
+                    'distance_km' => $distance,
+                    'reason_code' => data_get($pricing, 'calculation_metadata.reason_code'),
+                    'candidate_failures' => data_get($pricing, 'calculation_metadata.candidate_failures', []),
+                ]);
+
+                return ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'];
             }
 
             return [

@@ -14,6 +14,7 @@ use App\Services\BookingFlowService;
 use App\Services\CurrencyService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class TourItineraryQuoteService
@@ -33,7 +34,7 @@ class TourItineraryQuoteService
             return $routes + ['price_difference' => null];
         }
         if ($routes['status'] !== 'ready') {
-            $reason = 'This route has a timing conflict and needs staff review before a transport price can be confirmed.';
+            $reason = 'Some stops may not fit the planned times. Adjust the day plan and try again.';
             $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => $reason];
             $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => $reason];
 
@@ -47,8 +48,8 @@ class TourItineraryQuoteService
             ->where('is_hidden', false)
             ->first();
         if (!$setting || $setting->is_inquiry_only) {
-            $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => 'This vehicle class requires staff confirmation.'];
-            $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => 'This vehicle class requires staff confirmation.'];
+            $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'];
+            $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'];
             $routes['price_difference'] = null;
         } else {
             $originalPricing = $this->calculatePricing($itinerary, $routes['original']['distance_km']);
@@ -366,8 +367,17 @@ class TourItineraryQuoteService
         ], $captureTourPricingBranches);
         $pricing = $this->currencyService->convertPricingStructure($pricing, $baseCurrency, $itinerary->currency);
         if (!isset($pricing['calculation_metadata']['definition_used']) || !is_numeric($pricing['total_amount'] ?? null)) {
+            Log::warning('Tour itinerary estimate could not resolve a complete vehicle class rate.', [
+                'itinerary_id' => $itinerary->id,
+                'service_type_id' => $itinerary->service_type_id,
+                'vehicle_class_id' => $vehicleClassId ?? $itinerary->vehicle_class_id,
+                'distance_km' => $distance,
+                'reason_code' => data_get($pricing, 'calculation_metadata.reason_code'),
+                'candidate_failures' => data_get($pricing, 'calculation_metadata.candidate_failures', []),
+            ]);
+
             return [
-                'public' => ['status' => 'quotation_required', 'reason' => 'Transport pricing needs staff review because a complete class rate configuration was not available.'],
+                'public' => ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'],
                 'snapshot' => null,
             ];
         }

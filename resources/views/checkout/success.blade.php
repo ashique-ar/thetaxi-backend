@@ -9,13 +9,15 @@
 
 @section('content')
     @php
+        $tourInquiry = $tourInquiry ?? null;
+        $isTourInquiry = $tourInquiry !== null;
         $isQuotation = $type === 'quotation';
         $workflowData = is_string($booking?->workflow_data)
             ? json_decode($booking->workflow_data, true)
             : ($booking?->workflow_data ?? []);
         $checkoutContact = (array) ($workflowData['checkout_contact'] ?? []);
         $customerName = trim((string) ($checkoutContact['first_name'] ?? '') . ' ' . (string) ($checkoutContact['last_name'] ?? ''))
-            ?: ($booking?->customer?->full_name ?: 'Valued Customer');
+            ?: ($booking?->customer?->full_name ?: ($tourInquiry?->name ?: 'Valued Customer'));
         $isAdvancePayment = $booking && $booking->payment_type === 'advance' && $booking->payment_status === 'paid';
         $isFullPayment = $booking && $booking->payment_type === 'full' && $booking->payment_status === 'paid';
         $isPaid = $isAdvancePayment || $isFullPayment;
@@ -67,7 +69,7 @@
                         <i class="bi bi-file-text-fill"></i>
                     </div> --}}
                     <h1>Quotation Request Submitted!</h1>
-                    <p class="lead">Thank you for your interest. Our team will review your request and contact you with a quotation.</p>
+                    <p class="lead">{{ $isTourInquiry ? 'Thank you. We’ll review your Tour plan and contact you with a quotation.' : 'Thank you for your interest. Our team will review your request and contact you with a quotation.' }}</p>
                 @elseif($isAdvancePayment)
                     {{-- <div class="success-icon paid">
                         <i class="bi bi-check-circle-fill"></i>
@@ -115,7 +117,7 @@
 
                         <p class="intro-text">
                             @if ($isQuotation)
-                                Thank you for your quotation request. Our team will review your requirements and contact you with an offer.
+                                {{ $isTourInquiry ? 'Thank you for your Tour quotation request. We’ll review your itinerary and contact you with an offer.' : 'Thank you for your quotation request. Our team will review your requirements and contact you with an offer.' }}
                             @elseif($isAdvancePayment)
                                 Thank you for your advance payment with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}!
                                 Your {{ $advancePercentage }}% advance payment is confirmed, and your booking is confirmed. The remaining balance is due {{ $tourOnlyBooking ? 'according to your Tour booking terms' : 'at vehicle pickup' }}.
@@ -422,6 +424,51 @@
 
                             <p style="text-align: center; color: #555; font-size: 15px;">Thank you for choosing
                                 {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}. We look forward to serving you!</p>
+                        @elseif ($isTourInquiry)
+                            @php
+                                $tourPayload = (array) ($tourInquiry->payload ?? []);
+                                $tourParty = (array) ($tourPayload['party'] ?? []);
+                                $tourDays = (array) ($tourPayload['days'] ?? []);
+                            @endphp
+                            <div class="reference-box">
+                                <div class="reference-label">Quotation Reference</div>
+                                <div class="reference-number">{{ $tourInquiry->inquiry_number }}</div>
+                            </div>
+                            <div class="section">
+                                <h2 class="section-title"><span class="icon">🗺️</span> Tour plan received</h2>
+                                <table class="info-table">
+                                    @if (!empty($tourPayload['vehicle_class']))
+                                        <tr><td>Vehicle</td><td>{{ $tourPayload['vehicle_class'] }}</td></tr>
+                                    @endif
+                                    @if (!empty($tourPayload['start_date']))
+                                        <tr><td>Start date</td><td>{{ \Carbon\Carbon::parse($tourPayload['start_date'])->format('M d, Y') }}</td></tr>
+                                    @endif
+                                    @if (!empty($tourPayload['duration_days']))
+                                        <tr><td>Duration</td><td>{{ $tourPayload['duration_days'] }} {{ (int) $tourPayload['duration_days'] === 1 ? 'day' : 'days' }}</td></tr>
+                                    @endif
+                                    <tr>
+                                        <td>Travellers</td>
+                                        <td>{{ (int) ($tourParty['adults'] ?? 0) }} adults{{ !empty($tourParty['children']) ? ', ' . (int) $tourParty['children'] . ' children' : '' }}{{ !empty($tourParty['luggage']) ? ', ' . (int) $tourParty['luggage'] . ' bags' : '' }}</td>
+                                    </tr>
+                                </table>
+                                @if ($tourDays)
+                                    <div class="tour-confirmation-days mt-3">
+                                        @foreach ($tourDays as $day)
+                                            <div class="tour-confirmation-day">
+                                                <strong>Day {{ $day['day_number'] ?? $loop->iteration }}</strong>
+                                                <span>{{ data_get($day, 'start.name', 'Start') }}@foreach (($day['stops'] ?? []) as $stop) → {{ $stop['name'] ?? 'Selected stop' }}@endforeach → {{ data_get($day, 'end.name', 'End') }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="highlight-box info">
+                                <p class="mb-0">This is a quotation request only. No vehicle has been reserved and no payment has been taken.</p>
+                            </div>
+                            <div class="btn-container">
+                                <a href="{{ route('tours.index') }}" class="btn btn-new">Plan another Tour</a>
+                                <a href="{{ route('home') }}" class="btn btn-outline-primary">Visit our website</a>
+                            </div>
                         @endif
                     </div>
                 </div>

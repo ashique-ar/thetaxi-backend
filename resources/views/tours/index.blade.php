@@ -566,6 +566,17 @@
             border: 0;
             padding-bottom: 0;
         }
+        .tour-route-feedback { border: 1px solid var(--tour-border); border-radius: 0.65rem; background: #f8fafc; color: var(--tour-ink-soft); padding: 0.7rem 0.8rem; font-size: 0.8rem; line-height: 1.5; }
+        .tour-route-review-card { height: 100%; padding: 0.85rem; border: 1px solid var(--tour-border); border-radius: 0.75rem; background: var(--tour-surface); color: var(--tour-ink); }
+        .tour-route-review-card h3 { margin: 0 0 0.35rem; color: var(--tour-ink); font-size: 0.88rem; font-weight: 700; }
+        .tour-route-review-distance { margin: 0 0 0.65rem; color: var(--tour-ink-soft); font-size: 0.78rem; }
+        .tour-route-review-price { margin: 0 0 0.65rem; color: var(--tour-primary); font-size: 1rem; font-weight: 700; }
+        .tour-route-review-request { margin: 0 0 0.65rem; color: var(--tour-ink-soft); font-size: 0.78rem; }
+        .tour-route-selected { display: block; padding: 0.55rem 0.7rem; border: 1px solid var(--tour-border); border-radius: 0.55rem; color: var(--tour-ink-soft); font-size: 0.78rem; font-weight: 600; text-align: center; }
+        .tour-route-review-card .tour-route-stop { font-size: 0.78rem; line-height: 1.55; }
+        .tour-route-review-card .tour-btn-primary,
+        .tour-route-review-card .tour-btn-outline { width: 100%; font-size: 0.8rem; }
+        .tour-route-review-issues { margin: 0.75rem 0 0; color: var(--tour-ink-soft); font-size: 0.75rem; }
 
         /* Guarantee / Advisory Callout */
         .tour-guarantee-box {
@@ -2660,12 +2671,19 @@
             function renderRoute(data) {
                 const unavailable = data.status !== 'ready';
                 const routeMessage = data.status === 'unavailable'
-                    ? 'We could not verify every road route. You can save this plan and ask our team to review it.'
+                    ? 'We could not confirm all driving directions. You can keep planning and request a price for this route.'
                     : data.changed
-                        ? 'We found a shorter trip plan. Compare both options; visits may move between days while overnight and finish places stay fixed.'
+                        ? 'We found another route option. Compare the stops and distance, then choose the route you prefer.'
                         : data.status === 'review_required'
-                            ? 'This schedule has timing conflicts. Ask our team to review it before a transport price can be confirmed.'
-                            : 'We did not find a shorter route to suggest. You can keep your selected route or ask our team to review it.';
+                            ? 'Some stops may not fit the planned times. Adjust the day plan below and review the route again.'
+                            : 'Your selected route is shown below. Review the distance and stops for each day.';
+                const issueMessage = issue => ({
+                    late_arrival: 'A planned arrival does not match its set time. Review the stop time or visit order.',
+                    arrival_before_open: 'A stop is scheduled before it opens. Change its time or visit order.',
+                    outside_opening_hours: 'A visit may finish after closing time. Adjust its time or visit order.',
+                    day_duration_exceeded: 'Travel and visits may be too long for one day. Move a stop to another day.',
+                    route_unavailable: 'Driving directions could not be confirmed for this route.',
+                }[issue.code] || 'Review the stops and timing for this day.');
                 const formatRouteStops = schedule => schedule.map(stop => {
                     const endpoint = stop.stop_id?.startsWith('start-') ? 'Start: '
                         : stop.stop_id?.startsWith('end-') ? 'Finish: ' : '';
@@ -2674,12 +2692,18 @@
                 const renderAggregate = (route, label) => {
                     const canQuote = route.quote?.status === 'priced' && !unavailable;
                     const canApplySuggestion = label === 'Suggested route' && data.changed && data.status !== 'unavailable';
-                    const disabledLabel = route.quote?.status === 'quotation_required' || unavailable ? 'Our team needs to review this route' : 'Our team needs to check this price';
                     const canUse = canQuote || canApplySuggestion;
-                    const buttonLabel = canQuote ? 'Use this route and review price' : canApplySuggestion ? 'Use suggested route (team review may be needed)' : disabledLabel;
-                    return `<div class="col-md-6"><div class="tour-option d-flex flex-column h-100"><h3 class="h6 fw-bold mb-2">${escapeHtml(label)}</h3><p class="small mb-2"><strong>${route.distance_km == null ? 'Distance unavailable' : `${escapeHtml(route.distance_km)} km total`}</strong>${route.duration_seconds != null ? ` · ${Math.round(route.duration_seconds / 3600 * 10) / 10} hr driving` : ''}</p>${route.quote?.status === 'priced' ? `<p class="h5 fw-bold mb-3" style="color: var(--tour-primary);">${escapeHtml(route.quote.currency)} ${Number(route.quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>` : `<p class="small text-warning fw-semibold mb-3">${escapeHtml(route.quote?.reason || 'Our team needs to check this price.')}</p>`}<div class="mb-3">${(route.days || []).map(day => `<div class="tour-route-stop small"><span class="fw-bold">Day ${day.day_number}:</span> ${formatRouteStops(day.schedule || [])}</div>`).join('')}</div><button type="button" class="btn tour-btn-outline mt-auto tour-use-route" data-route="${label === 'Suggested route' ? 'suggested' : 'original'}" ${canUse ? '' : 'disabled'}>${buttonLabel}</button></div></div>`;
+                    const routeKey = label === 'Suggested route' ? 'suggested' : 'original';
+                    const action = canUse
+                        ? `<button type="button" class="btn tour-btn-primary mt-auto tour-use-route" data-route="${routeKey}">Use this route</button>`
+                        : `<span class="tour-route-selected mt-auto">${routeKey === preferredRouteChoice ? 'Selected route' : 'Route option unavailable'}</span>`;
+                    const price = route.quote?.status === 'priced'
+                        ? `<p class="tour-route-review-price">${escapeHtml(route.quote.currency)} ${Number(route.quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>`
+                        : `<p class="tour-route-review-request"><strong>Price on request.</strong> We’ll confirm the price with you before booking.</p>`;
+                    return `<div class="col-md-6"><section class="tour-route-review-card d-flex flex-column"><h3>${escapeHtml(label)}</h3><p class="tour-route-review-distance"><strong>${route.distance_km == null ? 'Distance unavailable' : `${escapeHtml(route.distance_km)} km total`}</strong>${route.duration_seconds != null ? ` · ${Math.round(route.duration_seconds / 3600 * 10) / 10} hr driving` : ''}</p>${price}<div class="mb-3">${(route.days || []).map(day => `<div class="tour-route-stop"><span class="fw-bold">Day ${day.day_number}:</span> ${formatRouteStops(day.schedule || [])}</div>`).join('')}</div>${action}</section></div>`;
                 };
-                return `<div class="alert ${unavailable ? 'alert-warning' : 'alert-info'}">${routeMessage}</div><div class="row g-3">${renderAggregate(data.original, data.changed ? 'Your selected order' : 'Your route')}${data.changed ? renderAggregate(data.suggested, 'Suggested route') : ''}</div><div class="small tour-muted mt-3">${(data.issues || []).map(issue => `<p class="mb-1">Day ${issue.day_number}: ${escapeHtml(issue.message)}</p>`).join('')}<p class="mb-0">Activity visits are route stops only. Entry tickets and reservations are arranged separately.</p></div>`;
+                const issues = (data.issues || []).map(issue => `<li><strong>Day ${escapeHtml(issue.day_number)}:</strong> ${escapeHtml(issueMessage(issue))}</li>`).join('');
+                return `<div class="tour-route-feedback mb-3" role="status">${routeMessage}</div><div class="row g-3">${renderAggregate(data.original, data.changed ? 'Your selected order' : 'Your route')}${data.changed ? renderAggregate(data.suggested, 'Suggested route') : ''}</div>${issues ? `<ul class="tour-route-review-issues">${issues}</ul>` : ''}`;
             }
             form.addEventListener('submit', async event => {
                 event.preventDefault(); clearError(); invalidateDisplayedQuote();

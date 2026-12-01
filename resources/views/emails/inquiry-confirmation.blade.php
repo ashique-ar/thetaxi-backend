@@ -67,6 +67,37 @@
         <div class="reference-number">{{ $inquiry->inquiry_number }}</div>
     </div>
 
+    @if ($inquiry->inquiry_type === 'tour_review')
+        @php
+            $tourPayload = (array) ($inquiry->payload ?? []);
+            $tourParty = (array) ($tourPayload['party'] ?? []);
+            $tourDays = (array) ($tourPayload['days'] ?? []);
+        @endphp
+        <div class="section">
+            <h2 class="section-title"><span class="icon">Tour</span> Your Tour plan</h2>
+            <table class="info-table">
+                @if (!empty($tourPayload['vehicle_class']))
+                    <tr><td>Vehicle</td><td>{{ $tourPayload['vehicle_class'] }}</td></tr>
+                @endif
+                @if (!empty($tourPayload['start_date']))
+                    <tr><td>Start date</td><td>{{ \Carbon\Carbon::parse($tourPayload['start_date'])->format('M d, Y') }}</td></tr>
+                @endif
+                @if (!empty($tourPayload['duration_days']))
+                    <tr><td>Duration</td><td>{{ $tourPayload['duration_days'] }} {{ (int) $tourPayload['duration_days'] === 1 ? 'day' : 'days' }}</td></tr>
+                @endif
+                <tr>
+                    <td>Travellers</td>
+                    <td>{{ (int) ($tourParty['adults'] ?? 0) }} adults{{ !empty($tourParty['children']) ? ', ' . (int) $tourParty['children'] . ' children' : '' }}{{ !empty($tourParty['luggage']) ? ', ' . (int) $tourParty['luggage'] . ' bags' : '' }}</td>
+                </tr>
+            </table>
+            @foreach ($tourDays as $day)
+                <p style="margin:8px 0 0;"><strong>Day {{ $day['day_number'] ?? $loop->iteration }}:</strong>
+                    {{ data_get($day, 'start.name', 'Start') }}@foreach (($day['stops'] ?? []) as $stop) → {{ $stop['name'] ?? 'Selected stop' }}@endforeach → {{ data_get($day, 'end.name', 'End') }}
+                </p>
+            @endforeach
+        </div>
+    @endif
+
     <!-- Inquiry Details Section -->
     <div class="section">
         <h2 class="section-title">
