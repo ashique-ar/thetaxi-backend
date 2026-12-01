@@ -258,13 +258,13 @@ class TourItineraryController extends Controller
         return response()->json(['success' => true, 'data' => $this->publicQuote($quote)]);
     }
 
-    public function requestReview(Request $request, string $id, SmsAutomationService $sms, MailDispatchService $mail): JsonResponse
+    public function requestQuotation(Request $request, string $id, SmsAutomationService $sms, MailDispatchService $mail): JsonResponse
     {
         $customer = $this->customerPortalProfile($request);
         $user = $request->user();
         $inquiry = DB::transaction(function () use ($id, $customer, $user): Inquiry {
             $itinerary = TourItinerary::query()->where('user_id', $user->id)->lockForUpdate()->findOrFail($id);
-            abort_unless(in_array($itinerary->status, ['draft', 'quoted', 'accepted'], true) && !$itinerary->booking_id, 409, 'This Tour can no longer be sent for review.');
+            abort_unless(in_array($itinerary->status, ['draft', 'quoted', 'accepted'], true) && !$itinerary->booking_id, 409, 'This trip can no longer accept a quote request.');
             if ($itinerary->review_inquiry_id) {
                 return Inquiry::query()->findOrFail($itinerary->review_inquiry_id);
             }
@@ -303,9 +303,9 @@ class TourItineraryController extends Controller
                 'name' => trim((string) $user->first_name.' '.(string) $user->last_name),
                 'email' => $user->email,
                 'phone' => $user->phone,
-                'inquiry_type' => 'tour_review',
-                'subject' => 'Tour route or vehicle availability review',
-                'message' => 'The customer requested staff review of the saved Tour itinerary. No vehicle has been booked or reserved.',
+                'inquiry_type' => 'tour_quotation',
+                'subject' => 'Tour quote request',
+                'message' => 'The customer requested a price for the saved Tour plan. No vehicle has been booked or reserved.',
                 'status' => 'open',
                 'source' => 'customer_portal',
                 'created_user_id' => $user->id,
@@ -339,13 +339,20 @@ class TourItineraryController extends Controller
         if ($inquiry->wasRecentlyCreated) {
             try {
                 $sms->queueWebsiteInquiryReceived($inquiry);
-                $mail->sendToCustomer((string) $inquiry->email, new InquiryConfirmationMail($inquiry, 'Tour review request', 'We have received your Tour plan and will review the route or vehicle availability.'));
+                $mail->sendToCustomer((string) $inquiry->email, new InquiryConfirmationMail($inquiry, 'Tour quote request', 'We’ve received your trip plan. We’ll prepare a price for it and contact you.'));
             } catch (\Throwable $exception) {
                 report($exception);
             }
         }
 
-        return response()->json(['success' => true, 'data' => ['inquiry_number' => $inquiry->inquiry_number, 'status' => $inquiry->status]], 201);
+        $request->session()->put('tour_checkout_inquiry_id', (string) $inquiry->id);
+        $request->session()->forget('tour_checkout_booking_id');
+
+        return response()->json(['success' => true, 'data' => [
+            'inquiry_number' => $inquiry->inquiry_number,
+            'status' => $inquiry->status,
+            'confirmation_url' => route('tours.confirmation'),
+        ]], 201);
     }
 
     public function convertToBooking(Request $request, string $id, TourBookingConversionService $conversion): JsonResponse
@@ -474,7 +481,7 @@ class TourItineraryController extends Controller
                 ->first();
             $allowedUpgrades = $package->allowed_upgrade_class_ids ?? [];
             if (!$defaultSetting || array_diff($allowedUpgrades, $defaultSetting->allowed_upgrade_class_ids ?? []) !== []) {
-                throw ValidationException::withMessages(['service_package_id' => 'This package’s vehicle upgrades no longer match the current class settings. Ask staff to update the package.']);
+                throw ValidationException::withMessages(['service_package_id' => 'This package is no longer available with that vehicle. Choose another package or vehicle.']);
             }
             $templateVersion = $data['service_package_template_version'] ?? $package->tour_itinerary_template_version;
             if ($templateVersion && !$package->tourTemplateVersions()->where('version', $templateVersion)->exists()) {
@@ -658,17 +665,17 @@ class TourItineraryController extends Controller
         if (!$this->isCustomerPortalRequest($request))
             return null;
         $user = $request->user();
-        abort_unless($user instanceof User, 403, 'An active customer profile is required.');
+        abort_unless($user instanceof User, 403, 'Please sign in with a customer account to continue.');
         $active = app(UserContextService::class)->resolveActiveContextFromRequest($user, $request);
-        abort_unless($active && ($active['portal_profile'] ?? null) === 'customer', 403, 'An active customer profile is required.');
+        abort_unless($active && ($active['portal_profile'] ?? null) === 'customer', 403, 'Please sign in with a customer account to continue.');
         abort_if($request->header('X-Active-Context-Id') && $request->header('X-Active-Context-Id') !== (string) $active['id'], 403, 'The selected customer context is unavailable.');
-        abort_if($request->header('X-Active-Context-Type') && $request->header('X-Active-Context-Type') !== 'customer', 403, 'A customer context is required.');
-        abort_if($request->header('X-Active-Portal-Profile') && $request->header('X-Active-Portal-Profile') !== 'customer', 403, 'A customer profile is required.');
+        abort_if($request->header('X-Active-Context-Type') && $request->header('X-Active-Context-Type') !== 'customer', 403, 'Please switch to your customer account to continue.');
+        abort_if($request->header('X-Active-Portal-Profile') && $request->header('X-Active-Portal-Profile') !== 'customer', 403, 'Please switch to your customer account to continue.');
         $context = $user->contexts()->whereKey($active['id'])->where('context_type', 'customer')->where('is_active', true)->first();
         $customer = $context?->context_id ? Customer::query()->find($context->context_id) : null;
         $owns = $customer && ((string) $customer->user_id === (string) $user->id
             || DB::table('customer_user_aliases')->where('user_id', $user->id)->where('customer_id', $customer->id)->exists());
-        abort_unless($owns, 403, 'An active customer profile is required.');
+        abort_unless($owns, 403, 'Please sign in with a customer account to continue.');
 
         return $customer;
     }

@@ -45,9 +45,9 @@ Route::middleware('tours.schema')->group(function (): void {
     Route::post('/tours/drafts/{id}/booking', [TourController::class, 'submitBooking'])
         ->whereUuid('id')->defaults('tour_pricing_context', 'public')->defaults('tour_booking_context', 'customer')
         ->middleware('throttle:5,1')->name('tours.drafts.booking');
-    Route::post('/tours/drafts/{id}/request-review', [TourController::class, 'requestReview'])
+    Route::post('/tours/drafts/{id}/request-quotation', [TourController::class, 'requestQuotation'])
         ->whereUuid('id')->defaults('tour_pricing_context', 'public')->defaults('tour_booking_context', 'customer')
-        ->middleware('throttle:5,1')->name('tours.drafts.request-review');
+        ->middleware('throttle:5,1')->name('tours.drafts.request-quotation');
 });
 Route::post('/newsletter/subscribe', function (Request $request, WebsiteSettingsService $settingsService) {
     $email = $request->validateWithBag('newsletter', ['email' => 'required|email:rfc|max:255'])['email'];

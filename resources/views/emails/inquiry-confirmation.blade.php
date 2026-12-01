@@ -67,7 +67,7 @@
         <div class="reference-number">{{ $inquiry->inquiry_number }}</div>
     </div>
 
-    @if ($inquiry->inquiry_type === 'tour_review')
+    @if (in_array($inquiry->inquiry_type, ['tour_review', 'tour_quotation'], true))
         @php
             $tourPayload = (array) ($inquiry->payload ?? []);
             $tourParty = (array) ($tourPayload['party'] ?? []);
@@ -268,8 +268,11 @@
             <span class="icon">📌</span> What Happens Next
         </h2>
         <div class="highlight-box info">
-            <p style="margin: 0;">Our team will review your inquiry and contact you using the details provided. If you need
-                to add more information, reply to this email or contact us directly.</p>
+            @if ($inquiry->inquiry_type === 'tour_quotation')
+                <p style="margin: 0;">We’ve received your Tour quote request. We’ll prepare a price using the trip plan and vehicle you selected, then contact you. If you need to add more information, reply to this email or contact us directly.</p>
+            @else
+                <p style="margin: 0;">Our team will review your inquiry and contact you using the details provided. If you need to add more information, reply to this email or contact us directly.</p>
+            @endif
         </div>
     </div>
 

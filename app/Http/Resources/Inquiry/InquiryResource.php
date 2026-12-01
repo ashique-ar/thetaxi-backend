@@ -48,7 +48,7 @@ class InquiryResource extends JsonResource
             'form_name' => $formName,
             'form_answers' => $payload['form'] ?? [],
             'tour_plan' => $this->when(
-                $this->inquiry_type === 'tour_review' && $request->user()?->can('inquiries.view'),
+                in_array($this->inquiry_type, ['tour_review', 'tour_quotation'], true) && $request->user()?->can('inquiries.view'),
                 $payload,
             ),
             'attachments' => proxy_s3_urls($payload['attachments'] ?? []),

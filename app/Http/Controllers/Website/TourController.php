@@ -290,7 +290,7 @@ class TourController extends Controller
         return response()->json(['success' => true, 'data' => ['checkout_url' => route('checkout')]]);
     }
 
-    public function requestReview(Request $request, string $id): JsonResponse
+    public function requestQuotation(Request $request, string $id): JsonResponse
     {
         $customer = $this->authorizeSessionItinerary($request, $id, 'customer');
         $user = $this->sessionUser();
@@ -342,9 +342,9 @@ class TourController extends Controller
                 'name' => $name,
                 'email' => $user->email,
                 'phone' => $user->phone,
-                'inquiry_type' => 'tour_review',
-                'subject' => 'Tour quotation request',
-                'message' => 'The customer requested a quotation for the saved Tour itinerary. Please review the route and vehicle availability. No vehicle has been booked or reserved.',
+                'inquiry_type' => 'tour_quotation',
+                'subject' => 'Tour quote request',
+                'message' => 'The customer requested a price for the saved Tour plan. No vehicle has been booked or reserved.',
                 'status' => 'open',
                 'source' => 'web',
                 'payload' => [
@@ -384,7 +384,7 @@ class TourController extends Controller
                 app(SmsAutomationService::class)->queueWebsiteInquiryReceived($inquiry);
                 app(MailDispatchService::class)->sendToCustomer(
                     (string) $inquiry->email,
-                    new InquiryConfirmationMail($inquiry, 'Tour quotation request', 'We have received your Tour plan and will prepare a quotation after checking the route and vehicle availability.')
+                    new InquiryConfirmationMail($inquiry, 'Tour quote request', 'We’ve received your trip plan. We’ll prepare a price for it and contact you.')
                 );
             } catch (\Throwable $exception) {
                 report($exception);
@@ -434,7 +434,7 @@ class TourController extends Controller
     private function bindCustomerContext(Request $request, Customer $customer, string $bookingContext, ?User $asUser = null): void
     {
         $user = $asUser ?? $this->sessionUser() ?? $customer->user;
-        abort_unless($user instanceof User, 403, 'A customer profile is required to continue.');
+        abort_unless($user instanceof User, 403, 'Please sign in with a customer account to continue.');
         $context = $user->contexts()
             ->where('context_type', 'customer')
             ->where('context_id', $customer->id)

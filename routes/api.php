@@ -392,7 +392,7 @@ Route::middleware(['auth:api'])->group(function () {
         Route::post('{id}/apply-route', [TourItineraryController::class, 'applyRoute'])->defaults('tour_booking_context', 'customer')->whereUuid('id')->middleware('throttle:20,1');
         Route::post('{id}/quote', [TourItineraryController::class, 'quote'])->defaults('tour_booking_context', 'customer')->whereUuid('id')->middleware('throttle:10,1');
         Route::post('{id}/quotes/{quoteId}/accept', [TourItineraryController::class, 'acceptQuote'])->defaults('tour_booking_context', 'customer')->whereUuid('id')->whereUuid('quoteId')->middleware('throttle:10,1');
-        Route::post('{id}/request-review', [TourItineraryController::class, 'requestReview'])->defaults('tour_booking_context', 'customer')->whereUuid('id')->middleware('throttle:5,1');
+        Route::post('{id}/request-quotation', [TourItineraryController::class, 'requestQuotation'])->defaults('tour_booking_context', 'customer')->whereUuid('id')->middleware('throttle:5,1');
         Route::post('{id}/convert-to-booking', [TourItineraryController::class, 'convertToBooking'])->defaults('tour_booking_context', 'customer')->whereUuid('id')->middleware('throttle:5,1');
     });
 

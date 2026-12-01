@@ -35,7 +35,7 @@ class TourItineraryQuoteService
         }
         if (!is_numeric($routes['original']['distance_km'] ?? null)
             || !is_numeric($routes['suggested']['distance_km'] ?? null)) {
-            $reason = 'Route distance is not available yet. Review the route and try again.';
+            $reason = 'We could not confirm the drive between all stops. Request a quote for this trip.';
             $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => $reason];
             $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => $reason];
 
@@ -49,8 +49,8 @@ class TourItineraryQuoteService
             ->where('is_hidden', false)
             ->first();
         if (!$setting || $setting->is_inquiry_only) {
-            $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'];
-            $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'];
+            $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => 'Price not available online. Request a quote for this trip.'];
+            $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => 'Price not available online. Request a quote for this trip.'];
             $routes['price_difference'] = null;
         } else {
             $originalPricing = $this->calculatePricing($itinerary, $routes['original']['distance_km']);
@@ -86,8 +86,9 @@ class TourItineraryQuoteService
         }
 
         $routes = $this->plan($itinerary);
-        if ($routes['status'] !== 'ready') {
-            throw ValidationException::withMessages(['route' => 'Review the route and its timing before requesting a quote.']);
+        if (!in_array($routes['status'], ['ready', 'review_required'], true)
+            || !is_numeric($routes['original']['distance_km'] ?? null)) {
+            throw ValidationException::withMessages(['route' => 'We could not confirm the drive between all stops. Request a quote for this trip.']);
         }
         $setting = ServiceVehicleClassSetting::query()
             ->where('service_type_id', $itinerary->service_type_id)
@@ -96,12 +97,12 @@ class TourItineraryQuoteService
             ->where('is_hidden', false)
             ->first();
         if (!$setting || $setting->is_inquiry_only) {
-            throw ValidationException::withMessages(['pricing' => 'This vehicle class requires staff confirmation.']);
+            throw ValidationException::withMessages(['pricing' => 'Price not available online for this vehicle. Request a quote.']);
         }
         $baseDistance = $routes['original']['distance_km'];
         $calculation = $this->calculatePricing($itinerary, $baseDistance, true);
         if (($calculation['public']['status'] ?? null) !== 'priced') {
-            throw ValidationException::withMessages(['pricing' => $calculation['public']['reason'] ?? 'Transport pricing needs staff review.']);
+            throw ValidationException::withMessages(['pricing' => $calculation['public']['reason'] ?? 'We could not confirm this price online. Request a quote for this trip.']);
         }
         $pricing = $calculation['public'];
         $fullPricingSnapshot = $calculation['snapshot'];
@@ -320,7 +321,7 @@ class TourItineraryQuoteService
             ->map(function (ServiceVehicleClassSetting $setting) use ($itinerary, $routes): array {
                 $classId = (string) $setting->vehicle_class_id;
                 if ($setting->is_inquiry_only) {
-                    $estimate = ['status' => 'quotation_required', 'reason' => 'Our team will confirm this vehicle price.'];
+                    $estimate = ['status' => 'quotation_required', 'reason' => 'Request a quote for this vehicle.'];
                     return ['vehicle_class_id' => $classId, 'original' => $estimate, 'suggested' => $estimate];
                 }
 
@@ -335,7 +336,7 @@ class TourItineraryQuoteService
                             ? $routes['suggested']['quote']
                             : $this->calculatePricing($itinerary, (float) $routes['suggested']['distance_km'], false, $classId)['public']);
                 } catch (\Throwable) {
-                    $estimate = ['status' => 'quotation_required', 'reason' => 'Our team will confirm this vehicle price.'];
+                    $estimate = ['status' => 'quotation_required', 'reason' => 'Request a quote for this vehicle.'];
                     return ['vehicle_class_id' => $classId, 'original' => $estimate, 'suggested' => $estimate];
                 }
 
@@ -379,7 +380,7 @@ class TourItineraryQuoteService
             ]);
 
             return [
-                'public' => ['status' => 'quotation_required', 'reason' => 'Price on request. We’ll confirm the price with you before booking.'],
+                'public' => ['status' => 'quotation_required', 'reason' => 'Price not available online. Request a quote for this trip.'],
                 'snapshot' => null,
             ];
         }
@@ -387,7 +388,7 @@ class TourItineraryQuoteService
         $definition = VehiclePricingCalculationDefinition::query()->find($pricing['calculation_metadata']['definition_used']);
         if (!$definition) {
             return [
-                'public' => ['status' => 'quotation_required', 'reason' => 'The selected pricing definition could not be saved with this quote. Staff review is required.'],
+                'public' => ['status' => 'quotation_required', 'reason' => 'We could not confirm this price online. Request a quote for this trip.'],
                 'snapshot' => null,
             ];
         }
@@ -398,7 +399,7 @@ class TourItineraryQuoteService
             ->orderByPriority()->get();
         if ($adjustments->count() !== $adjustmentIds->count()) {
             return [
-                'public' => ['status' => 'quotation_required', 'reason' => 'A price adjustment changed while the quote was being prepared. Please request a new quote.'],
+                'public' => ['status' => 'quotation_required', 'reason' => 'The price changed while we prepared it. Please request an updated quote.'],
                 'snapshot' => null,
             ];
         }
