@@ -770,25 +770,6 @@
             color: var(--tour-muted);
         }
 
-        @media (min-width: 992px) {
-            .tour-summary-aside {
-                position: sticky;
-                top: 4.25rem;
-                max-height: calc(100dvh - 5rem);
-                overflow-y: auto;
-                overscroll-behavior: contain;
-                scrollbar-width: none;
-                -ms-overflow-style: none;
-                padding-bottom: 0.5rem;
-            }
-            .tour-summary-aside::-webkit-scrollbar {
-                display: none;
-            }
-            .tour-summary-aside > * {
-                flex-shrink: 0;
-            }
-        }
-
         .tour-mobile-summary {
             z-index: 1030;
             padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
