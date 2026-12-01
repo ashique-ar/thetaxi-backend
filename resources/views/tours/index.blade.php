@@ -622,6 +622,9 @@
         .tour-summary-route-edit { border: 0; padding: 0; background: transparent; color: var(--tour-primary); font-size: 0.7rem; font-weight: 700; cursor: pointer; }
         .tour-summary-route-edit:hover { text-decoration: underline; }
         .tour-results .col-md-6 { width: 100%; }
+        .tour-map-toggle { border: 0; padding: 0; background: transparent; color: var(--tour-primary); font-size: 0.78rem; font-weight: 700; line-height: 1.3; cursor: pointer; text-decoration: none; }
+        .tour-map-toggle:hover { text-decoration: underline; }
+        .tour-map-toggle:focus-visible { outline: 2px solid var(--tour-primary); outline-offset: 3px; border-radius: 2px; }
         .tour-map-stop-card { min-width: 190px; max-width: 260px; padding: 0.15rem; color: #1e293b; }
         .tour-map-stop-card h4 { margin: 0 0 0.35rem; font-size: 0.9rem; font-weight: 700; }
         .tour-map-stop-card p { margin: 0; color: #64748b; font-size: 0.75rem; }
@@ -1223,7 +1226,7 @@
                                     <div class="flex-grow-1">
                                         <div class="d-flex justify-content-between align-items-center gap-2">
                                             <h3 id="tour-map-title" class="h6 fw-bold mb-0">Route map</h3>
-                                            <button type="button" id="tour-map-toggle" class="btn btn-sm tour-btn-outline flex-shrink-0" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
+                                            <button type="button" id="tour-map-toggle" class="tour-map-toggle flex-shrink-0" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
                                         </div>
                                         <p class="small tour-muted mb-0 mt-1">A route overview of your selected places.</p>
                                     </div>
@@ -1510,7 +1513,8 @@
                     return;
                 }
                 const amount = Math.min(total, Math.max(total * percentage / 100, Number(note.dataset.minimum) || 0));
-                note.textContent = `Pay ${percentage}% (${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) at checkout to confirm your Tour. The remaining balance is payable according to the booking terms.`;
+                const effectivePercentage = Math.round((amount / total) * 10000) / 100;
+                note.textContent = `Pay ${effectivePercentage}% (${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) at checkout to confirm your Tour. The remaining balance is payable according to the booking terms.`;
                 note.hidden = false;
             }
             function renderTourSummaryDetails(routeOptions = null, routeChoice = preferredRouteChoice) {
@@ -2683,14 +2687,14 @@
                 });
             }
             function renderRoute(data) {
-                const unavailable = data.status !== 'ready';
-                const routeMessage = data.status === 'unavailable'
-                    ? 'We could not confirm all driving directions. You can keep planning and request a price for this route.'
+                const unavailable = data.status === 'unavailable';
+                const routeMessage = unavailable
+                    ? 'Driving directions could not be verified, so checkout is unavailable for this route. You can request a quotation.'
                     : data.changed
-                        ? 'We found another route option. Compare the stops and distance, then choose the route you prefer.'
+                        ? 'Compare route options. If a price is available, continue directly to checkout or request a quotation.'
                         : data.status === 'review_required'
-                            ? 'Some stops may not fit the planned times. Adjust the day plan below and review the route again.'
-                            : 'Your selected route is shown below. Review the distance and stops for each day.';
+                            ? 'Timing advisories are listed below. You can still continue with an available price.'
+                            : 'Your selected route and price are ready. Continue to checkout or request a quotation.';
                 const issueMessage = issue => ({
                     late_arrival: 'A planned arrival does not match its set time. Review the stop time or visit order.',
                     arrival_before_open: 'A stop is scheduled before it opens. Change its time or visit order.',
@@ -2707,16 +2711,13 @@
                     return `${endpoint}${escapeHtml(stop.stop_name)}`;
                 }).join(' → ');
                 const renderAggregate = (route, label) => {
-                    const canQuote = route.quote?.status === 'priced' && !unavailable;
-                    const canApplySuggestion = label === 'Suggested route' && data.changed && data.status !== 'unavailable';
-                    const canUse = canQuote || canApplySuggestion;
+                    const canCheckout = route.quote?.status === 'priced' && !unavailable;
                     const routeKey = label === 'Suggested route' ? 'suggested' : 'original';
-                    const action = canUse
-                        ? `<button type="button" class="btn tour-btn-primary mt-auto tour-use-route" data-route="${routeKey}">Use this route</button>`
-                        : `<span class="tour-route-selected mt-auto">${routeKey === preferredRouteChoice ? 'Selected route' : 'Route option unavailable'}</span>`;
+                    const checkoutLabel = routeKey === 'suggested' ? 'Use route & continue to checkout' : 'Continue to checkout';
+                    const action = '<div class="d-grid gap-2 mt-auto">' + (canCheckout ? '<button type="button" class="btn tour-btn-primary tour-use-route" data-route="' + routeKey + '">' + checkoutLabel + '</button>' : '') + '<button type="button" class="btn tour-btn-outline tour-result-quotation" data-route="' + routeKey + '">Request a quotation</button></div>';
                     const price = route.quote?.status === 'priced'
                         ? `<p class="tour-route-review-price">${escapeHtml(route.quote.currency)} ${Number(route.quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>`
-                        : `<p class="tour-route-review-request"><strong>Price on request.</strong> We’ll confirm the price with you before booking.</p>`;
+                        : `<p class="tour-route-review-request"><strong>Price unavailable online.</strong> Request a quotation for this route.</p>`;
                     return `<div class="col-md-6"><section class="tour-route-review-card d-flex flex-column"><h3>${escapeHtml(label)}</h3><p class="tour-route-review-distance"><strong>${route.distance_km == null ? 'Distance unavailable' : `${escapeHtml(route.distance_km)} km total`}</strong>${route.duration_seconds != null ? ` · ${Math.round(route.duration_seconds / 3600 * 10) / 10} hr driving` : ''}</p>${price}<div class="mb-3">${(route.days || []).map(day => `<div class="tour-route-stop"><span class="fw-bold">Day ${day.day_number}:</span> ${formatRouteStops(day.schedule || [])}</div>`).join('')}</div>${action}</section></div>`;
                 };
                 const issues = (data.issues || []).map(issue => `<li><strong>Day ${escapeHtml(issue.day_number)}:</strong> ${escapeHtml(issueMessage(issue))}</li>`).join('');
@@ -2803,9 +2804,9 @@
                                 savedItinerary = applied;
                                 currentRouteOptions = { ...routes, changed: false };
                             }
-                            if (routes.status !== 'ready' || routes[button.dataset.route]?.quote?.status !== 'priced') {
+                            if (routes.status === 'unavailable' || routes[button.dataset.route]?.quote?.status !== 'priced') {
                                 showEstimatedSummary(routes, preferredRouteChoice);
-                                document.getElementById('tour-quote').innerHTML = '<div class="alert alert-warning border small mb-0">This route has been saved. Our team will need to review it before confirming a price.</div>';
+                                document.getElementById('tour-quote').innerHTML = '<div class="alert alert-warning border small mb-0">Checkout is unavailable because we could not confirm this route price. Request a quotation to continue.</div>';
                                 return;
                             }
                             const quote = await request(`/tours/drafts/${savedItinerary.id}/quote`, { method: 'POST', body: JSON.stringify({ expected_revision: savedItinerary.revision }) });
@@ -2816,7 +2817,7 @@
                             document.getElementById('tour-quote').innerHTML = `<div class="alert alert-success border small mb-0">${escapeHtml(q.currency)} ${amount} is held for 30 minutes. Your summary is ready to continue to checkout.</div>`;
                         } catch (exception) {
                             showError(exception.message || 'We could not prepare the quote. Please review your route and try again.');
-                } finally { results.querySelectorAll('.tour-use-route').forEach(option => { const canApply = option.dataset.route === 'suggested' && currentRouteOptions?.changed && currentRouteOptions?.status !== 'unavailable'; option.disabled = !canApply && (currentRouteOptions?.[option.dataset.route]?.quote?.status !== 'priced' || currentRouteOptions?.status !== 'ready'); }); }
+                } finally { results.querySelectorAll('.tour-use-route').forEach(option => { option.disabled = currentRouteOptions?.status === 'unavailable' || currentRouteOptions?.[option.dataset.route]?.quote?.status !== 'priced'; }); }
                     }));
                 } catch (exception) { showError(exception.message || 'We could not plan this route. Please check your choices and try again.'); }
                 finally { busyControls.forEach((control, index) => { control.disabled = priorDisabled[index]; }); button.disabled = false; document.getElementById('tour-working').hidden = true; }
