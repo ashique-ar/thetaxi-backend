@@ -2290,14 +2290,6 @@
                         capWarn.hidden = true;
                     }
                 }
-                cards.querySelectorAll('.tour-class-choice').forEach(input => input.addEventListener('change', () => {
-                    if (input.checked) {
-                        classSelect.value = input.value;
-                        invalidateDisplayedQuote();
-                        scheduleAutomaticPriceRefresh();
-                        trackTourEvent('tour_vehicle_selected', { vehicle_class_id: input.value });
-                    }
-                }));
             }
             function applyPackageTemplate() {
                 const packageData = (currentService()?.packages || []).find(item => item.id === packageSelect.value);
@@ -2666,8 +2658,25 @@
             }
             function handleTripFormChange(event) {
                 const input = event.target;
+                if (event.type === 'change') saveLocalDraft();
+                if (input.matches('.tour-class-choice') && event.type === 'input') return;
                 if (results.contains(input) || input.closest('#tour-ai-helper') || input.type === 'search') return;
                 if (event.type === 'input' && !isPricingField(input)) return;
+                if (input.matches('.tour-class-choice')) {
+                    if (!input.checked) return;
+                    classSelect.value = input.value;
+                    currentTourQuote = null;
+                    results.hidden = true;
+                    document.getElementById('tour-summary-terms').hidden = true;
+                    document.getElementById('tour-summary-checkout').hidden = true;
+                    document.getElementById('tour-summary-goto-contact').hidden = false;
+                    classPriceEstimates.clear();
+                    classPriceRouteLabel = null;
+                    renderTourSummaryDetails();
+                    scheduleAutomaticPriceRefresh();
+                    trackTourEvent('tour_vehicle_selected', { vehicle_class_id: input.value });
+                    return;
+                }
                 if (event.type === 'change' && input.matches('.tour-day-end')) refreshVisitDayOptions();
                 if (input.matches('.tour-place-day')) syncActivityDaysFromDestinations();
                 if (input.closest('#tour-step-2')) {
@@ -3149,13 +3158,6 @@
                 renderTourSummaryDetails();
                 invalidateDisplayedQuote();
                 saveLocalDraft();
-                scheduleAutomaticPriceRefresh();
-            });
-            form.addEventListener('change', event => {
-                saveLocalDraft();
-                if (!event.target.matches('.tour-class-choice')) return;
-                invalidateDisplayedQuote();
-                renderTourSummaryDetails();
                 scheduleAutomaticPriceRefresh();
             });
             request(`${api}/services`).then(data => {
