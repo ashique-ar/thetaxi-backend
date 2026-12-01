@@ -1581,12 +1581,12 @@
                         updateMobileSummaryBar(`Est. ${live.currency} ${Math.round(live.totalAmount).toLocaleString()}`);
                     } else if (classDetails?.is_inquiry_only) {
                         document.getElementById('tour-summary-price-label').textContent = 'Estimated transport';
-                        document.getElementById('tour-total-amount').textContent = 'Team review';
+                        document.getElementById('tour-total-amount').textContent = 'Price on request';
                         document.getElementById('tour-summary-currency').textContent = '';
                         document.getElementById('tour-summary-breakdown').hidden = true;
                         document.getElementById('tour-summary-advance-note').hidden = true;
-                        document.getElementById('tour-summary-price-status').textContent = 'Our team will confirm availability and price for this vehicle.';
-                        updateMobileSummaryBar('Team review');
+                        document.getElementById('tour-summary-price-status').textContent = 'We’ll confirm the price with you before booking.';
+                        updateMobileSummaryBar('Price on request');
                     } else {
                         document.getElementById('tour-summary-price-label').textContent = 'Estimated transport price';
                         document.getElementById('tour-total-amount').textContent = '—';
@@ -2344,10 +2344,10 @@
                     const estimatePrice = estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
                         ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
                         : estimate?.status === 'quotation_required'
-                            ? `<span class="tour-class-estimate"><small>PRICE</small><strong>Team review</strong></span>`
+                            ? `<span class="tour-class-estimate"><small>PRICE</small><strong>Price on request</strong></span>`
                             : live
                                 ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(live.currency)} ${Math.round(live.totalAmount).toLocaleString()}</strong></span>`
-                                : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Team review' : 'After route plan'}</strong></span>`;
+                                : `<span class="tour-class-estimate"><small>ESTIMATED PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'After route plan'}</strong></span>`;
                     return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-center justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${estimatePrice}</div>${rateInfo}<div class="tour-class-meta small tour-muted d-flex flex-wrap"><span class="tour-class-capacity" title="Up to ${escapeHtml(item.max_passengers)} travellers" aria-label="Up to ${escapeHtml(item.max_passengers)} travellers"><i class="bi bi-people-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_passengers)}</span></span><span class="tour-class-capacity" title="${escapeHtml(item.max_luggage)} luggage items" aria-label="${escapeHtml(item.max_luggage)} luggage items"><i class="bi bi-briefcase-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_luggage)}</span></span></div>${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
                 }).join('');
                 const capWarn = document.getElementById('tour-capacity-warning');
