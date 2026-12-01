@@ -1254,7 +1254,7 @@
                             <section id="tour-total-summary" class="tour-summary-price" aria-live="polite">
                                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                                     <span id="tour-summary-price-label" class="tour-summary-price-class">Estimated transport price</span>
-                                    <span id="tour-total-distance" class="small tour-muted"></span>
+                                    <span id="tour-total-distance" class="small tour-muted" hidden></span>
                                 </div>
                                 <div class="tour-summary-breakdown-line mb-1">
                                     <span id="tour-summary-price-class" class="tour-summary-price-class">Choose a vehicle</span>
@@ -1546,14 +1546,8 @@
             }
             function renderPricingBreakdown(breakdown, currency = '') {
                 const element = document.getElementById('tour-summary-breakdown');
-                const lines = Array.isArray(breakdown) ? breakdown : Object.entries(breakdown || {}).map(([component, amount]) => ({ component, amount }));
-                const visibleLines = lines.filter(line => line && typeof line === 'object' && Number.isFinite(Number(line.amount)));
-                element.innerHTML = visibleLines.map(line => {
-                    const amount = Number(line.amount);
-                    const value = amount === 0 ? `Included (${escapeHtml(currency)} 0.00)` : `${escapeHtml(currency)} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                    return `<div class="tour-summary-breakdown-line${amount === 0 ? ' is-included' : ''}"><span>${escapeHtml(line.component || line.label || line.name || 'Transport')}</span><span>${value}</span></div>`;
-                }).join('');
-                element.hidden = visibleLines.length === 0;
+                element.innerHTML = '';
+                element.hidden = true;
             }
             function renderAdvanceNote(total, currency) {
                 const note = document.getElementById('tour-summary-advance-note');
@@ -1612,50 +1606,16 @@
                     const estimatedKm = selectedRoute?.distance_km != null ? Number(selectedRoute.distance_km) : estimateSelectedTourDistanceKm();
                     const live = computeLiveClassEstimate(classDetails, dayCount, estimatedKm);
                     document.getElementById('tour-summary-price-class').textContent = `${classDetails?.display_name || selectedClass} (${dayCount} ${dayCount === 1 ? 'Day' : 'Days'})`;
-                    document.getElementById('tour-total-distance').textContent = estimatedKm > 0 ? `~${estimatedKm.toLocaleString()} km estimated` : `${dayCount} ${dayCount === 1 ? 'Day' : 'Days'}`;
+                    document.getElementById('tour-total-distance').textContent = '';
                     if (live) {
                         const fmt = value => Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                        const lines = [
-                            {
-                                component: `Per day rate (${dayCount} × ${live.currency} ${Number(live.perDayRate).toLocaleString(undefined, { maximumFractionDigits: 0 })})`,
-                                amount: live.isDistanceBased ? 0 : live.baseTotal,
-                            },
-                        ];
-                        if (live.includedKmTotal != null) {
-                            lines.push({
-                                component: `Included km (${live.includedKmPerDay} km/day × ${dayCount})`,
-                                text: `${live.includedKmTotal.toLocaleString()} km`,
-                            });
-                        }
-                        if (live.extraKmRate != null) {
-                            lines.push({
-                                component: 'Extra km rate',
-                                text: `${live.currency} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km`,
-                            });
-                        }
-                        if (live.isDistanceBased) {
-                            lines.push({
-                                component: `Distance rate (~${estimatedKm.toLocaleString()} km × ${live.currency} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km)`,
-                                amount: live.totalAmount,
-                            });
-                        }
                         const breakdownEl = document.getElementById('tour-summary-breakdown');
-                        breakdownEl.innerHTML = lines.map(line => {
-                            if (line.text) {
-                                return `<div class="tour-summary-breakdown-line"><span>${escapeHtml(line.component)}</span><span>${escapeHtml(line.text)}</span></div>`;
-                            }
-                            const value = line.amount === 0 ? `Replaced by distance rate` : `${escapeHtml(live.currency)} ${fmt(line.amount)}`;
-                            return `<div class="tour-summary-breakdown-line${line.amount === 0 ? ' is-included' : ''}"><span>${escapeHtml(line.component)}</span><span>${value}</span></div>`;
-                        }).join('');
-                        breakdownEl.hidden = false;
+                        breakdownEl.innerHTML = '';
+                        breakdownEl.hidden = true;
                         document.getElementById('tour-summary-price-label').textContent = 'Estimated transport';
                         document.getElementById('tour-total-amount').textContent = fmt(live.totalAmount);
                         document.getElementById('tour-summary-currency').textContent = live.currency;
-                        document.getElementById('tour-summary-price-status').textContent = savedItinerary
-                            ? 'Live estimate — refreshing exact route price…'
-                            : estimatedKm > 0
-                                ? 'Live estimate from your stops. Plan route to lock exact road distance.'
-                                : 'Base rate estimate. Add stops to estimate route distance.';
+                        document.getElementById('tour-summary-price-status').textContent = 'Estimated transport price for your trip.';
                         renderAdvanceNote(live.totalAmount, live.currency);
                         updateMobileSummaryBar(`Est. ${live.currency} ${Math.round(live.totalAmount).toLocaleString()}`);
                     } else if (classDetails?.is_inquiry_only) {
@@ -2284,15 +2244,15 @@
                 }).join('');
             }
             function limitPackageClasses() {
-                const chosen = (currentService()?.packages || []).find(item => item.id === packageSelect.value);
-                const allowed = chosen ? new Set([chosen.default_vehicle_class_id, ...(chosen.allowed_upgrade_class_ids || [])].filter(Boolean)) : null;
+                const chosen = (currentService()?.packages || []).find(item => String(item.id) === String(packageSelect.value));
+                const allowed = chosen ? new Set([chosen.default_vehicle_class_id, ...(chosen.allowed_upgrade_class_ids || [])].filter(Boolean).map(String)) : null;
                 [...classSelect.options].forEach(option => { option.disabled = !!allowed && option.value !== '' && !allowed.has(option.value); });
-                if (allowed && !allowed.has(classSelect.value)) classSelect.value = chosen.default_vehicle_class_id || '';
+                if (allowed && !allowed.has(String(classSelect.value))) classSelect.value = chosen.default_vehicle_class_id || '';
                 renderClassCards();
             }
             function renderClassCards() {
-                const chosen = (currentService()?.packages || []).find(item => item.id === packageSelect.value);
-                const allowed = chosen ? new Set([chosen.default_vehicle_class_id, ...(chosen.allowed_upgrade_class_ids || [])].filter(Boolean)) : null;
+                const chosen = (currentService()?.packages || []).find(item => String(item.id) === String(packageSelect.value));
+                const allowed = chosen ? new Set([chosen.default_vehicle_class_id, ...(chosen.allowed_upgrade_class_ids || [])].filter(Boolean).map(String)) : null;
                 const partySize = Number(document.getElementById('tour-adults').value || 0) + Number(document.getElementById('tour-children').value || 0);
                 const luggage = Number(document.getElementById('tour-luggage').value || 0);
                 const dayCount = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
@@ -2300,12 +2260,13 @@
                 const cards = document.getElementById('tour-class-cards');
                 let fittingCount = 0;
                 cards.innerHTML = (currentService()?.classes || []).map((item, index) => {
-                    const packageAllowed = !allowed || allowed.has(item.id);
+                    const classId = String(item.id);
+                    const packageAllowed = !allowed || allowed.has(classId);
                     const capacityFits = partySize > 0 && partySize <= Number(item.max_passengers) && luggage <= Number(item.max_luggage);
                     if (packageAllowed && capacityFits) fittingCount++;
                     const disabled = !packageAllowed || !capacityFits;
-                    if (classSelect.value === item.id && disabled) classSelect.value = '';
-                    const selected = classSelect.value === item.id;
+                    if (String(classSelect.value) === classId && disabled) classSelect.value = '';
+                    const selected = String(classSelect.value) === classId;
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const estimate = classPriceEstimates.get(String(item.id));
                     const live = computeLiveClassEstimate(item, dayCount, estimatedKm);
