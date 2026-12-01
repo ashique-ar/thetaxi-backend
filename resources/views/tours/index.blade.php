@@ -1700,6 +1700,8 @@
                     const day = index + 1;
                     const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
                     const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
+                    const templateDay = selectedTemplateDays.find(item => Number(item.day_number) === day);
+                    const templateStop = (kind, id) => templateDay?.stops?.find(item => item.kind === kind && String(item.catalogue_id) === String(id)) || {};
                     const stops = [];
                     [...destinationList.querySelectorAll('.tour-highlight-item')].forEach(card => {
                         const destinationInput = card.querySelector('.tour-destination');
@@ -1707,13 +1709,15 @@
                         const destination = destinations.get(String(destinationInput.value));
                         const placeDay = Number(document.getElementById(`tour-place-day-${destinationInput.id.replace('tour-destination-', '')}`)?.value);
                         if (destinationInput.checked && placeDay === day && destination) {
-                            stops.push({ kind: 'destination', id: String(destination.id), name: destination.name, item: destination, point: tourLocationPoint(destination.location) });
+                            const preset = templateStop('destination', destination.id);
+                            stops.push({ kind: 'destination', id: String(destination.id), name: destination.name, item: destination, point: tourLocationPoint(destination.location), locked: !!preset.is_locked, arrivalTime: preset.arrival_time || null });
                         }
                         card.querySelectorAll('.tour-activity:checked').forEach(activityInput => {
                             const activityDay = Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(activityInput.value)}"]`)?.value);
                             const activity = activities.get(String(activityInput.value));
                             if (activityDay === day && activity) {
-                                stops.push({ kind: 'activity', id: String(activity.id), name: activity.name, item: activity, point: tourLocationPoint(activity.location) });
+                                const preset = templateStop('activity', activity.id);
+                                stops.push({ kind: 'activity', id: String(activity.id), name: activity.name, item: activity, point: tourLocationPoint(activity.location), locked: !!preset.is_locked, arrivalTime: preset.arrival_time || null });
                             }
                         });
                     });
@@ -1721,12 +1725,13 @@
                     const end = destinations.get(String(endId));
                     return {
                         day, startId: String(startId || ''), endId: String(endId || ''), start, end, stops,
+                        startTime: templateDay?.start_time || document.getElementById('tour-time').value || '09:00',
                         startPoint: tourLocationPoint(start?.location), endPoint: tourLocationPoint(end?.location),
                     };
                 });
             }
             function selectedTourPlanKey() {
-                return JSON.stringify(buildSelectedTourDayPlans().map(day => [day.day, day.startId, day.endId, day.stops.map(stop => `${stop.kind}:${stop.id}`)]));
+                return JSON.stringify(buildSelectedTourDayPlans().map(day => [day.day, day.startId, day.endId, day.startTime, day.stops.map(stop => `${stop.kind}:${stop.id}`)]));
             }
             function selectedTourMapStops() {
                 return buildSelectedTourDayPlans().map(plan => ({
@@ -2260,11 +2265,13 @@
                                 day_number: day.day,
                                 start_destination_id: day.startId,
                                 end_destination_id: day.endId,
-                                start_time: document.getElementById('tour-time').value || '09:00',
+                                start_time: day.startTime,
                                 stops: day.stops.map((stop, index) => ({
                                     visit_id: `day-${day.day}-stop-${index + 1}`,
                                     kind: stop.kind,
                                     catalogue_id: stop.id,
+                                    locked: stop.locked,
+                                    ...(stop.arrivalTime ? { arrival_time: stop.arrivalTime } : {}),
                                 })),
                             })) }),
                         });
@@ -2567,8 +2574,13 @@
                         }
                     }
                     selectedTemplateDays = [];
+                    syncStopDaySelectors();
                     syncStopSearchSelection();
                     invalidateDisplayedQuote();
+                    applyDestinationCategoryFilter();
+                    renderSelectedTourMap();
+                    renderTourItinerarySummary();
+                    renderTourSummaryDetails();
                     preview.hidden = true;
                     document.getElementById('tour-ai-status').textContent = 'Ideas added. You can edit the places and days before building your route.';
                 });
@@ -2738,7 +2750,14 @@
                 } catch (exception) { showError(exception.message || 'We could not plan this route. Please check your choices and try again.'); }
                 finally { busyControls.forEach((control, index) => { control.disabled = priorDisabled[index]; }); button.disabled = false; document.getElementById('tour-working').hidden = true; }
             });
-            packageSelect.addEventListener('change', () => { clearAiSuggestion(); limitPackageClasses(); applyPackageTemplate(); });
+            packageSelect.addEventListener('change', () => {
+                clearAiSuggestion();
+                limitPackageClasses();
+                applyPackageTemplate();
+                renderSelectedTourMap();
+                renderTourItinerarySummary();
+                renderTourSummaryDetails();
+            });
             function isPricingField(input) {
                 return input.matches('#tour-date,#tour-days,#tour-time,#tour-adults,#tour-children,#tour-child-seats,#tour-luggage,#tour-package,#tour-class,#tour-start,.tour-class-choice,.tour-day-end,.tour-place-day,.tour-destination,.tour-activity,.tour-activity-day')
                     || (input.matches('[data-custom-name]') && !!input.closest('#tour-custom-fields'));
