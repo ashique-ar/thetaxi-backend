@@ -89,11 +89,23 @@ class BookingSearchRequest extends FormRequest
                     $sourceField = $selectedRouteOption['field_name'];
                     $sourceSubmitAs = $configuredFields[$sourceField]['submit_as'] ?? $sourceField;
                     $this->copyLocationIdentity($data, (string) $sourceSubmitAs, 'pickup');
-                    if (($selectedRouteOption['option']['route_mode'] ?? 'shared') === 'separate') {
-                        if ($dropoffField && $dropoffField !== $sourceField && isset($configuredFields[$dropoffField])) {
-                            $dropoffSubmitAs = $configuredFields[$dropoffField]['submit_as'] ?? $dropoffField;
-                            $this->copyLocationIdentity($data, (string) $dropoffSubmitAs, 'dropoff');
-                        }
+                    $hasSeparateDropoff = $dropoffField
+                        && $dropoffField !== $sourceField
+                        && isset($configuredFields[$dropoffField]);
+                    $dropoffSubmitAs = $hasSeparateDropoff
+                        ? (string) ($configuredFields[$dropoffField]['submit_as'] ?? $dropoffField)
+                        : '';
+                    $hasSubmittedDropoff = $hasSeparateDropoff
+                        && !$this->isBlankSearchValue($data[$dropoffSubmitAs] ?? null);
+
+                    // A shared route option is a fallback for forms with one location
+                    // control. When this form also has a distinct drop-off control and
+                    // the customer filled it in, preserve that destination.
+                    if ($hasSeparateDropoff && (
+                        ($selectedRouteOption['option']['route_mode'] ?? 'shared') === 'separate'
+                        || $hasSubmittedDropoff
+                    )) {
+                        $this->copyLocationIdentity($data, $dropoffSubmitAs, 'dropoff');
                     } else {
                         $this->copyLocationIdentity($data, (string) $sourceSubmitAs, 'dropoff');
                     }

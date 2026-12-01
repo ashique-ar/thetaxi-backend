@@ -652,6 +652,7 @@ class CheckoutController extends Controller
     protected function getCheckoutServiceTerms(array $cart): array
     {
         $termsByService = [];
+        $tourOnlyCart = count($cart) > 0 && collect($cart)->every(fn ($item) => is_array($item) && !empty($item['is_tour']));
 
         foreach ($cart as $item) {
             $serviceTypeId = data_get($item, 'service_type_data.id');
@@ -679,7 +680,7 @@ class CheckoutController extends Controller
             }
         }
 
-        $general = TermsAndCondition::getGeneralServiceTerms();
+        $general = $tourOnlyCart ? collect() : TermsAndCondition::getGeneralServiceTerms();
         if ($general->isNotEmpty()) {
             $termsByService['general'] = $general;
         }

@@ -443,12 +443,18 @@ class TourItineraryQuoteService
     private function termsSnapshot(TourItinerary $itinerary): array
     {
         $service = $itinerary->serviceType;
-        $terms = TermsAndCondition::getForCheckout((string) $service->id, 'quotation');
-        if ($service->code) {
-            $terms = $terms->merge(TermsAndCondition::getForCheckout((string) $service->code, 'quotation'));
-        }
+        $terms = TermsAndCondition::active()
+            ->where(fn ($query) => $query->whereNull('payment_type')->orWhere('payment_type', 'quotation'))
+            ->where(function ($query) use ($service) {
+                $query->where('service_type_id', $service->id);
+                if ($service->code) {
+                    $query->orWhere(fn ($legacy) => $legacy->whereNull('service_type_id')->where('service_type', $service->code));
+                }
+            })
+            ->orderBy('display_order')
+            ->get();
 
-        return $terms->merge(TermsAndCondition::getGeneralServiceTerms())
+        return $terms
             ->unique('id')->values()->map(fn(TermsAndCondition $term): array => [
                 'id' => (string) $term->id,
                 'title' => (string) $term->title,

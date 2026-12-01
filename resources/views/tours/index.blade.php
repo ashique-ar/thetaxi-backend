@@ -1571,7 +1571,10 @@
                 const routeDays = selectedRoute?.days;
                 const selectedPlans = buildSelectedTourDayPlans();
                 const dayRows = routeDays?.length ? routeDays.map(day => {
-                    const stops = (day.schedule || []).map(stop => stop.stop_name).filter(Boolean);
+                    const stops = (day.schedule || []).map(stop => stop.stop_name).filter((name, index, names) => {
+                        const normalized = String(name).trim().toLocaleLowerCase();
+                        return normalized && (index === 0 || normalized !== String(names[index - 1]).trim().toLocaleLowerCase());
+                    });
                     return `<li><span class="tour-summary-day-num">${escapeHtml(day.day_number)}</span><span class="tour-summary-route-day-text"><strong>Day ${escapeHtml(day.day_number)}:</strong> ${escapeHtml(stops.join(' → ') || 'Route stops to be selected')}</span><button type="button" class="tour-summary-route-edit" data-edit-summary-day="${escapeHtml(day.day_number)}">Edit</button></li>`;
                 }) : Array.from({ length: dayCount }, (_, index) => {
                     const day = index + 1;
@@ -1581,39 +1584,17 @@
                 document.getElementById('tour-summary-route-stops').innerHTML = dayRows.join('');
                 if (!currentTourQuote && !selectedRoute?.quote) {
                     const estimatedKm = selectedRoute?.distance_km != null ? Number(selectedRoute.distance_km) : estimateSelectedTourDistanceKm();
-                    const live = computeLiveClassEstimate(classDetails, dayCount, estimatedKm);
                     document.getElementById('tour-summary-price-class').textContent = `${classDetails?.display_name || selectedClass} (${dayCount} ${dayCount === 1 ? 'Day' : 'Days'})`;
                     document.getElementById('tour-total-distance').textContent = estimatedKm > 0
                         ? `${selectedRoute?.distance_km == null ? '~' : ''}${estimatedKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`
                         : '';
-                    if (live) {
-                        const fmt = value => Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                        const breakdownEl = document.getElementById('tour-summary-breakdown');
-                        breakdownEl.innerHTML = '';
-                        breakdownEl.hidden = true;
-                        document.getElementById('tour-summary-price-label').textContent = 'Estimated transport';
-                        document.getElementById('tour-total-amount').textContent = fmt(live.totalAmount);
-                        document.getElementById('tour-summary-currency').textContent = live.currency;
-                        document.getElementById('tour-summary-price-status').textContent = 'Estimated transport price for your trip.';
-                        renderAdvanceNote(live.totalAmount, live.currency);
-                        updateMobileSummaryBar(`Est. ${live.currency} ${Math.round(live.totalAmount).toLocaleString()}`);
-                    } else if (classDetails?.is_inquiry_only) {
-                        document.getElementById('tour-summary-price-label').textContent = 'Estimated transport';
-                        document.getElementById('tour-total-amount').textContent = 'Price on request';
-                        document.getElementById('tour-summary-currency').textContent = '';
-                        document.getElementById('tour-summary-breakdown').hidden = true;
-                        document.getElementById('tour-summary-advance-note').hidden = true;
-                        document.getElementById('tour-summary-price-status').textContent = 'We’ll confirm the price with you before booking.';
-                        updateMobileSummaryBar('Price on request');
-                    } else {
-                        document.getElementById('tour-summary-price-label').textContent = 'Estimated transport price';
-                        document.getElementById('tour-total-amount').textContent = '—';
-                        document.getElementById('tour-summary-currency').textContent = '';
-                        document.getElementById('tour-summary-breakdown').hidden = true;
-                        document.getElementById('tour-summary-advance-note').hidden = true;
-                        document.getElementById('tour-summary-price-status').textContent = 'Choose a vehicle to see a live estimate.';
-                        updateMobileSummaryBar('Choose vehicle');
-                    }
+                    document.getElementById('tour-summary-price-label').textContent = 'Transport';
+                    document.getElementById('tour-total-amount').textContent = 'Review route for price';
+                    document.getElementById('tour-summary-currency').textContent = '';
+                    document.getElementById('tour-summary-breakdown').hidden = true;
+                    document.getElementById('tour-summary-advance-note').hidden = true;
+                    document.getElementById('tour-summary-price-status').textContent = 'The route review applies the full pricing rules and shows the calculated amount.';
+                    updateMobileSummaryBar('Review route for price');
                 } else {
                     updateMobileSummaryBar();
                 }
@@ -2387,8 +2368,6 @@
                 const allowed = chosen ? new Set([chosen.default_vehicle_class_id, ...(chosen.allowed_upgrade_class_ids || [])].filter(Boolean).map(String)) : null;
                 const partySize = Number(document.getElementById('tour-adults').value || 0) + Number(document.getElementById('tour-children').value || 0);
                 const luggage = Number(document.getElementById('tour-luggage').value || 0);
-                const dayCount = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
-                const estimatedKm = estimateSelectedTourDistanceKm();
                 const cards = document.getElementById('tour-class-cards');
                 let fittingCount = 0;
                 cards.innerHTML = (currentService()?.classes || []).map((item, index) => {
@@ -2401,7 +2380,7 @@
                     const selected = String(classSelect.value) === classId;
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const estimate = classPriceEstimates.get(String(item.id));
-                    const live = computeLiveClassEstimate(item, dayCount, estimatedKm);
+                    const live = null; // Show a trip total only after the server applies the complete pricing rules.
                     const rateInfo = live ? `<div class="tour-class-rates"><span><strong>${escapeHtml(live.currency)} ${Number(live.perDayRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong> / day</span>${live.includedKmPerDay != null ? `<span><strong>${escapeHtml(live.includedKmPerDay)} km/day</strong> included</span>` : ''}${live.extraKmRate != null ? `<span>Extra km: <strong>${escapeHtml(live.currency)} ${Number(live.extraKmRate).toLocaleString(undefined, { maximumFractionDigits: 0 })}/km</strong></span>` : ''}</div>` : '';
                     const estimatePrice = estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
                         ? `<span class="tour-class-estimate"><small>TRIP ESTIMATE</small><strong>${escapeHtml(estimate.currency || 'LKR')} ${Number(estimate.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
@@ -2684,7 +2663,10 @@
                     day_duration_exceeded: 'Travel and visits may be too long for one day. Move a stop to another day.',
                     route_unavailable: 'Driving directions could not be confirmed for this route.',
                 }[issue.code] || 'Review the stops and timing for this day.');
-                const formatRouteStops = schedule => schedule.map(stop => {
+                const formatRouteStops = schedule => schedule.filter((stop, index, stops) => {
+                    const normalized = String(stop.stop_name || '').trim().toLocaleLowerCase();
+                    return normalized && (index === 0 || normalized !== String(stops[index - 1].stop_name || '').trim().toLocaleLowerCase());
+                }).map(stop => {
                     const endpoint = stop.stop_id?.startsWith('start-') ? 'Start: '
                         : stop.stop_id?.startsWith('end-') ? 'Finish: ' : '';
                     return `${endpoint}${escapeHtml(stop.stop_name)}`;
