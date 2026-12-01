@@ -120,6 +120,9 @@
             z-index: 1020;
         }
 
+        .tour-page #tour-step-1,
+        .tour-page #tour-step-2 { scroll-margin-top: 5.5rem; }
+
         .tour-nav-pills {
             display: flex;
             flex-wrap: nowrap;
@@ -405,9 +408,9 @@
         .tour-itinerary-day { border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.85rem 0.95rem; background: #fff; transition: border-color 0.15s ease; }
         .tour-itinerary-day:hover { border-color: #cbd5e1; }
         .tour-itinerary-day + .tour-itinerary-day { margin-top: 0.65rem; }
-        .tour-itinerary-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.25rem; margin-top: 0.25rem; font-size: 0.8rem; color: #14213d; }
+        .tour-itinerary-route { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; font-size: 0.85rem; color: #14213d; }
         .tour-itinerary-route-label { color: var(--tour-muted); font-weight: 600; }
-        .tour-itinerary-route-place { font-weight: 700; }
+        .tour-itinerary-route-place { color: #14213d; font-weight: 700; }
         .tour-itinerary-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--tour-muted); }
         .tour-itinerary-warning { display: flex; width: fit-content; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 0.4rem; padding: 0.25rem 0.55rem; margin-top: 0.4rem; }
         .tour-text-action { background: none; border: 0; padding: 0; color: var(--tour-primary); font-size: 0.8rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
@@ -856,11 +859,11 @@
             </div>
         </section>
 
-        <!-- Quick Step Navigation & Live Status Strip -->
+        <!-- Section Navigation & Live Status Strip -->
         <div class="tour-status-bar">
             <div class="container py-2">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-                    <nav class="tour-nav-pills" aria-label="Tour planner steps">
+                    <nav class="tour-nav-pills" aria-label="Tour planner sections">
                         <a class="tour-nav-pill is-active" href="#tour-step-1">1. Trip &amp; Vehicle</a>
                         <a class="tour-nav-pill" href="#tour-step-2">2. Route &amp; Stops</a>
                     </nav>
@@ -1332,6 +1335,33 @@
             let knownStopSelection = new Set();
             let focusStopSearchOnModalOpen = false;
             let lastTourStart = '';
+
+            const tourSectionLinks = [...document.querySelectorAll('.tour-nav-pill')];
+            tourSectionLinks.forEach(link => link.addEventListener('click', event => {
+                const target = document.querySelector(link.getAttribute('href'));
+                if (!target) return;
+                event.preventDefault();
+                history.replaceState(null, '', link.getAttribute('href'));
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }));
+            if ('IntersectionObserver' in window) {
+                const tourSectionObserver = new IntersectionObserver(entries => {
+                    const visibleSection = entries
+                        .filter(entry => entry.isIntersecting)
+                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]?.target;
+                    if (!visibleSection) return;
+                    tourSectionLinks.forEach(link => {
+                        const active = link.hash === `#${visibleSection.id}`;
+                        link.classList.toggle('is-active', active);
+                        if (active) link.setAttribute('aria-current', 'location');
+                        else link.removeAttribute('aria-current');
+                    });
+                }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.1, 0.5] });
+                ['tour-step-1', 'tour-step-2'].forEach(id => {
+                    const section = document.getElementById(id);
+                    if (section) tourSectionObserver.observe(section);
+                });
+            }
 
             const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
             function trackTourEvent(eventName, params = {}) {
@@ -2116,7 +2146,7 @@
                     } else if (metrics.detourKm > 85) {
                         warningHtml = `<div class="tour-itinerary-warning"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i><span>Includes a ~${metrics.detourKm} km detour off the direct route.</span></div>`;
                     }
-                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div><span class="tour-day-badge">Day ${day}</span><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">From</span><span class="tour-itinerary-route-place">${escapeHtml(startName)}</span><span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span><span class="tour-itinerary-route-place">${escapeHtml(endName)}</span></div></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><span class="small tour-muted">${day === totalDays ? 'Finish' : `Overnight: ${escapeHtml(endName)}`}</span><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button></div></div>${metaParts.length ? `<div class="tour-itinerary-meta mt-1"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
+                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-day-badge">Day ${day}</span><span class="tour-itinerary-route"><span class="tour-itinerary-route-label">From</span><span class="tour-itinerary-route-place">${escapeHtml(startName)}</span><span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span><span class="tour-itinerary-route-place">${escapeHtml(endName)}</span></span></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><span class="small tour-muted">${day === totalDays ? 'Finish' : `Overnight: ${escapeHtml(endName)}`}</span><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button></div></div>${metaParts.length ? `<div class="tour-itinerary-meta mt-1"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
                 }).join('');
             }
             itineraryDaysSummary.addEventListener('click', event => {
