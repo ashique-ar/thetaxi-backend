@@ -130,6 +130,11 @@ class VehiclePricingSlabConfigurationService
                 $query->where(function (Builder $typeQuery) {
                     $typeQuery->where('type', 'hours')->orWhereNull('type');
                 });
+            } elseif ($type === 'per_day') {
+                // Older Tour setup saved its per-day slab with the display type
+                // "daily". Keep those rows priceable while new setup uses the
+                // canonical "per_day" type.
+                $query->whereIn('type', ['per_day', 'daily']);
             } else {
                 $query->where('type', $type);
             }
@@ -868,7 +873,13 @@ class VehiclePricingSlabConfigurationService
 
     private function normalizedType(string $type): string
     {
-        return $type === '' ? 'hours' : $type;
+        $type = strtolower(trim($type));
+
+        return match ($type) {
+            '' => 'hours',
+            'daily' => 'per_day',
+            default => $type,
+        };
     }
 
     private function roundedUpUnit(float $minutes, int $factor): int

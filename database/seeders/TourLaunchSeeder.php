@@ -275,7 +275,7 @@ class TourLaunchSeeder extends Seeder
         ];
         $slabId = (string) (DB::table('vehicle_pricing_slab_definitions')->where('service_type_id', $serviceId)->where('name', 'Tours 1–60 days')->value('id') ?? Str::uuid());
         DB::table('vehicle_pricing_slab_definitions')->insertOrIgnore([
-            'id' => $slabId, 'service_type_id' => $serviceId, 'name' => 'Tours 1–60 days', 'type' => 'daily',
+            'id' => $slabId, 'service_type_id' => $serviceId, 'name' => 'Tours 1–60 days', 'type' => 'per_day',
             'min_days' => 1, 'max_days' => 60, 'max_km_per_day' => (int) $includedKmPerDay,
             'sort_order' => 1, 'is_active' => true, 'created_user_id' => $actorId, 'updated_user_id' => $actorId,
             'created_at' => now(), 'updated_at' => now(),
