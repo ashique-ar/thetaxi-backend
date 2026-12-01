@@ -308,8 +308,8 @@
         }
 
         #tour-route-map {
-            height: 410px;
-            min-height: 240px;
+            height: 260px;
+            min-height: 220px;
             border: 1px solid #d7e0ea;
             border-radius: 12px;
             background: #f3f6f8;
@@ -635,6 +635,7 @@
         .tour-summary-total { padding-top: 0.85rem; }
         .tour-summary-total-amount { color: var(--tour-primary); font-size: 1.55rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
         .tour-advance-note { margin: 0 0 0.85rem; padding: 0.55rem 0.7rem; border: 1px solid #fde68a; border-radius: 0.5rem; background: #fffbeb; color: #8b4b06; font-size: 0.68rem; line-height: 1.4; }
+        .tour-summary-total-amount.is-pending { color: #64748b; font-size: 0.9rem; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
         .tour-summary-cta-primary { border-radius: 0.7rem; min-height: 46px; font-size: 0.9rem; font-weight: 700; box-shadow: 0 6px 16px -4px var(--tour-primary-ring); }
         .tour-summary-cta-wa { border-radius: 0.7rem; min-height: 44px; font-size: 0.84rem; font-weight: 700; border: 1.5px solid #86efac; background: #f0fdf4; color: #15803d; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; text-decoration: none; }
         .tour-summary-cta-wa:hover { background: #dcfce7; color: #166534; }
@@ -1042,26 +1043,6 @@
                             <div id="tour-itinerary-days" aria-live="polite"></div>
                         </div>
 
-                        <div class="tour-subpanel mt-4">
-                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                                <div>
-                                    <h3 class="h6 fw-bold mb-1">Your route on the map</h3>
-                                    <p class="small tour-muted mb-0">The line connects your stops in order. It is a route overview, not a road-by-road navigation map.</p>
-                                </div>
-                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <button type="button" id="tour-map-toggle" class="btn btn-sm tour-btn-outline d-lg-none" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
-                                    <div id="tour-map-route-options" class="btn-group btn-group-sm" role="group" aria-label="Choose route to show" hidden>
-                                        <button type="button" class="btn tour-btn-outline" data-map-route="original">Your selected order</button>
-                                        <button type="button" class="btn tour-btn-outline" data-map-route="suggested">Suggested route</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div id="tour-map-container">
-                                <div id="tour-route-map" role="img" aria-label="Map showing selected tour locations and route order"></div>
-                                <p id="tour-map-help" class="small tour-muted mt-2 mb-0" aria-live="polite">Choose a start place and locations to see them on the map.</p>
-                            </div>
-                        </div>
-
                         <div class="modal fade" id="tour-day-editor" tabindex="-1" aria-labelledby="tour-day-editor-title" aria-hidden="true">
                             <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
                                 <div class="modal-content">
@@ -1237,6 +1218,26 @@
                                 <div id="tour-results" class="tour-results mt-3" hidden></div>
                             </section>
 
+                            <section class="tour-subpanel tour-summary-map mt-3" aria-labelledby="tour-map-title">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                    <div>
+                                        <h3 id="tour-map-title" class="h6 fw-bold mb-1">Route map</h3>
+                                        <p class="small tour-muted mb-0">A route overview of your selected places.</p>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <button type="button" id="tour-map-toggle" class="btn btn-sm tour-btn-outline" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
+                                        <div id="tour-map-route-options" class="btn-group btn-group-sm" role="group" aria-label="Choose route to show" hidden>
+                                            <button type="button" class="btn tour-btn-outline" data-map-route="original">Your selected order</button>
+                                            <button type="button" class="btn tour-btn-outline" data-map-route="suggested">Suggested route</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="tour-map-container">
+                                    <div id="tour-route-map" role="img" aria-label="Map showing selected tour locations and route order"></div>
+                                    <p id="tour-map-help" class="small tour-muted mt-2 mb-0" aria-live="polite">Choose a start place and locations to see them on the map.</p>
+                                </div>
+                            </section>
+
                             <section id="tour-total-summary" class="tour-summary-price" aria-live="polite">
                                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                                     <span id="tour-summary-price-label" class="tour-summary-price-class">Estimated transport price</span>
@@ -1248,7 +1249,7 @@
                                 <div id="tour-summary-breakdown" class="tour-summary-breakdown" hidden aria-hidden="true"></div>
                                 <div class="tour-summary-total d-flex justify-content-between align-items-center gap-2">
                                     <div>
-                                        <strong class="d-block text-dark" style="font-size: 0.95rem; font-weight: 800;">Total Payable</strong>
+                                        <strong id="tour-summary-total-label" class="d-block text-dark" style="font-size: 0.95rem; font-weight: 800;">Transport price</strong>
                                         <span class="tour-muted" style="font-size: 0.7rem;" id="tour-summary-price-status">Complete your trip details to see an estimate.</span>
                                     </div>
                                     <div class="text-end text-nowrap">
@@ -1472,7 +1473,9 @@
                 if (quote.total_amount === null || quote.total_amount === undefined || !Number.isFinite(Number(quote.total_amount))) return;
                 currentTourQuote = quote;
                 const formatted = `${quote.currency} ${Number(quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                document.getElementById('tour-summary-total-label').textContent = 'Total payable';
                 document.getElementById('tour-total-amount').textContent = Number(quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                document.getElementById('tour-total-amount').classList.remove('is-pending');
                 document.getElementById('tour-summary-currency').textContent = quote.currency;
                 document.getElementById('tour-summary-price-label').textContent = 'Transport';
                 document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Selected vehicle'} (${document.getElementById('tour-days').value} Days)`;
@@ -1547,6 +1550,9 @@
                     return `<li><span class="tour-summary-day-num">${day}</span><span class="tour-summary-route-day-text"><strong>Day ${day}:</strong> ${escapeHtml(names.join(' → ') || 'Choose places or activities')}</span><button type="button" class="tour-summary-route-edit" data-edit-summary-day="${day}">Edit</button></li>`;
                 });
                 document.getElementById('tour-summary-route-stops').innerHTML = dayRows.join('');
+                const routeReviewIsVisible = !results.hidden;
+                document.getElementById('tour-summary-route-title').hidden = routeReviewIsVisible;
+                document.getElementById('tour-summary-route-stops').hidden = routeReviewIsVisible;
                 if (!currentTourQuote && !selectedRoute?.quote) {
                     const estimatedKm = selectedRoute?.distance_km != null ? Number(selectedRoute.distance_km) : estimateSelectedTourDistanceKm();
                     document.getElementById('tour-summary-price-class').textContent = `${classDetails?.display_name || selectedClass} (${dayCount} ${dayCount === 1 ? 'Day' : 'Days'})`;
@@ -1554,12 +1560,14 @@
                         ? `${selectedRoute?.distance_km == null ? '~' : ''}${estimatedKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`
                         : '';
                     document.getElementById('tour-summary-price-label').textContent = 'Transport';
-                    document.getElementById('tour-total-amount').textContent = 'Review route for price';
+                    document.getElementById('tour-summary-total-label').textContent = 'Transport price';
+                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
-                    document.getElementById('tour-summary-price-status').textContent = 'The route review applies the full pricing rules and shows the calculated amount.';
-                    updateMobileSummaryBar('Review route for price');
+                    document.getElementById('tour-summary-price-status').textContent = 'Price appears after route review.';
+                    updateMobileSummaryBar('Pending');
                 } else {
                     updateMobileSummaryBar();
                 }
@@ -1597,20 +1605,24 @@
                 document.getElementById('tour-summary-price-label').textContent = 'Transport';
                 if (estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))) {
                     const formatted = `${estimate.currency} ${Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    document.getElementById('tour-summary-total-label').textContent = 'Estimated transport';
                     document.getElementById('tour-total-amount').textContent = Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    document.getElementById('tour-total-amount').classList.remove('is-pending');
                     document.getElementById('tour-summary-currency').textContent = estimate.currency;
                     document.getElementById('tour-total-distance').textContent = route.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
                     document.getElementById('tour-summary-price-status').textContent = 'Estimate updates as your trip changes.';
                     renderAdvanceNote(Number(estimate.total_amount), estimate.currency);
                     updateMobileSummaryBar(formatted);
                 } else {
-                    document.getElementById('tour-total-amount').textContent = 'Request quote';
+                    document.getElementById('tour-summary-total-label').textContent = 'Transport price';
+                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
                     document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
-                    document.getElementById('tour-summary-price-status').textContent = estimate?.reason || 'Our team will prepare a quotation for this route.';
-                    updateMobileSummaryBar('Request quote');
+                    document.getElementById('tour-summary-price-status').textContent = estimate?.reason || 'Price appears after route review.';
+                    updateMobileSummaryBar('Pending');
                 }
                 document.getElementById('tour-summary-request-quote').hidden = !savedItinerary;
                 document.getElementById('tour-summary-checkout').hidden = true;
@@ -2262,8 +2274,9 @@
                                 const formatted = `${estimate.currency} ${Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                                 document.getElementById('tour-total-amount').textContent = Number(estimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                                 document.getElementById('tour-summary-currency').textContent = estimate.currency;
-                                document.getElementById('tour-summary-price-label').textContent = 'Transport (day-rate estimate)';
-                                document.getElementById('tour-summary-price-status').textContent = 'Day rate estimate. Route distance may change the final price.';
+                                document.getElementById('tour-summary-total-label').textContent = 'Estimated transport';
+                                document.getElementById('tour-total-amount').classList.remove('is-pending');
+                                document.getElementById('tour-summary-price-status').textContent = 'Day-rate estimate. Review the route for the final price.';
                                 updateMobileSummaryBar(formatted);
                             }
                         } catch (_) {
@@ -2826,9 +2839,10 @@
                         const formatted = `${selectedEstimate.currency} ${Number(selectedEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                         document.getElementById('tour-total-amount').textContent = Number(selectedEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                         document.getElementById('tour-summary-currency').textContent = selectedEstimate.currency;
-                        document.getElementById('tour-summary-price-label').textContent = 'Transport (day-rate estimate)';
+                        document.getElementById('tour-summary-total-label').textContent = 'Estimated transport';
+                        document.getElementById('tour-total-amount').classList.remove('is-pending');
                         document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Selected vehicle'} (${document.getElementById('tour-days').value} Days)`;
-                        document.getElementById('tour-summary-price-status').textContent = 'Day rate estimate. Route distance may change the final price.';
+                        document.getElementById('tour-summary-price-status').textContent = 'Day-rate estimate. Review the route for the final price.';
                         updateMobileSummaryBar(formatted);
                     } else {
                         renderTourSummaryDetails();
@@ -3348,8 +3362,9 @@
                     const formatted = `${initialEstimate.currency} ${Number(initialEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                     document.getElementById('tour-total-amount').textContent = Number(initialEstimate.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     document.getElementById('tour-summary-currency').textContent = initialEstimate.currency;
-                    document.getElementById('tour-summary-price-label').textContent = 'Transport (day-rate estimate)';
-                    document.getElementById('tour-summary-price-status').textContent = 'Day rate estimate. Route distance may change the final price.';
+                    document.getElementById('tour-summary-total-label').textContent = 'Estimated transport';
+                    document.getElementById('tour-total-amount').classList.remove('is-pending');
+                    document.getElementById('tour-summary-price-status').textContent = 'Day-rate estimate. Review the route for the final price.';
                     updateMobileSummaryBar(formatted);
                 }
                 return loadCatalogue();

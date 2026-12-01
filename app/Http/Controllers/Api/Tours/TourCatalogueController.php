@@ -677,7 +677,8 @@ class TourCatalogueController extends Controller
             ]]);
         }
 
-        if (($route['status'] ?? null) === 'ready' && is_numeric($route['distance_km'] ?? null)) {
+        if (in_array($route['status'] ?? null, ['ready', 'review_required'], true)
+            && is_numeric($route['distance_km'] ?? null)) {
             $itinerary = new \App\Models\Tours\TourItinerary([
                 'service_type_id' => (string) $service->id,
                 'vehicle_class_id' => (string) $data['vehicle_class_id'],
@@ -692,7 +693,7 @@ class TourCatalogueController extends Controller
             ]);
             $routeForQuote = $route + ['quote' => ['status' => 'estimate_unavailable']];
             $options = $quotes->options($itinerary, [
-                'status' => 'ready',
+                'status' => $route['status'],
                 'original' => $routeForQuote,
                 'suggested' => $routeForQuote,
                 'changed' => false,

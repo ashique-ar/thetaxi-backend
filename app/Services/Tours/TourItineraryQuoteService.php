@@ -33,8 +33,9 @@ class TourItineraryQuoteService
         if ($routes['status'] === 'unavailable') {
             return $routes + ['price_difference' => null];
         }
-        if ($routes['status'] !== 'ready') {
-            $reason = 'Some stops may not fit the planned times. Adjust the day plan and try again.';
+        if (!is_numeric($routes['original']['distance_km'] ?? null)
+            || !is_numeric($routes['suggested']['distance_km'] ?? null)) {
+            $reason = 'Route distance is not available yet. Review the route and try again.';
             $routes['original']['quote'] = ['status' => 'quotation_required', 'reason' => $reason];
             $routes['suggested']['quote'] = ['status' => 'quotation_required', 'reason' => $reason];
 
