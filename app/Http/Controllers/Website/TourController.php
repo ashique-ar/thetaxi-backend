@@ -107,6 +107,9 @@ class TourController extends Controller
         $data = $request->validate([
             'intent' => 'required|in:booking,quotation',
             'plan' => 'required|array',
+            'adult_count' => 'required|integer|min:0|max:100',
+            'child_count' => 'required|integer|min:0|max:100',
+            'luggage_count' => 'required|integer|min:0|max:100',
             'plan.vehicle_class_id' => 'required|uuid',
             'plan.start_date' => 'required|date|after_or_equal:today',
             'plan.duration_days' => 'required|integer|min:1|max:60',
@@ -117,9 +120,14 @@ class TourController extends Controller
         ]);
         abort_unless(count($data['plan']['days']) === (int) $data['plan']['duration_days'], 422, 'Add a route plan for every trip day.');
 
+        $plan = $data['plan'];
+        $plan['adult_count'] = $data['adult_count'];
+        $plan['child_count'] = $data['child_count'];
+        $plan['luggage_count'] = $data['luggage_count'];
+
         $request->session()->put('tour_checkout_pending', [
             'intent' => $data['intent'],
-            'plan' => $data['plan'],
+            'plan' => $plan,
             'estimate' => $data['estimate'] ?? null,
         ]);
 

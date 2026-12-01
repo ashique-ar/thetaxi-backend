@@ -1099,8 +1099,6 @@
                         </div>
                     </section>
 
-
-
                     <!-- Transparency & Planning Guarantee Callout -->
                     <div class="tour-guarantee-box">
                         <div class="d-flex align-items-start gap-3">
@@ -1109,9 +1107,6 @@
                             </svg>
                             <div class="small lh-base">
                                 <h3 class="tour-guarantee-title">Before You Book</h3>
-                                <p class="mb-2">
-                                    We can suggest a shorter trip plan by changing the visit order or moving visits between days. Your overnight and finish places stay as chosen.
-                                </p>
                                 <p class="mb-0">
                                     <strong>Activity tickets:</strong> The price covers travel between places. Entry tickets and activity bookings are not included. We plan to offer activity bookings in the future.
                                 </p>
@@ -2261,6 +2256,9 @@
                         method: 'POST',
                         body: JSON.stringify({
                             intent,
+                            adult_count: Number(document.getElementById('tour-adults').value),
+                            child_count: Number(document.getElementById('tour-children').value),
+                            luggage_count: Number(document.getElementById('tour-luggage').value),
                             plan: tourPlanForCheckout(),
                             estimate: estimate?.status === 'priced' && Number.isFinite(Number(estimate.total_amount))
                                 ? { amount: Number(estimate.total_amount), currency: estimate.currency || 'LKR' }
