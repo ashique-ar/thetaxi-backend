@@ -1565,6 +1565,10 @@
                     form.requestSubmit();
                 }, 900);
             }
+            function tourArrivalTime(value) {
+                const match = String(value ?? '').trim().match(/^(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/);
+                return match ? match[1] : null;
+            }
             function tourLocationPoint(location) {
                 const latitude = Number(location?.latitude);
                 const longitude = Number(location?.longitude);
@@ -1591,14 +1595,14 @@
                         const placeDay = Number(document.getElementById(`tour-place-day-${destinationInput.id.replace('tour-destination-', '')}`)?.value);
                         if (destinationInput.checked && placeDay === day && destination) {
                             const preset = templateStop('destination', destination.id);
-                            stops.push({ kind: 'destination', id: String(destination.id), name: destination.name, item: destination, point: tourLocationPoint(destination.location), locked: !!preset.is_locked, arrivalTime: preset.arrival_time || null });
+                            stops.push({ kind: 'destination', id: String(destination.id), name: destination.name, item: destination, point: tourLocationPoint(destination.location), locked: !!preset.is_locked, arrivalTime: tourArrivalTime(preset.arrival_time) });
                         }
                         card.querySelectorAll('.tour-activity:checked').forEach(activityInput => {
                             const activityDay = Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(activityInput.value)}"]`)?.value);
                             const activity = activities.get(String(activityInput.value));
                             if (activityDay === day && activity) {
                                 const preset = templateStop('activity', activity.id);
-                                stops.push({ kind: 'activity', id: String(activity.id), name: activity.name, item: activity, point: tourLocationPoint(activity.location), locked: !!preset.is_locked, arrivalTime: preset.arrival_time || null });
+                                stops.push({ kind: 'activity', id: String(activity.id), name: activity.name, item: activity, point: tourLocationPoint(activity.location), locked: !!preset.is_locked, arrivalTime: tourArrivalTime(preset.arrival_time) });
                             }
                         });
                     });
@@ -2760,7 +2764,7 @@
                     const templateStop = (kind, id) => templateDay?.stops?.find(item => item.kind === kind && item.catalogue_id === id) || {};
                     buildSelectedTourDayPlans()[index].stops.forEach(stop => {
                         const preset = templateStop(stop.kind, stop.id);
-                        stops.push({ kind: stop.kind, catalogue_id: stop.id, is_locked: !!preset.is_locked, arrival_time: preset.arrival_time || null });
+                        stops.push({ kind: stop.kind, catalogue_id: stop.id, is_locked: !!preset.is_locked, arrival_time: tourArrivalTime(preset.arrival_time) });
                     });
                     const startPlace = destinations.get(startId);
                     return { day_number: day, timezone: templateDay?.timezone || startPlace?.timezone || 'Asia/Colombo', start_time: templateDay?.start_time || document.getElementById('tour-time').value, start_destination_id: startId, end_destination_id: endId, overnight_destination_id: day < count ? endId : null, is_locked: !!templateDay?.is_locked, stops };
