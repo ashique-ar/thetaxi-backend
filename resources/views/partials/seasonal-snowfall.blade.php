@@ -69,6 +69,8 @@
     .seasonal-hat--theme-one-fleet { top: 8px; right: 12px; }
     .t4-header__frame,
     .t4-footer__cta-inner { position: relative; }
+    .t4-hero,
+    .t4-footer { position: relative; }
     .seasonal-hat--theme-four-header { top: -5px; left: 12%; width: 34px; height: 25px; transform: rotate(-18deg); }
     .seasonal-hat--theme-four-footer { top: -8px; right: 5%; width: 34px; height: 25px; transform: rotate(12deg); }
 
@@ -92,7 +94,6 @@
     }
 
     body.theme-theme-04 .seasonal-snowfall__flake { font-size: 9px !important; opacity: .42 !important; }
-    body.theme-theme-04 .seasonal-hat--theme-four-hero { opacity: .82; }
 </style>
 
 <script>
