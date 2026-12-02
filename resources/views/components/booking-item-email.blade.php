@@ -781,6 +781,7 @@
                     style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">
                     Price summary</td>
             </tr>
+            @if (abs((float) $displayBaseItemTotal - (float) $displayItemGrandTotal) > 0.01)
             <tr>
                 <td style="padding: 4px 0; font-weight: 600; color: #333; width: 30%;">
                     Base fare
@@ -793,6 +794,7 @@
                     @endif
                 </td>
             </tr>
+            @endif
             <tr style="background:#fef2f2;">
                 <td style="padding: 10px; font-weight: 700; color: #7f1d1d; width: 30%; border-top: 2px solid #fecaca;">
                     Booking item total

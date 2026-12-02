@@ -105,6 +105,7 @@ class TourController extends Controller
     {
         $data = $request->validate([
             'intent' => 'required|in:booking,quotation',
+            'route_choice' => 'nullable|in:original,suggested',
             'plan' => 'required|array',
             'adult_count' => 'required|integer|min:0|max:100',
             'child_count' => 'required|integer|min:0|max:100',
@@ -113,9 +114,15 @@ class TourController extends Controller
             'plan.start_date' => 'required|date|after_or_equal:today',
             'plan.duration_days' => 'required|integer|min:1|max:60',
             'plan.days' => 'required|array|min:1|max:60',
-            'estimate' => 'nullable|array',
-            'estimate.amount' => 'nullable|numeric|min:0',
-            'estimate.currency' => 'nullable|string|size:3',
+            'plan.days.*.day_number' => 'required|integer|min:1|max:60|distinct',
+            'plan.days.*.start_destination_id' => 'required|uuid',
+            'plan.days.*.end_destination_id' => 'required|uuid',
+            'plan.days.*.start_time' => 'required|date_format:H:i',
+            'plan.days.*.stops' => 'present|array|max:38',
+            'plan.days.*.stops.*.kind' => 'required|in:destination,activity',
+            'plan.days.*.stops.*.catalogue_id' => 'required|uuid',
+            'plan.days.*.stops.*.is_locked' => 'sometimes|boolean',
+            'plan.days.*.stops.*.arrival_time' => 'nullable|date_format:H:i',
         ]);
         abort_unless(count($data['plan']['days']) === (int) $data['plan']['duration_days'], 422, 'Add a route plan for every trip day.');
 
@@ -123,11 +130,62 @@ class TourController extends Controller
         $plan['adult_count'] = $data['adult_count'];
         $plan['child_count'] = $data['child_count'];
         $plan['luggage_count'] = $data['luggage_count'];
+        $routeChoiceForCheckout = $data['route_choice'] ?? 'original';
+
+        $routePrice = null;
+        if ($data['intent'] === 'booking') {
+            $routePricingRequest = Request::create('/api/public/tours/route-preview', 'POST', [
+            'vehicle_class_id' => $plan['vehicle_class_id'],
+            'service_package_id' => $plan['service_package_id'] ?? null,
+            'start_date' => $plan['start_date'],
+            'duration_days' => $plan['duration_days'],
+            'adult_count' => $plan['adult_count'],
+            'child_count' => $plan['child_count'],
+            'luggage_count' => $plan['luggage_count'],
+            'days' => array_map(static fn (array $day): array => [
+                'day_number' => $day['day_number'],
+                'start_destination_id' => $day['start_destination_id'],
+                'end_destination_id' => $day['end_destination_id'],
+                'start_time' => $day['start_time'],
+                'stops' => array_map(static fn (array $stop, int $index): array => [
+                    'visit_id' => 'day-'.$day['day_number'].'-stop-'.($index + 1),
+                    'kind' => $stop['kind'],
+                    'catalogue_id' => $stop['catalogue_id'],
+                    'locked' => (bool) ($stop['is_locked'] ?? false),
+                    'arrival_time' => $stop['arrival_time'] ?? null,
+                ], $day['stops'], array_keys($day['stops'])),
+            ], $plan['days']),
+            ]);
+            $routePricingRequest->headers->set('Accept', 'application/json');
+            $routePricing = app(\App\Http\Controllers\Api\Tours\TourCatalogueController::class)
+                ->previewRoute(
+                    $routePricingRequest,
+                    app(\App\Services\Tours\TourRoutePlanner::class),
+                    app(TourItineraryQuoteService::class)
+                )->getData(true)['data'] ?? [];
+            $routeChoice = $data['route_choice'] ?? 'original';
+            if ($routeChoice === 'suggested' && empty($routePricing['changed'])) {
+                $routeChoice = 'original';
+            }
+            $routeChoiceForCheckout = $routeChoice;
+            $routePrice = data_get($routePricing, $routeChoice.'.quote', $routePricing['quote'] ?? null);
+            abort_unless(
+                is_array($routePrice) && ($routePrice['status'] ?? null) === 'priced'
+                && is_numeric($routePrice['total_amount'] ?? null)
+                && app(CurrencyService::class)->isValidCurrency((string) ($routePrice['currency'] ?? '')),
+                422,
+                'A direct Tour price is not available for this route yet. Please update your route and try again.'
+            );
+        }
 
         $request->session()->put('tour_checkout_pending', [
             'intent' => $data['intent'],
+            'route_choice' => $routeChoiceForCheckout,
             'plan' => $plan,
-            'estimate' => $data['estimate'] ?? null,
+            'route_price' => is_array($routePrice) && ($routePrice['status'] ?? null) === 'priced' ? [
+                'amount' => (float) $routePrice['total_amount'],
+                'currency' => strtoupper((string) $routePrice['currency']),
+            ] : null,
         ]);
 
         return response()->json(['success' => true, 'data' => ['checkout_url' => route('checkout')]]);
@@ -400,7 +458,7 @@ class TourController extends Controller
                         'distance_km' => (float) $quote->distance_km,
                         'expires_at' => $quote->expires_at?->toIso8601String(),
                     ] : null,
-                    'estimate' => $this->sessionTourEstimate($request),
+                    'route_price' => $this->sessionTourPrice($request),
                     'requested_addons' => array_values((array) $request->session()->get('tour_checkout_requested_addons', [])),
                     'days' => $days,
                     'custom_answers' => $itinerary->custom_answers ?? [],
@@ -454,19 +512,19 @@ class TourController extends Controller
         return $customer;
     }
 
-    private function sessionTourEstimate(Request $request): ?array
+    private function sessionTourPrice(Request $request): ?array
     {
-        $estimate = $request->session()->get('tour_checkout_pending.estimate');
-        if (!is_array($estimate) || !is_numeric($estimate['amount'] ?? null)) {
+        $routePrice = $request->session()->get('tour_checkout_pending.route_price');
+        if (!is_array($routePrice) || !is_numeric($routePrice['amount'] ?? null)) {
             return null;
         }
 
-        $currency = strtoupper((string) ($estimate['currency'] ?? ''));
+        $currency = strtoupper((string) ($routePrice['currency'] ?? ''));
         if (!app(CurrencyService::class)->isValidCurrency($currency)) {
             return null;
         }
 
-        return ['amount' => max(0, (float) $estimate['amount']), 'currency' => $currency];
+        return ['amount' => max(0, (float) $routePrice['amount']), 'currency' => $currency];
     }
 
     private function sessionCustomer(): ?Customer

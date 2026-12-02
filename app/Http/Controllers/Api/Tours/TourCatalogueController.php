@@ -102,7 +102,7 @@ class TourCatalogueController extends Controller
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->get(['id', 'name', 'description', 'default_vehicle_class_id', 'allowed_upgrade_class_ids', 'tour_itinerary_template', 'tour_itinerary_template_version']);
-                $classEstimates = [];
+                $classPrices = [];
                 if ($initialPricing && $settings->isNotEmpty()) {
                     $package = !empty($initialPricing['pricing_package_id'])
                         ? $packages->firstWhere('id', $initialPricing['pricing_package_id'])
@@ -121,7 +121,7 @@ class TourCatalogueController extends Controller
                     ]);
                     $dailyRateRoute = [
                         'distance_km' => 0,
-                        'quote' => ['status' => 'estimate_unavailable'],
+                        'quote' => ['status' => 'price_unavailable'],
                     ];
                     $initialOptions = $quotes->options($initialItinerary, [
                         'status' => 'ready',
@@ -130,7 +130,7 @@ class TourCatalogueController extends Controller
                         'changed' => false,
                         'issues' => [],
                     ]);
-                    $classEstimates = $initialOptions['class_estimates'] ?? [];
+                    $classPrices = $initialOptions['class_prices'] ?? [];
                 }
 
                 return [
@@ -139,7 +139,7 @@ class TourCatalogueController extends Controller
                     'ai_itinerary_helper_enabled' => $aiItineraryEnabled,
                     'round_trip_default' => $roundTripDefault,
                     'classes' => $classes,
-                    'class_estimates' => $classEstimates,
+                    'class_prices' => $classPrices,
                     'packages' => $packages,
                 ];
             });
@@ -444,7 +444,7 @@ class TourCatalogueController extends Controller
                 || !is_finite((float) $pricing['total_amount'])
                 || (float) $pricing['total_amount'] < 0
             ) {
-                Log::warning('Tour route estimate could not resolve a complete vehicle class rate.', [
+                Log::warning('Tour route price could not resolve a complete vehicle class rate.', [
                     'service_type_id' => $service->id,
                     'vehicle_class_id' => $data['vehicle_class_id'],
                     'distance_km' => $distance,
@@ -616,7 +616,7 @@ class TourCatalogueController extends Controller
                 'currency' => app(\App\Services\CurrencyService::class)->getSelectedCurrency(),
                 'pricing_context' => 'public',
             ]);
-            $routeForQuote = $route + ['quote' => ['status' => 'estimate_unavailable']];
+            $routeForQuote = $route + ['quote' => ['status' => 'price_unavailable']];
             $options = $quotes->options($itinerary, [
                 'status' => $route['status'],
                 'original' => $routeForQuote,
@@ -625,7 +625,7 @@ class TourCatalogueController extends Controller
                 'issues' => $route['issues'] ?? [],
             ]);
             $route['quote'] = $options['original']['quote'];
-            $route['class_estimates'] = $options['class_estimates'] ?? [];
+            $route['class_prices'] = $options['class_prices'] ?? [];
         }
 
         return response()->json(['success' => true, 'data' => $route]);

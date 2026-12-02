@@ -237,15 +237,15 @@ class CheckoutController extends Controller
     private function pendingTourCheckoutItem(array $pending, ServiceType $serviceType): array
     {
         $plan = $pending['plan'] ?? [];
-        $estimate = is_array($pending['estimate'] ?? null) ? $pending['estimate'] : [];
+        $routePrice = is_array($pending['route_price'] ?? null) ? $pending['route_price'] : [];
         $startDate = (string) ($plan['start_date'] ?? '');
         $days = max(1, (int) ($plan['duration_days'] ?? 1));
-        $estimatedTotal = is_numeric($estimate['amount'] ?? null) ? max(0, (float) $estimate['amount']) : 0;
-        $estimateCurrency = strtoupper((string) ($estimate['currency'] ?? $this->currencyService->getSelectedCurrency()));
-        if (!$this->currencyService->isValidCurrency($estimateCurrency)) {
-            $estimateCurrency = $this->currencyService->getSelectedCurrency();
+        $amount = is_numeric($routePrice['amount'] ?? null) ? max(0, (float) $routePrice['amount']) : 0;
+        $priceCurrency = strtoupper((string) ($routePrice['currency'] ?? $this->currencyService->getSelectedCurrency()));
+        if (!$this->currencyService->isValidCurrency($priceCurrency)) {
+            $priceCurrency = $this->currencyService->getSelectedCurrency();
         }
-        $estimatedTotalLkr = $this->currencyService->convertToLKR($estimatedTotal, $estimateCurrency);
+        $amountLkr = $this->currencyService->convertToLKR($amount, $priceCurrency);
 
         return [
             'name' => 'Private Tour Plan',
@@ -262,10 +262,10 @@ class CheckoutController extends Controller
             'passenger_count' => (int) ($plan['adult_count'] ?? 0) + (int) ($plan['child_count'] ?? 0),
             'luggage_count' => (int) ($plan['luggage_count'] ?? 0),
             'child_seat_count' => (int) ($plan['child_seat_count'] ?? 0),
-            'price' => $estimatedTotal,
-            'price_lkr' => $estimatedTotalLkr,
-            'total_price' => $estimatedTotal,
-            'total_price_lkr' => $estimatedTotalLkr,
+            'price' => $amount,
+            'price_lkr' => $amountLkr,
+            'total_price' => $amount,
+            'total_price_lkr' => $amountLkr,
             'is_package' => true,
             'tour_distance_km' => 0,
             'tour_days_snapshot' => [],
@@ -699,7 +699,7 @@ class CheckoutController extends Controller
         $pendingTourCheckout = $request->session()->get('tour_checkout_pending');
         $tourPlanPending = is_array($pendingTourCheckout) && is_array($pendingTourCheckout['plan'] ?? null);
         $tourPlanPendingIntent = data_get($pendingTourCheckout, 'intent', 'booking');
-        $tourPlanPendingEstimate = data_get($pendingTourCheckout, 'estimate');
+        $tourPlanPendingPrice = data_get($pendingTourCheckout, 'route_price');
         $paymentType = $request->old('payment_type', $request->query('type', data_get($pendingTourCheckout, 'intent') === 'quotation' ? 'quotation' : 'full'));
         if ($tourPlanPending && $tourPlanPendingIntent === 'quotation') {
             $paymentType = 'quotation';
@@ -759,7 +759,7 @@ class CheckoutController extends Controller
             'tourCheckoutCustomer',
             'tourPlanPending',
             'tourPlanPendingIntent',
-            'tourPlanPendingEstimate'
+            'tourPlanPendingPrice'
         ));
     }
 
@@ -1050,13 +1050,11 @@ class CheckoutController extends Controller
                 return redirect()->to($quotation['confirmation_url'] ?? route('tours.confirmation'));
             }
 
-            $routeChoice = data_get($routeOptions, 'original.quote.status') === 'priced'
-                ? 'original'
-                : (data_get($routeOptions, 'suggested.quote.status') === 'priced' ? 'suggested' : null);
-            if (!$routeChoice) {
-                $pendingTour['intent'] = 'quotation';
+            $routeChoice = data_get($pendingTour, 'route_choice', 'original');
+            if (data_get($routeOptions, $routeChoice.'.quote.status') !== 'priced') {
+                $pendingTour['route_price'] = null;
                 $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'The backend could not confirm an online price for this trip. Request a quotation to continue.');
+                return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
             }
 
             $revision = (int) $itinerary['revision'];
@@ -1077,16 +1075,31 @@ class CheckoutController extends Controller
                 $quote = $tourController->quote($request, $itineraryId)->getData(true)['data'] ?? [];
             } catch (\Throwable $exception) {
                 report($exception);
-                $pendingTour['intent'] = 'quotation';
+                $pendingTour['route_price'] = null;
                 $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'The price could not be confirmed online. Request a quotation to continue.');
+                return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
             }
 
             $quoteId = (string) ($quote['id'] ?? '');
             if (!$quoteId || !is_numeric($quote['total_amount'] ?? null)) {
-                $pendingTour['intent'] = 'quotation';
+                $pendingTour['route_price'] = null;
                 $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'The price could not be confirmed online. Request a quotation to continue.');
+                return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
+            }
+
+            $shownTourPrice = data_get($pendingTour, 'route_price');
+            $currentTourAmount = (float) $quote['total_amount'];
+            $currentTourCurrency = strtoupper((string) ($quote['currency'] ?? ''));
+            if (!is_array($shownTourPrice)
+                || !is_numeric($shownTourPrice['amount'] ?? null)
+                || strtoupper((string) ($shownTourPrice['currency'] ?? '')) !== $currentTourCurrency
+                || abs((float) $shownTourPrice['amount'] - $currentTourAmount) >= 0.01) {
+                $pendingTour['route_price'] = [
+                    'amount' => $currentTourAmount,
+                    'currency' => $currentTourCurrency,
+                ];
+                $request->session()->put('tour_checkout_pending', $pendingTour);
+                return redirect()->route('checkout')->withInput()->with('error', 'Your direct Tour price has been updated from the current route and rates. Review the new price to continue.');
             }
 
             $request->merge(['expected_revision' => $revision, 'accept_terms' => true]);

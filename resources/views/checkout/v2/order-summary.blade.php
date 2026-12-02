@@ -22,12 +22,10 @@
                 <li class="border-b border-slate-100 p-5">
                     <h3 class="text-sm font-bold text-slate-900">Private Tour Plan</h3>
                     <p class="mt-1 text-xs text-slate-500">{{ $item['days'] }} days · {{ $item['passenger_count'] }} travelers · {{ $item['pickup_date'] }}</p>
-                    @if (is_array($tourPlanPendingEstimate) && is_numeric($tourPlanPendingEstimate['amount'] ?? null))
-                        <p class="mt-2 text-sm font-semibold text-checkout-accent">Estimated {{ $tourPlanPendingEstimate['currency'] ?? $displayCurrency }} {{ number_format((float) $tourPlanPendingEstimate['amount'], 2) }}</p>
-                    @else
-                        <p class="mt-2 text-xs text-slate-600">The price will be confirmed after your details are submitted.</p>
+                    @if (is_array($tourPlanPendingPrice) && is_numeric($tourPlanPendingPrice['amount'] ?? null))
+                        <p class="mt-2 text-sm font-semibold text-checkout-accent">{{ $tourPlanPendingPrice['currency'] ?? $displayCurrency }} {{ number_format((float) $tourPlanPendingPrice['amount'], 2) }}</p>
                     @endif
-                    <p class="mt-2 text-xs text-slate-500">The final route and price will be recalculated before payment.</p>
+                    <p class="mt-2 text-xs text-slate-500">Direct Tour pricing uses the route and vehicle class you selected.</p>
                 </li>
             @else
                 @include('checkout.v2.cart-item', ['key' => $key, 'item' => $item])
@@ -52,7 +50,7 @@
             </div>
             <div id="checkout-promo-message" class="mt-2 text-xs" role="status" aria-live="polite"></div>
         </div>
-        <div class="flex items-start justify-between gap-3 border-t border-slate-200 pt-4"><div><strong class="text-sm text-slate-900">{{ $tourPlanPending ? 'Estimated total' : 'Total Amount' }}</strong><small class="mt-1 block text-slate-500">{{ $tourPlanPending ? 'Final route price is confirmed before payment.' : 'Includes selected add-ons' . ($hasNonTourItem ? ' and extra distance' : '') }}</small></div><strong class="whitespace-nowrap text-lg font-extrabold text-checkout-accent" data-summary-field="total">{{ $currencySymbol }} {{ number_format(floor(max(0, $total)), 0) }}</strong></div>
+        <div class="flex items-start justify-between gap-3 border-t border-slate-200 pt-4"><div><strong class="text-sm text-slate-900">{{ $tourPlanPending ? 'Tour price' : 'Total Amount' }}</strong><small class="mt-1 block text-slate-500">{{ $tourPlanPending ? ($tourPlanPendingIntent === 'quotation' ? 'Price will be provided with your requested tour quotation.' : 'From the selected route and vehicle class.') : 'Includes selected add-ons' . ($hasNonTourItem ? ' and extra distance' : '') }}</small></div><strong class="whitespace-nowrap text-lg font-extrabold text-checkout-accent" data-summary-field="total">@if ($tourPlanPending) @if (is_array($tourPlanPendingPrice) && is_numeric($tourPlanPendingPrice['amount'] ?? null)) {{ strtoupper((string) ($tourPlanPendingPrice['currency'] ?? $displayCurrency)) }} {{ number_format((float) $tourPlanPendingPrice['amount'], 2) }} @elseif ($tourPlanPendingIntent === 'quotation') Price on quotation @else Price unavailable @endif @else {{ $currencySymbol }} {{ number_format(floor(max(0, $total)), 0) }} @endif</strong></div>
         @if ($pickupDepositTotal > 0)
             <div class="flex justify-between gap-3"><span>Refundable deposit at vehicle collection</span><strong class="text-slate-900">{{ $currencySymbol }} {{ number_format(floor($pickupDepositTotal), 0) }}</strong></div>
             <div class="flex justify-between gap-3"><span>Booking total including refundable deposit</span><strong class="text-slate-900" data-summary-field="pickup_total">{{ $currencySymbol }} {{ number_format(floor(max(0, $total + $pickupDepositTotal)), 0) }}</strong></div>

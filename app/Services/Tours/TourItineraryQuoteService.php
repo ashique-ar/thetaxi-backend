@@ -64,7 +64,7 @@ class TourItineraryQuoteService
                 : null;
         }
 
-        $routes['class_estimates'] = $this->classEstimates($itinerary, $routes);
+        $routes['class_prices'] = $this->classPrices($itinerary, $routes);
 
         return $routes;
     }
@@ -286,7 +286,7 @@ class TourItineraryQuoteService
         ];
     }
 
-    private function classEstimates(TourItinerary $itinerary, array $routes): array
+    private function classPrices(TourItinerary $itinerary, array $routes): array
     {
         $package = $itinerary->service_package_id
             ? ServicePackage::query()->find($itinerary->service_package_id)
@@ -321,8 +321,8 @@ class TourItineraryQuoteService
             ->map(function (ServiceVehicleClassSetting $setting) use ($itinerary, $routes): array {
                 $classId = (string) $setting->vehicle_class_id;
                 if ($setting->is_inquiry_only) {
-                    $estimate = ['status' => 'quotation_required', 'reason' => 'Request a quote for this vehicle.'];
-                    return ['vehicle_class_id' => $classId, 'original' => $estimate, 'suggested' => $estimate];
+                    $routePrice = ['status' => 'quotation_required', 'reason' => 'Request a quote for this vehicle.'];
+                    return ['vehicle_class_id' => $classId, 'original' => $routePrice, 'suggested' => $routePrice];
                 }
 
                 try {
@@ -336,8 +336,8 @@ class TourItineraryQuoteService
                             ? $routes['suggested']['quote']
                             : $this->calculatePricing($itinerary, (float) $routes['suggested']['distance_km'], false, $classId)['public']);
                 } catch (\Throwable) {
-                    $estimate = ['status' => 'quotation_required', 'reason' => 'Request a quote for this vehicle.'];
-                    return ['vehicle_class_id' => $classId, 'original' => $estimate, 'suggested' => $estimate];
+                    $routePrice = ['status' => 'quotation_required', 'reason' => 'Request a quote for this vehicle.'];
+                    return ['vehicle_class_id' => $classId, 'original' => $routePrice, 'suggested' => $routePrice];
                 }
 
                 return ['vehicle_class_id' => $classId, 'original' => $original, 'suggested' => $suggested];
@@ -370,7 +370,7 @@ class TourItineraryQuoteService
         ], $captureTourPricingBranches);
         $pricing = $this->currencyService->convertPricingStructure($pricing, $baseCurrency, $itinerary->currency);
         if (!isset($pricing['calculation_metadata']['definition_used']) || !is_numeric($pricing['total_amount'] ?? null)) {
-            Log::warning('Tour itinerary estimate could not resolve a complete vehicle class rate.', [
+            Log::warning('Tour itinerary price could not resolve a complete vehicle class rate.', [
                 'itinerary_id' => $itinerary->id,
                 'service_type_id' => $itinerary->service_type_id,
                 'vehicle_class_id' => $vehicleClassId ?? $itinerary->vehicle_class_id,
