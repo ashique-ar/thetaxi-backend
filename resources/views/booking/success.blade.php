@@ -8,6 +8,9 @@
 @endpush
 
 @section('content')
+@if (is_theme('theme-04'))
+    @include('booking.themes.theme-04.success')
+@else
 <div class="container py-5 booking-success-page {{ theme_class('booking-success') }}">
     <div class="row justify-content-center">
         <div class="col-lg-8">
@@ -42,6 +45,7 @@
         </div>
     </div>
 </div>
+@endif
 
 @if (!empty($settings['google_ads_conversion_id']) && !empty($settings['google_ads_conversion_label']) && isset($booking))
     @php

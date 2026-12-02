@@ -39,6 +39,9 @@
         $supportWebsite = $settings['company_website'] ?? config('app.url');
     @endphp
 
+    @if (is_theme('theme-04'))
+        @include('checkout.themes.theme-04.payment-resume')
+    @else
     <!-- Breadcrumb section -->
     <div class="breadcrumb-section payment-resume-hero"
         style="background-image:linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url({{ asset('assets/img/innerpages/breadcrumb-bg.jpg') }});">
@@ -651,6 +654,7 @@
             </div>
         </div>
     </div>
+    @endif
 @endsection
 
 @push('styles')

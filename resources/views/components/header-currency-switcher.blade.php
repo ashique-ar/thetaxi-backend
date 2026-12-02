@@ -20,7 +20,6 @@
                         data-currency="{{ $currency['code'] }}" aria-current="{{ $selectedCurrencyCode === $currency['code'] ? 'true' : 'false' }}">
                         <span>
                             <strong>{{ $currency['code'] }} ({{ $currency['symbol'] ?? $currency['code'] }})</strong>
-                            <span class="header-currency__name">{{ $currency['name'] }}</span>
                         </span>
                         @if ($selectedCurrencyCode === $currency['code'])
                             <i class="bi bi-check-lg" aria-hidden="true"></i>

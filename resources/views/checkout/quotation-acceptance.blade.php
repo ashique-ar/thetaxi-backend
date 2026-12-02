@@ -22,6 +22,9 @@
         $defaultGroupIds = $defaultOption['vehicle_group_ids'] ?? [];
     @endphp
 
+    @if (is_theme('theme-04'))
+        @include('checkout.themes.theme-04.quotation-acceptance')
+    @else
     <div class="breadcrumb-section quotation-review-hero">
         <div class="container banner-content">
             <h1>Review your quote</h1>
@@ -221,6 +224,7 @@
             </script>
         @endif
     </main>
+    @endif
 @endsection
 
 @push('styles')

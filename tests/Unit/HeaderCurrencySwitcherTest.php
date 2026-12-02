@@ -2,7 +2,7 @@
 
 use App\Services\CurrencyService;
 
-it('renders configured currency codes and names with the selected choice marked', function () {
+it('renders compact currency codes and symbols with the selected choice marked', function () {
     foreach ([
         App\Http\ViewComposers\CurrencyViewComposer::class,
         App\Http\ViewComposers\SettingsViewComposer::class,
@@ -21,7 +21,8 @@ it('renders configured currency codes and names with the selected choice marked'
     ]);
     app()->instance(CurrencyService::class, $currencies);
     $html = view('components.header-currency-switcher')->render();
-    expect($html)->toContain('Currency', '<strong>USD</strong>', 'USD ($)', 'INR (₹)', 'AED (د.إ)', 'UAE Dirham');
+    expect($html)->toContain('Currency', '<strong>USD</strong>', 'USD ($)', 'INR (₹)', 'AED (د.إ)')
+        ->and($html)->not->toContain('UAE Dirham', 'US Dollar', 'Indian Rupee');
     preg_match_all('/data-currency="([^"]+)" aria-current="([^"]+)"/', $html, $matches);
     expect($matches[1])->toBe(['USD', 'INR', 'AED'])
         ->and($matches[2])->toBe(['true', 'false', 'false']);
