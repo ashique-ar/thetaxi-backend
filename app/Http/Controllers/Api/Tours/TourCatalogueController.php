@@ -350,7 +350,7 @@ class TourCatalogueController extends Controller
             'stops.*.kind' => ['required', Rule::in(['destination', 'activity'])],
             'stops.*.catalogue_id' => 'required|uuid',
             'stops.*.locked' => 'sometimes|boolean',
-            'stops.*.arrival_time' => 'sometimes|date_format:H:i',
+            'stops.*.arrival_time' => 'sometimes|nullable|date_format:H:i',
         ]);
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
@@ -522,7 +522,7 @@ class TourCatalogueController extends Controller
             'days.*.stops.*.kind' => ['required', Rule::in(['destination', 'activity'])],
             'days.*.stops.*.catalogue_id' => 'required|uuid',
             'days.*.stops.*.locked' => 'sometimes|boolean',
-            'days.*.stops.*.arrival_time' => 'sometimes|date_format:H:i',
+            'days.*.stops.*.arrival_time' => 'sometimes|nullable|date_format:H:i',
         ]);
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
