@@ -201,7 +201,18 @@ class WebXPayService
             $bookingCurrency = strtoupper(trim((string) $sourceCurrency));
             $bookingAmount = app(CurrencyService::class)->roundAmount($amount, $bookingCurrency);
             $gatewayAmount = $this->convertBookingAmountToGatewayCurrency($amount, $bookingCurrency);
-            $amount = max(0, floor($gatewayAmount));
+            if (!is_finite($gatewayAmount) || $gatewayAmount <= 0) {
+                throw new \InvalidArgumentException('Payment amount must be positive.');
+            }
+
+            // WebXPay requires whole units. Keep the existing round-down policy for
+            // fractional converted amounts, but absorb floating-point noise when
+            // an exact whole-unit fare arrives just below its integer value.
+            $nearestWholeAmount = round($gatewayAmount);
+            $roundingTolerance = max(1.0, abs($gatewayAmount)) * PHP_FLOAT_EPSILON * 4;
+            $amount = abs($gatewayAmount - $nearestWholeAmount) <= $roundingTolerance
+                ? (int) $nearestWholeAmount
+                : (int) floor($gatewayAmount);
             if ($bookingAmount <= 0 || $amount <= 0) {
                 throw new \InvalidArgumentException('Payment amount must be positive.');
             }

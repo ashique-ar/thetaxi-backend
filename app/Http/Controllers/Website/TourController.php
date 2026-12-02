@@ -104,6 +104,10 @@ class TourController extends Controller
     public function startCheckout(Request $request): JsonResponse
     {
         $plan = $request->input('plan', []);
+        if (is_array($plan)) {
+            $plan['days'] = self::normalizeTourDayTimezones($plan['days'] ?? []);
+            $request->merge(['plan' => $plan]);
+        }
         if (isset($plan['days']) && is_array($plan['days'])) {
             foreach ($plan['days'] as &$day) {
                 if (!isset($day['stops']) || !is_array($day['stops'])) {
@@ -211,6 +215,8 @@ class TourController extends Controller
 
     public function storeDraft(Request $request, CustomerService $customers, CurrencyService $currency): JsonResponse
     {
+        $request->merge(['days' => self::normalizeTourDayTimezones($request->input('days', []))]);
+
         $data = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name' => 'nullable|string|max:100',
@@ -528,6 +534,38 @@ class TourController extends Controller
         $this->bindCustomerContext($request, $customer, $context);
 
         return $customer;
+    }
+
+    private static function normalizeTourDayTimezones(mixed $days): array
+    {
+        if (!is_array($days)) {
+            return [];
+        }
+
+        $destinationIds = collect($days)
+            ->filter(fn ($day): bool => is_array($day))
+            ->pluck('start_destination_id')
+            ->filter(fn ($id): bool => is_string($id) && $id !== '')
+            ->unique()
+            ->values();
+        $destinationTimezones = $destinationIds->isEmpty()
+            ? collect()
+            : \App\Models\Tours\TourDestination::query()
+                ->whereIn('id', $destinationIds)
+                ->pluck('timezone', 'id');
+
+        foreach ($days as &$day) {
+            if (!is_array($day)) {
+                continue;
+            }
+            $timezone = trim((string) ($day['timezone'] ?? ''));
+            if ($timezone === '') {
+                $day['timezone'] = $destinationTimezones->get((string) ($day['start_destination_id'] ?? '')) ?: 'Asia/Colombo';
+            }
+        }
+        unset($day);
+
+        return $days;
     }
 
     private static function normalizeTourArrivalTime(mixed $value): ?string
