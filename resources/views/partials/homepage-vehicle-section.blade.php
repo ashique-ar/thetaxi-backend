@@ -32,6 +32,8 @@
                 <article class="home-vehicle-section__card" data-category="{{ data_get($vehicle, 'category.name.name', '') }}">
                     @if (($christmasEffectsEnabled ?? false) && get_active_theme() === 'default')
                         @include('partials.seasonal-accent', ['type' => 't1-card'])
+                    @elseif (($christmasEffectsEnabled ?? false) && get_active_theme() === 'theme-04')
+                        @include('partials.seasonal-accent', ['type' => 't4-card'])
                     @endif
                     <a href="{{ $bookingUrl }}" aria-label="Search {{ $vehicle['name'] }}">
                         <img src="{{ $thumbnail && is_string($thumbnail) ? s3_asset($thumbnail) : asset('assets/img/default-vehicle.jpg') }}" alt="{{ $vehicle['name'] }}" loading="lazy">

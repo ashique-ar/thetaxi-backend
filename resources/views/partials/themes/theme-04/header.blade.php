@@ -10,7 +10,12 @@
             @include('partials.seasonal-accent', ['type' => 't4-header'])
         @endif
         @if (!empty($settings['logo_header']))
-            <a href="{{ route('home') }}" class="t4-header__logo" aria-label="{{ $theme04Brand }} home"><img src="{{ s3_asset($settings['logo_header']) }}" alt="{{ $settings['logo_header_alt'] ?? $theme04Brand }}"></a>
+            <a href="{{ route('home') }}" class="t4-header__logo" aria-label="{{ $theme04Brand }} home">
+                @if ($christmasEffectsEnabled ?? false)
+                    @include('partials.seasonal-accent', ['type' => 't4-card', 'variant' => 'logo'])
+                @endif
+                <img src="{{ s3_asset($settings['logo_header']) }}" alt="{{ $settings['logo_header_alt'] ?? $theme04Brand }}">
+            </a>
         @endif
 
         <button

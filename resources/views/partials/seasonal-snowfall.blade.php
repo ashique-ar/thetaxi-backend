@@ -73,26 +73,21 @@
 
     .home-vehicle-section__card { position: relative; }
 
-    .seasonal-t1-card-ribbon {
+    .seasonal-t1-card-cap {
         position: absolute;
-        top: 10px;
-        right: 10px;
-        z-index: 5;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.92);
-        border: 1px solid rgba(200, 30, 43, 0.25);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+        top: -12px;
+        right: -6px;
+        z-index: 6;
+        width: 46px;
+        height: 38px;
         pointer-events: none;
+        transform: rotate(18deg);
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.22));
         transition: transform 0.3s ease;
     }
 
-    .home-vehicle-section__card:hover .seasonal-t1-card-ribbon {
-        transform: scale(1.12) rotate(10deg);
+    .home-vehicle-section__card:hover .seasonal-t1-card-cap {
+        transform: rotate(24deg) scale(1.08);
     }
 
     body.theme-default .footer-section {
@@ -198,76 +193,281 @@
     .seasonal-t4-header-accent {
         position: absolute;
         inset: auto 0 0 0;
-        height: 2px;
+        height: 12px;
         pointer-events: none;
         overflow: visible;
     }
 
     .seasonal-t4-redline-pulse {
+        position: absolute;
+        inset: auto 0 0 0;
         display: block;
         width: 100%;
-        height: 2px;
-        background: linear-gradient(90deg, transparent 0%, #d91b24 25%, #f3e5ab 50%, #d91b24 75%, transparent 100%);
+        height: 3px;
+        background: linear-gradient(90deg, transparent 0%, #d91b24 20%, #d4af37 50%, #d91b24 80%, transparent 100%);
         background-size: 200% 100%;
-        animation: seasonal-t4-shimmer 4.5s linear infinite;
+        animation: seasonal-t4-shimmer 4s linear infinite;
     }
 
-    .seasonal-t4-starburst {
-        position: absolute;
-        top: -22px;
-        left: 11%;
-        color: #d4af37;
-        font-size: 16px;
+    .seasonal-t4-header-facets {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 24px;
+        transform: translateY(3px);
+    }
+
+    .seasonal-t4-facet {
+        font-size: 9px;
         line-height: 1;
-        text-shadow: 0 0 10px rgba(212, 175, 55, 0.65);
-        animation: seasonal-t4-star-pulse 3.2s ease-in-out infinite;
+        animation: seasonal-t4-star-pulse 2.8s ease-in-out infinite;
+    }
+
+    .seasonal-t4-facet--1 { color: #d91b24; animation-delay: 0s; }
+    .seasonal-t4-facet--2 { color: #b8860b; animation-delay: 0.7s; }
+    .seasonal-t4-facet--3 { color: #111827; animation-delay: 1.4s; }
+
+    .seasonal-t4-hero-atmosphere {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 86% 22%, rgba(212, 175, 55, 0.24) 0%, rgba(217, 27, 36, 0.12) 24%, transparent 52%),
+            radial-gradient(circle at 12% 18%, rgba(217, 27, 36, 0.16) 0%, transparent 38%);
     }
 
     .seasonal-t4-hero-emblem {
         position: absolute;
-        top: 16%;
-        right: 6%;
+        top: 11%;
+        right: 5%;
         z-index: 4;
-        width: 72px;
-        height: 72px;
+        width: 118px;
+        height: 118px;
         pointer-events: none;
-        animation: seasonal-t4-emblem-spin 22s linear infinite;
-        filter: drop-shadow(0 0 14px rgba(212, 175, 55, 0.35));
+        animation: seasonal-t4-emblem-spin 24s linear infinite;
+        filter: drop-shadow(0 0 22px rgba(212, 175, 55, 0.55));
+    }
+
+    .seasonal-t4-hero-badge {
+        position: absolute;
+        top: 26px;
+        right: 5%;
+        z-index: 5;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.78);
+        border: 1px solid rgba(212, 175, 55, 0.65);
+        color: #fef3c7;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        backdrop-filter: blur(8px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+    }
+
+    .seasonal-t4-hero-badge__star {
+        color: #d91b24;
+        font-size: 12px;
+        animation: seasonal-t4-star-pulse 2.2s ease-in-out infinite;
     }
 
     .seasonal-t4-footer-accent {
         position: absolute;
         inset: 0 0 auto 0;
-        height: 2px;
+        height: 4px;
         pointer-events: none;
+        z-index: 3;
     }
 
     .seasonal-t4-footer-horizon {
         display: block;
         width: 100%;
-        height: 2px;
-        background: linear-gradient(90deg, transparent 5%, rgba(212, 175, 55, 0.7) 50%, transparent 95%);
+        height: 3px;
+        background: linear-gradient(90deg, transparent 2%, #d91b24 22%, #f3e5ab 50%, #d91b24 78%, transparent 98%);
+        background-size: 200% 100%;
+        animation: seasonal-t4-shimmer 5s linear infinite;
     }
 
     .seasonal-t4-footer-spark {
         position: absolute;
-        top: 16px;
-        color: #d4af37;
+        color: #f3e5ab;
         pointer-events: none;
-        animation: seasonal-t4-star-pulse 3.6s ease-in-out infinite;
+        text-shadow: 0 0 12px rgba(212, 175, 55, 0.75);
+        animation: seasonal-t4-star-pulse 3.2s ease-in-out infinite;
     }
 
-    .seasonal-t4-footer-spark--1 { right: 6%; font-size: 18px; }
-    .seasonal-t4-footer-spark--2 { right: 9%; top: 34px; font-size: 13px; color: #e11d48; animation-delay: 1.4s; }
+    .seasonal-t4-footer-spark--1 { top: 20px; right: 6%; font-size: 22px; }
+    .seasonal-t4-footer-spark--2 { top: 44px; right: 9%; font-size: 15px; color: #ef4444; animation-delay: 0.9s; }
+    .seasonal-t4-footer-spark--3 { top: 24px; left: 6%; font-size: 18px; color: #d4af37; animation-delay: 1.5s; }
+    .seasonal-t4-footer-spark--4 { top: 48px; left: 8.5%; font-size: 13px; color: #ef4444; animation-delay: 2.1s; }
 
     body.theme-theme-04 .seasonal-snowfall__particle {
+        text-shadow: 0 1px 6px rgba(15, 23, 42, 0.42), 0 0 10px rgba(212, 175, 55, 0.45);
         animation: seasonal-t4-frost-glide linear infinite;
     }
 
     body.theme-theme-04 .seasonal-snowfall__particle--streak {
-        width: 1.5px !important;
+        width: 2.5px !important;
         border-radius: 999px;
-        background: linear-gradient(180deg, rgba(243, 229, 171, 0), rgba(243, 229, 171, 0.85), rgba(217, 27, 36, 0.4));
+        background: linear-gradient(180deg, rgba(212, 175, 55, 0), rgba(212, 175, 55, 0.95), rgba(217, 27, 36, 0.7));
+        box-shadow: 0 0 8px rgba(212, 175, 55, 0.45);
+    }
+
+    /* Theme 4 End-to-End Sections & Cards */
+    body.theme-theme-04 .t4-booking-panel__card {
+        position: relative;
+        overflow: hidden;
+        border-top: 3px solid #d91b24;
+        box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(212, 175, 55, 0.25);
+    }
+
+    body.theme-theme-04 .t4-booking-panel__card::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 3px;
+        background: linear-gradient(90deg, #d91b24 0%, #d4af37 50%, #d91b24 100%);
+        background-size: 200% 100%;
+        animation: seasonal-t4-shimmer 4s linear infinite;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    body.theme-theme-04 .t4-booking-panel__card::after {
+        content: "✦ HOLIDAY EDITION";
+        position: absolute;
+        top: 14px;
+        right: 18px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #b8860b;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.4);
+        padding: 3px 10px;
+        border-radius: 999px;
+        pointer-events: none;
+    }
+
+    body.theme-theme-04 .t4-fleet__card,
+    body.theme-theme-04 .home-vehicle-section__card {
+        position: relative;
+    }
+
+    body.theme-theme-04 .t4-fleet__card:hover .vehicle-card,
+    body.theme-theme-04 .home-vehicle-section__card:hover {
+        box-shadow: 0 14px 32px rgba(217, 27, 36, 0.12), 0 0 0 1px rgba(212, 175, 55, 0.45);
+    }
+
+    .seasonal-t4-cap {
+        position: absolute;
+        z-index: 7;
+        pointer-events: none;
+        filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.32));
+        transition: transform 0.3s ease;
+    }
+
+    .seasonal-t4-cap svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    body.theme-theme-04 .t4-header__logo {
+        position: relative;
+    }
+
+    .seasonal-t4-cap--logo {
+        top: 2px;
+        left: -10px;
+        width: 34px;
+        height: 27px;
+        transform: rotate(-18deg);
+    }
+
+    .seasonal-t4-cap--hero {
+        top: -17px;
+        left: -12px;
+        width: 36px;
+        height: 28px;
+        transform: rotate(-16deg);
+    }
+
+    .seasonal-t4-cap--booking {
+        top: -14px;
+        left: 16px;
+        width: 44px;
+        height: 35px;
+        transform: rotate(-14deg);
+    }
+
+    .seasonal-t4-cap--card {
+        top: -11px;
+        right: 6px;
+        width: 44px;
+        height: 35px;
+        transform: rotate(16deg);
+    }
+
+    body.theme-theme-04 .t4-fleet__card:hover .seasonal-t4-cap--card,
+    body.theme-theme-04 .home-vehicle-section__card:hover .seasonal-t4-cap--card {
+        transform: rotate(22deg) scale(1.08);
+    }
+
+    .seasonal-t4-cap--footer {
+        top: -18px;
+        left: -8px;
+        width: 48px;
+        height: 38px;
+        transform: rotate(-15deg);
+    }
+
+    body.theme-theme-04 .t4-section-heading .t4-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    body.theme-theme-04 .t4-section-heading .t4-kicker::before {
+        content: "✦";
+        color: #d91b24;
+        font-size: 11px;
+        animation: seasonal-t4-star-pulse 2.8s ease-in-out infinite;
+    }
+
+    body.theme-theme-04 .t4-testimonial-card {
+        position: relative;
+        border-top: 2px solid rgba(212, 175, 55, 0.65);
+    }
+
+    body.theme-theme-04 .t4-testimonial-card::after {
+        content: "✦";
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        color: #d4af37;
+        font-size: 13px;
+        opacity: 0.75;
+        pointer-events: none;
+    }
+
+    body.theme-theme-04 .t4-offers {
+        border-top: 2px solid rgba(217, 27, 36, 0.25);
+        border-bottom: 2px solid rgba(212, 175, 55, 0.35);
+    }
+
+    body.theme-theme-04 .t4-proof {
+        background-image: radial-gradient(circle at 88% 18%, rgba(212, 175, 55, 0.14), transparent 42%);
+    }
+
+    body.theme-theme-04 .t4-faq__item:hover,
+    body.theme-theme-04 .t4-faq__item:focus-within {
+        border-left: 3px solid #d91b24;
     }
 
     /* =========================================================
@@ -337,7 +537,11 @@
         .seasonal-t2-aurora,
         .seasonal-t3-lantern,
         .seasonal-t4-header-accent,
+        .seasonal-t4-hero-atmosphere,
         .seasonal-t4-hero-emblem,
+        .seasonal-t4-hero-badge,
+        .seasonal-t4-cap,
+        .seasonal-t1-card-cap,
         .seasonal-t4-footer-accent {
             display: none !important;
         }
@@ -358,15 +562,15 @@
 
         const profile = isTheme04
             ? {
-                count: 24,
-                glyphs: ['◆', '✦', '✧'],
-                colors: ['#f3e5ab', '#d4af37', '#e11d48', '#f8fafc'],
-                minSize: 6,
-                maxSize: 11,
-                minOpacity: 0.28,
-                maxOpacity: 0.62,
-                minDuration: 10,
-                maxDuration: 18,
+                count: 44,
+                glyphs: ['✦', '◆', '✴', '✧'],
+                colors: ['#d4af37', '#d91b24', '#f3e5ab', '#e2e8f0'],
+                minSize: 10,
+                maxSize: 20,
+                minOpacity: 0.55,
+                maxOpacity: 0.95,
+                minDuration: 9,
+                maxDuration: 17,
                 streaks: true,
             }
             : isTheme03

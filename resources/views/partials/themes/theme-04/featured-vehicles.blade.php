@@ -20,6 +20,9 @@
                                     $isRecommended = $vehicle['recommended'] ?? false;
                                 @endphp
                                 <div class="t4-fleet__card col-lg-3 col-md-6 col-sm-6">
+                                    @if ($christmasEffectsEnabled ?? false)
+                                        @include('partials.seasonal-accent', ['type' => 't4-card'])
+                                    @endif
                                     <x-vehicle-card
                                         :vehicle="$vehicle"
                                         :pricing="$pricing"

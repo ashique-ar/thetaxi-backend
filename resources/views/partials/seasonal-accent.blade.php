@@ -37,13 +37,14 @@
         @break
 
     @case('t1-card')
-        <span class="seasonal-t1-card-ribbon" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 11C7 7 3 9 2 13C6 15 9 14 12 11Z" fill="#176b4d"/>
-                <path d="M12 11C17 7 21 9 22 13C18 15 15 14 12 11Z" fill="#1e845f"/>
-                <circle cx="10.5" cy="12" r="2.2" fill="#ef4444"/>
-                <circle cx="13.5" cy="12" r="2.2" fill="#ef4444"/>
-                <circle cx="12" cy="14" r="2.2" fill="#f5c451"/>
+        <span class="seasonal-t1-card-cap" aria-hidden="true">
+            <svg viewBox="0 0 48 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 27C11 14 21 6 33 7C36 7 39 10 41 14C34 13 29 18 28 27H10Z" fill="#c81e2b"/>
+                <path d="M16 25C18 15 24 10 33 9" stroke="#ef4444" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+                <rect x="6" y="25" width="26" height="8" rx="4" fill="#ffffff"/>
+                <circle cx="41" cy="15" r="5" fill="#ffffff"/>
+                <circle cx="15" cy="24" r="2.2" fill="#176b4d"/>
+                <circle cx="18.5" cy="24.5" r="2" fill="#ef4444"/>
             </svg>
         </span>
         @break
@@ -88,27 +89,75 @@
 
     @case('t4-header')
         <div class="seasonal-t4-header-accent" aria-hidden="true">
-            <span class="seasonal-t4-starburst">✦</span>
             <span class="seasonal-t4-redline-pulse"></span>
+            <div class="seasonal-t4-header-facets">
+                @for ($i = 0; $i < 12; $i++)
+                    <span class="seasonal-t4-facet seasonal-t4-facet--{{ ($i % 3) + 1 }}">◆</span>
+                @endfor
+            </div>
         </div>
         @break
 
     @case('t4-hero')
+        <div class="seasonal-t4-hero-atmosphere" aria-hidden="true"></div>
         <div class="seasonal-t4-hero-emblem" aria-hidden="true">
-            <svg viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="44" cy="44" r="34" stroke="#d4af37" stroke-width="1" stroke-dasharray="4 6" opacity="0.55"/>
-                <path d="M44 6L49 39L82 44L49 49L44 82L39 49L6 44L39 39L44 6Z" fill="url(#t4EmblemGrad)"/>
-                <path d="M22 22L44 40L66 22L48 44L66 66L44 48L22 66L40 44L22 22Z" stroke="#e11d48" stroke-width="1.2" opacity="0.7"/>
-                <circle cx="44" cy="44" r="4" fill="#ffffff"/>
+            <svg viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="72" cy="68" r="50" stroke="#d4af37" stroke-width="1.2" stroke-dasharray="5 7" opacity="0.65"/>
+                <circle cx="72" cy="68" r="36" stroke="#d91b24" stroke-width="1" stroke-dasharray="2 6" opacity="0.7"/>
+                <path d="M72 10L79 61L130 68L79 75L72 126L65 75L14 68L65 61L72 10Z" fill="url(#t4EmblemGrad)"/>
+                <path d="M38 34L72 62L106 34L78 68L106 102L72 74L38 102L66 68L38 34Z" stroke="#f3e5ab" stroke-width="1.5" opacity="0.85"/>
+                <circle cx="72" cy="68" r="6" fill="#ffffff"/>
+                <path d="M24 20L26 28L34 30L26 32L24 40L22 32L14 30L22 28L24 20Z" fill="#f3e5ab"/>
+                <path d="M118 98L120 105L127 107L120 109L118 116L116 109L109 107L116 105L118 98Z" fill="#d91b24"/>
                 <defs>
-                    <linearGradient id="t4EmblemGrad" x1="6" y1="6" x2="82" y2="82" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#f3e5ab"/>
-                        <stop offset="0.5" stop-color="#d4af37"/>
-                        <stop offset="1" stop-color="#b91c1c"/>
+                    <linearGradient id="t4EmblemGrad" x1="14" y1="10" x2="130" y2="126" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#fffbeb"/>
+                        <stop offset="0.45" stop-color="#d4af37"/>
+                        <stop offset="1" stop-color="#d91b24"/>
                     </linearGradient>
                 </defs>
             </svg>
         </div>
+        <div class="seasonal-t4-hero-badge" aria-hidden="true">
+            <span class="seasonal-t4-cap seasonal-t4-cap--hero">
+                <svg viewBox="0 0 56 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M11 30C12 14 25 5 39 7C43 8 46 11 48 16C40 14 34 20 33 30H11Z" fill="url(#t4CapVelvetHero)"/>
+                    <path d="M13 28C18 17 26 11 38 9" stroke="#f3e5ab" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
+                    <rect x="7" y="28" width="29" height="8.5" rx="4.25" fill="#f8fafc" stroke="#d4af37" stroke-width="1.2"/>
+                    <circle cx="48" cy="17" r="5" fill="#f8fafc" stroke="#d4af37" stroke-width="1.2"/>
+                    <path d="M22 25L23.2 27.4L25.8 27.8L23.9 29.6L24.4 32.2L22 31L19.6 32.2L20.1 29.6L18.2 27.8L20.8 27.4L22 25Z" fill="#d4af37"/>
+                    <defs>
+                        <linearGradient id="t4CapVelvetHero" x1="11" y1="7" x2="46" y2="30" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#ef4444"/>
+                            <stop offset="0.6" stop-color="#b91c1c"/>
+                            <stop offset="1" stop-color="#450a0a"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </span>
+            <span class="seasonal-t4-hero-badge__star">✦</span>
+            <span>SEASON'S GREETINGS</span>
+            <span class="seasonal-t4-hero-badge__star">✦</span>
+        </div>
+        @break
+
+    @case('t4-card')
+        <span class="seasonal-t4-cap seasonal-t4-cap--{{ $variant ?? 'card' }}" aria-hidden="true">
+            <svg viewBox="0 0 56 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11 30C12 14 25 5 39 7C43 8 46 11 48 16C40 14 34 20 33 30H11Z" fill="url(#t4CapVelvet{{ $variant ?? 'card' }})"/>
+                <path d="M13 28C18 17 26 11 38 9" stroke="#f3e5ab" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
+                <rect x="7" y="28" width="29" height="8.5" rx="4.25" fill="#f8fafc" stroke="#d4af37" stroke-width="1.2"/>
+                <circle cx="48" cy="17" r="5" fill="#f8fafc" stroke="#d4af37" stroke-width="1.2"/>
+                <circle cx="22" cy="29" r="2.2" fill="#d4af37"/>
+                <defs>
+                    <linearGradient id="t4CapVelvet{{ $variant ?? 'card' }}" x1="11" y1="7" x2="46" y2="30" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#ef4444"/>
+                        <stop offset="0.6" stop-color="#b91c1c"/>
+                        <stop offset="1" stop-color="#111827"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </span>
         @break
 
     @case('t4-footer')
@@ -116,6 +165,8 @@
             <span class="seasonal-t4-footer-horizon"></span>
             <span class="seasonal-t4-footer-spark seasonal-t4-footer-spark--1">✦</span>
             <span class="seasonal-t4-footer-spark seasonal-t4-footer-spark--2">✧</span>
+            <span class="seasonal-t4-footer-spark seasonal-t4-footer-spark--3">✴</span>
+            <span class="seasonal-t4-footer-spark seasonal-t4-footer-spark--4">✦</span>
         </div>
         @break
 @endswitch
