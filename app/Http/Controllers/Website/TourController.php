@@ -170,7 +170,7 @@ class TourController extends Controller
                     'kind' => $stop['kind'],
                     'catalogue_id' => $stop['catalogue_id'],
                     'locked' => (bool) ($stop['is_locked'] ?? false),
-                    'arrival_time' => $stop['arrival_time'] ?? null,
+                    'arrival_time' => $this->normalizeTourArrivalTime($stop['arrival_time'] ?? null),
                 ], $day['stops'], array_keys($day['stops'])),
             ], $plan['days']),
             ]);
@@ -528,6 +528,24 @@ class TourController extends Controller
         $this->bindCustomerContext($request, $customer, $context);
 
         return $customer;
+    }
+
+    private function normalizeTourArrivalTime(mixed $value): ?string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $value = trim($value);
+        if (preg_match('/^(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/', $value, $matches)) {
+            return $matches[1];
+        }
+
+        if (preg_match('/(?:^|[T ])(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/', $value, $matches)) {
+            return $matches[1];
+        }
+
+        return $value;
     }
 
     private function sessionTourPrice(Request $request): ?array
