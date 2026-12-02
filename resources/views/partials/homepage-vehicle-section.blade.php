@@ -30,6 +30,9 @@
                     $amount = (float) data_get($vehicle, 'pricing_info.total_amount', 0);
                 @endphp
                 <article class="home-vehicle-section__card" data-category="{{ data_get($vehicle, 'category.name.name', '') }}">
+                    @if ($christmasEffectsEnabled && get_active_theme() === 'default')
+                        @include('partials.seasonal-santa-hat', ['class' => 'seasonal-hat--theme-one-fleet'])
+                    @endif
                     <a href="{{ $bookingUrl }}" aria-label="Search {{ $vehicle['name'] }}">
                         <img src="{{ $thumbnail && is_string($thumbnail) ? s3_asset($thumbnail) : asset('assets/img/default-vehicle.jpg') }}" alt="{{ $vehicle['name'] }}" loading="lazy">
                         <div class="home-vehicle-section__body">

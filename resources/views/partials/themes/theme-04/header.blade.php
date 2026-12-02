@@ -6,6 +6,9 @@
 
 <header class="t4-header" data-t4-header>
     <div class="t4-header__frame">
+        @if ($christmasEffectsEnabled)
+            @include('partials.seasonal-santa-hat', ['class' => 'seasonal-hat--theme-four-header'])
+        @endif
         @if (!empty($settings['logo_header']))
             <a href="{{ route('home') }}" class="t4-header__logo" aria-label="{{ $theme04Brand }} home"><img src="{{ s3_asset($settings['logo_header']) }}" alt="{{ $settings['logo_header_alt'] ?? $theme04Brand }}"></a>
         @endif

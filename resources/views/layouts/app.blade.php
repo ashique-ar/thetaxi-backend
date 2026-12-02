@@ -295,7 +295,8 @@ $themeContentType = request()->route('contentType');
 <body class="tt-magic-cursor theme-{{ get_active_theme() }} theme-page-{{ $themePageSlug }}" @if (is_theme('theme-04'))
     data-theme-page="{{ $themePageSlug }}" @if ($themeContentType) data-theme-content-type="{{ $themeContentType }}"
 @endif @endif>
-    @if (($settings['active_season'] ?? 'none') === 'christmas' && filter_var($settings['seasonal_snowfall_enabled'] ?? false, FILTER_VALIDATE_BOOL))
+    @php($christmasEffectsEnabled = ($settings['active_season'] ?? 'none') === 'christmas' && filter_var($settings['seasonal_snowfall_enabled'] ?? false, FILTER_VALIDATE_BOOL))
+    @if ($christmasEffectsEnabled)
         @include('partials.seasonal-snowfall')
     @endif
     @if (!empty($settings['google_tag_manager_id']))

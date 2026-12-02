@@ -7,6 +7,9 @@
 @endphp
 
 <section class="t4-hero" aria-label="Homepage highlights" aria-roledescription="carousel">
+    @if ($christmasEffectsEnabled)
+        <span class="seasonal-winter-star seasonal-winter-star--hero" aria-hidden="true">✳</span>
+    @endif
     <div class="t4-hero__media shared-hero-slider">
         <div class="swiper shared-hero-swiper">
             @if ($slideCount > 1)
