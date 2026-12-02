@@ -2866,6 +2866,7 @@
                         renderTourSummaryDetails();
                     }
                     updateTourBookingActions();
+                    scheduleLiveRoutePreview();
                     scheduleAutomaticPriceRefresh();
                     trackTourEvent('tour_vehicle_selected', { vehicle_class_id: input.value });
                     return;
