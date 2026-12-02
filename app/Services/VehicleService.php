@@ -48,24 +48,9 @@ class VehicleService
             'fuelType',
             'category',
             'class',
-            'vehicles' => function ($query) use ($fromDate, $toDate) {
+            'vehicles' => function ($query) {
                 $query->where('is_active', true)
-                    ->where('status', 'active')
-                    ->whereNotExists(function ($subQuery) use ($fromDate, $toDate) {
-                        $subQuery->selectRaw('1')
-                            ->from('booking_items')
-                            ->join('bookings', 'booking_items.booking_id', '=', 'bookings.id')
-                            ->whereColumn('booking_items.vehicle_id', 'vehicles.id')
-                            ->where('bookings.status', '!=', 'cancelled')
-                            ->where(function ($q) use ($fromDate, $toDate) {
-                                $q->whereBetween('booking_items.from_date', [$fromDate, $toDate])
-                                    ->orWhereBetween('booking_items.to_date', [$fromDate, $toDate])
-                                    ->orWhere(function ($inner) use ($fromDate, $toDate) {
-                                        $inner->where('booking_items.from_date', '<=', $fromDate)
-                                            ->where('booking_items.to_date', '>=', $toDate);
-                                    });
-                            });
-                    });
+                    ->where('status', 'active');
             }
         ])
             ->where('is_active', true)

@@ -8,7 +8,7 @@
 
 <section class="t4-hero" aria-label="Homepage highlights" aria-roledescription="carousel">
     @if ($christmasEffectsEnabled ?? false)
-        <span class="seasonal-winter-star seasonal-winter-star--hero" aria-hidden="true">✳</span>
+        @include('partials.seasonal-accent', ['type' => 't4-hero'])
     @endif
     <div class="t4-hero__media shared-hero-slider">
         <div class="swiper shared-hero-swiper">

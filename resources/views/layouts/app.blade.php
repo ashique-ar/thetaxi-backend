@@ -298,7 +298,7 @@ $themeContentType = request()->route('contentType');
     @php($christmasEffectsEnabled = ($settings['active_season'] ?? 'none') === 'christmas' && filter_var($settings['seasonal_snowfall_enabled'] ?? false, FILTER_VALIDATE_BOOL))
     @if ($christmasEffectsEnabled)
         @if (get_active_theme() === 'default')
-            <div class="seasonal-theme-one-garland" aria-hidden="true"></div>
+            @include('partials.seasonal-accent', ['type' => 't1-lights'])
         @endif
         @include('partials.seasonal-snowfall')
     @endif

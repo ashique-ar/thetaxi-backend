@@ -1,5 +1,8 @@
 @php($heroSlides = get_hero_slides($settings))
 <section class="t2-hero home3-banner-section relative overflow-hidden shared-hero-slider" aria-label="Homepage banner">
+    @if ($christmasEffectsEnabled ?? false)
+        @include('partials.seasonal-accent', ['type' => 't2-hero'])
+    @endif
     <div class="swiper shared-hero-swiper home2-banner-slider">
         <div class="swiper-wrapper">
             @foreach ($heroSlides as $index => $slide)

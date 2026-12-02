@@ -6,6 +6,9 @@
     $firstMeta = $firstSlide ? $firstSlide['locationLabel'] : '';
 @endphp
 <section class="t3-hero shared-hero-slider" aria-label="Homepage banner" aria-roledescription="carousel">
+    @if ($christmasEffectsEnabled ?? false)
+        @include('partials.seasonal-accent', ['type' => 't3-hero'])
+    @endif
     <div class="swiper shared-hero-swiper">
         @if ($slideCount > 1)
             <button class="t3-hero__prev" type="button" data-hero-prev aria-label="Previous slide"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
