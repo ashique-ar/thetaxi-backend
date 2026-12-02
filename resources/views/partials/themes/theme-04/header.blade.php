@@ -5,10 +5,10 @@
 @endphp
 
 <header class="t4-header" data-t4-header>
+    @if ($christmasEffectsEnabled ?? false)
+        @include('partials.seasonal-accent', ['type' => 't4-header'])
+    @endif
     <div class="t4-header__frame">
-        @if ($christmasEffectsEnabled ?? false)
-            @include('partials.seasonal-accent', ['type' => 't4-header'])
-        @endif
         @if (!empty($settings['logo_header']))
             <a href="{{ route('home') }}" class="t4-header__logo" aria-label="{{ $theme04Brand }} home">
                 @if ($christmasEffectsEnabled ?? false)
