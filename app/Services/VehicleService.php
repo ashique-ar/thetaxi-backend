@@ -310,7 +310,12 @@ class VehicleService
     protected function getServiceFeatures(string $serviceType): array
     {
         $formConfig = ServiceType::query()
-            ->where(fn ($query) => $query->where('code', $serviceType)->orWhere('id', $serviceType))
+            ->where(function ($query) use ($serviceType) {
+                $query->where('code', $serviceType);
+                if (Str::isUuid($serviceType)) {
+                    $query->orWhere('id', $serviceType);
+                }
+            })
             ->first(['form_config'])?->form_config;
         $features = data_get($formConfig, 'service_features', []);
 

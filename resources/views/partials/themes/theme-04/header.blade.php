@@ -6,7 +6,7 @@
 
 <header class="t4-header" data-t4-header>
     <div class="t4-header__frame">
-        @if ($christmasEffectsEnabled)
+        @if ($christmasEffectsEnabled ?? false)
             @include('partials.seasonal-santa-hat', ['class' => 'seasonal-hat--theme-four-header'])
         @endif
         @if (!empty($settings['logo_header']))

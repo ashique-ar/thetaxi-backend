@@ -41,13 +41,13 @@
 @endphp
 
 <footer class="t4-footer">
-    @if ($christmasEffectsEnabled)
+    @if ($christmasEffectsEnabled ?? false)
         <span class="seasonal-winter-star seasonal-winter-star--footer" aria-hidden="true">✳</span>
     @endif
     @if ($theme04CtaEnabled)
         <section class="t4-footer__cta" @if ($theme04FooterImageUrl) style="--t4-footer-image: url('{{ $theme04FooterImageUrl }}')" @endif>
             <div class="t4-footer__cta-inner">
-                @if ($christmasEffectsEnabled)
+                @if ($christmasEffectsEnabled ?? false)
                     @include('partials.seasonal-santa-hat', ['class' => 'seasonal-hat--theme-four-footer'])
                 @endif
                 <div>
