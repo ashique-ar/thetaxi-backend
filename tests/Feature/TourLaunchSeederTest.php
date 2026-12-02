@@ -118,6 +118,11 @@ class TourLaunchSeederTest extends TestCase
         app(TourLaunchSeeder::class)->run();
         self::assertEquals(9999, DB::table('vehicle_group_pricing')->where('slab_definition_id', $tourSlabId)->where('vehicle_class_id', 'economy-class')->value('rate'));
         self::assertSame(40, DB::table('tour_destinations')->where('service_type_id', $tourId)->count());
+
+        app(ConsolidateTourPricingSeeder::class)->run();
+        app(ConsolidateTourPricingSeeder::class)->run();
+        self::assertSame(1, DB::table('vehicle_pricing_calculation_definitions')->where('service_type_id', $tourId)->whereNull('deleted_at')->where('status', 'active')->count());
+        self::assertSame('duration_days * slab_rate + extra_km * distance_rate', DB::table('vehicle_pricing_calculation_definitions')->where('service_type_id', $tourId)->whereNull('deleted_at')->value('formula'));
     }
 
     private function createSchema(): void

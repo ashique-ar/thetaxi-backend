@@ -235,23 +235,23 @@ class TourClassPricingTest extends TestCase
         self::assertNull((new ReflectionMethod($definition, 'getCommonRateValue'))->invoke($definition, 'distance_rate', ['vehicle_group_id' => 'group-a']));
     }
 
-    public function test_shared_definitions_switch_on_the_whole_hire_allowance(): void
+    public function test_tour_price_adds_only_distance_above_the_daily_allowance(): void
     {
-        $daily = $this->definition('tours');
-        $daily->formula = 'duration_days * slab_rate';
-        $daily->variables = [['name' => 'duration_days', 'type' => 'duration'], ['name' => 'slab_rate', 'type' => 'slab_rate']];
-        $daily->conditions = [['field' => 'journey_distance', 'operator' => '<=', 'value' => 0, 'value_field' => 'package_included_km']];
-        $km = $this->definition('tours');
-        $km->formula = 'journey_distance * distance_rate';
-        $km->variables = [['name' => 'journey_distance', 'type' => 'distance'], ['name' => 'distance_rate', 'type' => 'common_rate']];
-        $km->conditions = [['field' => 'journey_distance', 'operator' => '>', 'value' => 0, 'value_field' => 'package_included_km']];
+        $definition = $this->definition('tours');
+        $definition->formula = 'duration_days * slab_rate + extra_km * distance_rate';
+        $definition->variables = [
+            ['name' => 'duration_days', 'type' => 'duration'],
+            ['name' => 'slab_rate', 'type' => 'slab_rate'],
+            ['name' => 'extra_km', 'type' => 'distance'],
+            ['name' => 'distance_rate', 'type' => 'common_rate'],
+        ];
 
-        foreach ([280 => 45000.0, 300 => 45000.0, 320 => 51200.0] as $distance => $expected) {
-            $result = app(\App\Services\Pricing\PricingDefinitionOrchestrator::class)->resolve([$daily, $km], [
+        foreach ([280 => 45000.0, 300 => 45000.0, 320 => 48200.0] as $distance => $expected) {
+            $result = $definition->calculatePrice([
                 'vehicle_class_id' => 'standard', 'duration_days' => 3, 'journey_distance' => $distance,
             ]);
-            self::assertTrue($result['matched']);
-            self::assertSame($expected, $result['result']['total_amount']);
+            self::assertTrue($result['calculation_success']);
+            self::assertSame($expected, $result['total_amount']);
         }
     }
 
@@ -487,22 +487,11 @@ class TourClassPricingTest extends TestCase
             'common_rate_definition_id' => 'km', 'value' => 100,
         ]);
         DB::table('vehicle_pricing_calculation_definitions')->insert([
-            [
-                'id' => 'tour-daily', 'service_type_id' => $serviceId, 'name' => 'Tour daily rate',
-                'formula' => 'duration_days * slab_rate', 'variables' => json_encode([
-                    ['name' => 'duration_days', 'type' => 'duration'], ['name' => 'slab_rate', 'type' => 'slab_rate'],
-                ]), 'conditions' => json_encode([
-                    ['field' => 'journey_distance', 'operator' => '<=', 'value' => 0, 'value_field' => 'package_included_km'],
-                ]), 'status' => 'active', 'priority' => 2,
-            ],
-            [
-                'id' => 'tour-distance', 'service_type_id' => $serviceId, 'name' => 'Tour whole-distance rate',
-                'formula' => 'journey_distance * distance_rate', 'variables' => json_encode([
-                    ['name' => 'journey_distance', 'type' => 'distance'], ['name' => 'distance_rate', 'type' => 'common_rate'],
-                ]), 'conditions' => json_encode([
-                    ['field' => 'journey_distance', 'operator' => '>', 'value' => 0, 'value_field' => 'package_included_km'],
-                ]), 'status' => 'active', 'priority' => 1,
-            ],
+            'id' => 'tour-transport', 'service_type_id' => $serviceId, 'name' => 'Tour transport price',
+            'formula' => 'duration_days * slab_rate + extra_km * distance_rate', 'variables' => json_encode([
+                ['name' => 'duration_days', 'type' => 'duration'], ['name' => 'slab_rate', 'type' => 'slab_rate'],
+                ['name' => 'extra_km', 'type' => 'distance'], ['name' => 'distance_rate', 'type' => 'common_rate'],
+            ]), 'conditions' => json_encode([]), 'status' => 'active', 'priority' => 1,
         ]);
 
         $response = (new \App\Http\Controllers\Api\Vehicle\VehiclePricing\VehicleGroupPricingController())
@@ -513,9 +502,7 @@ class TourClassPricingTest extends TestCase
         self::assertSame('class-slab', $response['data']['slab_pricing'][0]['id']);
         self::assertSame('class-common', $response['data']['common_rate_pricing'][0]['id']);
         self::assertSame('distance_rate', $response['data']['common_rate_definitions'][0]['code']);
-        self::assertSame('tour_threshold_price_drop', $response['data']['threshold_price_warnings'][0]['code']);
-        self::assertEquals(15000.0, $response['data']['threshold_price_warnings'][0]['daily_branch_amount']);
-        self::assertEqualsWithDelta(10000.1, $response['data']['threshold_price_warnings'][0]['kilometer_branch_amount'], 0.001);
+        self::assertSame([], $response['data']['threshold_price_warnings']);
 
         DB::table('vehicle_group_common_rate_pricing')->where('id', 'class-common')->update(['value' => 160]);
         $response = (new \App\Http\Controllers\Api\Vehicle\VehiclePricing\VehicleGroupPricingController())
