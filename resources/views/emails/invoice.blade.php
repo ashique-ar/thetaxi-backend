@@ -15,9 +15,9 @@
 </p>
 
 {{-- Invoice summary card --}}
-<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px; border:1px solid {{ ($emailTheme ?? 'default') === 'theme-04' ? '#cbd2dc' : '#e5e7eb' }}; border-radius:{{ ($emailTheme ?? 'default') === 'theme-04' ? '2px' : '8px' }}; overflow:hidden;">
-    <tr class="{{ ($emailTheme ?? 'default') === 'theme-04' ? 't4-invoice-header' : '' }}" style="background:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#111318' : '#1a56db' }};">
-        <td colspan="2" style="padding:12px 20px; color:#fff; font-weight:700; font-size:{{ ($emailTheme ?? 'default') === 'theme-04' ? '12px; text-transform:uppercase; letter-spacing:1.2px; border-bottom:2px solid ' . $brandColor : '14px' }};">
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px; border:1px solid {{ ($emailTheme ?? 'default') === 'theme-04' ? '#e3e4e7' : '#e5e7eb' }}; border-radius:{{ ($emailTheme ?? 'default') === 'theme-04' ? '4px' : '8px' }}; overflow:hidden;">
+    <tr class="{{ ($emailTheme ?? 'default') === 'theme-04' ? 't4-invoice-header' : '' }}" style="background:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#f7f7f8' : '#1a56db' }};">
+        <td colspan="2" style="padding:12px 20px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#17191d' : '#fff' }}; font-weight:700; font-size:{{ ($emailTheme ?? 'default') === 'theme-04' ? '12px; text-transform:uppercase; letter-spacing:1.2px; border-bottom:2px solid ' . $brandColor : '14px' }};">
             Invoice Summary
         </td>
     </tr>
@@ -47,9 +47,9 @@
         </td>
     </tr>
     @endif
-    <tr class="{{ ($emailTheme ?? 'default') === 'theme-04' ? 't4-invoice-total' : '' }}" style="background:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#111318' : '#eff6ff' }};">
-        <td style="padding:12px 20px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#ffffff' : '#1d4ed8' }}; font-weight:700; font-size:15px;">Total Amount</td>
-        <td style="padding:12px 20px; font-weight:700; font-size:15px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#ffffff' : '#1d4ed8' }};">
+    <tr class="{{ ($emailTheme ?? 'default') === 'theme-04' ? 't4-invoice-total' : '' }}" style="background:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#f7f7f8' : '#eff6ff' }}; border-top:{{ ($emailTheme ?? 'default') === 'theme-04' ? '2px solid ' . $brandColor : 'none' }};">
+        <td style="padding:12px 20px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#17191d' : '#1d4ed8' }}; font-weight:700; font-size:15px;">Total Amount</td>
+        <td style="padding:12px 20px; font-weight:700; font-size:15px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? $brandColor : '#1d4ed8' }};">
             {{ $invoice->currency }} {{ number_format($invoice->total_amount, 2) }}
         </td>
     </tr>
@@ -59,7 +59,7 @@
 
 @if($invoice->payment_terms)
 <div style="background:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#f8f9fb' : '#f0f9ff' }}; border-left:4px solid {{ ($emailTheme ?? 'default') === 'theme-04' ? $brandColor : '#1a56db' }}; padding:16px; margin-bottom:24px; border-radius:{{ ($emailTheme ?? 'default') === 'theme-04' ? '2px' : '0 8px 8px 0' }};">
-    <p style="font-weight:700; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#111318' : '#1d4ed8' }}; margin-bottom:8px; font-size:12px; text-transform:uppercase; letter-spacing:1px;">Payment Information</p>
+    <p style="font-weight:700; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#17191d' : '#1d4ed8' }}; margin-bottom:8px; font-size:12px; text-transform:uppercase; letter-spacing:1px;">Payment Information</p>
     <p style="color:#444; font-size:13px; line-height:1.6;">{{ $invoice->payment_terms }}</p>
 </div>
 @endif

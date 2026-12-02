@@ -399,7 +399,7 @@
 @endphp
 
 <div class="{{ $isTheme04 ? 'booking-item-email t4-booking-item-card' : 'booking-item-email' }}"
-    style="{{ $isTheme04 ? "background-color: #ffffff; border: 1px solid #cbd2dc; border-top: 3px solid #111318; border-left: 4px solid {$t4Accent}; border-radius: 2px; padding: 16px; margin-bottom: 18px;" : 'background-color: #fff; border: 1px solid #dfe3e8; border-top: 4px solid #BF2629; border-radius: 10px; padding: 16px; margin-bottom: 18px;' }}">
+    style="{{ $isTheme04 ? "background-color: #ffffff; border: 1px solid #e3e4e7; border-left: 4px solid {$t4Accent}; border-radius: 4px; padding: 16px; margin-bottom: 18px;" : 'background-color: #fff; border: 1px solid #dfe3e8; border-top: 4px solid #BF2629; border-radius: 10px; padding: 16px; margin-bottom: 18px;' }}">
     <div style="display: flex; align-items: flex-start; gap: 12px;">
         @php
             if ($defaultImage) {
@@ -423,11 +423,11 @@
             </div>
         @endif
         <div style="flex: 1; min-width: 0;">
-            <h3 style="margin-top: 0; margin-bottom: 8px; color: #111318; font-size: {{ $isTheme04 ? '16px; font-weight: 700; letter-spacing: -0.2px;' : '18px;' }}">
+            <h3 style="margin-top: 0; margin-bottom: 8px; color: #17191d; font-size: {{ $isTheme04 ? '16px; font-weight: 700; letter-spacing: -0.2px;' : '18px;' }}">
                 {{ $isTourItem ? 'Tour' : 'Vehicle' }} {{ $index + 1 }}: {{ $purchasedClassName }}
             </h3>
             <span
-                style="{{ $isTheme04 ? 'display: inline-block; margin: 0 0 8px 0; background-color: #111318; color: #ffffff; padding: 4px 10px; border-radius: 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;' : 'display: table; margin: 0 0 8px 0; background-color: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #ffc107;' }}">
+                style="{{ $isTheme04 ? "display: inline-block; margin: 0 0 8px 0; background-color: #f7f7f8; color: #17191d; padding: 4px 10px; border-radius: 4px; border: 1px solid #e3e4e7; border-left: 3px solid {$t4Accent}; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;" : 'display: table; margin: 0 0 8px 0; background-color: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #ffc107;' }}">
                 <span style="font-style: {{ $isTheme04 ? 'normal' : 'italic' }}; margin-right: 4px;">Service:</span> {{ $serviceTypeName }}
             </span>
         </div>
@@ -437,18 +437,18 @@
         style="width: 100%; border-collapse: collapse; margin-top: 12px; border-top: 1px solid #e5e7eb;">
         <tr>
             <td colspan="2"
-                style="{{ $isTheme04 ? "padding: 8px 10px; background: #111318; color: #ffffff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid {$t4Accent};" : 'padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;' }}">
+                style="{{ $isTheme04 ? "padding: 8px 10px; background: #f7f7f8; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e3e4e7; border-left: 3px solid {$t4Accent};" : 'padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;' }}">
                 Journey details</td>
         </tr>
         <tr style="{{ $isTheme04 ? 'background-color: #fff5f5;' : 'background-color: #fff9e6;' }}">
             <td
-                style="{{ $isTheme04 ? 'padding: 8px 10px; border-bottom: 1px solid #fecaca; font-weight: 700; color: #111318; width: 30%;' : 'padding: 8px 10px; border-bottom: 1px solid #ffeeba; font-weight: 700; color: #856404; width: 30%;' }}">
+                style="{{ $isTheme04 ? 'padding: 8px 10px; border-bottom: 1px solid #fecaca; font-weight: 700; color: #17191d; width: 30%;' : 'padding: 8px 10px; border-bottom: 1px solid #ffeeba; font-weight: 700; color: #856404; width: 30%;' }}">
                 Start Date & Time
             </td>
             <td
-                style="{{ $isTheme04 ? 'padding: 8px 10px; border-bottom: 1px solid #fecaca; color: #111318; font-weight: 700; font-size: 14px;' : 'padding: 8px 10px; border-bottom: 1px solid #ffeeba; color: #856404; font-weight: 700; font-size: 14px;' }}">
+                style="{{ $isTheme04 ? 'padding: 8px 10px; border-bottom: 1px solid #fecaca; color: #17191d; font-weight: 700; font-size: 14px;' : 'padding: 8px 10px; border-bottom: 1px solid #ffeeba; color: #856404; font-weight: 700; font-size: 14px;' }}">
                 <span
-                    style="{{ $isTheme04 ? "display: inline-block; background-color: #ffffff; color: #111318; padding: 3px 10px; border-radius: 2px; border: 1px solid {$t4Accent}; font-size: 13px; font-weight: 700;" : 'display: inline-block; background-color: #ffe8a1; color: #664d03; padding: 3px 10px; border-radius: 6px; border: 1px solid #f6d365; font-size: 13px;' }}">
+                    style="{{ $isTheme04 ? "display: inline-block; background-color: #ffffff; color: #17191d; padding: 3px 10px; border-radius: 4px; border: 1px solid {$t4Accent}; font-size: 13px; font-weight: 700;" : 'display: inline-block; background-color: #ffe8a1; color: #664d03; padding: 3px 10px; border-radius: 6px; border: 1px solid #f6d365; font-size: 13px;' }}">
                     @unless($isTheme04)📅 @endunless{{ $pickupDateTime }}
                 </span>
             </td>
@@ -780,7 +780,7 @@
         @if ($show_pricing)
             <tr>
                 <td colspan="2"
-                    style="{{ $isTheme04 ? "padding: 8px 10px; background: #111318; color: #ffffff; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid {$t4Accent};" : 'padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;' }}">
+                    style="{{ $isTheme04 ? "padding: 8px 10px; background: #f7f7f8; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e3e4e7; border-left: 3px solid {$t4Accent};" : 'padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;' }}">
                     Price summary</td>
             </tr>
             @if (abs((float) $displayBaseItemTotal - (float) $displayItemGrandTotal) > 0.01)
@@ -797,15 +797,15 @@
                 </td>
             </tr>
             @endif
-            <tr style="{{ $isTheme04 ? 'background:#111318;' : 'background:#fef2f2;' }}">
-                <td style="{{ $isTheme04 ? "padding: 10px 12px; font-weight: 700; color: #ffffff; width: 30%; border-top: 2px solid {$t4Accent};" : 'padding: 10px; font-weight: 700; color: #7f1d1d; width: 30%; border-top: 2px solid #fecaca;' }}">
+            <tr style="{{ $isTheme04 ? 'background:#f7f7f8;' : 'background:#fef2f2;' }}">
+                <td style="{{ $isTheme04 ? "padding: 10px 12px; font-weight: 700; color: #17191d; width: 30%; border-top: 2px solid {$t4Accent};" : 'padding: 10px; font-weight: 700; color: #7f1d1d; width: 30%; border-top: 2px solid #fecaca;' }}">
                     Booking item total
                 </td>
                 <td
-                    style="{{ $isTheme04 ? "padding: 10px 12px; color: #ffffff; font-weight: 800; font-size: 18px; border-top: 2px solid {$t4Accent};" : 'padding: 10px; color: #7f1d1d; font-weight: 800; font-size: 18px; border-top: 2px solid #fecaca;' }}">
+                    style="{{ $isTheme04 ? "padding: 10px 12px; color: {$t4Accent}; font-weight: 800; font-size: 18px; border-top: 2px solid {$t4Accent};" : 'padding: 10px; color: #7f1d1d; font-weight: 800; font-size: 18px; border-top: 2px solid #fecaca;' }}">
                     {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayItemGrandTotal), 2) }}
                     @if ($addonsTotal > 0 || $extraKmTotal > 0)
-                        <small style="{{ $isTheme04 ? 'display:block; color:#d1d5db; font-size:12px; font-weight:400; margin-top:2px;' : 'display:block; color:#7f1d1d; font-size:12px; font-weight:400; margin-top:2px;' }}">Includes
+                        <small style="{{ $isTheme04 ? 'display:block; color:#656970; font-size:12px; font-weight:400; margin-top:2px;' : 'display:block; color:#7f1d1d; font-size:12px; font-weight:400; margin-top:2px;' }}">Includes
                             add-ons and extra kilometers</small>
                     @endif
                 </td>
