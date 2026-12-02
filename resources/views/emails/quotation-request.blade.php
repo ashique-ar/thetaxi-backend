@@ -40,6 +40,9 @@
         // };
     @endphp
 
+    @if (($emailTheme ?? 'default') === 'theme-04')
+        @include('emails.themes.theme-04.quotation-request')
+    @else
     <!-- Greeting -->
     <p class="greeting">
         Dear <strong>{{ $customerName }}</strong>,
@@ -266,4 +269,5 @@
 
     <p style="text-align: center; color: #555; font-size: 15px; margin-top: 20px;">Thank you for choosing
         {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}. We look forward to serving you!</p>
+    @endif
 @endsection

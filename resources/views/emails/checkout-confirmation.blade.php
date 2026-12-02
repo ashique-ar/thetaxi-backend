@@ -63,6 +63,9 @@
         $supportWebsite = $settings['company_website'] ?? config('app.url');
     @endphp
 
+    @if (($emailTheme ?? 'default') === 'theme-04')
+        @include('emails.themes.theme-04.checkout-confirmation')
+    @else
     <!-- Greeting -->
     <p class="greeting">
         Dear <strong>{{ $customerName }}</strong>,
@@ -394,4 +397,5 @@
 
     <p style="text-align: center; color: #555; font-size: 15px;">Thank you for choosing
         {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}. We look forward to serving you!</p>
+    @endif
 @endsection

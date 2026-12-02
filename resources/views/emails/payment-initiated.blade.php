@@ -23,6 +23,9 @@
         $isFallbackPaymentLink = $paymentLink === route('checkout');
     @endphp
 
+    @if (($emailTheme ?? 'default') === 'theme-04')
+        @include('emails.themes.theme-04.payment-initiated')
+    @else
     <!-- Greeting -->
     <p class="greeting">
         Dear <strong>{{ $customerName }}</strong>,
@@ -202,4 +205,5 @@
             </div>
         @endif
     </div>
+    @endif
 @endsection

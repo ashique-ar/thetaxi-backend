@@ -23,6 +23,9 @@
         $pickupDateTime = trim(($travelDate ?: 'To be confirmed') . ($travelTime ? ' ' . $travelTime : ''));
     @endphp
 
+    @if (($emailTheme ?? 'default') === 'theme-04')
+        @include('emails.themes.theme-04.quotation-request-confirmation')
+    @else
     <p class="greeting">
         Dear <strong>{{ $customerName }}</strong>,
     </p>
@@ -203,4 +206,5 @@
             </div>
         @endif
     </div>
+    @endif
 @endsection
