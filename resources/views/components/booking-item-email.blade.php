@@ -698,6 +698,7 @@
                 </tr>
             @endif
             @foreach ($tourDays as $tourDay)
+                @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay))
                 <tr>
                     <td colspan="2" style="padding: 8px 10px; border-bottom: 1px solid #e5e7eb; color: #374151;">
                         <strong>Day {{ $tourDay['day_number'] ?? $loop->iteration }}</strong>
@@ -708,17 +709,9 @@
                             · starts {{ $tourDay['start_time'] }}
                         @endif
                         <div style="margin-top: 4px;">
-                            {{ data_get($tourDay, 'start_location.name', 'Start') }}
-                            @foreach ($tourDay['stops'] ?? [] as $tourStop)
-                                → {{ $tourStop['name'] ?? 'Selected stop' }}
-                                @if (!empty($tourStop['estimated_arrival']))
-                                    (~{{ $tourStop['estimated_arrival'] }})
+                            <strong>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</strong>
+                            @if (!empty($tourRoute['via']))<br>Via @foreach ($tourRoute['via'] as $index => $tourSegment)@if ($index > 0) → @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival'])) (~{{ $tourSegment['stop']['estimated_arrival'] }}) @endif @if (!empty($tourSegment['stop']['visit_duration_minutes'])) ({{ $tourSegment['stop']['visit_duration_minutes'] }} min) @endif @endforeach
                                 @endif
-                                @if (!empty($tourStop['visit_duration_minutes']))
-                                    ({{ $tourStop['visit_duration_minutes'] }} min)
-                                @endif
-                            @endforeach
-                            → {{ data_get($tourDay, 'end_location.name', 'End') }}
                         </div>
                         <small>Stop arrival times are estimates in the day’s local time zone.</small>
                     </td>

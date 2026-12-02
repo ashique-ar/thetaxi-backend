@@ -72,6 +72,11 @@
             $tourPayload = (array) ($inquiry->payload ?? []);
             $tourParty = (array) ($tourPayload['party'] ?? []);
             $tourDays = (array) ($tourPayload['days'] ?? []);
+            $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
+            $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
+            $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
+            $tourPriceAmount = $hasTourQuotePrice ? (float) $tourQuote['total_amount'] : (is_numeric($tourEstimate['amount'] ?? null) ? (float) $tourEstimate['amount'] : null);
+            $tourPriceCurrency = strtoupper((string) ($hasTourQuotePrice ? ($tourQuote['currency'] ?? '') : ($tourEstimate['currency'] ?? '')));
         @endphp
         <div class="section">
             <h2 class="section-title"><span class="icon">Tour</span> Your Tour plan</h2>
@@ -91,10 +96,21 @@
                 </tr>
             </table>
             @foreach ($tourDays as $day)
+                @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day))
                 <p style="margin:8px 0 0;"><strong>Day {{ $day['day_number'] ?? $loop->iteration }}:</strong>
-                    {{ data_get($day, 'start.name', 'Start') }}@foreach (($day['stops'] ?? []) as $stop) → {{ $stop['name'] ?? 'Selected stop' }}@endforeach → {{ data_get($day, 'end.name', 'End') }}
+                    From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}
+                    @if (!empty($tourRoute['via']))<br><span style="color:#64748b;">Via {{ implode(' → ', array_column($tourRoute['via'], 'name')) }}</span>@endif
                 </p>
             @endforeach
+        </div>
+        <div style="margin:16px 0;padding:14px 16px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td>
+                <strong>{{ $hasTourQuotePrice ? 'Existing Tour quote' : ($tourPriceAmount !== null ? 'Estimated Tour price' : 'Tour price') }}</strong>
+                @if ($tourPriceAmount !== null && !$hasTourQuotePrice)<br><span style="color:#64748b;font-size:12px;">Estimate only; the final price will be confirmed by our team.</span>
+                @elseif ($tourPriceAmount === null)<br><span style="color:#64748b;font-size:12px;">We’ll review your itinerary and confirm the price with your quote.</span>@endif
+            </td>
+            @if ($tourPriceAmount !== null)<td align="right" style="font-size:18px;font-weight:bold;color:#c52228;white-space:nowrap;">{{ $tourPriceCurrency }} {{ number_format($tourPriceAmount, 2) }}</td>@endif
+            </tr></table>
         </div>
     @endif
 

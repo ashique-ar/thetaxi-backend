@@ -21,6 +21,7 @@ use App\Services\MailDispatchService;
 use App\Services\Sms\SmsAutomationService;
 use App\Services\WebsiteSettingsService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class TourController extends Controller
         ]);
     }
 
-    public function confirmation(Request $request): View
+    public function confirmation(Request $request): RedirectResponse
     {
         $customer = $this->sessionCustomer();
         $bookingId = $request->session()->get('tour_checkout_booking_id');
@@ -92,13 +93,11 @@ class TourController extends Controller
             $booking->setAttribute('public_reference', $booking->booking_number ?: (string) $booking->id);
         }
 
-        return view('checkout.success', [
+        $reference = $booking?->booking_number ?: $inquiry?->inquiry_number;
+
+        return redirect()->route('checkout.success', [
             'type' => $booking ? 'payment' : 'quotation',
-            'reference' => $booking?->booking_number ?: $inquiry?->inquiry_number,
-            'method' => null,
-            'status' => $booking?->status ?: 'received',
-            'booking' => $booking,
-            'tourInquiry' => $inquiry,
+            'reference' => $reference,
         ]);
     }
 
@@ -329,7 +328,7 @@ class TourController extends Controller
         $user = $this->sessionUser();
         abort_unless($user, 403, 'Your Tour checkout session has expired. Start again to continue.');
 
-        $inquiry = DB::transaction(function () use ($customer, $id, $user): Inquiry {
+        $inquiry = DB::transaction(function () use ($customer, $id, $user, $request): Inquiry {
             $itinerary = \App\Models\Tours\TourItinerary::query()
                 ->where('user_id', $user->id)
                 ->whereKey($id)
@@ -401,6 +400,7 @@ class TourController extends Controller
                         'distance_km' => (float) $quote->distance_km,
                         'expires_at' => $quote->expires_at?->toIso8601String(),
                     ] : null,
+                    'estimate' => $this->sessionTourEstimate($request),
                     'days' => $days,
                     'custom_answers' => $itinerary->custom_answers ?? [],
                     'custom_fields' => $itinerary->custom_fields_snapshot ?? [],
@@ -432,7 +432,7 @@ class TourController extends Controller
             'success' => true,
             'data' => [
                 'inquiry_number' => $inquiry->inquiry_number,
-                'confirmation_url' => route('tours.confirmation'),
+                'confirmation_url' => route('checkout.success', ['type' => 'quotation', 'reference' => $inquiry->inquiry_number]),
             ],
         ], 201);
     }
@@ -449,6 +449,21 @@ class TourController extends Controller
         $this->bindCustomerContext($request, $customer, $context);
 
         return $customer;
+    }
+
+    private function sessionTourEstimate(Request $request): ?array
+    {
+        $estimate = $request->session()->get('tour_checkout_pending.estimate');
+        if (!is_array($estimate) || !is_numeric($estimate['amount'] ?? null)) {
+            return null;
+        }
+
+        $currency = strtoupper((string) ($estimate['currency'] ?? ''));
+        if (!app(CurrencyService::class)->isValidCurrency($currency)) {
+            return null;
+        }
+
+        return ['amount' => max(0, (float) $estimate['amount']), 'currency' => $currency];
     }
 
     private function sessionCustomer(): ?Customer

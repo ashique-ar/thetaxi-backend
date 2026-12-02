@@ -11,6 +11,7 @@ use App\Models\Booking\BookingAddon;
 use App\Models\Booking\BookingItem;
 use App\Models\Cart;
 use App\Models\Customer;
+use App\Models\Inquiry;
 use App\Models\Service\ServiceType;
 use App\Models\Tours\TourItinerary;
 use App\Models\TermsAndCondition;
@@ -1858,6 +1859,24 @@ class CheckoutController extends Controller
             'bookingItems.booking',
             'acceptedTerms.terms'
         ])->where('booking_number', $reference)->first();
+
+        if (!$booking && $type === 'quotation') {
+            $tourInquiry = Inquiry::query()
+                ->where('inquiry_number', $reference)
+                ->whereIn('inquiry_type', ['tour_review', 'tour_quotation'])
+                ->first();
+
+            if ($tourInquiry) {
+                return view('checkout.success', [
+                    'type' => 'quotation',
+                    'reference' => $reference,
+                    'method' => $method,
+                    'status' => $status ?: $tourInquiry->status,
+                    'booking' => null,
+                    'tourInquiry' => $tourInquiry,
+                ]);
+            }
+        }
 
         if (!$booking) {
             return redirect()->route('home')->with('error', 'Booking not found.');

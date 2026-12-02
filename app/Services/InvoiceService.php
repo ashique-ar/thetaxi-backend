@@ -381,15 +381,11 @@ class InvoiceService
             $metadata = is_array($item->metadata) ? $item->metadata : [];
             if (!empty($metadata['tour_itinerary_id'])) {
                 $routeSummary = collect($metadata['tour_days_snapshot'] ?? [])->map(function ($day): string {
-                    $locations = collect([
-                        data_get($day, 'start_location.name'),
-                        ...collect($day['stops'] ?? [])->pluck('name')->all(),
-                        data_get($day, 'end_location.name'),
-                    ])->filter()->values();
+                    $locations = \App\Support\Tours\TourRouteFormatter::names((array) $day);
 
-                    return $locations->isEmpty()
+                    return empty($locations)
                         ? ''
-                        : 'Day ' . (int) ($day['day_number'] ?? 0) . ': ' . $locations->implode(' → ');
+                        : 'Day ' . (int) ($day['day_number'] ?? 0) . ': ' . implode(' → ', $locations);
                 })->filter()->implode('; ');
                 $activityNotice = (string) (
                     $metadata['activity_entry_note']

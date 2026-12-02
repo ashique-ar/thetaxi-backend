@@ -351,7 +351,7 @@ class TourItineraryController extends Controller
         return response()->json(['success' => true, 'data' => [
             'inquiry_number' => $inquiry->inquiry_number,
             'status' => $inquiry->status,
-            'confirmation_url' => route('tours.confirmation'),
+            'confirmation_url' => route('checkout.success', ['type' => 'quotation', 'reference' => $inquiry->inquiry_number]),
         ]], 201);
     }
 
