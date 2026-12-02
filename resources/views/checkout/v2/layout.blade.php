@@ -15,9 +15,9 @@
             <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
                 <div class="space-y-6 lg:col-span-7">
                     @if ($tourPlanPending)
-                        <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900" role="status">
+                        <div class="checkout-tour-notice" role="status">
                             <strong>{{ $tourPlanPendingIntent === 'quotation' ? 'Request a Tour quotation' : 'Complete your Tour booking' }}</strong>
-                            <p class="mt-1 mb-0 text-xs text-sky-800">Choose a payment option below. We will confirm the final route price before processing your payment.</p>
+                            <p>@if ($tourPlanPendingIntent === 'quotation') Send your Tour details to request a quotation. @else Your route price is shown below; selected add-ons and applicable charges are included in the total. @endif</p>
                         </div>
                     @endif
                     @include('checkout.v2.customer')

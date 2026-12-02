@@ -19,7 +19,6 @@
     <ul class="m-0 list-none p-0">
         @foreach ($cart as $key => $item)
             @if ($tourPlanPending && !empty($item['is_tour_pending']))
-                @php($tourSelectedAddons = is_array($item['addons'] ?? null) ? $item['addons'] : [])
                 <li class="border-b border-slate-100 p-5">
                     <h3 class="text-sm font-bold text-slate-900">Private Tour Plan</h3>
                     <p class="mt-1 text-xs text-slate-500">{{ $item['days'] }} days · {{ $item['passenger_count'] }} travelers · {{ $item['pickup_date'] }}</p>
@@ -27,17 +26,7 @@
                         <p class="mt-2 text-sm font-semibold text-checkout-accent">Tour price · {{ strtoupper((string) ($tourPlanPendingPrice['currency'] ?? $displayCurrency)) }} {{ number_format((float) $tourPlanPendingPrice['amount'], 2) }}</p>
                     @endif
                     <p class="mt-2 text-xs text-slate-500">Direct Tour pricing uses the route and vehicle class you selected.</p>
-                    <div class="checkout-item-addons mt-4 rounded-xl border border-slate-200 p-3" data-cart-key="{{ $key }}" data-service-type="{{ $item['service_type'] ?? '' }}" data-duration-days="{{ max(1, (int) ($item['days'] ?? 1)) }}" data-duration-hours="0">
-                        <div class="flex items-center justify-between gap-3"><div><strong class="block text-xs text-slate-900">Add-ons</strong><small class="text-xs text-slate-500">Selected: <span class="checkout-addon-count">{{ count($tourSelectedAddons) }}</span></small></div><button type="button" class="checkout-toggle-addons text-xs font-semibold text-checkout-accent" data-cart-key="{{ $key }}" data-service-type="{{ $item['service_type'] ?? '' }}" data-vehicle-name="Private Tour">Manage</button></div>
-                        <small class="mt-1 block text-xs text-slate-500">Choose extras for your Tour; their charges are included in checkout total.</small>
-                        <div class="checkout-selected-addons mt-2 text-xs text-slate-500">
-                            @forelse ($tourSelectedAddons as $addon)
-                                <div class="checkout-selected-addon-row" data-addon-id="{{ $addon['id'] ?? '' }}"><div><strong>{{ $addon['name'] ?? 'Add-on' }}</strong><small>Qty: {{ max(1, (int) ($addon['qty'] ?? 1)) }}</small></div><div><small>{{ ($addon['rate_type'] ?? null) === 'percentage' || ($addon['pricing_type'] ?? null) === 'percentage' ? 'Calculated total' : (($addon['billing_type'] ?? 'per_package') === 'per_day' ? 'Total for ' . max(1, (int) ($item['days'] ?? 1)) . ' days' : 'One-time total') }}</small><strong>{{ $currencySymbol }} {{ number_format(max(0, (float) ($addon['calculated_amount'] ?? 0)), $displayCurrency === 'LKR' ? 0 : 2) }}</strong></div></div>
-                            @empty
-                                <div class="checkout-no-addons">No add-ons selected</div>
-                            @endforelse
-                        </div>
-                    </div>
+                    @include('checkout.v2.item-addons', ['key' => $key, 'item' => $item])
                 </li>
             @else
                 @include('checkout.v2.cart-item', ['key' => $key, 'item' => $item])

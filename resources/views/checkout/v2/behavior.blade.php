@@ -110,7 +110,7 @@
                     default:
                         alertContent.html(`
                     <h6><i class="bi bi-credit-card"></i> Full Payment</h6>
-                    <p class="mb-0">You are making full payment for your booking.</p>
+                    <p>${tourOnlyCheckout ? 'Your selected Tour price and add-ons are included in the total below.' : 'You are making full payment for your booking.'}</p>
                 `);
                         paymentMethodSection.show();
                         submitBtn.html(
