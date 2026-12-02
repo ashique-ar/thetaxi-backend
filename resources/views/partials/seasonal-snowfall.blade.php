@@ -338,22 +338,6 @@
         pointer-events: none;
     }
 
-    body.theme-theme-04 .t4-booking-panel__card::after {
-        content: "✦ HOLIDAY EDITION";
-        position: absolute;
-        top: 14px;
-        right: 18px;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        color: #b8860b;
-        background: rgba(212, 175, 55, 0.12);
-        border: 1px solid rgba(212, 175, 55, 0.4);
-        padding: 3px 10px;
-        border-radius: 999px;
-        pointer-events: none;
-    }
-
     body.theme-theme-04 .t4-fleet__card,
     body.theme-theme-04 .home-vehicle-section__card {
         position: relative;
