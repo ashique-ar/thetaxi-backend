@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Booking Confirmation - ' . ($settings['site_name'] ?? $settings['brand_name'] ?? 'Company') . '')
+@section('title', (($type ?? null) === 'quotation' ? 'Your Quotation Request Has Been Submitted' : 'Booking Confirmation') . ' - ' . ($settings['site_name'] ?? $settings['brand_name'] ?? 'Company'))
 @section('seo_exact_title', 'true')
 
 @push('meta')
@@ -68,7 +68,7 @@
                     {{-- <div class="success-icon quotation">
                         <i class="bi bi-file-text-fill"></i>
                     </div> --}}
-<h1>Quote Request Sent</h1>
+            <h1>Your Quotation Request Has Been Submitted</h1>
 <p class="lead">{{ $isTourInquiry ? 'Thank you. We’ve received your Tour plan and will contact you with an offer.' : 'Thank you. We’ve received your request and will contact you with an offer.' }}</p>
                 @elseif($isAdvancePayment)
                     {{-- <div class="success-icon paid">

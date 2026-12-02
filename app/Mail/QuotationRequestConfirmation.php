@@ -36,7 +36,7 @@ class QuotationRequestConfirmation extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Quotation Request {$this->quotationNumber} Received - {$this->vehicleGroup->name}",
+            subject: "Your Quotation Request Has Been Submitted - {$this->quotationNumber}",
         );
     }
 

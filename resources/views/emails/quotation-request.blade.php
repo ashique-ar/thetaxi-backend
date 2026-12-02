@@ -1,8 +1,8 @@
 @extends('emails.layouts.master')
 
-@section('title', 'Quotation Request - ' . config('app.name'))
+@section('title', ($staffRequested ? 'Your Transport Quote Is Ready' : 'Your Quotation Request Has Been Submitted') . ' - ' . config('app.name'))
 
-@section('header_title', $staffRequested ? 'Your Quotation Is Ready' : 'Quotation Request Received')
+@section('header_title', $staffRequested ? 'Your Transport Quote Is Ready' : 'Your Quotation Request Has Been Submitted')
 
 @section('header_subtitle', $staffRequested ? 'Please review your offer' : 'Thank you for your interest')
 

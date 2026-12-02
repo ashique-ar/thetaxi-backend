@@ -1,8 +1,8 @@
 @extends('emails.layouts.master')
 
-@section('title', 'Quote Request Received - ' . config('app.name'))
+@section('title', 'Your Quotation Request Has Been Submitted - ' . config('app.name'))
 
-@section('header_title', 'Quote Request Received')
+@section('header_title', 'Your Quotation Request Has Been Submitted')
 
 @section('header_subtitle', 'Your Premium Transport Experience Awaits')
 

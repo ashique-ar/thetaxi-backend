@@ -1,12 +1,12 @@
 @extends('emails.layouts.master')
 
-@section('title', 'Booking Confirmation - ' . config('app.name'))
+@section('title', ($booking->status === 'quotation_requested' ? 'Your Quotation Request Has Been Submitted' : 'Booking Confirmation') . ' - ' . config('app.name'))
 
 @section('header_title')
     @if ($booking->payment_status === 'paid')
         Booking Confirmed!
     @elseif($booking->status === 'quotation_requested')
-        Quotation Request Received
+        Your Quotation Request Has Been Submitted
     @else
         Booking Received
     @endif

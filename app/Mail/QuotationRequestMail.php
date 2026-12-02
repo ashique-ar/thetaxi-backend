@@ -34,7 +34,7 @@ class QuotationRequestMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: ($this->staffRequested ? 'Your quotation is ready - ' : 'We received your quotation request - ') . $this->booking->booking_number,
+            subject: ($this->staffRequested ? 'Your Transport Quote Is Ready - ' : 'Your quotation request has been submitted - ') . $this->booking->booking_number,
             from: config('mail.from.address'),
             replyTo: [config('mail.from.address')]
         );
