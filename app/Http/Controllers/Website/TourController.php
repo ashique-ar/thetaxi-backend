@@ -170,7 +170,7 @@ class TourController extends Controller
                     'kind' => $stop['kind'],
                     'catalogue_id' => $stop['catalogue_id'],
                     'locked' => (bool) ($stop['is_locked'] ?? false),
-                    'arrival_time' => $this->normalizeTourArrivalTime($stop['arrival_time'] ?? null),
+                    'arrival_time' => self::normalizeTourArrivalTime($stop['arrival_time'] ?? null),
                 ], $day['stops'], array_keys($day['stops'])),
             ], $plan['days']),
             ]);
@@ -530,7 +530,7 @@ class TourController extends Controller
         return $customer;
     }
 
-    private function normalizeTourArrivalTime(mixed $value): ?string
+    private static function normalizeTourArrivalTime(mixed $value): ?string
     {
         if (!is_string($value) || trim($value) === '') {
             return null;
