@@ -55,41 +55,48 @@
             <hr>
             <h3 class="h5">Trips and vehicle choices</h3>
             @forelse (($snapshot['items'] ?? []) as $item)
-                @php
-                    $pickup = is_array($item['pickup_location'] ?? null) ? ($item['pickup_location']['address'] ?? '') : ($item['pickup_location'] ?? '');
-                    $dropoff = is_array($item['dropoff_location'] ?? null) ? ($item['dropoff_location']['address'] ?? '') : ($item['dropoff_location'] ?? '');
-                    $tripIndex = $loop->index;
-                @endphp
+                @php $tripIndex = $loop->index; @endphp
                 <article class="border rounded p-3 mb-3 quotation-trip-card">
-                    <strong>{{ ($item['service_name'] ?? '') ?: 'Rental / taxi service' }}</strong>
-                    @if (empty($quotation['options']) && !empty($item['vehicle_group_name']))
-                        <div>{{ $item['vehicle_group_name'] }}</div>
-                    @endif
-                    <div class="text-muted">{{ !empty($item['is_self_driven']) ? 'Self-drive' : 'With driver' }}</div>
-                    <div>{{ !empty($item['from_date']) ? \Carbon\Carbon::parse($item['from_date'])->format('M j, Y') : 'Date not set' }} {{ !empty($item['from_time']) ? \Carbon\Carbon::parse($item['from_time'])->format('g:i A') : '' }} –
-                        {{ !empty($item['to_date']) ? \Carbon\Carbon::parse($item['to_date'])->format('M j, Y') : '' }} {{ !empty($item['to_time']) ? \Carbon\Carbon::parse($item['to_time'])->format('g:i A') : '' }}</div>
-                    @if (!empty($item['route']) || $pickup || $dropoff)
-                        <div class="text-muted">{{ $item['route'] ?? (($pickup ?: 'Pickup not set') . ' → ' . ($dropoff ?: 'Drop-off not set')) }}</div>
-                    @endif
-                    @php
-                        $extraKmRateLabel = $item['extra_km_rate_label']
-                            ?? \App\Helpers\BookingLinkHelper::quotationExtraKmRateLabel(
-                                (array) ($item['distance_details'] ?? []),
-                                $currency,
-                                !empty($item['vehicle_group_id']) ? (string) $item['vehicle_group_id'] : null,
-                                !empty($item['service_type_id']) ? (string) $item['service_type_id'] : null
-                            );
-                    @endphp
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        @if (!empty($item['vehicle_image']))
+                            <img src="{{ $item['vehicle_image'] }}" alt="{{ $item['vehicle_group_name'] ?? 'Vehicle' }}" width="112" height="72" class="rounded" style="width:112px;height:72px;object-fit:cover">
+                        @endif
+                        <div>
+                            <strong>{{ ($item['service_name'] ?? '') ?: 'Rental / taxi service' }}</strong>
+                            @if (empty($quotation['options']) && !empty($item['vehicle_group_name']))
+                                <div>{{ $item['vehicle_group_name'] }}</div>
+                            @endif
+                            <div class="text-muted">{{ !empty($item['is_self_driven']) ? 'Self-drive' : 'With driver' }}</div>
+                        </div>
+                    </div>
+                    <div class="quotation-trip-dates d-flex flex-wrap gap-3 mb-3">
+                        <div class="quotation-trip-date quotation-trip-date--pickup">
+                            <span>Pickup date &amp; time</span>
+                            <strong>{{ !empty($item['from_date']) ? \Carbon\Carbon::parse($item['from_date'])->format('M j, Y') : 'Date not set' }} {{ !empty($item['from_time']) ? \Carbon\Carbon::parse($item['from_time'])->format('g:i A') : '' }}</strong>
+                        </div>
+                        @if (!empty($item['return_date']) || !empty($item['to_date']))
+                            <div class="quotation-trip-date quotation-trip-date--return">
+                                <span>Return date &amp; time</span>
+                                <strong>{{ !empty($item['return_date']) ? \Carbon\Carbon::parse($item['return_date'])->format('M j, Y') : \Carbon\Carbon::parse($item['to_date'])->format('M j, Y') }} {{ !empty($item['return_time']) ? \Carbon\Carbon::parse($item['return_time'])->format('g:i A') : (!empty($item['to_time']) ? \Carbon\Carbon::parse($item['to_time'])->format('g:i A') : '') }}</strong>
+                            </div>
+                        @endif
+                    </div>
                     @if (!empty($item['included_km_label']))
-                        <div class="text-muted mt-1">Included KM: {{ $item['included_km_label'] }}</div>
+                        <div class="text-muted mt-2">Included distance: {{ $item['included_km_label'] }}</div>
                     @endif
-                    @if (!empty($extraKmRateLabel))
-                        <div class="text-muted mt-1">Extra KM Rate: {{ $extraKmRateLabel }}</div>
+                    @if (!empty($item['extra_km_rate_label']))
+                        <div class="text-muted mt-1">Extra KM rate: {{ $item['extra_km_rate_label'] }}</div>
                     @endif
+                    <div class="quotation-trip-locations">
+                        @if (!empty($item['pickup_label']))
+                            <div><span>Pickup location</span><strong>{{ $item['pickup_label'] }}</strong></div>
+                        @endif
+                        @if (!empty($item['dropoff_label']))
+                            <div><span>Drop-off location</span><strong>{{ $item['dropoff_label'] }}</strong></div>
+                        @endif
+                    </div>
                     @if (empty($quotation['options']))
-                    <div class="text-muted">{{ $item['quantity'] ?? 1 }} ×
-                        {{ number_format((float) ($item['unit_price'] ?? 0), 2) }} {{ $currency }}</div>
-                    <div class="fw-semibold">{{ number_format((float) ($item['total_price'] ?? 0), 2) }} {{ $currency }}</div>
+                        <div class="fw-semibold mt-3">Quoted price: {{ number_format((float) ($item['total_price'] ?? 0), 2) }} {{ $currency }}</div>
                     @endif
                     @if (!empty($quotationOptions))
                         <fieldset class="mt-3">
@@ -107,10 +114,10 @@
                                         <span class="quotation-vehicle-option__name">
                                             <span class="d-block">{{ $choice['vehicle_group_name'] }}</span>
                                             @if (!empty($choice['included_km_label']))
-                                                <small class="d-block text-muted mt-1">Included KM: {{ $choice['included_km_label'] }}</small>
+                                                <small class="d-block text-muted mt-1">Included distance: {{ $choice['included_km_label'] }}</small>
                                             @endif
                                             @if (!empty($choice['extra_km_rate_label']))
-                                                <small class="d-block text-muted mt-1">Extra KM Rate: {{ $choice['extra_km_rate_label'] }}</small>
+                                                <small class="d-block text-muted mt-1">Extra KM rate: {{ $choice['extra_km_rate_label'] }}</small>
                                             @endif
                                         </span>
                                     </span>
@@ -234,6 +241,16 @@
         .quotation-review-page h4 { font-size: 16px; line-height: 1.4; }
         .quotation-review-page legend { font-size: 15px; line-height: 1.4; }
         .quotation-review-page article > div { font-size: 14px; line-height: 1.5; }
+
+        .quotation-trip-date { display:flex; flex-direction:column; gap:3px; padding:10px 12px; border-radius:8px; border:1px solid #f3d477; background:#fff8df; color:#684f0b; }
+        .quotation-trip-date span,.quotation-trip-locations span { font-size:12px; font-weight:600; color:#667085; }
+        .quotation-trip-date strong { font-size:14px; color:#503b00; }
+        .quotation-trip-date--return { border-color:#b9d6ff; background:#eff6ff; color:#1e40af; }
+        .quotation-trip-date--return strong { color:#1e3a8a; }
+        .quotation-trip-locations { display:grid; gap:8px; }
+        .quotation-trip-locations > div { display:flex; flex-direction:column; }
+        .quotation-trip-locations strong { font-weight:500; }
+
         @media (max-width: 576px) {
             .quotation-review-hero { padding: 30px 0 24px !important; }
             .quotation-review-page > .card,

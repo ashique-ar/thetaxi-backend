@@ -148,11 +148,24 @@ class BookingLinkHelper
             $displayItem = collect($snapshot['items'])->firstWhere('id', (string) $item->id) ?? [];
             $displayItem['service_name'] = (string) ($item->serviceType?->name ?? '');
             $displayItem['vehicle_group_name'] = (string) ($item->vehicleGroup?->name ?? '');
+            $displayItem['vehicle_image'] = $item->vehicleGroup?->thumbnail
+                ? app(\App\Services\EmailImageVariantService::class)->url(
+                    is_array($item->vehicleGroup->thumbnail)
+                        ? ($item->vehicleGroup->thumbnail['path'] ?? $item->vehicleGroup->thumbnail['url'] ?? reset($item->vehicleGroup->thumbnail))
+                        : $item->vehicleGroup->thumbnail,
+                    'vehicle'
+                )
+                : asset('assets/img/default-vehicle.jpg');
+            $displayItem['pickup_label'] = formatLocationName($item->pickup_location, '');
+            $displayItem['dropoff_label'] = formatLocationName($item->dropoff_location, '');
+            $displayItem['is_return_trip'] = filter_var(data_get($item->metadata, 'is_return_trip', false), FILTER_VALIDATE_BOOLEAN);
+            $displayItem['return_date'] = data_get($item->metadata, 'return_trip_date') ?: ($item->getRawOriginal('to_date') ?: null);
+            $displayItem['return_time'] = data_get($item->metadata, 'return_trip_time') ?: ($item->to_time ?? null);
             $displayItem['route'] = implode(' → ', array_values(array_filter([
-                data_get($item->pickup_location, 'address'),
+                $displayItem['pickup_label'],
                 ...collect(data_get($item->metadata, 'multi_route_stop_order', []))
                     ->sortBy('route_order')->pluck('address')->all(),
-                data_get($item->dropoff_location, 'address'),
+                $displayItem['dropoff_label'],
             ])));
             $displayItem['distance_details'] = data_get($item->metadata, 'distance_details')
                 ?? data_get($item->pricing_breakdown, 'base_pricing.distance_details', []);

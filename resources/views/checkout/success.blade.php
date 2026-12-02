@@ -146,7 +146,7 @@
                                 </h2>
                                 @if ($booking->bookingItems->count() > 0)
                                     @foreach ($booking->bookingItems as $index => $item)
-                                        <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" />
+                                        <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" :show_pricing="!$isQuotation" />
                                     @endforeach
                                 @endif
                             </div>
@@ -196,6 +196,7 @@
                                 </table>
                             </div>
 
+                            @unless ($isQuotation)
                             <!-- Payment Summary Section -->
                             <div class="section">
                                 <h2 class="section-title">
@@ -203,6 +204,7 @@
                                 </h2>
                                 <x-booking-payment-summary :booking="$booking" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" :advance_percentage="$advancePercentage" />
                             </div>
+                            @endunless
                             @if ($booking->special_requirements)
                                 <div class="section">
                                     <h2 class="section-title">

@@ -1,11 +1,13 @@
-@props(['item', 'index', 'currency' => 'LKR', 'source_currency' => null])
+@props(['item', 'index', 'currency' => 'LKR', 'source_currency' => null, 'show_pricing' => true])
 
 @php
     $currencyService = app(\App\Services\CurrencyService::class);
     $displayCurrencyCode = strtoupper(trim((string) $currency));
     $sourceCurrencyCode = $source_currency ? strtoupper(trim((string) $source_currency)) : null;
-    if (!$currencyService->isValidCurrency($displayCurrencyCode)
-        || ($sourceCurrencyCode && !$currencyService->isValidCurrency($sourceCurrencyCode))) {
+    if (
+        !$currencyService->isValidCurrency($displayCurrencyCode)
+        || ($sourceCurrencyCode && !$currencyService->isValidCurrency($sourceCurrencyCode))
+    ) {
         throw new \InvalidArgumentException('Booking items require configured currency codes.');
     }
     $displayCurrencyLabel = $displayCurrencyCode;
@@ -301,7 +303,7 @@
     }
 
     $addonsTotal = array_sum(array_map(
-        fn ($addon) => (float) ($addon['total'] ?? 0),
+        fn($addon) => (float) ($addon['total'] ?? 0),
         $addonsList
     ));
     $baseItemTotal = (float) $totalPrice;
@@ -365,7 +367,7 @@
         $routeSummaryLines[] = 'Duration: ' . floor($journeyDurationSeconds / 60) . ' Minutes';
     }
 
-    $convertDisplayAmount = fn ($amount) => $sourceCurrencyCode && $sourceCurrencyCode !== $displayCurrencyCode
+    $convertDisplayAmount = fn($amount) => $sourceCurrencyCode && $sourceCurrencyCode !== $displayCurrencyCode
         ? $currencyService->convert((float) $amount, $sourceCurrencyCode, $displayCurrencyCode)
         : (float) $amount;
     if ((float) ($extraKmPrice ?? 0) <= 0 && !empty($item->vehicle_group_id)) {
@@ -410,7 +412,8 @@
         @endphp
 
         @if ($isTourItem)
-            <div style="width: 108px; height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; font-size: 28px;" aria-hidden="true">🗺️</div>
+            <div style="width: 108px; height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; font-size: 28px;"
+                aria-hidden="true">🗺️</div>
         @elseif ($imageUrl)
             <div style="flex-shrink: 0;">
                 <img src="{{ $imageUrl }}" alt="{{ $vehicleGroupName }}"
@@ -428,16 +431,22 @@
         </div>
     </div>
 
-    <table class="info-table" style="width: 100%; border-collapse: collapse; margin-top: 12px; border-top: 1px solid #e5e7eb;">
+    <table class="info-table"
+        style="width: 100%; border-collapse: collapse; margin-top: 12px; border-top: 1px solid #e5e7eb;">
         <tr>
-            <td colspan="2" style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">Journey details</td>
+            <td colspan="2"
+                style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">
+                Journey details</td>
         </tr>
         <tr style="background-color: #fff9e6;">
-            <td style="padding: 8px 10px; border-bottom: 1px solid #ffeeba; font-weight: 700; color: #856404; width: 30%;">
+            <td
+                style="padding: 8px 10px; border-bottom: 1px solid #ffeeba; font-weight: 700; color: #856404; width: 30%;">
                 Start Date & Time
             </td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid #ffeeba; color: #856404; font-weight: 700; font-size: 14px;">
-                <span style="display: inline-block; background-color: #ffe8a1; color: #664d03; padding: 3px 10px; border-radius: 6px; border: 1px solid #f6d365; font-size: 13px;">
+            <td
+                style="padding: 8px 10px; border-bottom: 1px solid #ffeeba; color: #856404; font-weight: 700; font-size: 14px;">
+                <span
+                    style="display: inline-block; background-color: #ffe8a1; color: #664d03; padding: 3px 10px; border-radius: 6px; border: 1px solid #f6d365; font-size: 13px;">
                     📅 {{ $pickupDateTime }}
                 </span>
             </td>
@@ -448,19 +457,23 @@
             </td>
             <td style="padding: 6px 0; border-bottom: 1px solid #eef0f2; color: #555;">
                 {!! str_replace(
-                    '(Airport)',
-                    '<strong style="color: #BF2629;">(Airport)</strong>',
-                    htmlspecialchars($pickupAddress),
-                ) !!}
+    '(Airport)',
+    '<strong style="color: #BF2629;">(Airport)</strong>',
+    htmlspecialchars($pickupAddress),
+) !!}
             </td>
         </tr>
         @if (!$isReturnTrip && $item->to_date && $item->from_date && $item->to_date->toDateString() !== $item->from_date->toDateString())
-            <tr>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
-                    End Date &amp; Time
+            <tr style="background-color: #eff6ff;">
+                <td
+                    style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; font-weight: 700; color: #1e3a8a; width: 30%;">
+                    {{ $item->is_self_driven ? 'Return Date &amp; Time' : 'End Date &amp; Time' }}
                 </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    {{ $formatDateTime($item->to_date, $toTime) }}
+                <td style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; color: #1e3a8a; font-weight: 700;">
+                    <span
+                        style="display: inline-block; background-color: #dbeafe; color: #1e3a8a; padding: 3px 10px; border-radius: 6px; border: 1px solid #93c5fd; font-size: 13px;">
+                        📅 {{ $formatDateTime($item->to_date, $toTime) }}
+                    </span>
                 </td>
             </tr>
         @endif
@@ -475,275 +488,325 @@
             </tr>
         @endif
         @if (!$isDayPackage)
-            <tr>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
-                    Dropoff Location
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    {!! str_replace(
-                        '(Airport)',
-                        '<strong style="color: #BF2629;">(Airport)</strong>',
-                        htmlspecialchars($dropoffAddress),
-                    ) !!}
+                <tr>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
+                        Dropoff Location
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
+                        {!! str_replace(
+                '(Airport)',
+                '<strong style="color: #BF2629;">(Airport)</strong>',
+                htmlspecialchars($dropoffAddress),
+            ) !!}
 
-                    @if (!empty($routeSummaryLines))
-                        <div style="margin-top: 6px; color: #777; font-size: 12px; line-height: 1.5;">
-                            @foreach ($routeSummaryLines as $line)
-                                <div>{{ $line }}</div>
-                            @endforeach
-                        </div>
-                    @endif
-                </td>
-            </tr>
+                        @if (!empty($routeSummaryLines))
+                            <div style="margin-top: 6px; color: #777; font-size: 12px; line-height: 1.5;">
+                                @foreach ($routeSummaryLines as $line)
+                                    <div>{{ $line }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </td>
+                </tr>
         @endif
         @if ($isReturnTrip)
-            <tr>
+            <tr style="background-color: #eff6ff;">
                 <td
-                    style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
-                    Return Date & Time
+                    style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; font-weight: 700; color: #1e3a8a; width: 30%;">
+                    Return Date &amp; Time
                 </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    {{ $returnDateTime }}
+                <td style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; color: #1e3a8a; font-weight: 700;">
+                    <span
+                        style="display: inline-block; background-color: #dbeafe; color: #1e3a8a; padding: 3px 10px; border-radius: 6px; border: 1px solid #93c5fd; font-size: 13px;">
+                        📅 {{ $returnDateTime }}
+                    </span>
                 </td>
             </tr>
         @endif
         @if ($showReturnLocations)
-            <tr>
-                <td
-                    style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
-                    Return Pickup
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    {!! str_replace(
-                        '(Airport)',
-                        '<strong style="color: #BF2629;">(Airport)</strong>',
-                        htmlspecialchars($returnPickupAddress),
-                    ) !!}
-                </td>
-            </tr>
-            <tr>
-                <td
-                    style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
-                    Return Dropoff
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    {!! str_replace(
-                        '(Airport)',
-                        '<strong style="color: #BF2629;">(Airport)</strong>',
-                        htmlspecialchars($returnDropoffAddress),
-                    ) !!}
-                </td>
-            </tr>
+                <tr>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
+                        Return Pickup
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
+                        {!! str_replace(
+                '(Airport)',
+                '<strong style="color: #BF2629;">(Airport)</strong>',
+                htmlspecialchars($returnPickupAddress),
+            ) !!}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; width: 30%;">
+                        Return Dropoff
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
+                        {!! str_replace(
+                '(Airport)',
+                '<strong style="color: #BF2629;">(Airport)</strong>',
+                htmlspecialchars($returnDropoffAddress),
+            ) !!}
+                    </td>
+                </tr>
         @endif
 
-        @if (!$isDayPackage && $minimumKmApplied && $minimumKm)
-            <tr>
-                <td
-                    style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #92400e; background: #fef3c7;">
-                    Minimum KM Charge
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #92400e; background: #fef3c7;">
-                    <strong>{{ number_format($minimumKm, 0) }} km</strong>
-                    @if (is_numeric($actualJourneyDistance))
-                        <small style="color: #92400e;">(Actual distance: {{ number_format($actualJourneyDistance, 1) }} km)</small>
-                    @endif
-                </td>
-            </tr>
-        @endif
+        @if ($show_pricing)
+            @if (!$isDayPackage && $minimumKmApplied && $minimumKm)
+                <tr>
+                    <td
+                        style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #92400e; background: #fef3c7;">
+                        Minimum KM Charge
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #92400e; background: #fef3c7;">
+                        <strong>{{ number_format($minimumKm, 0) }} km</strong>
+                        @if (is_numeric($actualJourneyDistance))
+                            <small style="color: #92400e;">(Actual distance: {{ number_format($actualJourneyDistance, 1) }}
+                                km)</small>
+                        @endif
+                    </td>
+                </tr>
+            @endif
 
-        {{-- Distance breakdown intentionally hidden from presentation.
-        @if ($pickupDistance || $deliveryDistance)
+            {{-- Distance breakdown intentionally hidden from presentation.
+            @if ($pickupDistance || $deliveryDistance)
             <tr>
                 <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333;">Pickup /
                     Delivery KM</td>
                 <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
                     @if ($pickupDistance)
-                        <div>Pickup distance: <strong>{{ number_format($pickupDistance, 1) }} km</strong></div>
+                    <div>Pickup distance: <strong>{{ number_format($pickupDistance, 1) }} km</strong></div>
                     @endif
                     @if ($deliveryDistance)
-                        <div>Delivery distance: <strong>{{ number_format($deliveryDistance, 1) }} km</strong></div>
+                    <div>Delivery distance: <strong>{{ number_format($deliveryDistance, 1) }} km</strong></div>
                     @endif
                     @if ($totalDistance)
-                        <div>Total billable distance: <strong>{{ number_format($totalDistance, 1) }} km</strong></div>
+                    <div>Total billable distance: <strong>{{ number_format($totalDistance, 1) }} km</strong></div>
                     @endif
                 </td>
             </tr>
-        @endif
-        --}}
+            @endif
+            --}}
 
-        @if ($freeKmPerDay || $freeKmPerPackage || $allowedTotalKm || $packageKmLabel)
-            <tr>
-                <td colspan="2" style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">Included distance</td>
-            </tr>
-        @endif
-        @if ($freeKmPerDay)
-            @if (!$isDayPackage)
+            @if ($freeKmPerDay || $freeKmPerPackage || $allowedTotalKm || $packageKmLabel)
                 <tr>
-                    <td>Free KM per Day</td>
-                    <td><strong>{{ number_format($freeKmPerDay, 0) }} km</strong></td>
-                </tr>
-                @if ($effectiveAllowedTotalKm)
-                    <tr>
-                        <td>Total Allowed KM</td>
-                        <td><strong>{{ number_format($effectiveAllowedTotalKm, 0) }} km</strong> <small>({{ $kmAllowanceDays }} days)</small></td>
-                    </tr>
-                @endif
-            @else
-                <tr>
-                    <td>Total Included KM</td>
-                    <td><strong>{{ number_format($effectiveAllowedTotalKm ?: ($freeKmPerDay * $kmAllowanceDays), 0) }} km</strong> <small>({{ $kmAllowanceDays }} {{ Str::plural('day', $kmAllowanceDays) }})</small></td>
+                    <td colspan="2"
+                        style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">
+                        Included distance</td>
                 </tr>
             @endif
-        @elseif($freeKmPerPackage)
-            <tr>
-                <td>{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td>
-                <td>
-                    <strong>{{ number_format($freeKmPerPackage, 0) }} km</strong>
-                    <small>{{ $isDayPackage ? '' : '(per package)' }}</small>
-                </td>
-            </tr>
-        @elseif($allowedTotalKm)
-            <tr>
-                <td>{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td>
-                <td>
-                    <strong>{{ number_format($allowedTotalKm, 0) }} km</strong>
-                </td>
-            </tr>
-        @elseif($packageKmLabel)
-            <tr>
-                <td>Selected Package</td>
-                <td><strong>{{ $packageKmLabel }}</strong> 
-                    {{-- <small>(return to same pickup location)</small> --}}
-                </td>
-            </tr>
-        @endif
-
-        @if ($extraKilometers > 0 || $extraKmPrice || !empty($addonsList))
-            <tr>
-                <td colspan="2" style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">Additional charges</td>
-            </tr>
-        @endif
-        @if ($extraKilometers > 0)
-            <tr>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333;">
-                    Extra Kilometers
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    {{ number_format($extraKilometers) }} km
-                    @if ($extraKmPrice > 0)
-                        @ {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}/km
+            @if ($freeKmPerDay)
+                @if (!$isDayPackage)
+                    <tr>
+                        <td>Free KM per Day</td>
+                        <td><strong>{{ number_format($freeKmPerDay, 0) }} km</strong></td>
+                    </tr>
+                    @if ($effectiveAllowedTotalKm)
+                        <tr>
+                            <td>Total Allowed KM</td>
+                            <td><strong>{{ number_format($effectiveAllowedTotalKm, 0) }} km</strong> <small>({{ $kmAllowanceDays }}
+                                    days)</small></td>
+                        </tr>
                     @endif
-                    @if ($extraKmTotal > 0)
-                        <span style="float: right; color: #BF2629;">{{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $displayExtraKmTotal)), 0) }}</span>
-                    @endif
-                </td>
-            </tr>
-        @endif
+                @else
+                    <tr>
+                        <td>Total Included KM</td>
+                        <td><strong>{{ number_format($effectiveAllowedTotalKm ?: ($freeKmPerDay * $kmAllowanceDays), 0) }}
+                                km</strong> <small>({{ $kmAllowanceDays }} {{ Str::plural('day', $kmAllowanceDays) }})</small></td>
+                    </tr>
+                @endif
+            @elseif($freeKmPerPackage)
+                <tr>
+                    <td>{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td>
+                    <td>
+                        <strong>{{ number_format($freeKmPerPackage, 0) }} km</strong>
+                        <small>{{ $isDayPackage ? '' : '(per package)' }}</small>
+                    </td>
+                </tr>
+            @elseif($allowedTotalKm)
+                <tr>
+                    <td>{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td>
+                    <td>
+                        <strong>{{ number_format($allowedTotalKm, 0) }} km</strong>
+                    </td>
+                </tr>
+            @elseif($packageKmLabel)
+                <tr>
+                    <td>Selected Package</td>
+                    <td><strong>{{ $packageKmLabel }}</strong>
+                        {{-- <small>(return to same pickup location)</small> --}}
+                    </td>
+                </tr>
+            @endif
 
-        @if ($extraKilometers > 0 && $displayBaseTotalKm !== null)
-            <tr>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333;">
-                    Total KM
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    <strong>{{ number_format($displayBaseTotalKm, 1) }} km</strong>
-                    @if ($extraKilometers > 0 && $totalKmWithExtra !== null)
-                        <small style="color: #777;"> + {{ number_format((float) $extraKilometers, 0) }} km extra =
-                            {{ number_format($totalKmWithExtra, 1) }} km</small>
-                    @endif
-                </td>
-            </tr>
-        @endif
+            @if ($extraKilometers > 0 || $extraKmPrice || !empty($addonsList))
+                <tr>
+                    <td colspan="2"
+                        style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">
+                        Additional charges</td>
+                </tr>
+            @endif
+            @if ($extraKilometers > 0)
+                <tr>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333;">
+                        Extra Kilometers
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
+                        {{ number_format($extraKilometers) }} km
+                        @if ($extraKmPrice > 0)
+                            @ {{ $displayCurrencyLabel }}
+                            {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}/km
+                        @endif
+                        @if ($extraKmTotal > 0)
+                            <span style="float: right; color: #BF2629;">{{ $displayCurrencyLabel }}
+                                {{ number_format(floor(max(0, $displayExtraKmTotal)), 0) }}</span>
+                        @endif
+                    </td>
+                </tr>
+            @endif
 
-        @if ($extraKmPrice)
-            <tr>
-                <td>Extra KM Rate</td>
-                <td><strong>{{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}</strong> per km</td>
-            </tr>
-        @endif
+            @if ($extraKilometers > 0 && $displayBaseTotalKm !== null)
+                <tr>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333;">
+                        Total KM
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
+                        <strong>{{ number_format($displayBaseTotalKm, 1) }} km</strong>
+                        @if ($extraKilometers > 0 && $totalKmWithExtra !== null)
+                            <small style="color: #777;"> + {{ number_format((float) $extraKilometers, 0) }} km extra =
+                                {{ number_format($totalKmWithExtra, 1) }} km</small>
+                        @endif
+                    </td>
+                </tr>
+            @endif
 
-        @if (!empty($addonsList))
-            <tr>
-                <td
-                    style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; vertical-align: top;">
-                    Selected Add-ons
-                </td>
-                <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
-                    @foreach ($displayAddons as $addon)
-                        <div style="margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <strong>{{ $addon['name'] }}</strong>
-                                <small style="color: #777; margin-left: 4px;">
-                                    (Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0)
-                                        x {{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['rate'])), 0) }}
-                                    @elseif ($addon['total'] > 0 && $addon['qty'] > 0)
-                                        - Avg: {{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['total'] / $addon['qty'])), 0) }}
-                                    @endif)
-                                </small>
+            @if ($extraKmPrice)
+                <tr>
+                    <td>Extra KM Rate</td>
+                    <td><strong>{{ $displayCurrencyLabel }}
+                            {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}</strong>
+                        per km</td>
+                </tr>
+            @endif
+
+            @if (!empty($addonsList))
+                <tr>
+                    <td
+                        style="padding: 4px 0; border-bottom: 1px solid #eef0f2; font-weight: 600; color: #333; vertical-align: top;">
+                        Selected Add-ons
+                    </td>
+                    <td style="padding: 4px 0; border-bottom: 1px solid #eef0f2; color: #555;">
+                        @foreach ($displayAddons as $addon)
+                            <div style="margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <strong>{{ $addon['name'] }}</strong>
+                                    <small style="color: #777; margin-left: 4px;">
+                                        (Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0)
+                                            x {{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['rate'])), 0) }}
+                                        @elseif ($addon['total'] > 0 && $addon['qty'] > 0)
+                                            - Avg: {{ $displayCurrencyLabel }}
+                                            {{ number_format(floor(max(0, $addon['total'] / $addon['qty'])), 0) }}
+                                        @endif)
+                                    </small>
+                                </div>
+                                <span style="color: #BF2629; font-weight: 600;">{{ $displayCurrencyLabel }}
+                                    {{ number_format(floor(max(0, $addon['total'])), 0) }}</span>
                             </div>
-                            <span style="color: #BF2629; font-weight: 600;">{{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['total'])), 0) }}</span>
-                        </div>
-                    @endforeach
-                </td>
-            </tr>
+                        @endforeach
+                    </td>
+                </tr>
+            @endif
+
+        @endif
+
+        @if (!$show_pricing)
+            @if ($freeKmPerDay || $freeKmPerPackage || $allowedTotalKm || $packageKmLabel)
+                <tr><td colspan="2" style="padding:9px 10px;background:#f3f4f6;color:#374151;font-weight:700;">Included distance</td></tr>
+            @endif
+            @if ($freeKmPerDay)
+                <tr><td>{{ $isDayPackage ? 'Total Included KM' : 'Free KM per Day' }}</td><td><strong>{{ number_format($isDayPackage ? ($effectiveAllowedTotalKm ?: ($freeKmPerDay * $kmAllowanceDays)) : $freeKmPerDay, 0) }} km</strong>@if ($isDayPackage) <small>({{ $kmAllowanceDays }} {{ Str::plural('day', $kmAllowanceDays) }})</small>@endif</td></tr>
+                @if (!$isDayPackage && $effectiveAllowedTotalKm)<tr><td>Total Allowed KM</td><td><strong>{{ number_format($effectiveAllowedTotalKm, 0) }} km</strong> <small>({{ $kmAllowanceDays }} days)</small></td></tr>@endif
+            @elseif ($freeKmPerPackage)
+                <tr><td>{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td><td><strong>{{ number_format($freeKmPerPackage, 0) }} km</strong>@unless ($isDayPackage) <small>(per package)</small>@endunless</td></tr>
+            @elseif ($allowedTotalKm)
+                <tr><td>{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td><td><strong>{{ number_format($allowedTotalKm, 0) }} km</strong></td></tr>
+            @elseif ($packageKmLabel)
+                <tr><td>Selected Package</td><td><strong>{{ $packageKmLabel }}</strong></td></tr>
+            @endif
+            @if ($extraKmPrice)
+                <tr><td>Extra KM Rate</td><td><strong>{{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}</strong> per km</td></tr>
+            @endif
         @endif
 
         @if ($isTourItem)
+        <tr>
+            <td colspan="2"
+                style="padding: 9px 10px; background: #eef2ff; color: #312e81; font-weight: 700; border-bottom: 1px solid #c7d2fe;">
+                Accepted Tour itinerary</td>
+        </tr>
+        @foreach ($tourDays as $tourDay)
+        @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay))
+        <tr>
+            <td colspan="2" style="padding: 8px 10px; border-bottom: 1px solid #e5e7eb; color: #374151;">
+                <strong>Day {{ $tourDay['day_number'] ?? $loop->iteration }}</strong>
+                @if (!empty($tourDay['service_date']))
+                    · {{ \Carbon\Carbon::parse($tourDay['service_date'])->format('M d, Y') }}
+                @endif
+                @if (!empty($tourDay['start_time']))
+                    · starts {{ $tourDay['start_time'] }}
+                @endif
+                <div style="margin-top: 4px;">
+                    <strong>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</strong>
+                    @if (!empty($tourRoute['via']))<br>Via
+                        @foreach ($tourRoute['via'] as $index => $tourSegment)@if ($index > 0) →
+                            @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival']))
+                            (~{{ $tourSegment['stop']['estimated_arrival'] }}) @endif
+                            @if (!empty($tourSegment['stop']['visit_duration_minutes']))
+                        ({{ $tourSegment['stop']['visit_duration_minutes'] }} min) @endif @endforeach
+                    @endif
+                </div>
+                <small>Stop arrival times are estimates in the day’s local time zone.</small>
+            </td>
+        </tr>
+        @endforeach
+        <tr>
+            <td colspan="2" style="padding: 8px 10px; color: #4b5563; font-size: 12px;">
+                {{ $metadata['activity_entry_note'] ?? 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately. Activity booking will be introduced in a future release.' }}
+            </td>
+        </tr>
+        @endif
+
+        @if ($show_pricing)
             <tr>
-                <td colspan="2" style="padding: 9px 10px; background: #eef2ff; color: #312e81; font-weight: 700; border-bottom: 1px solid #c7d2fe;">Accepted Tour itinerary</td>
+                <td colspan="2"
+                    style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">
+                    Price summary</td>
             </tr>
-            @foreach ($tourDays as $tourDay)
-                @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay))
-                <tr>
-                    <td colspan="2" style="padding: 8px 10px; border-bottom: 1px solid #e5e7eb; color: #374151;">
-                        <strong>Day {{ $tourDay['day_number'] ?? $loop->iteration }}</strong>
-                        @if (!empty($tourDay['service_date']))
-                            · {{ \Carbon\Carbon::parse($tourDay['service_date'])->format('M d, Y') }}
-                        @endif
-                        @if (!empty($tourDay['start_time']))
-                            · starts {{ $tourDay['start_time'] }}
-                        @endif
-                        <div style="margin-top: 4px;">
-                            <strong>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</strong>
-                            @if (!empty($tourRoute['via']))<br>Via @foreach ($tourRoute['via'] as $index => $tourSegment)@if ($index > 0) → @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival'])) (~{{ $tourSegment['stop']['estimated_arrival'] }}) @endif @if (!empty($tourSegment['stop']['visit_duration_minutes'])) ({{ $tourSegment['stop']['visit_duration_minutes'] }} min) @endif @endforeach
-                                @endif
-                        </div>
-                        <small>Stop arrival times are estimates in the day’s local time zone.</small>
-                    </td>
-                </tr>
-            @endforeach
             <tr>
-                <td colspan="2" style="padding: 8px 10px; color: #4b5563; font-size: 12px;">
-                    {{ $metadata['activity_entry_note'] ?? 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately. Activity booking will be introduced in a future release.' }}
+                <td style="padding: 4px 0; font-weight: 600; color: #333; width: 30%;">
+                    Base fare
+                </td>
+                <td style="padding: 4px 0; color: #555; font-weight: 600;">
+                    {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayBaseItemTotal), 2) }}
+                    @if ($isReturnTrip && !empty($returnDiscountPct) && $returnDiscountPct > 0)
+                        <small class="text-success" style="margin-left: 8px;">({{ $returnDiscountPct }}% return discount
+                            applied)</small>
+                    @endif
+                </td>
+            </tr>
+            <tr style="background:#fef2f2;">
+                <td style="padding: 10px; font-weight: 700; color: #7f1d1d; width: 30%; border-top: 2px solid #fecaca;">
+                    Booking item total
+                </td>
+                <td
+                    style="padding: 10px; color: #7f1d1d; font-weight: 800; font-size: 18px; border-top: 2px solid #fecaca;">
+                    {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayItemGrandTotal), 2) }}
+                    @if ($addonsTotal > 0 || $extraKmTotal > 0)
+                        <small style="display:block; color:#7f1d1d; font-size:12px; font-weight:400; margin-top:2px;">Includes
+                            add-ons and extra kilometers</small>
+                    @endif
                 </td>
             </tr>
         @endif
-
-        <tr>
-            <td colspan="2" style="padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;">Price summary</td>
-        </tr>
-        <tr>
-            <td style="padding: 4px 0; font-weight: 600; color: #333; width: 30%;">
-                Base fare
-            </td>
-            <td style="padding: 4px 0; color: #555; font-weight: 600;">
-                {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayBaseItemTotal), 2) }}
-                @if ($isReturnTrip && !empty($returnDiscountPct) && $returnDiscountPct > 0)
-                    <small class="text-success" style="margin-left: 8px;">({{ $returnDiscountPct }}% return discount applied)</small>
-                @endif
-            </td>
-        </tr>
-        <tr style="background:#fef2f2;">
-            <td style="padding: 10px; font-weight: 700; color: #7f1d1d; width: 30%; border-top: 2px solid #fecaca;">
-                Booking item total
-            </td>
-            <td style="padding: 10px; color: #7f1d1d; font-weight: 800; font-size: 18px; border-top: 2px solid #fecaca;">
-                {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayItemGrandTotal), 2) }}
-                @if ($addonsTotal > 0 || $extraKmTotal > 0)
-                    <small style="display:block; color:#7f1d1d; font-size:12px; font-weight:400; margin-top:2px;">Includes add-ons and extra kilometers</small>
-                @endif
-            </td>
-        </tr>
     </table>
 
 </div>

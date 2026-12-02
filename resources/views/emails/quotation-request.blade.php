@@ -127,12 +127,8 @@
                                 <td style="vertical-align:middle;">
                                     <strong>{{ $choice['vehicle_group_name'] }}</strong>
                                     <div>Trip price: {{ number_format($choice['price'], 2) }} {{ $currencyCode }}</div>
-                                    @if (!empty($choice['included_km_label']))
-                                        <div>Included KM: {{ $choice['included_km_label'] }}</div>
-                                    @endif
-                                    @if (!empty($choice['extra_km_rate_label']))
-                                        <div>Extra KM Rate: {{ $choice['extra_km_rate_label'] }}</div>
-                                    @endif
+                                    @if (!empty($choice['included_km_label']))<div>Included distance: {{ $choice['included_km_label'] }}</div>@endif
+                                    @if (!empty($choice['extra_km_rate_label']))<div>Extra KM rate: {{ $choice['extra_km_rate_label'] }}</div>@endif
                                     @if ($choice['deposit'] > 0)
                                         <div>Refundable deposit due at vehicle collection: {{ number_format($choice['deposit'], 2) }} {{ $currencyCode }}</div>
                                         <strong>Total including deposit: {{ number_format($choice['price'] + $choice['deposit'], 2) }} {{ $currencyCode }}</strong>
@@ -159,21 +155,12 @@
         @endphp
         @if ($booking->bookingItems->count() > 0)
             @foreach ($booking->bookingItems as $index => $item)
-                <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" />
+                <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :show_pricing="false" />
             @endforeach
         @endif
     </div>
     @endif
 
-    <!-- Payment Summary Section -->
-    @if (count($quotationOptions) < 2)
-    <div class="section">
-        <h2 class="section-title">
-            <span class="icon">💳</span> Quotation Summary
-        </h2>
-        <x-booking-payment-summary :booking="$booking" :currency="$currencyCode" :show_method="false" />
-    </div>
-    @endif
     @if ($booking->special_requirements)
         <div class="section">
             <h2 class="section-title">
