@@ -1082,7 +1082,7 @@
                             <div class="small lh-base">
                                 <h3 class="tour-guarantee-title">Before You Book</h3>
                                 <p class="mb-0">
-                                    <strong>Activity tickets:</strong> The price covers travel between places. Entry tickets and activity bookings are not included. We plan to offer activity bookings in the future.
+                                    <strong>Activity tickets:</strong> The price covers travel between places. Entry tickets and activity bookings are not included.
                                 </p>
                             </div>
                         </div>
@@ -1491,7 +1491,6 @@
                     document.getElementById('tour-total-amount').textContent = 'Pending';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
-                    document.getElementById('tour-summary-price-status').textContent = 'Getting an initial trip price…';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
                     document.getElementById('tour-summary-price-status').textContent = 'A price is not available yet. Request a quote if you need one now.';
@@ -1535,7 +1534,7 @@
                     document.getElementById('tour-total-amount').textContent = Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     document.getElementById('tour-total-amount').classList.remove('is-pending');
                     document.getElementById('tour-summary-currency').textContent = routePrice.currency;
-                    document.getElementById('tour-total-distance').textContent = route.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
+                    document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
                     document.getElementById('tour-summary-price-status').textContent = 'Price updates when your route changes.';
                     renderAdvanceNote(Number(routePrice.total_amount), routePrice.currency);
                     updateMobileSummaryBar(formatted);
@@ -2811,7 +2810,7 @@
                 event.preventDefault();
                 clearError();
                 scheduleLiveRoutePreview();
-                document.getElementById('tour-summary-price-status').textContent = 'Refreshing the route and price from the booking backend…';
+                document.getElementById('tour-summary-price-status').textContent = 'Updating your route and price…';
             });
             results.addEventListener('click', event => {
                 const bookingButton = event.target.closest('.tour-use-route');
@@ -2850,9 +2849,10 @@
                     document.getElementById('tour-summary-goto-contact').hidden = false;
                     const selectedPrice = classRoutePrices.get(String(input.value));
                     const routeOptionsForPrice = currentLiveRouteOptions || currentRouteOptions;
-                    if (selectedPrice?.status === 'priced' && routeOptionsForPrice) {
+                    if (routeOptionsForPrice) {
                         showRoutePriceSummary(routeOptionsForPrice, preferredRouteChoice);
                     } else if (selectedPrice?.status === 'priced') {
+                        renderTourSummaryDetails();
                         const formatted = `${selectedPrice.currency} ${Number(selectedPrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
                         document.getElementById('tour-total-amount').textContent = Number(selectedPrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                         document.getElementById('tour-summary-currency').textContent = selectedPrice.currency;
@@ -2860,6 +2860,7 @@
                         document.getElementById('tour-total-amount').classList.remove('is-pending');
                         document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Selected vehicle'} (${document.getElementById('tour-days').value} Days)`;
                         document.getElementById('tour-summary-price-status').textContent = 'Price is refreshed when you change your route.';
+                        renderAdvanceNote(Number(selectedPrice.total_amount), selectedPrice.currency);
                         updateMobileSummaryBar(formatted);
                     } else {
                         renderTourSummaryDetails();

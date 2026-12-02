@@ -41,21 +41,22 @@
             <span class="icon">Vehicle</span> Vehicle Wise Trip Details
         </h2>
 
-        <div
-            style="background-color: #f8f9fa; border: 1px solid #eef0f2; border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+        @php $isT4Email = ($emailTheme ?? 'default') === 'theme-04'; @endphp
+        <div class="{{ $isT4Email ? 't4-card-surface' : '' }}"
+            style="{{ $isT4Email ? "background-color: #f8f9fb; border: 1px solid #cbd2dc; border-left: 4px solid {$brandColor}; border-radius: 2px; padding: 15px; margin-bottom: 20px;" : 'background-color: #f8f9fa; border: 1px solid #eef0f2; border-radius: 8px; padding: 15px; margin-bottom: 20px;' }}">
             <div style="display: flex; align-items: flex-start; gap: 15px;">
                 @if ($imageUrl)
                     <div style="flex-shrink: 0;">
                         <img src="{{ $imageUrl }}" alt="{{ $vehicleGroup->name }}"
-                            style="width: 120px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd;">
+                            style="width: 120px; height: 80px; object-fit: cover; border-radius: {{ $isT4Email ? '2px' : '6px' }}; border: 1px solid #ddd;">
                     </div>
                 @endif
                 <div style="flex: 1;">
-                    <h3 style="margin-top: 0; margin-bottom: 5px; color: {{ $brandColor }}; font-size: 16px;">
+                    <h3 style="margin-top: 0; margin-bottom: 5px; color: {{ $isT4Email ? '#111318' : $brandColor }}; font-size: 16px;">
                         Vehicle 1: {{ $vehicleGroup->name }}
                     </h3>
                     <span
-                        style="display: inline-block; background-color: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #ffc107; margin-bottom: 8px;">
+                        style="{{ $isT4Email ? 'display: inline-block; background-color: #111318; color: #ffffff; padding: 4px 10px; border-radius: 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 8px;' : 'display: inline-block; background-color: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid #ffc107; margin-bottom: 8px;' }}">
                         Service: {{ $serviceType }}
                     </span>
                 </div>
@@ -63,13 +64,13 @@
 
             <table class="info-table" style="width: 100%; border-collapse: collapse; margin-top: 15px;">
                 @if ($pickupDateTime && $pickupDateTime !== 'To be confirmed')
-                    <tr style="background-color: #fff9e6;">
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #ffeeba; font-weight: 700; color: #856404; width: 30%;">
+                    <tr style="{{ $isT4Email ? 'background-color: #fff5f5;' : 'background-color: #fff9e6;' }}">
+                        <td style="{{ $isT4Email ? 'padding: 8px 10px; border-bottom: 1px solid #fecaca; font-weight: 700; color: #111318; width: 30%;' : 'padding: 8px 10px; border-bottom: 1px solid #ffeeba; font-weight: 700; color: #856404; width: 30%;' }}">
                             Start Date & Time
                         </td>
-                        <td style="padding: 8px 10px; border-bottom: 1px solid #ffeeba; color: #856404; font-weight: 700; font-size: 14px;">
-                            <span style="display: inline-block; background-color: #ffe8a1; color: #664d03; padding: 3px 10px; border-radius: 6px; border: 1px solid #f6d365; font-size: 13px;">
-                                📅 {{ $pickupDateTime }}
+                        <td style="{{ $isT4Email ? 'padding: 8px 10px; border-bottom: 1px solid #fecaca; color: #111318; font-weight: 700; font-size: 14px;' : 'padding: 8px 10px; border-bottom: 1px solid #ffeeba; color: #856404; font-weight: 700; font-size: 14px;' }}">
+                            <span style="{{ $isT4Email ? "display: inline-block; background-color: #ffffff; color: #111318; padding: 3px 10px; border-radius: 2px; border: 1px solid {$brandColor}; font-size: 13px; font-weight: 700;" : 'display: inline-block; background-color: #ffe8a1; color: #664d03; padding: 3px 10px; border-radius: 6px; border: 1px solid #f6d365; font-size: 13px;' }}">
+                                @unless($isT4Email)📅 @endunless{{ $pickupDateTime }}
                             </span>
                         </td>
                     </tr>

@@ -8,7 +8,7 @@
 @endpush
 
 @section('content')
-<div class="container py-5">
+<div class="container py-5 booking-success-page {{ theme_class('booking-success') }}">
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <div class="card shadow-lg">

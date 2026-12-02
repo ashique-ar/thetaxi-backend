@@ -562,8 +562,8 @@ body.theme-theme-04.theme-page-rate-chart table thead { border-bottom: 3px solid
 body.theme-theme-04.theme-page-rate-chart .rate-table thead { border-bottom: 3px solid var(--t4-accent); background: var(--t4-text) !important; color: #fff; }
 body.theme-theme-04.theme-page-rate-chart table :where(th, td) { padding: 16px 18px; border-color: var(--t4-line); vertical-align: middle; }
 
-/* Checkout/payment/status: numbered white sheets with a dark order ledger. */
-body.theme-theme-04:is(.theme-page-checkout, .theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-booking-status) .t4-site-main { background: #f3f4f5; }
+/* Checkout/payment/status/quotation: Executive Redline dossier & dispatch sheets. */
+body.theme-theme-04:is(.theme-page-checkout, .theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert, .theme-page-booking-status) .t4-site-main { background: #eaedf1; }
 body.theme-theme-04.theme-page-checkout .checkout-section { margin: 0 !important; padding: 0 !important; }
 body.theme-theme-04.theme-page-checkout .checkout-page { margin: 0 !important; padding: clamp(24px, 3vw, 40px) 0 !important; }
 body.theme-theme-04.theme-page-checkout .checkout-form-wrapper { margin: 0 !important; padding: 0 !important; }
@@ -571,19 +571,206 @@ body.theme-theme-04.theme-page-checkout :where(.checkout-form-wrapper, .checkout
 body.theme-theme-04.theme-page-checkout .checkout-form-title { padding-bottom: 18px; border-bottom: 3px solid var(--t4-accent); }
 body.theme-theme-04.theme-page-checkout :where(.order-summary, .cart-summary, .checkout-summary) { border: 0 !important; border-radius: 10px !important; background: var(--t4-text) !important; color: #fff !important; box-shadow: var(--t4-shadow) !important; }
 body.theme-theme-04.theme-page-checkout :where(.order-summary, .cart-summary, .checkout-summary) :where(h2, h3, h4, h5, p, span, strong, label) { color: inherit; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .checkout-success { margin: 0 !important; padding: var(--t4-section) 0; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .checkout-success > .container > .row > div > .card { overflow: hidden; border-top: 4px solid var(--t4-accent) !important; box-shadow: var(--t4-shadow) !important; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) :where(.reference-box, .highlight-box) { border: 1px solid var(--t4-line); border-left: 4px solid var(--t4-accent); border-radius: 8px; background: var(--t4-surface-soft); }
+
+/* Dark obsidian masthead for success, quotation acceptance, and payment resume */
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section {
+    min-height: 0;
+    padding: 32px 0 28px !important;
+    background: #111318 !important;
+    background-image: none !important;
+    border-top: 4px solid var(--t4-accent);
+    border-bottom: 2px solid #262b36;
+}
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section::before { display: none; }
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section::after { display: none; }
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section .banner-content { gap: 6px; }
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section h1 {
+    color: #ffffff !important;
+    font-size: clamp(1.5rem, 2.5vw, 2.05rem) !important;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+}
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section :is(.lead, .subtitle) {
+    margin: 0;
+    color: #cbd5e1 !important;
+    font-size: 14.5px !important;
+    line-height: 1.5;
+}
+
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .checkout-success { margin: 0 !important; padding: 28px 0 44px; }
+body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .checkout-success > .container > .row > div > .card { overflow: hidden; border-top: 4px solid var(--t4-accent) !important; box-shadow: 0 14px 36px rgb(17 19 24 / 8%) !important; }
 body.theme-theme-04.theme-page-booking-status .t4-site-main > .container { padding-block: var(--t4-section) !important; }
 body.theme-theme-04.theme-page-booking-status .card { border-top: 4px solid var(--t4-accent) !important; box-shadow: var(--t4-shadow) !important; }
+
+/* Checkout Success & Payment Resume Executive Dossier */
 body.theme-theme-04 .checkout-success--theme-04 > .container > .row > .card,
-body.theme-theme-04 .payment-resume--theme-04 > .container > .row > .card { overflow: hidden; border: 1px solid var(--t4-line) !important; border-top: 4px solid var(--t4-accent) !important; border-radius: 10px !important; background: #fff !important; box-shadow: var(--t4-shadow) !important; }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) :where(.reference-box, .highlight-box, .booking-item-email) { border: 1px solid var(--t4-line) !important; border-left: 4px solid var(--t4-accent) !important; border-radius: 8px !important; background: var(--t4-surface-soft) !important; }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section { padding-block: 20px; border-bottom: 1px solid var(--t4-line); }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section-title { font-family: Inter, "Segoe UI", Arial, sans-serif; font-size: clamp(1.65rem, 3.5vw, 2.5rem); font-weight: 500; }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) :where(.info-table, .info-table td, .info-table th) { border-color: var(--t4-line) !important; }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) :where(.status-badge, .service-type-badge) { border-radius: 6px !important; }
-body.theme-theme-04 .payment-resume--theme-04 #payment-resume-form .submit-btn { min-height: 48px; border: 0; border-radius: 6px; background: var(--t4-accent); color: #fff; }
+body.theme-theme-04 .payment-resume--theme-04 > .container > .row > .card,
+body.theme-theme-04 .booking-success--theme-04 .card {
+    overflow: hidden;
+    border: 1px solid #cbd2dc !important;
+    border-top: 4px solid var(--t4-accent) !important;
+    border-radius: 4px !important;
+    background: #fff !important;
+    box-shadow: 0 14px 36px rgb(17 19 24 / 8%) !important;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .reference-box {
+    border: 1px solid #111318 !important;
+    border-left: 4px solid var(--t4-accent) !important;
+    border-radius: 3px !important;
+    background: #111318 !important;
+    padding: 16px 20px !important;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .reference-label {
+    color: #9ca3af !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .reference-number {
+    color: #ffffff !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 1.2px;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .highlight-box {
+    border: 1px solid #d5dae2 !important;
+    border-left: 4px solid var(--t4-accent) !important;
+    border-radius: 3px !important;
+    background: #f8f9fb !important;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .booking-item-email {
+    border: 1px solid #cbd2dc !important;
+    border-top: 3px solid #111318 !important;
+    border-left: 4px solid var(--t4-accent) !important;
+    border-radius: 3px !important;
+    background: #ffffff !important;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section {
+    padding-block: 16px;
+    border-bottom: 1px solid #e2e6ec;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section-title {
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: #111318;
+    border-left: 4px solid var(--t4-accent);
+    border-bottom: 2px solid #111318;
+    padding: 2px 0 8px 12px;
+    margin-bottom: 14px;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section-title .icon { display: none; }
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) :where(.info-table, .info-table td, .info-table th) { border-color: #e2e6ec !important; }
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) :where(.status-badge, .service-type-badge) { border-radius: 2px !important; font-size: 11px !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.7px; }
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .contact-card {
+    border: 1px solid #d5dae2 !important;
+    border-top: 3px solid #111318 !important;
+    border-radius: 3px !important;
+    background: #f8f9fb !important;
+}
+body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04, .booking-success--theme-04) :where(.btn, .btn-new, .btn-primary) {
+    border-radius: 3px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+}
+body.theme-theme-04 .payment-resume--theme-04 .vehicle-keep-toggle {
+    border: 1px solid #cbd2dc;
+    border-radius: 3px;
+    background: #f8f9fb;
+}
+body.theme-theme-04 .payment-resume--theme-04 .vehicle-keep-toggle:has(input:checked) {
+    border-color: var(--t4-accent);
+    background: #fff5f5;
+}
+body.theme-theme-04 .payment-resume--theme-04 #payment-resume-form .submit-btn {
+    min-height: 48px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--t4-accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+}
+
+/* Booking Success standalone card */
+body.theme-theme-04 .booking-success--theme-04 .alert-info {
+    background: #111318 !important;
+    color: #ffffff !important;
+    border: 1px solid #111318 !important;
+    border-left: 4px solid var(--t4-accent) !important;
+    border-radius: 3px !important;
+}
+body.theme-theme-04 .booking-success--theme-04 .bi-check-circle-fill {
+    color: var(--t4-accent) !important;
+}
+
+/* Quotation Acceptance Executive Dossier */
+body.theme-theme-04 .quotation-review-page > :is(.card, form.card) {
+    border: 1px solid #cbd2dc !important;
+    border-radius: 4px !important;
+    background: #ffffff !important;
+    box-shadow: 0 12px 30px rgb(17 19 24 / 7%) !important;
+}
+body.theme-theme-04 .quotation-summary-card {
+    border-top: 4px solid var(--t4-accent) !important;
+}
+body.theme-theme-04 .quotation-trip-card,
+body.theme-theme-04 .quotation-term-card {
+    border: 1px solid #d5dae2 !important;
+    border-left: 3px solid #111318 !important;
+    border-radius: 3px !important;
+    background: #ffffff !important;
+}
+body.theme-theme-04 .quotation-trip-date {
+    border-radius: 3px !important;
+    border: 1px solid #fecaca !important;
+    border-left: 3px solid var(--t4-accent) !important;
+    background: #fff5f5 !important;
+    color: #111318 !important;
+}
+body.theme-theme-04 .quotation-trip-date strong { color: #111318 !important; }
+body.theme-theme-04 .quotation-trip-date--return {
+    border-color: #cbd2dc !important;
+    border-left-color: #111318 !important;
+    background: #f8f9fb !important;
+    color: #111318 !important;
+}
+body.theme-theme-04 .quotation-vehicle-option {
+    border: 1px solid #cbd2dc !important;
+    border-radius: 3px !important;
+    background: #ffffff !important;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+body.theme-theme-04 .quotation-vehicle-option:has(input:checked) {
+    border-color: var(--t4-accent) !important;
+    border-left: 4px solid var(--t4-accent) !important;
+    background: #fff5f5 !important;
+}
+body.theme-theme-04 .quotation-selected-total {
+    background: #111318 !important;
+    color: #ffffff !important;
+    border-left: 4px solid var(--t4-accent) !important;
+    border-radius: 3px !important;
+    padding: 14px 18px !important;
+    margin-bottom: 16px;
+}
+body.theme-theme-04 .quotation-selected-total :where(span, small) { color: #cbd5e1 !important; }
+body.theme-theme-04 .quotation-selected-total strong { color: #ffffff !important; }
+body.theme-theme-04 .quotation-acceptance-form .btn-primary {
+    min-height: 48px;
+    border-radius: 3px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+}
+
 body.theme-theme-04 .payment-callback--theme-04 .alert { padding: clamp(26px, 5vw, 52px); border: 1px solid var(--t4-line); border-top: 4px solid var(--t4-accent); border-radius: 10px; background: #fff; box-shadow: var(--t4-shadow); }
 body.theme-theme-04 .booking-status--theme-04 > .row > div > .card { border: 1px solid var(--t4-line) !important; border-top: 4px solid var(--t4-accent) !important; border-radius: 10px !important; background: #fff !important; box-shadow: var(--t4-shadow) !important; }
 body.theme-theme-04 .booking-status--theme-04 .progress { height: 8px; border-radius: 8px; background: var(--t4-line); }
@@ -642,13 +829,3 @@ body.theme-theme-04:is(.theme-page-checkout-webxpay-callback, .theme-page-checko
         transition-duration: 0.01ms !important;
     }
 }
-
-/* Success + payment-resume: confirmation pages stay compact (customer complaints about oversized type). */
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .breadcrumb-section { min-height: 0; padding: 28px 0 24px; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .breadcrumb-section::after { display: none; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .breadcrumb-section .banner-content { gap: 6px; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .breadcrumb-section h1 { font-size: clamp(1.5rem, 2.4vw, 2rem); letter-spacing: -0.02em; line-height: 1.15; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .breadcrumb-section .lead { margin: 0; font-size: 15px; line-height: 1.5; }
-body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume) .checkout-success { padding: 20px 0; }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section { padding-block: 12px; }
-body.theme-theme-04 :where(.checkout-success--theme-04, .payment-resume--theme-04) .section-title { font-size: 17px; font-weight: 600; }

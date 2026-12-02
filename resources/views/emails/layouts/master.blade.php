@@ -460,15 +460,269 @@
         .btn { border-radius: 0; background-color: #1d211f; }
         .email-footer { background-color: #f6f1e7; border-top-color: #d9d1c1; }
         @elseif ($emailTheme === 'theme-04')
-        /* Theme 04 - Executive: white header with a brand rule, crisp white body, tight corners. */
-        .email-container { border-radius: 6px; border: 1px solid #e5e7eb; }
-        .email-header { background-color: #ffffff; border-top: 4px solid {{ $brandColor }}; text-align: left; }
-        .email-header h1, .brand-name { color: #1f2937; font-weight: 500; letter-spacing: -0.2px; }
-        .email-header .subtitle { color: #6b7280; }
-        .section-title { color: #111111; text-transform: uppercase; font-size: 13px; letter-spacing: 1px; border-bottom: 2px solid {{ $brandColor }}; }
-        .reference-box, .highlight-box, .contact-card { border-radius: 4px; }
-        .btn { border-radius: 4px; }
-        .email-footer { background-color: #fafafa; }
+        /* Theme 04 - Executive Redline: architectural slate canvas, dark obsidian masthead & footer, crisp redline rules, sharp corners. */
+        body, .email-wrapper {
+            background-color: #e8ecf1 !important;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            color: #111318;
+        }
+        .email-wrapper {
+            padding: 24px 12px !important;
+        }
+        .email-container {
+            border-radius: 2px !important;
+            border: 1px solid #cbd2dc !important;
+            border-top: 4px solid {{ $brandColor }} !important;
+            box-shadow: 0 12px 32px rgba(17, 19, 24, 0.08) !important;
+            background-color: #ffffff !important;
+        }
+        .t4-masthead {
+            background-color: #111318;
+            padding: 16px 28px;
+            border-bottom: 1px solid #262b36;
+        }
+        .t4-masthead-kicker {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: {{ $brandColor }};
+            margin: 4px 0 0;
+        }
+        .t4-masthead-date {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #9ca3af;
+            text-align: right;
+            white-space: nowrap;
+        }
+        .t4-title-band {
+            background-color: #ffffff;
+            padding: 20px 28px 16px;
+            border-bottom: 2px solid #111318;
+            text-align: left;
+        }
+        .t4-title-band-inner {
+            border-left: 4px solid {{ $brandColor }};
+            padding-left: 14px;
+        }
+        .t4-title-band h1 {
+            color: #111318 !important;
+            font-size: 21px !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.4px;
+            line-height: 1.25;
+            margin: 0 !important;
+        }
+        .t4-title-band .subtitle {
+            color: #5c6370 !important;
+            font-size: 13px !important;
+            margin: 4px 0 0 !important;
+        }
+        .email-content {
+            padding: 22px 28px !important;
+            background-color: #ffffff;
+        }
+        .greeting {
+            font-size: 14px;
+            color: #111318;
+            margin-bottom: 10px;
+        }
+        .greeting strong {
+            color: #111318;
+            border-bottom: 2px solid {{ $brandColor }};
+        }
+        .intro-text {
+            color: #4b5563;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .reference-box {
+            background-color: #111318 !important;
+            border: 1px solid #111318 !important;
+            border-left: 4px solid {{ $brandColor }} !important;
+            border-radius: 2px !important;
+            padding: 14px 18px !important;
+            margin: 16px 0 !important;
+        }
+        .reference-label {
+            color: #9ca3af !important;
+            font-size: 10px !important;
+            font-weight: 700;
+            letter-spacing: 1.6px !important;
+            margin-bottom: 4px !important;
+        }
+        .reference-number {
+            color: #ffffff !important;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 19px !important;
+            font-weight: 700 !important;
+            letter-spacing: 1.5px !important;
+        }
+        .section {
+            margin-bottom: 18px !important;
+        }
+        .section-title {
+            color: #111318 !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase;
+            letter-spacing: 1.3px;
+            border-bottom: 2px solid #111318 !important;
+            border-left: 4px solid {{ $brandColor }};
+            padding: 2px 0 6px 10px !important;
+            margin: 0 0 12px !important;
+            display: block !important;
+        }
+        .section-title .icon {
+            display: none !important;
+        }
+        .info-table tr {
+            border-bottom: 1px solid #e2e6ec !important;
+        }
+        .info-table td {
+            padding: 7px 0 !important;
+            font-size: 13.5px !important;
+        }
+        .info-table td:first-child {
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #5c6370 !important;
+            width: 38% !important;
+        }
+        .info-table td:last-child {
+            color: #111318 !important;
+            font-weight: 500;
+        }
+        .price-total {
+            background-color: #f8f9fb !important;
+            border-top: 2px solid #111318 !important;
+            border-bottom: 2px solid #111318 !important;
+        }
+        .price-total td:first-child {
+            color: #111318 !important;
+        }
+        .price-total td:last-child {
+            color: {{ $brandColor }} !important;
+            font-weight: 700 !important;
+        }
+        .highlight-box {
+            border: 1px solid #d5dae2;
+            border-left: 4px solid {{ $brandColor }};
+            border-radius: 2px !important;
+            background-color: #f8f9fb;
+            padding: 12px 16px !important;
+        }
+        .highlight-box.success {
+            background-color: #f0fdf4;
+            border-color: #bbf7d0;
+            border-left-color: #15803d;
+        }
+        .highlight-box.warning {
+            background-color: #fffbeb;
+            border-color: #fde68a;
+            border-left-color: #b45309;
+        }
+        .highlight-box.info {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+            border-left-color: #111318;
+        }
+        .highlight-box.info h3 {
+            color: #111318 !important;
+        }
+        .contact-card {
+            border-radius: 2px !important;
+            border: 1px solid #d5dae2 !important;
+            border-top: 3px solid #111318 !important;
+            background: #f8f9fb !important;
+            padding: 14px 16px !important;
+        }
+        .contact-card .title {
+            font-size: 12px !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #111318 !important;
+            margin-bottom: 10px !important;
+        }
+        .status-badge {
+            border-radius: 2px !important;
+            text-transform: uppercase;
+            font-size: 11px !important;
+            letter-spacing: 0.8px;
+            padding: 4px 10px !important;
+        }
+        .btn,
+        .email-content a[style*="border-radius: 8px"] {
+            border-radius: 2px !important;
+            background-color: {{ $brandColor }} !important;
+            color: #ffffff !important;
+            padding: 12px 26px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .divider {
+            background-color: #d5dae2 !important;
+            margin: 18px 0 !important;
+        }
+        .email-footer {
+            background-color: #111318 !important;
+            border-top: 3px solid {{ $brandColor }} !important;
+            padding: 20px 28px !important;
+            text-align: left !important;
+        }
+        .email-footer .footer-text {
+            color: #d1d5db !important;
+            font-size: 13px !important;
+        }
+        .email-footer .footer-text strong {
+            color: #ffffff !important;
+            letter-spacing: 0.3px;
+        }
+        .email-footer .footer-links {
+            margin: 10px 0 !important;
+        }
+        .email-footer .footer-links a {
+            color: #e5e7eb !important;
+            font-size: 12px !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin: 0 14px 0 0 !important;
+        }
+        .email-footer .footer-links a:hover {
+            color: {{ $brandColor }} !important;
+        }
+        .email-footer .copyright {
+            color: #9ca3af !important;
+            font-size: 11.5px !important;
+            margin-top: 10px !important;
+            padding-top: 10px;
+            border-top: 1px solid #262b36;
+        }
+        .t4-card-surface {
+            background-color: #f8f9fb !important;
+            border: 1px solid #d5dae2 !important;
+            border-left: 4px solid {{ $brandColor }} !important;
+            border-radius: 2px !important;
+        }
+        .t4-invoice-header {
+            background-color: #111318 !important;
+            border-bottom: 2px solid {{ $brandColor }} !important;
+        }
+        .t4-invoice-total {
+            background-color: #f8f9fb !important;
+            border-top: 2px solid #111318 !important;
+        }
+        .t4-invoice-total td {
+            color: #111318 !important;
+        }
         @endif
 
         /* Responsive */
@@ -511,6 +765,15 @@
                 display: block !important;
                 text-align: center;
             }
+
+            .t4-masthead,
+            .t4-title-band {
+                padding: 14px 16px !important;
+            }
+
+            .t4-masthead-date {
+                font-size: 10px !important;
+            }
         }
     </style>
 </head>
@@ -529,19 +792,47 @@
             <tr>
                 <td align="center">
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="width: 100%; max-width: 600px; background-color: #ffffff;">
-                    <tr><td class="email-container" style="width: 600px; max-width: 600px; background-color: #ffffff; border-radius: 12px; overflow: hidden;">
+                    <tr><td class="email-container" style="width: 600px; max-width: 600px; background-color: #ffffff; border-radius: {{ $emailTheme === 'theme-04' ? '2px' : '12px' }}; overflow: hidden;">
                         <!-- Header -->
-                        <div class="email-header">
-                            @if($brandLogoUrl)
-                                <div class="logo-container"><img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" height="40" style="height: 40px; max-height: 40px; width: auto;"></div>
-                            @else
-                                <strong class="brand-name">{{ $brandName }}</strong>
-                            @endif
-                            <h1>@yield('header_title', 'Welcome')</h1>
-                            @hasSection('header_subtitle')
-                                <p class="subtitle">@yield('header_subtitle')</p>
-                            @endif
-                        </div>
+                        @if ($emailTheme === 'theme-04')
+                            <div class="t4-masthead" style="background-color: #111318; padding: 16px 28px; border-bottom: 1px solid #262b36;">
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                                    <tr>
+                                        <td valign="middle" style="text-align: left;">
+                                            @if($brandLogoUrl)
+                                                <div class="logo-container" style="margin-bottom: 4px;"><img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" height="34" style="height: 34px; max-height: 34px; width: auto;"></div>
+                                            @else
+                                                <strong class="brand-name" style="color: #ffffff; font-size: 17px; letter-spacing: 0.4px;">{{ $brandName }}</strong>
+                                            @endif
+                                            <p class="t4-masthead-kicker" style="font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: {{ $brandColor }}; margin: 4px 0 0;">Executive Dispatch</p>
+                                        </td>
+                                        <td valign="middle" align="right" class="t4-masthead-date" style="font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #9ca3af; text-align: right; white-space: nowrap;">
+                                            {{ strtoupper(date('d M Y')) }}
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="t4-title-band" style="background-color: #ffffff; padding: 20px 28px 16px; border-bottom: 2px solid #111318; text-align: left;">
+                                <div class="t4-title-band-inner" style="border-left: 4px solid {{ $brandColor }}; padding-left: 14px;">
+                                    <h1 style="color: #111318; font-size: 21px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.25; margin: 0;">@yield('header_title', 'Welcome')</h1>
+                                    @hasSection('header_subtitle')
+                                        <p class="subtitle" style="color: #5c6370; font-size: 13px; margin: 4px 0 0;">@yield('header_subtitle')</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @else
+                            <div class="email-header">
+                                @if($brandLogoUrl)
+                                    <div class="logo-container"><img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" height="40" style="height: 40px; max-height: 40px; width: auto;"></div>
+                                @else
+                                    <strong class="brand-name">{{ $brandName }}</strong>
+                                @endif
+                                <h1>@yield('header_title', 'Welcome')</h1>
+                                @hasSection('header_subtitle')
+                                    <p class="subtitle">@yield('header_subtitle')</p>
+                                @endif
+                            </div>
+                        @endif
 
                         <!-- Content -->
                         <div class="email-content">
