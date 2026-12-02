@@ -183,7 +183,9 @@
                                     <div><dt>Paid</dt><dd>{{ number_format($amountPaid, 2) }} {{ $currency }}</dd></div>
                                 @endif
                             </dl>
-                            <x-booking-refundable-deposit :booking="$booking" :currency="$currency" />
+                            <div class="t4-deposit-wrap mb-3">
+                                <x-booking-refundable-deposit :booking="$booking" :currency="$currency" />
+                            </div>
                         @endif
 
                         <label class="t4-accept-check mb-3">

@@ -864,8 +864,81 @@ body.theme-theme-04:is(.theme-page-checkout-webxpay-callback, .theme-page-checko
 }
 
 /* Theme 04 Modern Hub UI (separate Blades for checkout success, payment resume, quotation acceptance, booking success) */
-body.theme-theme-04 .t4-hub-shell {
-    padding: clamp(24px, 3vw, 40px) 0 56px;
+body.theme-theme-04 .t4-hub-shell,
+body.theme-theme-04 .t4-hub-shell.quotation-review-page {
+    max-width: none !important;
+    width: 100% !important;
+    padding: clamp(20px, 2.5vw, 32px) 0 48px !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--t4-text);
+}
+body.theme-theme-04 .t4-hub-shell :where(h1, h2, h3, h4, h5, h6) {
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    color: var(--t4-text);
+}
+body.theme-theme-04 .t4-hub-shell .service-type-badge {
+    background: var(--t4-surface-soft) !important;
+    color: var(--t4-text) !important;
+    border: 1px solid var(--t4-line) !important;
+    border-left: 3px solid var(--t4-accent) !important;
+    border-radius: 4px !important;
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+}
+body.theme-theme-04 .t4-hub-shell .duration-badge {
+    background: var(--t4-surface-soft) !important;
+    color: var(--t4-text) !important;
+    border: 1px solid var(--t4-line) !important;
+    border-radius: 4px !important;
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+}
+body.theme-theme-04 .t4-hub-shell .vehicle-update-btn {
+    background: #fff !important;
+    color: var(--t4-text) !important;
+    border: 1px solid var(--t4-line) !important;
+    border-radius: 6px !important;
+    padding: 8px 14px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+}
+body.theme-theme-04 .t4-hub-shell .vehicle-update-btn:hover:not(:disabled) {
+    border-color: var(--t4-accent) !important;
+    color: var(--t4-accent) !important;
+}
+body.theme-theme-04 .t4-hub-shell .quotation-selected-total.t4-due-hero strong {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    color: var(--t4-accent) !important;
+}
+body.theme-theme-04 .t4-hub-shell .quotation-vehicle-option__name strong {
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+}
+body.theme-theme-04 .t4-hub-shell .t4-deposit-wrap > div {
+    background: var(--t4-surface-soft) !important;
+    border: 1px solid var(--t4-line) !important;
+    border-left: 3px solid var(--t4-accent) !important;
+    border-radius: 6px !important;
+    padding: 12px 14px !important;
+    font-size: 13px !important;
+    color: var(--t4-text) !important;
+}
+body.theme-theme-04 .t4-hub-shell .t4-deposit-wrap > div small {
+    display: block;
+    margin-top: 6px;
+    color: var(--t4-muted);
+    font-size: 12px;
+}
+body.theme-theme-04 .t4-hub-shell .quotation-vehicle-option__price strong {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: var(--t4-accent) !important;
 }
 body.theme-theme-04 .t4-hub-hero-card {
     display: flex;

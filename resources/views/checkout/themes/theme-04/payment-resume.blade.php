@@ -297,7 +297,9 @@
                                         <div><dt>Amount Already Paid</dt><dd><strong>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['amount_paid'])), 0) }}</strong></dd></div>
                                     @endif
                                 </dl>
-                                <x-booking-refundable-deposit :booking="$booking" :currency="($context['pricing']['currency'] ?? 'LKR')" />
+                                <div class="t4-deposit-wrap mb-3">
+                                    <x-booking-refundable-deposit :booking="$booking" :currency="($context['pricing']['currency'] ?? 'LKR')" />
+                                </div>
                             @endif
 
                             <div class="highlight-box warning t4-callout mb-3">
@@ -322,14 +324,18 @@
                                 <input type="hidden" name="amount" value="{{ $amountDue }}">
 
                                 @if ($paymentProcessing)
-                                    <p role="status" class="text-center text-muted fw-semibold mb-0">Payment confirmation is in progress. Do not try to pay again.</p>
+                                    <p role="status" class="text-center text-muted fw-semibold mb-2">Payment confirmation is in progress. Do not try to pay again.</p>
+                                    <a href="{{ url()->current() }}" class="btn t4-btn-primary w-100 mb-2">
+                                        Refresh Payment Status
+                                    </a>
                                 @elseif ($amountDue > 0)
-                                    <button type="submit" class="btn submit-btn w-100">
+                                    <button type="submit" class="btn submit-btn w-100 mb-2">
                                         Pay {{ $currencySymbol }} {{ number_format(floor($amountDue), 0) }}
                                     </button>
                                 @else
-                                    <p class="text-center text-success fw-semibold mb-0">No payment is due for this booking.</p>
+                                    <p class="text-center text-success fw-semibold mb-2">No payment is due for this booking.</p>
                                 @endif
+                                <a href="{{ route('home') }}" class="btn t4-btn-secondary w-100 mb-2">Visit Our Website</a>
                                 <p class="t4-trust-row text-center mt-2 mb-0">Secure SSL Encryption · All Major Cards · Instant Confirmation</p>
                             </form>
                         </div>
