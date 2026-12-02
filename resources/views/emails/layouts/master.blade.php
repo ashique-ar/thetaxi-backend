@@ -491,17 +491,17 @@
         }
         .t4-masthead-title {
             color: #17191d !important;
-            font-size: 19px !important;
+            font-size: 17px !important;
             font-weight: 600 !important;
-            letter-spacing: -0.3px;
+            letter-spacing: -0.2px;
             line-height: 1.25;
             margin: 0 !important;
             text-align: right;
         }
         .t4-masthead-subtitle {
             color: #656970 !important;
-            font-size: 12.5px !important;
-            margin: 3px 0 0 !important;
+            font-size: 12px !important;
+            margin: 2px 0 0 !important;
             text-align: right;
         }
         .email-content {
@@ -542,9 +542,9 @@
         .reference-number {
             color: {{ $brandColor }} !important;
             font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-            font-size: 17px !important;
+            font-size: 15px !important;
             font-weight: 700 !important;
-            letter-spacing: 1px !important;
+            letter-spacing: 0.8px !important;
         }
         .section {
             margin-bottom: 18px !important;
@@ -600,27 +600,36 @@
             color: {{ $brandColor }} !important;
             font-weight: 700 !important;
         }
-        .highlight-box {
-            border: 1px solid #e3e4e7;
-            border-left: 4px solid {{ $brandColor }};
-            border-radius: 4px !important;
-            background-color: #f7f7f8;
-            padding: 12px 16px !important;
-        }
-        .highlight-box.success {
-            background-color: #f0fdf4;
-            border-color: #bbf7d0;
-            border-left-color: #16a34a;
-        }
-        .highlight-box.warning {
-            background-color: #fffbeb;
-            border-color: #fde68a;
-            border-left-color: #d97706;
-        }
+        .highlight-box,
+        .highlight-box.success,
+        .highlight-box.warning,
         .highlight-box.info {
-            background-color: #f8fafc;
-            border-color: #e2e8f0;
-            border-left-color: {{ $brandColor }};
+            border: 1px solid #e3e4e7 !important;
+            border-left: 3px solid {{ $brandColor }} !important;
+            border-radius: 4px !important;
+            background-color: #f7f7f8 !important;
+            padding: 12px 14px !important;
+        }
+        .highlight-box h3,
+        .highlight-box.success h3,
+        .highlight-box.warning h3,
+        .highlight-box.info h3 {
+            color: #17191d !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+        }
+        .status-badge,
+        .status-paid,
+        .status-pending,
+        .status-processing {
+            background-color: #f7f7f8 !important;
+            color: #17191d !important;
+            border: 1px solid #e3e4e7 !important;
+            border-radius: 4px !important;
+            text-transform: uppercase;
+            font-size: 10.5px !important;
+            letter-spacing: 0.6px;
+            padding: 4px 10px !important;
         }
         .contact-card {
             border-radius: 4px !important;
