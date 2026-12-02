@@ -2,26 +2,100 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 class SeasonalChristmasThemeTest extends TestCase
 {
-    use RefreshDatabase;
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::dropIfExists('business_settings');
+        Schema::create('business_settings', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->text('value')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::dropIfExists('website_settings');
+        Schema::create('website_settings', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->text('value')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::dropIfExists('currencies');
+        Schema::create('currencies', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('code')->nullable();
+            $table->decimal('exrate', 12, 4)->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        \Illuminate\Support\Facades\DB::table('currencies')->insert([
+            'id' => '00000000-0000-0000-0000-000000000001',
+            'code' => 'USD',
+            'exrate' => 1.0,
+        ]);
+
+        Schema::dropIfExists('footer_links');
+        Schema::create('footer_links', function (Blueprint $table): void {
+            $table->id();
+            $table->string('section')->nullable();
+            $table->string('title')->nullable();
+            $table->string('url')->nullable();
+            $table->integer('sort_order')->default(0);
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
+    }
+
+    protected function tearDown(): void
+    {
+        Schema::dropIfExists('currencies');
+        Schema::create('currencies', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('code')->nullable();
+            $table->decimal('exrate', 12, 4)->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        \Illuminate\Support\Facades\DB::table('currencies')->insert([
+            'id' => '00000000-0000-0000-0000-000000000001',
+            'code' => 'USD',
+            'exrate' => 1.0,
+        ]);
+
+        Schema::dropIfExists('footer_links');
+        Schema::dropIfExists('website_settings');
+        Schema::dropIfExists('business_settings');
+
+        parent::tearDown();
+    }
+
     public function test_seasonal_effects_are_disabled_when_setting_is_off(): void
     {
-        $html = View::make('partials.seasonal-accent', ['type' => 't1-lights'])->render();
-        $this->assertStringContainsString('seasonal-t1-lights', $html);
-
         $heroDisabled = View::make('partials.themes.theme-04.hero', [
             'settings' => [],
             'christmasEffectsEnabled' => false,
         ])->render();
         $this->assertStringNotContainsString('seasonal-t4-hero-emblem', $heroDisabled);
+
+        $t1HeroDisabled = View::make('partials.hero', [
+            'settings' => [],
+            'christmasEffectsEnabled' => false,
+        ])->render();
+        $this->assertStringNotContainsString('seasonal-t1-hero-ornament', $t1HeroDisabled);
     }
 
-    public function test_theme_1_and_theme_4_christmas_accents_do_not_overlap(): void
+    public function test_theme_1_and_theme_4_christmas_accents_do_not_overlap_and_all_themes_render(): void
     {
         $t1Lights = View::make('partials.seasonal-accent', ['type' => 't1-lights'])->render();
         $t1Hero = View::make('partials.seasonal-accent', ['type' => 't1-hero'])->render();
@@ -61,8 +135,13 @@ class SeasonalChristmasThemeTest extends TestCase
             'settings' => [],
             'christmasEffectsEnabled' => true,
         ])->render();
+        $snowfall = View::make('partials.seasonal-snowfall')->render();
 
         $this->assertStringContainsString('seasonal-t2-aurora', $t2Hero);
         $this->assertStringContainsString('seasonal-t3-lantern', $t3Hero);
+        $this->assertStringContainsString('seasonal-t4-frost-glide', $snowfall);
+        $this->assertStringContainsString('seasonal-t1-snow-sway', $snowfall);
+        $this->assertStringContainsString('seasonal-t2-drift', $snowfall);
+        $this->assertStringContainsString('seasonal-t3-starlight', $snowfall);
     }
 }
