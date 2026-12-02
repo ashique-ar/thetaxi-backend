@@ -119,6 +119,7 @@
     $originalPerDayConverted = $convertPricingAmount($originalPerDayRateSource);
     $discountAmountConverted = $convertPricingAmount($discountAmountLKR);
     $currencySymbol = getCurrencySymbol();
+    $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits(getSelectedCurrency());
 
     // Convert return trip amounts if applicable
     $oneWayAmountConverted = $oneWayAmountLKR ? $convertPricingAmount($oneWayAmountLKR) : null;
@@ -216,7 +217,7 @@
                         @if ($hasDiscount && $originalAmountLKR > $totalAmountLKR)
                             <div class="original-price-display">
                                 <del class="original-price-strike">{{ $currencySymbol }}
-                                    {{ number_format(floor(max(0, $originalAmountConverted)), 0) }}</del>
+                                    {{ number_format(max(0, $originalAmountConverted), $currencyDigits) }}</del>
                             </div>
                         @endif
                         <h4 class="price-amount{{ $hasDiscount ? ' discounted-price' : '' }}"
@@ -225,7 +226,7 @@
                             data-currency="{{ $selectedCurrency }}" data-is-package="true"
                             data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                             <small class="currency-code">{{ $currencySymbol }} </small>
-                            <span class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                            <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                             <span class="price-unit">/ {{ $packageHours }}h package</span>
                         </h4>
                     @elseif($isPackageService)
@@ -233,7 +234,7 @@
                         @if ($hasDiscount && $originalAmountLKR > $totalAmountLKR)
                             <div class="original-price-display">
                                 <del class="original-price-strike">{{ $currencySymbol }}
-                                    {{ number_format(floor(max(0, $originalAmountConverted)), 0) }}</del>
+                                    {{ number_format(max(0, $originalAmountConverted), $currencyDigits) }}</del>
                             </div>
                         @endif
                         <h4 class="price-amount{{ $hasDiscount ? ' discounted-price' : '' }}"
@@ -241,7 +242,7 @@
                             data-service-type="{{ $serviceType }}" data-currency="{{ $selectedCurrency }}"
                             data-is-package="true" data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                             <small class="currency-code">{{ $currencySymbol }}</small>
-                            <span class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                            <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                             <span class="price-unit">/ transfer</span>
                         </h4>
                     @elseif($isOneDay)
@@ -249,7 +250,7 @@
                         @if ($hasDiscount && $originalAmountLKR > $totalAmountLKR)
                             <div class="original-price-display">
                                 <del class="original-price-strike">{{ $currencySymbol }}
-                                    {{ number_format(floor(max(0, $originalAmountConverted)), 0) }}</del>
+                                    {{ number_format(max(0, $originalAmountConverted), $currencyDigits) }}</del>
                             </div>
                         @endif
                         <h4 class="price-amount{{ $hasDiscount ? ' discounted-price' : '' }}"
@@ -257,7 +258,7 @@
                             data-duration="{{ $durationDays }}" data-currency="{{ $selectedCurrency }}" data-is-package="false"
                             data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                             <small class="currency-code">{{ $currencySymbol }}</small>
-                            <span class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                            <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                         </h4>
                         @if (!$isRideNow)
                             <div class="total-price-info mt-1 text-muted small">
@@ -276,7 +277,7 @@
                                             <span class="trip-label"><i class="bi bi-arrow-right-circle"></i>
                                                 Outbound</span>
                                             <span class="trip-amount">{{ $currencySymbol }}
-                                                {{ number_format(floor(max(0, $oneWayAmountConverted)), 0) }}</span>
+                                                {{ number_format(max(0, $oneWayAmountConverted), $currencyDigits) }}</span>
                                         </div>
                                         <div class="trip-item return">
                                             <span class="trip-label">
@@ -287,7 +288,7 @@
                                                 @endif
                                             </span>
                                             <span class="trip-amount">{{ $currencySymbol }}
-                                                {{ number_format(floor(max(0, $returnAmountConverted)), 0) }}</span>
+                                                {{ number_format(max(0, $returnAmountConverted), $currencyDigits) }}</span>
                                         </div>
                                     </div>
                                     <div class="total-combined-price">
@@ -298,13 +299,13 @@
                                             data-currency="{{ $selectedCurrency }}">
                                             <small class="currency-code">{{ $currencySymbol }}</small>
                                             <span
-                                                class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                                                class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                                         </h4>
                                     </div>
                                     @if ($returnDiscountAmountLKR > 0)
                                         <small class="text-success fw-semibold return-savings">
                                             <i class="bi bi-tag-fill"></i> You save {{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $returnDiscountAmountConverted)), 0) }} on return!
+                                            {{ number_format(max(0, $returnDiscountAmountConverted), $currencyDigits) }} on return!
                                         </small>
                                     @endif
                                 </div>
@@ -313,7 +314,7 @@
                                 @if ($hasDiscount && $originalAmountLKR > $totalAmountLKR)
                                     <div class="original-price-display">
                                         <del class="original-price-strike">{{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $originalAmountConverted)), 0) }}</del>
+                                            {{ number_format(max(0, $originalAmountConverted), $currencyDigits) }}</del>
                                     </div>
                                 @endif
                                 <h4 class="price-amount{{ $hasDiscount ? ' discounted-price' : '' }}"
@@ -321,7 +322,7 @@
                                     data-duration="{{ $durationDays }}" data-currency="{{ $selectedCurrency }}" data-is-package="false"
                                     data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                                     <small class="currency-code">{{ $currencySymbol }}</small>
-                                    <span class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                                    <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                                 </h4>
                             @endif
                         @else
@@ -333,7 +334,7 @@
                                 @if ($hasDiscount && $originalAmountLKR > $totalAmountLKR)
                                     <div class="original-price-display">
                                         <del class="original-price-strike">{{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $originalAmountConverted)), 0) }}</del>
+                                            {{ number_format(max(0, $originalAmountConverted), $currencyDigits) }}</del>
                                     </div>
                                 @endif
                                 <h4 class="price-amount{{ $hasDiscount ? ' discounted-price' : '' }}"
@@ -341,7 +342,7 @@
                                     data-duration="{{ $durationDays }}" data-currency="{{ $selectedCurrency }}" data-is-package="false"
                                     data-service-type="{{ $serviceType }}" data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                                     <small class="currency-code">{{ $currencySymbol }}</small>
-                                    <span class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                                    <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                                 </h4>
                                 <div class="total-price-info mt-1 text-muted small">
                                     <span class="duration-label">{{ getServiceDurationLabel($serviceType, $durationDays) }}</span>
@@ -351,7 +352,7 @@
                                 @if ($hasDiscount && $originalPerDayRateLKR > $perDayRateLKR)
                                     <div class="original-price-display">
                                         <del class="original-total-strike me-1">{{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $originalAmountConverted)), 0) }}</del>
+                                            {{ number_format(max(0, $originalAmountConverted), $currencyDigits) }}</del>
                                         {{-- <del class="original-price-strike">{{ $currencySymbol }} {{ number_format(floor(max(0,
                                             $originalPerDayConverted)), 0) }}/day</del> --}}
                                     </div>
@@ -362,7 +363,7 @@
                                     data-currency="{{ $selectedCurrency }}" data-is-package="false"
                                     data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                                     <small class="currency-code">{{ $currencySymbol }}</small>
-                                    <span class="price-value">{{ number_format(floor(max(0, $totalAmountConverted)), 0) }}</span>
+                                    <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
                                     <span class="price-unit">({{ getServiceDurationLabel($serviceType, $durationDays) }})</span>
                                 </h4>
                             @endif
@@ -373,7 +374,7 @@
                     @if ($hasDiscount && $discountAmountLKR > 0)
                         <small class="text-success fw-semibold">
                             <i class="bi bi-tag-fill"></i> You save
-                            {{ $currencySymbol }} {{ number_format(floor(max(0, $discountAmountConverted)), 0) }}
+                            {{ $currencySymbol }} {{ number_format(max(0, $discountAmountConverted), $currencyDigits) }}
                         </small>
                     @endif
 
@@ -472,7 +473,7 @@
                         <small class="pricing-detail-item">
                             <i class="bi bi-clock-fill"></i> {{ $extraHourLabel }}:
                             <small class="currency-code">{{ getCurrencySymbol() }}</small>
-                            {{ number_format(floor(max(0, $distanceDetails['extra_hour_price'])), 0) }}/hour
+                            {{ number_format(max(0, (float) $distanceDetails['extra_hour_price']), $currencyDigits) }}/hour
                         </small>
                     @endif
 

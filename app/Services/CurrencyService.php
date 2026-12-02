@@ -19,7 +19,18 @@ class CurrencyService
     {
         $currencyCode = strtoupper(trim($currencyCode));
         if (!array_key_exists($currencyCode, $this->fractionDigitsCache)) {
+            $configuredDigits = Currency::query()
+                ->where('code', $currencyCode)
+                ->value('decimal_places');
+            if ($configuredDigits !== null) {
+                $this->fractionDigitsCache[$currencyCode] = max(0, min(4, (int) $configuredDigits));
+
+                return $this->fractionDigitsCache[$currencyCode];
+            }
+
             if (!class_exists(\NumberFormatter::class)) {
+                $this->fractionDigitsCache[$currencyCode] = 2;
+
                 return 2;
             }
 

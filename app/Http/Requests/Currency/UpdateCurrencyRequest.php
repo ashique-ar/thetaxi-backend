@@ -17,6 +17,7 @@ class UpdateCurrencyRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'symbol' => ['sometimes', 'nullable', 'string', 'max:10'],
             'exrate' => ['sometimes', 'nullable', 'numeric'],
+            'decimal_places' => ['sometimes', 'integer', 'between:0,4'],
             'country_id' => ['sometimes', 'nullable', 'exists:countries,id'],
         ];
     }

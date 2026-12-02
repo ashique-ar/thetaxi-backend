@@ -16,6 +16,7 @@ class CreateCurrencyRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'symbol' => ['nullable', 'string', 'max:10'],
             'exrate' => ['nullable', 'numeric'],
+            'decimal_places' => ['sometimes', 'integer', 'between:0,4'],
             'country_id' => ['nullable', 'exists:countries,id'],
         ];
     }

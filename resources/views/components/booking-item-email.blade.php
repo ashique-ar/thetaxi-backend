@@ -654,7 +654,7 @@
                         {{ number_format($extraKilometers) }} km
                         @if ($extraKmPrice > 0)
                             @ {{ $displayCurrencyLabel }}
-                            {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}/km
+                            {{ number_format(max(0, $displayExtraKmPrice), $currencyService->fractionDigits($displayCurrencyCode)) }}/km
                         @endif
                         @if ($extraKmTotal > 0)
                             <span style="float: right; color: #BF2629;">{{ $displayCurrencyLabel }}
@@ -683,7 +683,7 @@
                 <tr>
                     <td>Extra KM Rate</td>
                     <td><strong>{{ $displayCurrencyLabel }}
-                            {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}</strong>
+                            {{ number_format(max(0, $displayExtraKmPrice), $currencyService->fractionDigits($displayCurrencyCode)) }}</strong>
                         per km</td>
                 </tr>
             @endif
@@ -733,7 +733,7 @@
                 <tr><td>Selected Package</td><td><strong>{{ $packageKmLabel }}</strong></td></tr>
             @endif
             @if ($extraKmPrice)
-                <tr><td>Extra KM Rate</td><td><strong>{{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $displayCurrencyCode === 'LKR' ? 0 : 2) }}</strong> per km</td></tr>
+                <tr><td>Extra KM Rate</td><td><strong>{{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $currencyService->fractionDigits($displayCurrencyCode)) }}</strong> per km</td></tr>
             @endif
         @endif
 

@@ -11,6 +11,7 @@
 @php
     $currencyService = app(\App\Services\CurrencyService::class);
     $currency = strtoupper(trim((string) $currency));
+    $currencyDigits = $currencyService->fractionDigits($currency);
     $source_currency = $source_currency ? strtoupper(trim((string) $source_currency)) : null;
     if (!$currencyService->isValidCurrency($currency)
         || ($source_currency && !$currencyService->isValidCurrency($source_currency))) {
@@ -105,20 +106,20 @@
             if ($advancePercentageDisplay) {
                 $advanceLabel .= ' (' . $advancePercentageDisplay . '%)';
             }
-            $paidNow = floor(max(0, $advanceAmount));
-            $balanceDue = floor(max(0, $totalEstimated - $advanceAmount));
+            $paidNow = $currencyService->roundAmount(max(0, $advanceAmount), $currency);
+            $balanceDue = $currencyService->roundAmount(max(0, $totalEstimated - $advanceAmount), $currency);
             $paymentRows[] = [
                 'class' => 'booking-payment-due-row',
                 'style' => 'background: #eff6ff;',
                 'label' => $advanceLabel,
-                'value' => $currency . ' ' . number_format($paidNow, 0),
+                'value' => $currency . ' ' . number_format($paidNow, $currencyDigits),
                 'strong' => true,
             ];
             $paymentRows[] = [
                 'class' => '',
                 'style' => 'background: #eff6ff;',
                 'label' => 'Balance Due at Pickup',
-                'value' => $currency . ' ' . number_format($balanceDue, 0),
+                'value' => $currency . ' ' . number_format($balanceDue, $currencyDigits),
                 'strong' => false,
             ];
         }
@@ -128,7 +129,7 @@
                 'class' => 'booking-payment-due-row',
                 'style' => 'background: #fff7ed;',
                 'label' => 'Amount Due at Check-in',
-                'value' => $currency . ' ' . number_format(floor(max(0, $totalEstimated)), 0),
+                'value' => $currency . ' ' . number_format(max(0, $totalEstimated), $currencyDigits),
                 'strong' => true,
             ];
         }
@@ -138,7 +139,7 @@
                 'class' => 'booking-payment-due-row',
                 'style' => 'background: #fef3c7;',
                 'label' => 'Amount Due Now',
-                'value' => $currency . ' ' . number_format(floor(max(0, $amountDueNow)), 0),
+                'value' => $currency . ' ' . number_format(max(0, $amountDueNow), $currencyDigits),
                 'strong' => true,
             ];
         }
@@ -148,7 +149,7 @@
                 'class' => 'booking-payment-due-row',
                 'style' => 'background: #f0fdf4;',
                 'label' => 'Amount Paid',
-                'value' => $currency . ' ' . number_format(floor(max(0, $amountPaid > 0 ? $amountPaid : $amountToPay)), 0),
+                'value' => $currency . ' ' . number_format(max(0, $amountPaid > 0 ? $amountPaid : $amountToPay), $currencyDigits),
                 'strong' => true,
             ];
         }
@@ -176,43 +177,43 @@
     @if ($normalAddonCharges > 0)
         <tr>
             <td>Add-on Charges</td>
-            <td>{{ $currency }} {{ number_format(floor(max(0, $normalAddonCharges)), 0) }}</td>
+            <td>{{ $currency }} {{ number_format(max(0, $normalAddonCharges), $currencyDigits) }}</td>
         </tr>
     @endif
     @if ($extraKmCharges > 0)
         <tr>
             <td>Extra KM Charges</td>
-            <td>{{ $currency }} {{ number_format(floor(max(0, $extraKmCharges)), 0) }}</td>
+            <td>{{ $currency }} {{ number_format(max(0, $extraKmCharges), $currencyDigits) }}</td>
         </tr>
     @endif
     @if (($booking->service_fee ?? 0) > 0)
         <tr>
             <td>Service Fee</td>
-            <td>{{ $currency }} {{ number_format(floor(max(0, $convertDisplayAmount($booking->service_fee))), 0) }}</td>
+            <td>{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->service_fee)), $currencyDigits) }}</td>
         </tr>
     @endif
     @if (($booking->tax_amount ?? 0) > 0)
         <tr>
             <td>{{ config('booking.tax.label', 'NBT') }} ({{ $taxRateDisplay }}%)</td>
-            <td>{{ $currency }} {{ number_format(floor(max(0, $convertDisplayAmount($booking->tax_amount))), 0) }}</td>
+            <td>{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->tax_amount)), $currencyDigits) }}</td>
         </tr>
     @endif
     @if (($booking->vat_amount ?? 0) > 0)
         <tr>
             <td>{{ config('booking.vat.label', 'VAT') }} ({{ $vatRateDisplay }}%)</td>
-            <td>{{ $currency }} {{ number_format(floor(max(0, $convertDisplayAmount($booking->vat_amount))), 0) }}</td>
+            <td>{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->vat_amount)), $currencyDigits) }}</td>
         </tr>
     @endif
     @if (($booking->discount_amount ?? 0) > 0)
         <tr style="color: #16a34a;">
             <td>Discount</td>
-            <td>-{{ $currency }} {{ number_format(floor(max(0, $convertDisplayAmount($booking->discount_amount))), 0) }}</td>
+            <td>-{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->discount_amount)), $currencyDigits) }}</td>
         </tr>
     @endif
     <tr class="price-total booking-payment-total-row" style="background-color: #fff7f7; border-top: 2px solid #BF2629; border-bottom: 2px solid #BF2629;">
         <td style="font-size: 16px; font-weight: 800; padding: 12px 0;">{{ $totalLabel }}</td>
         <td style="font-size: 22px; font-weight: 900; color: #BF2629; padding: 12px 0; text-align: right;">
-            {{ $currency }} {{ number_format(max(0, $totalEstimated), 2) }}
+            {{ $currency }} {{ number_format(max(0, $totalEstimated), $currencyDigits) }}
         </td>
     </tr>
 

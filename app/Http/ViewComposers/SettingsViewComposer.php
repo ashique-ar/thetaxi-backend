@@ -41,6 +41,8 @@ class SettingsViewComposer
                     'primary_color',
                     'secondary_color',
                     'tertiary_color',
+                    'active_season',
+                    'seasonal_snowfall_enabled',
                     'favicon',
                     'site_tagline',
                     'seo_title_template',

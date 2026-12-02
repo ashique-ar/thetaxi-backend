@@ -39,9 +39,14 @@ class Currency extends BaseModel
         'name',
         'symbol',
         'exrate',
+        'decimal_places',
         'country_id',
         'created_user_id',
         'updated_user_id'
+    ];
+
+    protected $casts = [
+        'decimal_places' => 'integer',
     ];
 
     // Relations

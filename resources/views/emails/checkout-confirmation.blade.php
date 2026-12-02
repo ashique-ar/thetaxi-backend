@@ -153,43 +153,6 @@
         <x-booking-payment-summary :booking="$booking" :currency="$currencyCode" :advance_percentage="$advancePercentage" />
     </div>
 
-    @php
-        $paymentType = $booking->payment_type ?? null;
-        $serviceParams = collect();
-        foreach ($booking->bookingItems as $bi) {
-            $serviceParams->push($bi->service_type ?? ($bi->serviceType?->id ?? null));
-        }
-        if ($booking->serviceType?->id) {
-            $serviceParams->push($booking->serviceType->id);
-        }
-        $serviceParams = $serviceParams->filter()->unique()->values();
-
-        $applicableTerms = collect();
-        if ($serviceParams->count()) {
-            foreach ($serviceParams as $s) {
-                $applicableTerms = $applicableTerms->merge(
-                    \App\Models\TermsAndCondition::getForCheckout($s, $paymentType),
-                );
-            }
-        } else {
-            $applicableTerms = \App\Models\TermsAndCondition::getForCheckout(null, $paymentType);
-        }
-        $applicableTerms = $applicableTerms->unique('id')->values();
-    @endphp
-
-    @if ($applicableTerms->count())
-        <div class="section">
-            <h2 class="section-title"><span class="icon">📜</span> Terms & Conditions</h2>
-            @foreach ($applicableTerms as $t)
-                <h4 style="margin-top:8px;">{{ $t->title }} @if ($t->service_name)
-                        <small class="text-muted">({{ $t->service_name }})</small>
-                    @endif
-                </h4>
-                <div style="color:#555;text-align:left;white-space:pre-wrap;line-height:1.55;">{{ \App\Services\PendingPaymentManager::quotationTermText((string) $t->content) }}</div>
-            @endforeach
-        </div>
-    @endif
-
     @if ($booking->special_requirements)
         <div class="section">
             <h2 class="section-title">
@@ -231,13 +194,12 @@
     @if ($booking->acceptedTerms && $booking->acceptedTerms->count())
         <div class="section">
             <h2 class="section-title">
-                <span class="icon">📜</span> Accepted Terms & Conditions
+                <span class="icon">📜</span> Terms & Conditions
             </h2>
             @foreach ($booking->acceptedTerms as $bt)
                 @php $tc = $bt->terms; @endphp
                 <div class="term-item mb-3">
-                    <h6 style="margin:0; font-weight:700">{{ $tc->title ?? 'Terms' }} <small
-                            style="font-weight:400; font-size:12px">v{{ $bt->terms_version ?? ($tc->version ?? '1') }}</small>
+                    <h6 style="margin:0; font-weight:700">{{ $tc->title ?? 'Terms' }}
                     </h6>
                     <div style="color:#555;margin-top:6px;white-space:pre-wrap;line-height:1.55">{{ \App\Services\PendingPaymentManager::quotationTermText((string) ($tc->content ?? '')) }}</div>
                 </div>

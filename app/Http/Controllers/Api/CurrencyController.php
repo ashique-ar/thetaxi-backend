@@ -49,6 +49,7 @@ class CurrencyController extends Controller
     public function store(CreateCurrencyRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $data['decimal_places'] ??= strtoupper((string) ($data['code'] ?? '')) === 'LKR' ? 0 : 2;
         $data['created_user_id'] = $request->user()->id;
         $currency = Currency::create($data);
 

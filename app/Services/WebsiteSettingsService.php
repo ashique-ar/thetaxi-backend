@@ -1482,7 +1482,9 @@ class WebsiteSettingsService
             'brand_image_1',
             'brand_image_2',
             'brand_image_3',
-            'theme_02_slider_images'
+            'theme_02_slider_images',
+            'active_season',
+            'seasonal_snowfall_enabled'
         ];
 
         return $this->getMultiple($types);

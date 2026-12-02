@@ -15,6 +15,7 @@ class CurrencyResource extends JsonResource
             'name' => $this->name,
             'symbol' => $this->symbol,
             'exrate' => $this->exrate,
+            'decimal_places' => (int) $this->decimal_places,
             'country_id' => $this->country_id,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

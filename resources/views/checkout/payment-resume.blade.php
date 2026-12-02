@@ -21,6 +21,7 @@
             && !$hasTours;
         $hasRevisedSelection = !empty($paymentData['revision_item_ids']) && count($paymentData['revision_item_ids']) < count($quotedItems);
         $currencySymbol = getCurrencySymbol($context['pricing']['currency'] ?? 'LKR');
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits((string) ($context['pricing']['currency'] ?? 'LKR'));
 
         $paymentStatus = $booking?->payment_status ?? ($context['payment_status'] ?? 'pending');
         $paymentProcessing = $booking?->status === config('booking.status.payment_processing');
@@ -299,7 +300,7 @@
                                                             @if ($extraKmRate > 0)
                                                                 <small style="color: #777;"> @
                                                                     {{ $currencySymbol }}
-                                                                    {{ number_format(floor(max(0, $extraKmRate)), 0) }}/km</small>
+                                                                    {{ number_format(max(0, (float) $extraKmRate), $currencyDigits) }}/km</small>
                                                             @endif
                                                         </span>
                                                         @if ($extraKmTotal > 0)

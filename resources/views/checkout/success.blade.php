@@ -35,6 +35,7 @@
             $currencyCode,
         );
         $currencySymbol = getCurrencySymbol($currencyCode);
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits($currencyCode);
         $advancePercentage = \App\Models\Website\WebsiteSetting::getValue(
             'advance_payment_percentage',
             config('booking.advance_payment.percentage', 50),
@@ -256,9 +257,9 @@
                                         <h3>✓ Booking Confirmed — Advance Payment Received</h3>
                                         <p>Your booking is confirmed. You have paid {{ $advancePercentage }}% of the total
                                             ({{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $displayAmount($booking->amount_to_pay ?? 0))), 0) }}).</p>
+                                            {{ number_format(max(0, $displayAmount($booking->amount_to_pay ?? 0)), $currencyDigits) }}).</p>
                                         <p><strong>{{ $tourOnlyBooking ? 'Remaining balance due under your Tour terms:' : 'Remaining balance due at vehicle pickup:' }}</strong> {{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $displayAmount($booking->total_estimated - ($booking->amount_to_pay ?? 0)))), 0) }}
+                                            {{ number_format(max(0, $displayAmount($booking->total_estimated - ($booking->amount_to_pay ?? 0))), $currencyDigits) }}
                                         </p>
                                         @unless ($tourOnlyBooking)
                                             <p class="mb-0">Please bring your valid ID and driver's licence to pickup. Arrive 15 minutes before your scheduled pickup time.</p>
@@ -269,7 +270,7 @@
                                         <h3>✓ {{ $tourOnlyBooking ? 'Pay Later' : 'Pay on Check-in' }}</h3>
                                         <p>{{ $tourOnlyBooking ? 'Your booking is confirmed. Please pay the full amount according to the Tour booking terms.' : 'Your booking is confirmed. Please pay the full amount when you check-in to collect the vehicle.' }}</p>
                                         <p><strong>{{ $tourOnlyBooking ? 'Amount Due:' : 'Amount Due at Check-in:' }}</strong> {{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $displayAmount($booking->total_estimated))), 0) }}</p>
+                                            {{ number_format(max(0, $displayAmount($booking->total_estimated)), $currencyDigits) }}</p>
                                         <p style="margin-bottom: 8px;"><strong>Important Reminders:</strong></p>
                                         <ul>
                                             <li>Bring valid government-issued ID/Passport</li>
@@ -293,7 +294,7 @@
                                             @if (!$isFallbackPaymentLink)
                                                 <a href="{{ $paymentLink }}" class="btn btn-new">
                                                     Pay {{ $currencySymbol }}
-                                                    {{ number_format(floor(max(0, $displayAmount($booking->amount_to_pay ?? $booking->total_estimated))), 0) }}
+                                                    {{ number_format(max(0, $displayAmount($booking->amount_to_pay ?? $booking->total_estimated)), $currencyDigits) }}
                                                 </a>
                                                 <p
                                                     style="text-align: center; color: #717171; font-size: 13px; margin: 10px 0;">
@@ -411,7 +412,7 @@
                                     @if (!$isFallbackPaymentLink)
                                         <a href="{{ $paymentLink }}" class="btn btn-new">Complete Payment -
                                             {{ $currencySymbol }}
-                                            {{ number_format(floor(max(0, $displayAmount($booking->amount_to_pay ?? $booking->total_estimated - ($booking->amount_paid ?? 0)))), 0) }}</a>
+                                            {{ number_format(max(0, $displayAmount($booking->amount_to_pay ?? $booking->total_estimated - ($booking->amount_paid ?? 0))), $currencyDigits) }}</a>
                                     @else
                                         <a href="mailto:{{ config('mail.from.address', 'bookings@example.com') }}"
                                             class="btn btn-new">Contact Support to Complete Payment</a>
