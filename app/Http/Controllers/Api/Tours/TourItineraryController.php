@@ -403,6 +403,24 @@ class TourItineraryController extends Controller
 
     private function validateItinerary(Request $request, bool $updating = false): array
     {
+        $days = $request->input('days', []);
+        if (is_array($days)) {
+            foreach ($days as &$day) {
+                if (!isset($day['stops']) || !is_array($day['stops'])) {
+                    continue;
+                }
+                foreach ($day['stops'] as &$stop) {
+                    $arrival = $stop['arrival_time'] ?? null;
+                    if (is_string($arrival) && preg_match('/^(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/', trim($arrival), $matches)) {
+                        $stop['arrival_time'] = $matches[1];
+                    }
+                }
+                unset($stop);
+            }
+            unset($day);
+            $request->merge(['days' => $days]);
+        }
+
         $data = $request->validate([
             'service_package_id' => 'nullable|uuid',
             'service_package_template_version' => 'nullable|integer|min:1',
