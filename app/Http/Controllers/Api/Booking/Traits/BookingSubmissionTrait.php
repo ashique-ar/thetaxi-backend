@@ -652,19 +652,17 @@ trait BookingSubmissionTrait
             $booking->notification_sms = $sendSms;
             $booking->save();
             $checkoutLink = null;
-            if ($sendSms || $sendEmail) {
-                try {
-                    if ((float) $booking->total_estimated <= 0) {
-                        throw new \RuntimeException('The quotation has no valid saved total.');
-                    }
-                    $quote = PendingPaymentManager::createQuotationLink($booking);
-                    $checkoutLink = \App\Helpers\BookingLinkHelper::getQuotationCheckoutLink($quote);
-                } catch (\Throwable $e) {
-                    Log::error('Staff quotation link creation failed', [
-                        'booking_id' => $booking->id,
-                        'error' => $e->getMessage(),
-                    ]);
+            try {
+                if ((float) $booking->total_estimated <= 0) {
+                    throw new \RuntimeException('The quotation has no valid saved total.');
                 }
+                $quote = PendingPaymentManager::createQuotationLink($booking);
+                $checkoutLink = \App\Helpers\BookingLinkHelper::getQuotationCheckoutLink($quote);
+            } catch (\Throwable $e) {
+                Log::error('Staff quotation link creation failed', [
+                    'booking_id' => $booking->id,
+                    'error' => $e->getMessage(),
+                ]);
             }
             if ($sendSms && $checkoutLink) {
                 app(SmsAutomationService::class)->queueQuotationReady($booking, $checkoutLink);

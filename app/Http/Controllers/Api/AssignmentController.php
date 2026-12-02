@@ -11,6 +11,7 @@ use App\Services\Sales\SalesAccessScope;
 use App\Models\Booking\Booking;
 use App\Models\Booking\BookingApproval;
 use App\Models\Booking\BookingActivity;
+use App\Models\Website\PendingPaymentLink;
 use App\Models\Booking\BookingPaymentReceipt;
 use App\Enums\BookingLifecycleStatus;
 use App\Models\Driver\RoutePoint;
@@ -231,6 +232,14 @@ class AssignmentController extends Controller
             $customerUser = $booking->customer?->user;
             $hasSentQuotation = BookingActivity::query()->where('booking_id', $booking->id)
                 ->whereNull('deleted_at')->where('event_key', 'quotation_email_sent')->where('result_status', 'sent')->exists();
+            $activeQuotation = (string) $booking->status === (string) config('booking.status.quotation_requested')
+                ? PendingPaymentLink::query()->where('booking_id', $booking->id)
+                    ->where('type', 'quotation_conversion')->whereNull('invalidated_at')
+                    ->where('expires_at', '>', now())->orderByDesc('revision_number')->first()
+                : null;
+            $quotationLink = $activeQuotation
+                ? \App\Helpers\BookingLinkHelper::getQuotationCheckoutLink($activeQuotation)
+                : null;
             $canManagePrice = Auth::user()?->can('bookings.price_override') === true;
             $canUpdateBooking = Auth::user()?->can('bookings.update') === true;
             $canDeleteBooking = Auth::user()?->can('bookings.delete') === true;
@@ -273,6 +282,7 @@ class AssignmentController extends Controller
                     'dropoff_longitude' => $dropoffLongitude,
                     'status' => $booking->status,
                     'has_sent_quotation' => $hasSentQuotation,
+                    'quotation_link' => $quotationLink,
                     'can_cancel' => $canUpdateBooking && $booking->canBeCancelled(),
                     'cancellation_block_reason' => $canUpdateBooking ? $booking->cancellationBlockReason() : null,
                     'can_delete_draft' => $canDeleteBooking && (string) $booking->status === 'draft',
