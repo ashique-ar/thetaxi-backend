@@ -87,7 +87,7 @@ class CheckoutController extends Controller
     private function syncTourCartItem(Cart $cart): void
     {
         $items = $cart->items ?? [];
-        $tourKeys = collect($items)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']))->keys();
+        $tourKeys = collect($items)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']) && empty($item['is_tour_pending']))->keys();
         if ($tourKeys->isEmpty()) {
             return;
         }
@@ -227,7 +227,7 @@ class CheckoutController extends Controller
             });
             if ($selectedSeatCount < $requiredSeats) {
                 throw ValidationException::withMessages([
-                    'addons' => ["Select at least {$requiredSeats} child-seat add-on(s) to match your Tour request, or return to Tours to change the requested seat count."],
+                    'addons' => ["Select at least {$requiredSeats} child-seat add-on(s) here to match the seats requested for your Tour."],
                 ]);
             }
         }
@@ -241,6 +241,11 @@ class CheckoutController extends Controller
         $startDate = (string) ($plan['start_date'] ?? '');
         $days = max(1, (int) ($plan['duration_days'] ?? 1));
         $estimatedTotal = is_numeric($estimate['amount'] ?? null) ? max(0, (float) $estimate['amount']) : 0;
+        $estimateCurrency = strtoupper((string) ($estimate['currency'] ?? $this->currencyService->getSelectedCurrency()));
+        if (!$this->currencyService->isValidCurrency($estimateCurrency)) {
+            $estimateCurrency = $this->currencyService->getSelectedCurrency();
+        }
+        $estimatedTotalLkr = $this->currencyService->convertToLKR($estimatedTotal, $estimateCurrency);
 
         return [
             'name' => 'Private Tour Plan',
@@ -248,6 +253,9 @@ class CheckoutController extends Controller
             'is_tour' => true,
             'service_type' => $serviceType->code,
             'service_type_data' => ['id' => (string) $serviceType->id, 'code' => $serviceType->code, 'name' => $serviceType->name],
+            'vehicle_class_id' => (string) ($plan['vehicle_class_id'] ?? ''),
+            'pricing_basis' => 'vehicle_class',
+            'service_package_id' => $plan['service_package_id'] ?? null,
             'pickup_date' => $startDate,
             'return_date' => $startDate ? \Illuminate\Support\Carbon::parse($startDate)->addDays($days - 1)->toDateString() : null,
             'days' => $days,
@@ -255,10 +263,55 @@ class CheckoutController extends Controller
             'luggage_count' => (int) ($plan['luggage_count'] ?? 0),
             'child_seat_count' => (int) ($plan['child_seat_count'] ?? 0),
             'price' => $estimatedTotal,
+            'price_lkr' => $estimatedTotalLkr,
             'total_price' => $estimatedTotal,
+            'total_price_lkr' => $estimatedTotalLkr,
+            'is_package' => true,
             'tour_distance_km' => 0,
             'tour_days_snapshot' => [],
         ];
+    }
+
+    private function pendingTourRequestedAddons(Cart $cart): array
+    {
+        $addons = data_get($cart->items, 'tour-pending.addons', []);
+        if (!is_array($addons)) {
+            return [];
+        }
+
+        return collect($addons)->filter(fn ($addon) => is_array($addon))->map(fn ($addon) => [
+            'name' => (string) ($addon['name'] ?? 'Add-on'),
+            'qty' => max(1, (int) ($addon['qty'] ?? 1)),
+            'amount' => max(0, (float) ($addon['calculated_amount'] ?? 0)),
+            'currency' => 'LKR',
+        ])->values()->all();
+    }
+
+    private function removePendingTourCartItem(Cart $cart, bool $moveAddonsToTour = false): void
+    {
+        $items = $cart->items ?? [];
+        if (!isset($items['tour-pending'])) {
+            return;
+        }
+
+        $pendingAddons = is_array($items['tour-pending']['addons'] ?? null)
+            ? $items['tour-pending']['addons']
+            : [];
+        unset($items['tour-pending']);
+
+        if ($moveAddonsToTour && $pendingAddons) {
+            $tourKey = collect($items)
+                ->filter(fn ($item) => is_array($item) && !empty($item['is_tour']) && empty($item['is_tour_pending']))
+                ->keys()
+                ->first();
+            if ($tourKey) {
+                $items[$tourKey]['addons'] = array_replace($items[$tourKey]['addons'] ?? [], $pendingAddons);
+            }
+        }
+
+        $cart->items = $items;
+        $cart->save();
+        $this->cartService->updateTotals($cart);
     }
 
     private function sessionTourCustomer(array $cart): ?Customer
@@ -547,40 +600,35 @@ class CheckoutController extends Controller
         try {
             $cartModel = $this->cartService->getOrCreateCart();
             $this->syncTourCartItem($cartModel);
+            $pending = $request->session()->get('tour_checkout_pending');
+            $hasPendingTour = is_array($pending) && is_array($pending['plan'] ?? null);
+            $items = $cartModel->items ?? [];
+            if ($hasPendingTour) {
+                $tourService = $this->websiteSettingsService->getTourService(true);
+                if (!$tourService) {
+                    return redirect()->route('tours.index')->with('error', 'Tours are unavailable right now. Please try again later.');
+                }
+                $pendingItem = $this->pendingTourCheckoutItem($pending, $tourService);
+                $pendingAddons = data_get($items, 'tour-pending.addons', []);
+                if (is_array($pendingAddons) && $pendingAddons) {
+                    $pendingItem['addons'] = $pendingAddons;
+                }
+                $items['tour-pending'] = $pendingItem;
+                $cartModel->items = $items;
+                $cartModel->save();
+                $this->cartService->updateTotals($cartModel);
+            } elseif (isset($items['tour-pending'])) {
+                unset($items['tour-pending']);
+                $cartModel->items = $items;
+                $cartModel->save();
+                $this->cartService->updateTotals($cartModel);
+            }
+
             $cartData = $this->cartService->toArray($cartModel);
             $cart = $this->attachVehicleDepositDetails($cartData['items'] ?? []);
             $cartData['items'] = $cart;
-
             if (empty($cart)) {
-                $pending = $request->session()->get('tour_checkout_pending');
-                $tourService = is_array($pending)
-                    ? $this->websiteSettingsService->getTourService(true)
-                    : null;
-                if (!$tourService || !is_array($pending['plan'] ?? null)) {
-                    return redirect()->route('home')->with('error', 'Your cart is empty.');
-                }
-                $estimate = is_array($pending['estimate'] ?? null) ? $pending['estimate'] : [];
-                $estimatedTotal = is_numeric($estimate['amount'] ?? null) ? max(0, (float) $estimate['amount']) : 0;
-                $cart = [$this->pendingTourCheckoutItem($pending, $tourService)];
-                $cartData['items'] = $cart;
-                $cartData['totals'] = array_merge($cartData['totals'] ?? [], [
-                    'subtotal' => $estimatedTotal,
-                    'service_fee' => 0,
-                    'addon_charges' => 0,
-                    'extra_km_charges' => 0,
-                    'tax' => 0,
-                    'vat' => 0,
-                    'coupon_discount' => 0,
-                    'total' => $estimatedTotal,
-                ]);
-            } elseif ($request->session()->has('tour_checkout_pending')) {
-                $pending = $request->session()->get('tour_checkout_pending');
-                $tourService = $this->websiteSettingsService->getTourService(true);
-                if ($tourService && is_array($pending['plan'] ?? null)) {
-                    $estimate = is_array($pending['estimate'] ?? null) ? $pending['estimate'] : [];
-                    $cart[] = $this->pendingTourCheckoutItem($pending, $tourService);
-                    $cartData['items'] = $cart;
-                }
+                return redirect()->route('home')->with('error', 'Your cart is empty.');
             }
         } catch (\Exception $e) {
             if ($e instanceof ValidationException) {
@@ -990,7 +1038,15 @@ class CheckoutController extends Controller
             $itineraryId = (string) $itinerary['id'];
 
             if (($pendingTour['intent'] ?? 'booking') === 'quotation' || $paymentType === 'quotation') {
+                $tourCart = $this->cartService->getOrCreateCart();
+                $requestedAddons = $this->pendingTourRequestedAddons($tourCart);
+                if ($requestedAddons) {
+                    $request->session()->put('tour_checkout_requested_addons', $requestedAddons);
+                } else {
+                    $request->session()->forget('tour_checkout_requested_addons');
+                }
                 $quotation = $tourController->requestQuotation($request, $itineraryId)->getData(true)['data'] ?? [];
+                $this->removePendingTourCartItem($tourCart);
                 return redirect()->to($quotation['confirmation_url'] ?? route('tours.confirmation'));
             }
 
@@ -1041,6 +1097,7 @@ class CheckoutController extends Controller
 
         // Get cart from database
         $cartModel = $this->cartService->getOrCreateCart();
+        $this->removePendingTourCartItem($cartModel, true);
         $this->syncTourCartItem($cartModel);
         $cart = $cartModel->items ?? [];
 

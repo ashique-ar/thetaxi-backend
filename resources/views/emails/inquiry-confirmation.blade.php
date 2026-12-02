@@ -72,6 +72,7 @@
             $tourPayload = (array) ($inquiry->payload ?? []);
             $tourParty = (array) ($tourPayload['party'] ?? []);
             $tourDays = (array) ($tourPayload['days'] ?? []);
+            $tourRequestedAddons = (array) ($tourPayload['requested_addons'] ?? []);
             $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
             $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
             $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
@@ -103,6 +104,17 @@
                 </p>
             @endforeach
         </div>
+        @if ($tourRequestedAddons)
+            <div style="margin:16px 0;padding:14px 16px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc;">
+                <strong>Requested add-ons</strong>
+                <ul style="margin:8px 0 0;padding-left:20px;">
+                    @foreach ($tourRequestedAddons as $addon)
+                        <li>{{ $addon['name'] ?? 'Add-on' }} × {{ max(1, (int) ($addon['qty'] ?? 1)) }} — {{ strtoupper($addon['currency'] ?? 'LKR') }} {{ number_format((float) ($addon['amount'] ?? 0), 2) }}</li>
+                    @endforeach
+                </ul>
+                <small style="color:#64748b;">These extras are included in your price request and will be confirmed with the final quote.</small>
+            </div>
+        @endif
         <div style="margin:16px 0;padding:14px 16px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td>
                 <strong>{{ $hasTourQuotePrice ? 'Existing Tour quote' : ($tourPriceAmount !== null ? 'Estimated Tour price' : 'Tour price') }}</strong>

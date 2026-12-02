@@ -401,6 +401,7 @@ class TourController extends Controller
                         'expires_at' => $quote->expires_at?->toIso8601String(),
                     ] : null,
                     'estimate' => $this->sessionTourEstimate($request),
+                    'requested_addons' => array_values((array) $request->session()->get('tour_checkout_requested_addons', [])),
                     'days' => $days,
                     'custom_answers' => $itinerary->custom_answers ?? [],
                     'custom_fields' => $itinerary->custom_fields_snapshot ?? [],
@@ -423,6 +424,8 @@ class TourController extends Controller
                 report($exception);
             }
         }
+
+        $request->session()->forget('tour_checkout_requested_addons');
 
         $request->session()->put('tour_checkout_inquiry_id', (string) $inquiry->id);
         $request->session()->forget('tour_checkout_booking_id');

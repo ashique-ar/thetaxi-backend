@@ -930,7 +930,7 @@
                         <fieldset class="tour-subpanel mb-4">
                             <legend class="tour-subpanel-title">People &amp; Luggage</legend>
                             <div class="row g-3">
-                                <div class="col-6 col-md-3">
+                                <div class="col-6 col-md-4">
                                     <label for="tour-adults" class="form-label">Adults *</label>
                                     <div class="tour-stepper">
                                         <button type="button" class="tour-stepper-btn" data-step-target="tour-adults" data-step-delta="-1" aria-label="Decrease adults">−</button>
@@ -938,7 +938,7 @@
                                         <button type="button" class="tour-stepper-btn" data-step-target="tour-adults" data-step-delta="1" aria-label="Increase adults">+</button>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
+                                <div class="col-6 col-md-4">
                                     <label for="tour-children" class="form-label">Children *</label>
                                     <div class="tour-stepper">
                                         <button type="button" class="tour-stepper-btn" data-step-target="tour-children" data-step-delta="-1" aria-label="Decrease children">−</button>
@@ -946,15 +946,7 @@
                                         <button type="button" class="tour-stepper-btn" data-step-target="tour-children" data-step-delta="1" aria-label="Increase children">+</button>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-3">
-                                    <label for="tour-child-seats" class="form-label">Child seats</label>
-                                    <div class="tour-stepper">
-                                        <button type="button" class="tour-stepper-btn" data-step-target="tour-child-seats" data-step-delta="-1" aria-label="Decrease child seats">−</button>
-                                        <input id="tour-child-seats" type="number" class="form-control" min="0" max="100" value="0" required>
-                                        <button type="button" class="tour-stepper-btn" data-step-target="tour-child-seats" data-step-delta="1" aria-label="Increase child seats">+</button>
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
+                                <div class="col-6 col-md-4">
                                     <label for="tour-luggage" class="form-label">Luggage *</label>
                                     <div class="tour-stepper">
                                         <button type="button" class="tour-stepper-btn" data-step-target="tour-luggage" data-step-delta="-1" aria-label="Decrease luggage">−</button>
@@ -963,17 +955,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="d-flex flex-wrap gap-3 mt-3 pt-2 border-top small">
-                                <label class="form-check mb-0" style="cursor: pointer;">
-                                    <input class="form-check-input tour-gear-toggle" type="checkbox" id="tour-gear-surfboard" value="Surfboard roof rack">
-                                    <span class="form-check-label">Surfboard rack</span>
-                                </label>
-                                <label class="form-check mb-0" style="cursor: pointer;">
-                                    <input class="form-check-input tour-gear-toggle" type="checkbox" id="tour-gear-wifi" value="In-car Wi-Fi">
-                                    <span class="form-check-label">In-car Wi-Fi</span>
-                                </label>
-                            </div>
-                            <p class="form-text mb-0 mt-2">Confirm child seats at checkout.</p>
                             <div id="tour-capacity-warning" class="alert alert-warning py-2 px-3 small mt-2 mb-0" hidden></div>
                         </fieldset>
 
@@ -1361,9 +1342,6 @@
                     if (typeof window.gtag === 'function') window.gtag('event', eventName, params);
                 } catch (_) {}
             }
-            function selectedGearList() {
-                return [...document.querySelectorAll('.tour-gear-toggle:checked')].map(el => el.value);
-            }
             function destroyTourSearch(select) {
                 const $ = window.jQuery;
                 if ($?.fn?.select2 && $(select).hasClass('select2-hidden-accessible')) $(select).select2('destroy');
@@ -1535,14 +1513,12 @@
                 const children = Number(document.getElementById('tour-children').value || 0);
                 const luggage = Number(document.getElementById('tour-luggage').value || 0);
                 const dayLines = [...document.querySelectorAll('#tour-summary-route-stops li')].map(li => `• ${li.textContent.trim()}`);
-                const gear = selectedGearList();
                 const text = [
                     `Hi The Taxi team! I'd like a quote for a ${dayCount}-day private tour:`,
                     `Start Date: ${date}${roundTripCheckbox?.checked ? ' (Round trip)' : ''}`,
                     `Pick-up: ${startName}`,
                     `Vehicle: ${vehicleName}`,
                     `Group: ${adults} Adults${children ? `, ${children} Children` : ''}, ${luggage} Bags`,
-                    gear.length ? `Extras: ${gear.join(', ')}` : '',
                     dayLines.length ? `\nItinerary:\n${dayLines.join('\n')}` : '',
                 ].filter(Boolean).join('\n');
                 link.href = `https://wa.me/${whatsappSupportNumber}?text=${encodeURIComponent(text)}`;
@@ -2240,12 +2216,6 @@
                     }
                     return entries;
                 }, []));
-                const gear = selectedGearList();
-                if (gear.length) {
-                    const existingNote = (customAnswers.special_requests || '').trim();
-                    const gearNote = `Requested extras: ${gear.join(', ')}`;
-                    customAnswers.special_requests = existingNote ? `${existingNote}\n${gearNote}` : gearNote;
-                }
                 return {
                     vehicle_class_id: classSelect.value,
                     service_package_id: packageSelect.value || null,
@@ -2253,7 +2223,6 @@
                     duration_days: Number(document.getElementById('tour-days').value),
                     adult_count: Number(document.getElementById('tour-adults').value),
                     child_count: Number(document.getElementById('tour-children').value),
-                    child_seat_count: Number(document.getElementById('tour-child-seats').value),
                     luggage_count: Number(document.getElementById('tour-luggage').value),
                     days: itineraryDays(),
                     custom_answers: customAnswers,
@@ -2857,7 +2826,7 @@
                 renderTourSummaryDetails();
             });
             function isPricingField(input) {
-                return input.matches('#tour-date,#tour-days,#tour-time,#tour-adults,#tour-children,#tour-child-seats,#tour-luggage,#tour-package,#tour-class,#tour-start,.tour-class-choice,.tour-day-end,.tour-place-day,.tour-destination,.tour-activity,.tour-activity-day')
+                return input.matches('#tour-date,#tour-days,#tour-time,#tour-adults,#tour-children,#tour-luggage,#tour-package,#tour-class,#tour-start,.tour-class-choice,.tour-day-end,.tour-place-day,.tour-destination,.tour-activity,.tour-activity-day')
                     || (input.matches('[data-custom-name]') && !!input.closest('#tour-custom-fields'));
             }
             function handleTripFormChange(event) {
@@ -3075,7 +3044,6 @@
                     time: document.getElementById('tour-time').value,
                     adults: Number(document.getElementById('tour-adults').value || 2),
                     children: Number(document.getElementById('tour-children').value || 0),
-                    childSeats: Number(document.getElementById('tour-child-seats').value || 0),
                     luggage: Number(document.getElementById('tour-luggage').value || 0),
                     vehicleClass: classSelect.value,
                     roundTrip: Boolean(roundTripCheckbox?.checked),
@@ -3093,7 +3061,6 @@
                 if (plan.time) document.getElementById('tour-time').value = plan.time;
                 if (plan.adults != null) document.getElementById('tour-adults').value = plan.adults;
                 if (plan.children != null) document.getElementById('tour-children').value = plan.children;
-                if (plan.childSeats != null) document.getElementById('tour-child-seats').value = plan.childSeats;
                 if (plan.luggage != null) document.getElementById('tour-luggage').value = plan.luggage;
                 if (plan.start) window.jQuery(startSelect).val(plan.start).trigger('change');
                 if (roundTripCheckbox && typeof plan.roundTrip === 'boolean') roundTripCheckbox.checked = plan.roundTrip;

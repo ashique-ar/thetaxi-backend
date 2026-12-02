@@ -428,6 +428,7 @@
                                 $tourPayload = (array) ($tourInquiry->payload ?? []);
                                 $tourParty = (array) ($tourPayload['party'] ?? []);
                                 $tourDays = (array) ($tourPayload['days'] ?? []);
+                                $tourRequestedAddons = (array) ($tourPayload['requested_addons'] ?? []);
                                 $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
                                 $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
                                 $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
@@ -478,6 +479,17 @@
                                     </div>
                                 @endif
                             </div>
+                            @if ($tourRequestedAddons)
+                                <div class="border rounded-3 p-3 my-3" style="background:#f8fafc; border-color:#dbe3ec !important;">
+                                    <strong>Requested add-ons</strong>
+                                    <ul class="mb-0 mt-2 ps-3">
+                                        @foreach ($tourRequestedAddons as $addon)
+                                            <li>{{ $addon['name'] ?? 'Add-on' }} × {{ max(1, (int) ($addon['qty'] ?? 1)) }} — {{ strtoupper($addon['currency'] ?? 'LKR') }} {{ number_format((float) ($addon['amount'] ?? 0), 2) }}</li>
+                                        @endforeach
+                                    </ul>
+                                    <small class="text-muted">These extras are included in your price request and will be confirmed with the final quote.</small>
+                                </div>
+                            @endif
                             @if ($tourPriceDisplay !== null)
                                 <div class="border rounded-3 p-3 my-3" style="background:#f8fafc; border-color:#dbe3ec !important;">
                                     <div class="d-flex justify-content-between align-items-center gap-3">

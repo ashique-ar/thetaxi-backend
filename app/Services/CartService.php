@@ -992,8 +992,9 @@ class CartService
             if (($dynamicPricing['slab_scope'] ?? null) === 'first_day') {
                 $serviceTypeId = data_get($item, 'service_type_data.id');
                 $groupId = $item['vehicle_group_id'] ?? null;
-                if (!$serviceTypeId || !$groupId) {
-                    throw new \DomainException('CDW requires a service type and vehicle group.');
+                $vehicleClassId = $item['vehicle_class_id'] ?? null;
+                if (!$serviceTypeId || (!$groupId && !$vehicleClassId)) {
+                    throw new \DomainException('This add-on requires a service type and vehicle pricing class.');
                 }
                 $slab = VehiclePricingSlabDefinition::query()
                     ->where('service_type_id', $serviceTypeId)
@@ -1004,14 +1005,17 @@ class CartService
                     ->orderBy('min_days')
                     ->orderBy('sort_order')
                     ->first();
-                $rate = $slab ? VehicleGroupPricing::query()
-                    ->where('vehicle_group_id', $groupId)
-                    ->where('slab_definition_id', $slab->id)
+                $rateQuery = VehicleGroupPricing::query()
+                    ->where('slab_definition_id', $slab?->id)
                     ->where('is_active', true)
                     ->whereNull('owner_type')
-                    ->whereNull('owner_id')
-                    ->orderByDesc('priority')
-                    ->value('rate') : null;
+                    ->whereNull('owner_id');
+                if ($groupId) {
+                    $rateQuery->where('vehicle_group_id', $groupId)->whereNull('vehicle_class_id');
+                } else {
+                    $rateQuery->where('vehicle_class_id', $vehicleClassId)->whereNull('vehicle_group_id');
+                }
+                $rate = $slab ? $rateQuery->orderByDesc('priority')->value('rate') : null;
                 if (!is_numeric($rate) || (float) $rate <= 0) {
                     throw new \DomainException('CDW has no configured first-day rate for this vehicle.');
                 }
