@@ -103,6 +103,24 @@ class TourController extends Controller
 
     public function startCheckout(Request $request): JsonResponse
     {
+        $plan = $request->input('plan', []);
+        if (isset($plan['days']) && is_array($plan['days'])) {
+            foreach ($plan['days'] as &$day) {
+                if (!isset($day['stops']) || !is_array($day['stops'])) {
+                    continue;
+                }
+                foreach ($day['stops'] as &$stop) {
+                    $value = $stop['arrival_time'] ?? null;
+                    if (is_string($value) && preg_match('/^(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/', trim($value), $matches)) {
+                        $stop['arrival_time'] = $matches[1];
+                    }
+                }
+                unset($stop);
+            }
+            unset($day);
+        }
+        $request->merge(['plan' => $plan]);
+
         $data = $request->validate([
             'intent' => 'required|in:booking,quotation',
             'route_choice' => 'nullable|in:original,suggested',

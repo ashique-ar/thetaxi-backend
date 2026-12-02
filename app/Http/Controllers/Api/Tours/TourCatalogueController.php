@@ -328,6 +328,13 @@ class TourCatalogueController extends Controller
 
     public function suggestRoute(Request $request, TourRoutePlanner $planner, BookingFlowService $bookingFlow, CurrencyService $currencyService): JsonResponse
     {
+        $stops = $request->input('stops', []);
+        foreach ($stops as &$stop) {
+            $stop['arrival_time'] = $this->normalizeTourTime($stop['arrival_time'] ?? null);
+        }
+        unset($stop);
+        $request->merge(['stops' => $stops]);
+
         $data = $request->validate([
             'vehicle_class_id' => 'required|uuid',
             'package_id' => 'nullable|uuid',
@@ -484,6 +491,19 @@ class TourCatalogueController extends Controller
 
     public function previewRoute(Request $request, TourRoutePlanner $planner, \App\Services\Tours\TourItineraryQuoteService $quotes): JsonResponse
     {
+        $days = $request->input('days', []);
+        foreach ($days as &$day) {
+            if (!isset($day['stops']) || !is_array($day['stops'])) {
+                continue;
+            }
+            foreach ($day['stops'] as &$stop) {
+                $stop['arrival_time'] = $this->normalizeTourTime($stop['arrival_time'] ?? null);
+            }
+            unset($stop);
+        }
+        unset($day);
+        $request->merge(['days' => $days]);
+
         $data = $request->validate([
             'vehicle_class_id' => 'required|uuid',
             'service_package_id' => 'nullable|uuid',
@@ -779,6 +799,20 @@ class TourCatalogueController extends Controller
         }
 
         return $data;
+    }
+
+    private function normalizeTourTime(mixed $value): ?string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $value = trim($value);
+        if (preg_match('/^(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/', $value, $matches)) {
+            return $matches[1];
+        }
+
+        return $value;
     }
 
     private function assertClassPriced(?ServiceType $service): void
