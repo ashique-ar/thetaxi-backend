@@ -436,6 +436,8 @@
                                 $tourPriceDisplay = $tourPriceAmount !== null
                                     ? app(\App\Services\CurrencyService::class)->convert($tourPriceAmount, $tourPriceCurrency, $currencyCode)
                                     : null;
+                                $tourDistanceKm = $tourQuote['distance_km'] ?? null;
+                                $hasTourDistance = is_numeric($tourDistanceKm);
                             @endphp
                             <div class="reference-box">
                                 <div class="reference-label">Quote Reference</div>
@@ -461,10 +463,16 @@
                                 @if ($tourDays)
                                     <div class="tour-confirmation-days mt-3">
                                         @foreach ($tourDays as $day)
-                                            @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day))
+                                            @php
+                                                $tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day);
+                                                $tourViaNames = array_column($tourRoute['via'], 'name');
+                                            @endphp
                                             <div class="tour-confirmation-day">
                                                 <strong>Day {{ $day['day_number'] ?? $loop->iteration }}</strong>
-                                                <span>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}@if (!empty($tourRoute['via']))<small class="d-block">Via {{ implode(' → ', array_column($tourRoute['via'], 'name')) }}</small>@endif</span>
+                                                <span>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</span>
+                                                @if ($tourViaNames)
+                                                    <small class="d-block">Via {{ implode(' → ', $tourViaNames) }}</small>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>
@@ -474,8 +482,12 @@
                                 <div class="border rounded-3 p-3 my-3" style="background:#f8fafc; border-color:#dbe3ec !important;">
                                     <div class="d-flex justify-content-between align-items-center gap-3">
                                         <div><strong>{{ $hasTourQuotePrice ? 'Existing Tour quote' : 'Estimated Tour price' }}</strong>
-                                            @if (!$hasTourQuotePrice)<div class="text-muted small">Estimate only; the final price will be confirmed by our team.</div>@endif
-                                            @if (is_numeric($tourQuote['distance_km'] ?? null))<div class="text-muted small">Estimated distance: {{ number_format((float) $tourQuote['distance_km'], 1) }} km</div>@endif
+                                            @if (!$hasTourQuotePrice)
+                                                <div class="text-muted small">Estimate only; the final price will be confirmed by our team.</div>
+                                            @endif
+                                            @if ($hasTourDistance)
+                                                <div class="text-muted small">Estimated distance: {{ number_format((float) $tourDistanceKm, 1) }} km</div>
+                                            @endif
                                         </div>
                                         <strong class="text-danger fs-5">{{ getCurrencySymbol($currencyCode) }}{{ number_format($tourPriceDisplay, 2) }} <small>{{ $currencyCode }}</small></strong>
                                     </div>
