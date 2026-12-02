@@ -297,6 +297,9 @@ $themeContentType = request()->route('contentType');
 @endif @endif>
     @php($christmasEffectsEnabled = ($settings['active_season'] ?? 'none') === 'christmas' && filter_var($settings['seasonal_snowfall_enabled'] ?? false, FILTER_VALIDATE_BOOL))
     @if ($christmasEffectsEnabled)
+        @if (get_active_theme() === 'default')
+            <div class="seasonal-theme-one-garland" aria-hidden="true"></div>
+        @endif
         @include('partials.seasonal-snowfall')
     @endif
     @if (!empty($settings['google_tag_manager_id']))

@@ -9,6 +9,16 @@
         pointer-events: none;
     }
 
+    .seasonal-theme-one-garland {
+        position: fixed;
+        z-index: 9991;
+        inset: 0 0 auto;
+        height: 6px;
+        background: repeating-linear-gradient(115deg, #b6202a 0 16px, #f5d98c 16px 22px, #176b4d 22px 38px);
+        box-shadow: 0 2px 8px rgb(30 45 36 / 20%);
+        pointer-events: none;
+    }
+
     .seasonal-snowfall__flake {
         position: absolute;
         top: -1.5rem;
@@ -27,6 +37,8 @@
         pointer-events: none;
         transform: rotate(18deg);
     }
+
+    .home4-banner-section { position: relative; }
 
     .seasonal-hat::before {
         position: absolute;
