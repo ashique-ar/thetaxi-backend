@@ -1493,7 +1493,7 @@
                     document.getElementById('tour-summary-currency').textContent = '';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
-                    document.getElementById('tour-summary-price-status').textContent = 'A price is not available yet. Request a quote if you need one now.';
+                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available yet. Request a quote if you need one now.';
                     updateMobileSummaryBar('Pending');
                 } else {
                     updateMobileSummaryBar();
@@ -1522,6 +1522,15 @@
                 ].filter(Boolean).join('\n');
                 link.href = `https://wa.me/${whatsappSupportNumber}?text=${encodeURIComponent(text)}`;
             }
+            function missingTourPriceRequirements() {
+                const missing = [];
+                if (!startSelect.value) missing.push('a starting location');
+                else if (buildSelectedTourDayPlans().some(day => !day.startId || !day.endId)) missing.push('an end location for each day');
+                if (!classSelect.value) missing.push('a vehicle');
+                if (!missing.length) return '';
+                const requirements = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
+                return `Choose ${requirements} to see your trip price.`;
+            }
             function showRoutePriceSummary(routes, routeChoice = preferredRouteChoice) {
                 renderTourSummaryDetails(routes, routeChoice);
                 const route = routes?.[routeChoice];
@@ -1546,7 +1555,7 @@
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
                     document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
-                    document.getElementById('tour-summary-price-status').textContent = routePrice?.reason || 'Update your route or vehicle to get a direct price.';
+                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || routePrice?.reason || 'Update your route or vehicle to get a direct price.';
                     updateMobileSummaryBar('Pending');
                 }
                 document.getElementById('tour-summary-request-quote').hidden = !savedItinerary;
@@ -2292,13 +2301,13 @@
                         document.getElementById('tour-total-amount').classList.remove('is-pending');
                         document.getElementById('tour-summary-currency').textContent = routePrice.currency;
                         document.getElementById('tour-summary-total-label').textContent = 'Day rate';
-                        document.getElementById('tour-summary-price-status').textContent = `${reason} Complete the route to get the full-trip price.`;
+                        document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || `${reason} Complete the route to get the full-trip price.`;
                         updateMobileSummaryBar(formatted);
                     } else {
                         document.getElementById('tour-total-amount').textContent = 'Pending';
                         document.getElementById('tour-total-amount').classList.add('is-pending');
                         document.getElementById('tour-summary-currency').textContent = '';
-                        document.getElementById('tour-summary-price-status').textContent = 'A price is not available for this trip. Request a quotation to continue.';
+                        document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip. Request a quotation to continue.';
                     }
                 } catch (_) {
                     if (sequence !== liveRoutePreviewRequest) return;
@@ -2310,7 +2319,7 @@
                     document.getElementById('tour-total-amount').textContent = 'Pending';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
-                    document.getElementById('tour-summary-price-status').textContent = 'A price is not available for this trip. Request a quotation to continue.';
+                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip. Request a quotation to continue.';
                 }
             }
             function scheduleLiveRoutePreview() {
@@ -2318,7 +2327,7 @@
                 const sequence = ++liveRoutePreviewRequest;
                 const plans = buildSelectedTourDayPlans();
                 const planKey = selectedTourPlanKey();
-                if (!startSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) {
+                if (!startSelect.value || !classSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) {
                     currentLiveRouteOptions = null;
                     classPricesLoading = true;
                     classRoutePrices.clear();
@@ -2369,7 +2378,7 @@
                                 document.getElementById('tour-total-amount').textContent = 'Pending';
                                 document.getElementById('tour-total-amount').classList.add('is-pending');
                                 document.getElementById('tour-summary-currency').textContent = '';
-                                document.getElementById('tour-summary-price-status').textContent = 'A price is not available yet. Request a quote if you need one now.';
+                                document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available yet. Request a quote if you need one now.';
                             }
                         }
                     }, 650);
@@ -2393,7 +2402,7 @@
                 document.getElementById('tour-summary-currency').textContent = '';
                 currentLiveRouteOptions = null;
                 currentLiveRouteChoice = 'original';
-                document.getElementById('tour-summary-price-status').textContent = 'Getting your trip price…';
+                document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'Getting your trip price…';
                 liveRoutePreviewTimer = setTimeout(async () => {
                     try {
                         const route = await request(`${api}/route-preview`, {

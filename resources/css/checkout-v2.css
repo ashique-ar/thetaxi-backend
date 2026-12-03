@@ -93,3 +93,4 @@
 #checkout-v2 .checkout-item-route-summary p,
 #checkout-v2 .checkout-item-route-summary strong { font-size: .8125rem !important; line-height: 1.45 !important; }
 #checkout-v2 .checkout-item-route-summary strong { font-weight: 600; }
+#checkout-v2-overlays .v2-addon-price small { display: inline; margin-left: .25rem; color: #64748b; font-size: .6875rem; font-weight: 600; }

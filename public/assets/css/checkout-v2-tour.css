@@ -1,3 +1,13 @@
 #checkout-v2 .checkout-tour-notice{padding:14px 16px;border:1px solid #dbe3ec;border-radius:12px;background:#f8fafc;color:#334155;font:400 13px/1.5 Inter,system-ui,sans-serif}#checkout-v2 .checkout-tour-notice>strong{display:block;color:#0f172a;font-size:14px;font-weight:700;line-height:20px}#checkout-v2 .checkout-tour-notice>p{margin:4px 0 0;color:#64748b;font-size:13px;line-height:19px}#checkout-v2 .checkout-contact-requirement{display:flex;align-items:flex-start;gap:9px;padding:11px 13px;border:1px solid #fde68a;border-radius:10px;background:#fffbeb;color:#92400e;font:500 12px/1.5 Inter,system-ui,sans-serif}#checkout-v2 .checkout-contact-requirement[hidden]{display:none!important}#checkout-v2 .checkout-contact-requirement i{flex:none;margin-top:1px;font-size:14px}#checkout-v2 .checkout-payment-alert{padding:12px 14px;border:1px solid #dbe3ec;border-radius:12px;background:#f8fafc;color:#475569}#checkout-v2 .checkout-payment-alert-content{display:grid;gap:4px}#checkout-v2 .checkout-payment-alert-content h6{display:flex;align-items:center;gap:7px;margin:0;color:#0f172a;font:700 14px/20px Inter,system-ui,sans-serif}#checkout-v2 .checkout-payment-alert-content h6 i{color:var(--checkout-accent);font-size:14px}#checkout-v2 .checkout-payment-alert-content p{margin:0;color:#64748b;font:400 13px/19px Inter,system-ui,sans-serif}
 
 #checkout-v2 .checkout-payment-alert-content>strong{display:block;color:#0f172a;font:700 14px/20px Inter,system-ui,sans-serif}#checkout-v2 .checkout-payment-alert>div>p{margin:4px 0 0;color:#64748b;font:400 13px/19px Inter,system-ui,sans-serif}
+#checkout-v2 .v2-tour-thumb{display:flex;align-items:center;justify-content:center;color:var(--checkout-accent);font-size:22px}
+#checkout-v2 .v2-tour-plan-summary{display:grid;gap:8px;font-size:12px;line-height:1.45}
+#checkout-v2 .v2-tour-metrics{display:flex;flex-wrap:wrap;gap:4px 16px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;font-size:12px;line-height:1.45;color:#475569}
+#checkout-v2 .v2-tour-itinerary{display:grid;gap:6px}
+#checkout-v2 .v2-tour-itinerary-title{margin:0;font-size:12px;font-weight:700;line-height:1.4;color:#0f172a}
+#checkout-v2 .v2-tour-day{padding-top:6px;border-top:1px solid #e2e8f0}
+#checkout-v2 .v2-tour-day:first-of-type{padding-top:0;border-top:0}
+#checkout-v2 .v2-tour-day-route{margin:0;font-size:12px;font-weight:500;line-height:1.45;color:#334155}
+#checkout-v2 .v2-tour-day-route strong{font-weight:600;color:#0f172a}
+#checkout-v2 .v2-tour-day-meta{margin:2px 0 0;font-size:11px;line-height:1.35;color:#64748b}
