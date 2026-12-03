@@ -1072,6 +1072,9 @@ class CheckoutController extends Controller
                     $tourItem['tour_itinerary_id'] = $itineraryId;
                     $tourItem['tour_quote_id'] = null;
                     $tourItem['tour_itinerary_revision'] = (int) ($itinerary['revision'] ?? 1);
+                    $tourItem['tour_distance_km'] = is_numeric(data_get($pendingTour, 'route_summary.distance_km'))
+                        ? (float) data_get($pendingTour, 'route_summary.distance_km')
+                        : null;
                     $tourItem['tour_route_snapshot'] = $pendingTour['route_summary'] ?? [];
                     $tourItem['pickup_location'] = data_get(collect($routeDays)->first(), 'route.from', '');
                     $tourItem['dropoff_location'] = data_get(collect($routeDays)->last(), 'route.to', '');

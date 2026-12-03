@@ -17,6 +17,7 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
         ->toContain("if (is_array(\$pendingTour) && (\$pendingTour['intent'] ?? null) === 'quotation')")
         ->toContain("\$tourItem['pickup_location'] = data_get(collect(\$routeDays)->first(), 'route.from', '');")
         ->toContain("\$tourItem['dropoff_location'] = data_get(collect(\$routeDays)->last(), 'route.to', '');")
+        ->toContain("\$tourItem['tour_distance_km'] = is_numeric(data_get(\$pendingTour, 'route_summary.distance_km'))")
         ->toContain('return $this->processQuotationRequest($booking);');
 
     expect($success)->toContain(':show_pricing="true"');
