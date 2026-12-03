@@ -26,7 +26,7 @@
 #checkout-v2-overlays .v2-modal-dialog { max-width: 680px; }
 #checkout-v2-overlays .v2-modal-dialog--distance { max-width: 520px; }
 #checkout-v2-overlays .modal-content { max-height: calc(100vh - 2rem); }
-#checkout-v2-overlays .modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#checkout-v2-overlays .modal-body { min-height: 0; overflow-y: auto !important; overscroll-behavior: contain; }
 #checkout-v2-overlays .checkout-addon-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; margin-bottom: .875rem; border: 1px solid #e2e8f0; border-radius: .75rem; background: #fff; }
 #checkout-v2-overlays .checkout-addon-info { flex: 1 1 180px; min-width: 0; }
 #checkout-v2-overlays .checkout-addon-info strong, #checkout-v2-overlays .checkout-addon-info small { display: block; }
