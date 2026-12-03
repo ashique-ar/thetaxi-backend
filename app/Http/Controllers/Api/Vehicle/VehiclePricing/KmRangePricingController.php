@@ -262,7 +262,7 @@ class KmRangePricingController extends Controller
     public function toggleStatus(string $id): JsonResponse
     {
         try {
-            $rule = KmRangePricingRule::findOrFail($id);
+            $rule = KmRangePricingRule::withInactive()->findOrFail($id);
             $rule->is_active = !$rule->is_active;
             $rule->save();
 
