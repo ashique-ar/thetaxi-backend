@@ -582,7 +582,9 @@
                     <td colspan="2" style="padding: 8px 10px; background: #f7f7f8; border-left: 3px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;">Accepted Tour Itinerary</td>
                 </tr>
                 @foreach ($tourDays as $tourDay)
-                    @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay))
+                    @php
+                        $tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay);
+                    @endphp
                     <tr>
                         <td colspan="2" style="padding: 8px 10px; border-bottom: 1px solid #eef0f2; color: #17191d; font-size: 12.5px;">
                             <strong>Day {{ $tourDay['day_number'] ?? $loop->iteration }}</strong>
@@ -975,7 +977,9 @@
                 Accepted Tour itinerary</td>
         </tr>
         @foreach ($tourDays as $tourDay)
-        @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay))
+        @php
+            $tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay);
+        @endphp
         <tr>
             <td colspan="2" style="padding: 8px 10px; border-bottom: 1px solid #e5e7eb; color: #374151;">
                 <strong>Day {{ $tourDay['day_number'] ?? $loop->iteration }}</strong>
