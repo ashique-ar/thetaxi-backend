@@ -11,6 +11,9 @@ use App\Models\Cart;
 use App\Models\Inquiry;
 use App\Models\Service\ServiceType;
 use App\Models\Tours\TourItinerary;
+use App\Models\Tours\TourActivity;
+use App\Models\Tours\TourDestination;
+use App\Models\Vehicle\VehicleClass;
 use App\Models\User;
 use App\Models\Website\FAQCategory;
 use App\Services\CustomerService;
@@ -152,11 +155,33 @@ class TourController extends Controller
         $plan['adult_count'] = $data['adult_count'];
         $plan['child_count'] = $data['child_count'];
         $plan['luggage_count'] = $data['luggage_count'];
+        $tourService = app(WebsiteSettingsService::class)->getTourService(true);
+        abort_unless($tourService, 404);
+        $destinationIds = collect($plan['days'])->flatMap(fn (array $day) => [
+            $day['start_destination_id'],
+            $day['end_destination_id'],
+            ...collect($day['stops'])->where('kind', 'destination')->pluck('catalogue_id')->all(),
+        ])->unique()->all();
+        $activityIds = collect($plan['days'])->flatMap(fn (array $day) => collect($day['stops'])
+            ->where('kind', 'activity')->pluck('catalogue_id'))->unique()->all();
+        $destinationNames = TourDestination::query()->where('service_type_id', $tourService->id)
+            ->where('is_published', true)->whereIn('id', $destinationIds)->pluck('name', 'id');
+        $activityNames = TourActivity::query()->where('is_published', true)->where('is_selectable', true)
+            ->whereHas('destination', fn ($query) => $query->where('service_type_id', $tourService->id)->where('is_published', true))
+            ->whereIn('id', $activityIds)->pluck('name', 'id');
+        $routeSummary = collect($plan['days'])->map(fn (array $day) => [
+            'day_number' => (int) $day['day_number'],
+            'start_time' => $day['start_time'],
+            'start' => $destinationNames->get($day['start_destination_id'], 'Start location'),
+            'end' => $destinationNames->get($day['end_destination_id'], 'End location'),
+            'stops' => collect($day['stops'])->map(fn (array $stop) => $stop['kind'] === 'activity'
+                ? $activityNames->get($stop['catalogue_id'], 'Activity')
+                : $destinationNames->get($stop['catalogue_id'], 'Tour stop'))->all(),
+        ])->all();
         $routeChoiceForCheckout = $data['route_choice'] ?? 'original';
 
         $routePrice = null;
-        if ($data['intent'] === 'booking') {
-            $routePricingRequest = Request::create('/api/public/tours/route-preview', 'POST', [
+        $routePricingRequest = Request::create('/api/public/tours/route-preview', 'POST', [
             'vehicle_class_id' => $plan['vehicle_class_id'],
             'service_package_id' => $plan['service_package_id'] ?? null,
             'start_date' => $plan['start_date'],
@@ -178,32 +203,49 @@ class TourController extends Controller
                 ], $day['stops'], array_keys($day['stops'])),
             ], $plan['days']),
             ]);
-            $routePricingRequest->headers->set('Accept', 'application/json');
-            $routePricing = app(\App\Http\Controllers\Api\Tours\TourCatalogueController::class)
+        $routePricingRequest->headers->set('Accept', 'application/json');
+        $routePricing = app(\App\Http\Controllers\Api\Tours\TourCatalogueController::class)
                 ->previewRoute(
                     $routePricingRequest,
                     app(\App\Services\Tours\TourRoutePlanner::class),
                     app(TourItineraryQuoteService::class)
                 )->getData(true)['data'] ?? [];
-            $routeChoice = $data['route_choice'] ?? 'original';
-            if ($routeChoice === 'suggested' && empty($routePricing['changed'])) {
-                $routeChoice = 'original';
-            }
-            $routeChoiceForCheckout = $routeChoice;
-            $routePrice = data_get($routePricing, $routeChoice.'.quote', $routePricing['quote'] ?? null);
-            abort_unless(
-                is_array($routePrice) && ($routePrice['status'] ?? null) === 'priced'
-                && is_numeric($routePrice['total_amount'] ?? null)
-                && app(CurrencyService::class)->isValidCurrency((string) ($routePrice['currency'] ?? '')),
-                422,
-                'A direct Tour price is not available for this route yet. Please update your route and try again.'
-            );
+        $routeChoice = $data['route_choice'] ?? 'original';
+        if ($routeChoice === 'suggested' && empty($routePricing['changed'])) {
+            $routeChoice = 'original';
         }
+        $routeChoiceForCheckout = $routeChoice;
+        $routePrice = data_get($routePricing, $routeChoice.'.quote', $routePricing['quote'] ?? null);
+        if ($data['intent'] === 'booking') {
+                abort_unless(
+                    is_array($routePrice) && ($routePrice['status'] ?? null) === 'priced'
+                    && is_numeric($routePrice['total_amount'] ?? null)
+                    && app(CurrencyService::class)->isValidCurrency((string) ($routePrice['currency'] ?? '')),
+                    422,
+                    'A direct Tour price is not available for this route yet. Please update your route and try again.'
+                );
+        }
+        $routeDaysByNumber = collect($routePricing['days'] ?? [])->keyBy('day_number');
+        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber): array {
+                $routeDay = $routeDaysByNumber->get($day['day_number'], []);
+                return $day + [
+                    'distance_km' => $routeDay['distance_km'] ?? null,
+                    'drive_seconds' => $routeDay['duration_seconds'] ?? null,
+                    'schedule' => $routeDay['schedule'] ?? [],
+                ];
+        })->all();
 
+        $vehicleClass = VehicleClass::query()->find($plan['vehicle_class_id']);
         $request->session()->put('tour_checkout_pending', [
             'intent' => $data['intent'],
             'route_choice' => $routeChoiceForCheckout,
             'plan' => $plan,
+            'route_summary' => [
+                'distance_km' => is_numeric($routePricing['distance_km'] ?? null) ? (float) $routePricing['distance_km'] : null,
+                'drive_seconds' => is_numeric($routePricing['duration_seconds'] ?? null) ? (int) $routePricing['duration_seconds'] : null,
+                'vehicle_class' => $vehicleClass?->name,
+                'days' => $routeSummary,
+            ],
             'route_price' => is_array($routePrice) && ($routePrice['status'] ?? null) === 'priced' ? [
                 'amount' => (float) $routePrice['total_amount'],
                 'currency' => strtoupper((string) $routePrice['currency']),

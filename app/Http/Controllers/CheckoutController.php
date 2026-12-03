@@ -259,6 +259,8 @@ class CheckoutController extends Controller
             'pickup_date' => $startDate,
             'return_date' => $startDate ? \Illuminate\Support\Carbon::parse($startDate)->addDays($days - 1)->toDateString() : null,
             'days' => $days,
+            'adult_count' => (int) ($plan['adult_count'] ?? 0),
+            'child_count' => (int) ($plan['child_count'] ?? 0),
             'passenger_count' => (int) ($plan['adult_count'] ?? 0) + (int) ($plan['child_count'] ?? 0),
             'luggage_count' => (int) ($plan['luggage_count'] ?? 0),
             'child_seat_count' => (int) ($plan['child_seat_count'] ?? 0),
@@ -698,6 +700,7 @@ class CheckoutController extends Controller
 
         $pendingTourCheckout = $request->session()->get('tour_checkout_pending');
         $tourPlanPending = is_array($pendingTourCheckout) && is_array($pendingTourCheckout['plan'] ?? null);
+        $tourPlanPendingRouteSummary = is_array($pendingTourCheckout['route_summary'] ?? null) ? $pendingTourCheckout['route_summary'] : [];
         $tourPlanPendingIntent = data_get($pendingTourCheckout, 'intent', 'booking');
         $tourPlanPendingPrice = data_get($pendingTourCheckout, 'route_price');
         $paymentType = $request->old('payment_type', $request->query('type', data_get($pendingTourCheckout, 'intent') === 'quotation' ? 'quotation' : 'full'));
@@ -759,7 +762,8 @@ class CheckoutController extends Controller
             'tourCheckoutCustomer',
             'tourPlanPending',
             'tourPlanPendingIntent',
-            'tourPlanPendingPrice'
+            'tourPlanPendingPrice',
+            'tourPlanPendingRouteSummary'
         ));
     }
 
