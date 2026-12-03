@@ -18,23 +18,28 @@
     @endif
 </p>
 
-<!-- Quote Reference & Quick Action Bar -->
-<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-left: 4px solid {{ $brandColor }}; border-radius: 6px; margin-bottom: 18px;">
+<!-- 2-Column At-a-Glance Quote Summary -->
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px;">
     <tr>
-        <td style="padding: 12px 16px; vertical-align: middle;">
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 2px;">Quotation Reference</div>
-            <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px;">{{ $booking->booking_number }}</div>
-        </td>
-        <td align="right" style="padding: 12px 16px; vertical-align: middle; text-align: right;">
+        <td width="52%" style="width: 52%; vertical-align: top; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-left: 4px solid {{ $brandColor }}; border-radius: 6px; padding: 12px 14px;">
+            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 3px;">Quotation Reference</div>
+            <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px; margin-bottom: 8px;">{{ $booking->booking_number }}</div>
             @if ($staffRequested && $checkoutLink)
-                <a href="{{ $checkoutLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 9px 18px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
+                <a href="{{ $checkoutLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 7px 14px; border-radius: 4px; text-decoration: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
                     Review Quotation
                 </a>
             @else
-                <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 5px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
+                <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 4px 10px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
                     {{ $staffRequested ? 'Quote Ready' : 'Request Received' }}
                 </span>
             @endif
+        </td>
+        <td width="10" style="width: 10px;">&nbsp;</td>
+        <td width="48%" style="width: 48%; vertical-align: top; background-color: #ffffff; border: 1px solid #e3e4e7; border-radius: 6px; padding: 12px 14px;">
+            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 3px;">Prepared For</div>
+            <div style="font-size: 13.5px; font-weight: 700; color: #17191d; margin-bottom: 3px;">{{ $customerName }}</div>
+            @if ($booking->customer?->phone)<div style="font-size: 12px; color: #656970;">{{ $booking->customer->phone }}</div>@endif
+            @if ($booking->customer?->email)<div style="font-size: 12px; color: #656970; word-break: break-all;">{{ $booking->customer->email }}</div>@endif
         </td>
     </tr>
 </table>

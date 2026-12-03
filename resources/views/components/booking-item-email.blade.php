@@ -398,6 +398,235 @@
     }, $addonsList);
 @endphp
 
+@if ($isTheme04)
+    @php
+        if ($defaultImage) {
+            $imageUrl = preg_match('/^https?:\/\//', $defaultImage)
+                ? $defaultImage
+                : (s3_asset($defaultImage) ?? app('url')->asset(ltrim($defaultImage, '/')));
+        } else {
+            $imageUrl = asset('assets/img/default-vehicle.jpg');
+        }
+    @endphp
+    <div class="booking-item-email t4-booking-item-card"
+        style="background-color: #ffffff; border: 1px solid #e3e4e7; border-left: 4px solid {{ $t4Accent }}; border-radius: 4px; padding: 14px; margin-bottom: 14px;">
+        <!-- Header -->
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
+            <tr>
+                @if ($isTourItem)
+                    <td style="width: 56px; padding-right: 12px; vertical-align: middle;">
+                        <div style="width: 56px; height: 42px; text-align: center; line-height: 42px; border-radius: 4px; border: 1px solid #e3e4e7; background: #f7f7f8; color: {{ $t4Accent }}; font-size: 11px; font-weight: 700; text-transform: uppercase;">TOUR</div>
+                    </td>
+                @elseif ($imageUrl)
+                    <td style="width: 96px; padding-right: 12px; vertical-align: middle;">
+                        <img src="{{ $imageUrl }}" alt="{{ $vehicleGroupName }}" style="width: 96px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid #e3e4e7; display: block;">
+                    </td>
+                @endif
+                <td style="vertical-align: middle;">
+                    <div style="font-size: 15px; font-weight: 700; color: #17191d; margin-bottom: 4px;">
+                        {{ $isTourItem ? 'Tour' : 'Vehicle' }} {{ $index + 1 }}: {{ $purchasedClassName }}
+                    </div>
+                    <span style="display: inline-block; background-color: #f7f7f8; color: #17191d; border: 1px solid #e3e4e7; border-left: 3px solid {{ $t4Accent }}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                        {{ $serviceTypeName }}
+                    </span>
+                    @if (!$isDayPackage)
+                        <span style="display: inline-block; margin-left: 6px; background-color: #ffffff; color: #656970; border: 1px solid #e3e4e7; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">
+                            {{ $tripTypeLabel }}
+                        </span>
+                    @endif
+                </td>
+            </tr>
+        </table>
+
+        <!-- 2-Column Pickup -> Dropoff Route Grid -->
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 10px;">
+            <tr>
+                <td width="50%" style="width: 50%; vertical-align: top; background-color: #fff5f5; border: 1px solid #e3e4e7; border-left: 3px solid {{ $t4Accent }}; border-radius: 4px; padding: 10px 12px;">
+                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #656970; margin-bottom: 4px;">Pickup</div>
+                    <div style="font-size: 13px; font-weight: 700; color: {{ $t4Accent }}; margin-bottom: 4px;">{{ $pickupDateTime }}</div>
+                    <div style="font-size: 12.5px; color: #17191d; line-height: 1.4;">
+                        {!! str_replace('(Airport)', '<strong style="color: ' . $t4Accent . ';">(Airport)</strong>', htmlspecialchars($pickupAddress)) !!}
+                    </div>
+                </td>
+                <td width="8" style="width: 8px;">&nbsp;</td>
+                <td width="50%" style="width: 50%; vertical-align: top; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-radius: 4px; padding: 10px 12px;">
+                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #656970; margin-bottom: 4px;">
+                        {{ $item->is_self_driven ? 'Return' : 'Dropoff' }}
+                    </div>
+                    @if ($isReturnTrip)
+                        <div style="font-size: 13px; font-weight: 700; color: #17191d; margin-bottom: 4px;">{{ $returnDateTime }}</div>
+                    @elseif ($item->to_date && $item->from_date && $item->to_date->toDateString() !== $item->from_date->toDateString())
+                        <div style="font-size: 13px; font-weight: 700; color: #17191d; margin-bottom: 4px;">{{ $formatDateTime($item->to_date, $toTime) }}</div>
+                    @endif
+                    @if (!$isDayPackage)
+                        <div style="font-size: 12.5px; color: #17191d; line-height: 1.4;">
+                            {!! str_replace('(Airport)', '<strong style="color: ' . $t4Accent . ';">(Airport)</strong>', htmlspecialchars($dropoffAddress)) !!}
+                        </div>
+                        @if (!empty($routeSummaryLines))
+                            <div style="margin-top: 4px; color: #656970; font-size: 11.5px; line-height: 1.4;">
+                                @foreach ($routeSummaryLines as $line)
+                                    <div>{{ $line }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+                    @endif
+                </td>
+            </tr>
+        </table>
+
+        @if ($showReturnLocations)
+            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 10px;">
+                <tr>
+                    <td width="50%" style="width: 50%; vertical-align: top; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-radius: 4px; padding: 8px 12px;">
+                        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #656970; margin-bottom: 2px;">Return Pickup</div>
+                        <div style="font-size: 12.5px; color: #17191d;">{!! str_replace('(Airport)', '<strong style="color: ' . $t4Accent . ';">(Airport)</strong>', htmlspecialchars($returnPickupAddress)) !!}</div>
+                    </td>
+                    <td width="8" style="width: 8px;">&nbsp;</td>
+                    <td width="50%" style="width: 50%; vertical-align: top; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-radius: 4px; padding: 8px 12px;">
+                        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #656970; margin-bottom: 2px;">Return Dropoff</div>
+                        <div style="font-size: 12.5px; color: #17191d;">{!! str_replace('(Airport)', '<strong style="color: ' . $t4Accent . ';">(Airport)</strong>', htmlspecialchars($returnDropoffAddress)) !!}</div>
+                    </td>
+                </tr>
+            </table>
+        @endif
+
+        <!-- Specs, Distance, Add-ons & Pricing Ledger -->
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; border: 1px solid #e3e4e7; border-radius: 4px;">
+            @if ($show_pricing && !$isDayPackage && $minimumKmApplied && $minimumKm)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970; width: 38%;">Minimum KM Charge</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;">
+                        <strong>{{ number_format($minimumKm, 0) }} km</strong>
+                        @if (is_numeric($actualJourneyDistance))
+                            <small style="color: #656970;">(Actual: {{ number_format($actualJourneyDistance, 1) }} km)</small>
+                        @endif
+                    </td>
+                </tr>
+            @endif
+            @if ($freeKmPerDay)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970; width: 38%;">{{ $isDayPackage ? 'Total Included KM' : 'Free KM per Day' }}</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;">
+                        <strong>{{ number_format($isDayPackage ? ($effectiveAllowedTotalKm ?: ($freeKmPerDay * $kmAllowanceDays)) : $freeKmPerDay, 0) }} km</strong>
+                        @if ($isDayPackage)<small style="color: #656970;">({{ $kmAllowanceDays }} {{ Str::plural('day', $kmAllowanceDays) }})</small>@endif
+                    </td>
+                </tr>
+                @if (!$isDayPackage && $effectiveAllowedTotalKm)
+                    <tr>
+                        <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970;">Total Allowed KM</td>
+                        <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;"><strong>{{ number_format($effectiveAllowedTotalKm, 0) }} km</strong> <small style="color: #656970;">({{ $kmAllowanceDays }} days)</small></td>
+                    </tr>
+                @endif
+            @elseif($freeKmPerPackage)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970; width: 38%;">{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;"><strong>{{ number_format($freeKmPerPackage, 0) }} km</strong> @unless ($isDayPackage)<small style="color: #656970;">(per package)</small>@endunless</td>
+                </tr>
+            @elseif($allowedTotalKm)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970; width: 38%;">{{ $isDayPackage ? 'Total Included KM' : 'Included KM' }}</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;"><strong>{{ number_format($allowedTotalKm, 0) }} km</strong></td>
+                </tr>
+            @elseif($packageKmLabel)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970; width: 38%;">Selected Package</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;"><strong>{{ $packageKmLabel }}</strong></td>
+                </tr>
+            @endif
+
+            @if ($show_pricing && $extraKilometers > 0)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970;">Extra Kilometers</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;">
+                        {{ number_format($extraKilometers) }} km
+                        @if ($extraKmPrice > 0) @ {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $currencyService->fractionDigits($displayCurrencyCode)) }}/km @endif
+                        @if ($extraKmTotal > 0)<span style="float: right; color: {{ $t4Accent }}; font-weight: 600;">{{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $displayExtraKmTotal)), 0) }}</span>@endif
+                    </td>
+                </tr>
+            @endif
+
+            @if ($show_pricing && $extraKilometers > 0 && $displayBaseTotalKm !== null)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970;">Total KM</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;">
+                        <strong>{{ number_format($displayBaseTotalKm, 1) }} km</strong>
+                        @if ($extraKilometers > 0 && $totalKmWithExtra !== null)<small style="color: #656970;"> + {{ number_format((float) $extraKilometers, 0) }} km extra = {{ number_format($totalKmWithExtra, 1) }} km</small>@endif
+                    </td>
+                </tr>
+            @endif
+
+            @if ($extraKmPrice)
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970;">Extra KM Rate</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;"><strong>{{ $displayCurrencyLabel }} {{ number_format(max(0, $displayExtraKmPrice), $currencyService->fractionDigits($displayCurrencyCode)) }}</strong> per km</td>
+                </tr>
+            @endif
+
+            @if ($show_pricing && !empty($addonsList))
+                <tr>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970; vertical-align: top;">Selected Add-ons</td>
+                    <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 12.5px; color: #17191d;">
+                        @foreach ($displayAddons as $addon)
+                            <div style="margin-bottom: 3px;">
+                                <strong>{{ $addon['name'] }}</strong>
+                                <small style="color: #656970;">(Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0) x {{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['rate'])), 0) }}@elseif ($addon['total'] > 0 && $addon['qty'] > 0) - Avg: {{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['total'] / $addon['qty'])), 0) }}@endif)</small>
+                                <span style="float: right; color: {{ $t4Accent }}; font-weight: 600;">{{ $displayCurrencyLabel }} {{ number_format(floor(max(0, $addon['total'])), 0) }}</span>
+                            </div>
+                        @endforeach
+                    </td>
+                </tr>
+            @endif
+
+            @if ($isTourItem)
+                <tr>
+                    <td colspan="2" style="padding: 8px 10px; background: #f7f7f8; border-left: 3px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;">Accepted Tour Itinerary</td>
+                </tr>
+                @foreach ($tourDays as $tourDay)
+                    @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $tourDay))
+                    <tr>
+                        <td colspan="2" style="padding: 8px 10px; border-bottom: 1px solid #eef0f2; color: #17191d; font-size: 12.5px;">
+                            <strong>Day {{ $tourDay['day_number'] ?? $loop->iteration }}</strong>
+                            @if (!empty($tourDay['service_date'])) · {{ \Carbon\Carbon::parse($tourDay['service_date'])->format('M d, Y') }} @endif
+                            @if (!empty($tourDay['start_time'])) · starts {{ $tourDay['start_time'] }} @endif
+                            <div style="margin-top: 3px;"><strong>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</strong>
+                                @if (!empty($tourRoute['via']))<br><span style="color: #656970;">Via @foreach ($tourRoute['via'] as $vIdx => $tourSegment)@if ($vIdx > 0) → @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival'])) (~{{ $tourSegment['stop']['estimated_arrival'] }})@endif @if (!empty($tourSegment['stop']['visit_duration_minutes']))({{ $tourSegment['stop']['visit_duration_minutes'] }} min)@endif @endforeach</span>@endif
+                            </div>
+                            <small style="color: #656970;">Stop arrival times are estimates in the day’s local time zone.</small>
+                        </td>
+                    </tr>
+                @endforeach
+                <tr>
+                    <td colspan="2" style="padding: 7px 10px; color: #656970; font-size: 12px; border-bottom: 1px solid #eef0f2;">
+                        {{ $metadata['activity_entry_note'] ?? 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately. Activity booking will be introduced in a future release.' }}
+                    </td>
+                </tr>
+            @endif
+
+            @if ($show_pricing)
+                @if (abs((float) $displayBaseItemTotal - (float) $displayItemGrandTotal) > 0.01)
+                    <tr>
+                        <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; background-color: #fafafa; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #656970;">Base Fare</td>
+                        <td style="padding: 7px 10px; border-bottom: 1px solid #eef0f2; font-size: 13px; font-weight: 600; color: #17191d; text-align: right;">
+                            {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayBaseItemTotal), 2) }}
+                            @if ($isReturnTrip && !empty($returnDiscountPct) && $returnDiscountPct > 0)
+                                <small style="color: {{ $t4Accent }}; margin-left: 6px;">({{ $returnDiscountPct }}% return discount)</small>
+                            @endif
+                        </td>
+                    </tr>
+                @endif
+                <tr style="background-color: #f7f7f8; border-top: 2px solid {{ $t4Accent }};">
+                    <td style="padding: 9px 10px; font-size: 12.5px; font-weight: 700; color: #17191d;">Booking Item Total</td>
+                    <td style="padding: 9px 10px; font-size: 15px; font-weight: 700; color: {{ $t4Accent }}; text-align: right;">
+                        {{ $displayCurrencyLabel }} {{ number_format(max(0, $displayItemGrandTotal), 2) }}
+                        @if ($addonsTotal > 0 || $extraKmTotal > 0)
+                            <small style="display: block; color: #656970; font-size: 11px; font-weight: 400; margin-top: 2px;">Includes add-ons and extra kilometers</small>
+                        @endif
+                    </td>
+                </tr>
+            @endif
+        </table>
+    </div>
+@else
 <div class="{{ $isTheme04 ? 'booking-item-email t4-booking-item-card' : 'booking-item-email' }}"
     style="{{ $isTheme04 ? "background-color: #ffffff; border: 1px solid #e3e4e7; border-left: 4px solid {$t4Accent}; border-radius: 4px; padding: 16px; margin-bottom: 18px;" : 'background-color: #fff; border: 1px solid #dfe3e8; border-top: 4px solid #BF2629; border-radius: 10px; padding: 16px; margin-bottom: 18px;' }}">
     <div style="display: flex; align-items: flex-start; gap: 12px;">
@@ -814,3 +1043,4 @@
     </table>
 
 </div>
+@endif

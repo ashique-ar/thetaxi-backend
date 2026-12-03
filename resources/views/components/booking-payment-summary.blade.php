@@ -9,6 +9,8 @@
 ])
 
 @php
+    $isTheme04 = ($emailTheme ?? (function_exists('get_active_theme') ? get_active_theme() : 'default')) === 'theme-04';
+    $t4Accent = $brandColor ?? '#d71920';
     $currencyService = app(\App\Services\CurrencyService::class);
     $currency = strtoupper(trim((string) $currency));
     $currencyDigits = $currencyService->fractionDigits($currency);
@@ -169,6 +171,78 @@
     }
 @endphp
 
+@if ($isTheme04)
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="booking-payment-summary" style="width: 100%; border-collapse: collapse; border: 1px solid #e3e4e7; border-radius: 4px; background-color: #ffffff;">
+    <tr>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">Subtotal</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->base_amount ?? 0)), 2) }}</td>
+    </tr>
+    @if ($normalAddonCharges > 0)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">Add-on Charges</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $currency }} {{ number_format(max(0, $normalAddonCharges), $currencyDigits) }}</td>
+        </tr>
+    @endif
+    @if ($extraKmCharges > 0)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">Extra KM Charges</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $currency }} {{ number_format(max(0, $extraKmCharges), $currencyDigits) }}</td>
+        </tr>
+    @endif
+    @if (($booking->service_fee ?? 0) > 0)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">Service Fee</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->service_fee)), $currencyDigits) }}</td>
+        </tr>
+    @endif
+    @if (($booking->tax_amount ?? 0) > 0)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">{{ config('booking.tax.label', 'NBT') }} ({{ $taxRateDisplay }}%)</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->tax_amount)), $currencyDigits) }}</td>
+        </tr>
+    @endif
+    @if (($booking->vat_amount ?? 0) > 0)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">{{ config('booking.vat.label', 'VAT') }} ({{ $vatRateDisplay }}%)</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->vat_amount)), $currencyDigits) }}</td>
+        </tr>
+    @endif
+    @if (($booking->discount_amount ?? 0) > 0)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">Discount</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: {{ $t4Accent }}; text-align: right; font-weight: 600;">-{{ $currency }} {{ number_format(max(0, $convertDisplayAmount($booking->discount_amount)), $currencyDigits) }}</td>
+        </tr>
+    @endif
+    <tr class="booking-payment-total-row" style="background-color: #f7f7f8; border-top: 2px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7;">
+        <td style="padding: 10px 12px; font-size: 13.5px; font-weight: 700; color: #17191d;">{{ $totalLabel }}</td>
+        <td style="padding: 10px 12px; font-size: 16px; font-weight: 700; color: {{ $t4Accent }}; text-align: right;">{{ $currency }} {{ number_format(max(0, $totalEstimated), $currencyDigits) }}</td>
+    </tr>
+    @foreach ($paymentRows as $paymentRow)
+        <tr class="{{ $paymentRow['class'] }}" style="background-color: #fff5f5; border-bottom: 1px solid #eef0f2;">
+            <td style="padding: 8px 12px; font-size: 13px; color: #17191d;">
+                @if ($paymentRow['strong'])<strong>{{ $paymentRow['label'] }}</strong>@else{{ $paymentRow['label'] }}@endif
+            </td>
+            <td style="padding: 8px 12px; font-size: 13px; color: #17191d; text-align: right;">
+                @if ($paymentRow['strong'])<strong>{{ $paymentRow['value'] }}</strong>@else{{ $paymentRow['value'] }}@endif
+            </td>
+        </tr>
+    @endforeach
+    @if ($show_method)
+        <tr>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #656970;">Payment Method</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #eef0f2; font-size: 13px; color: #17191d; text-align: right; font-weight: 500;">{{ $paymentMethodLabel }}</td>
+        </tr>
+    @endif
+    @if ($show_status)
+        <tr>
+            <td style="padding: 8px 12px; font-size: 13px; color: #656970;">Payment Status</td>
+            <td style="padding: 8px 12px; text-align: right;">
+                <span style="display: inline-block; padding: 3px 9px; border-radius: 4px; background-color: #f7f7f8; border: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">{{ $paymentStatusBadgeText }}</span>
+            </td>
+        </tr>
+    @endif
+</table>
+@else
 <table class="info-table booking-payment-summary" style="width: 100%; border-collapse: collapse; table-layout: fixed;">
     <tr>
         <td>Subtotal</td>
@@ -251,4 +325,5 @@
         </tr>
     @endif
 </table>
+@endif
 <x-booking-refundable-deposit :booking="$booking" :currency="$currency" />

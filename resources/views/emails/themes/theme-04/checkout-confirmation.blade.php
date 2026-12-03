@@ -21,23 +21,28 @@
     @endif
 </p>
 
-<!-- Reference & Quick Action Bar -->
-<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-left: 4px solid {{ $brandColor }}; border-radius: 6px; margin-bottom: 18px;">
+<!-- 2-Column At-a-Glance Summary -->
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px;">
     <tr>
-        <td style="padding: 12px 16px; vertical-align: middle;">
-            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 2px;">Booking Reference</div>
-            <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px;">{{ $booking->booking_number }}</div>
-        </td>
-        <td align="right" style="padding: 12px 16px; vertical-align: middle; text-align: right;">
+        <td width="52%" style="width: 52%; vertical-align: top; background-color: #f7f7f8; border: 1px solid #e3e4e7; border-left: 4px solid {{ $brandColor }}; border-radius: 6px; padding: 12px 14px;">
+            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 3px;">Booking Reference</div>
+            <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px; margin-bottom: 8px;">{{ $booking->booking_number }}</div>
             @if ($booking->payment_status === 'pending' && !$isFallbackPaymentLink)
-                <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 9px 18px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
+                <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 7px 14px; border-radius: 4px; text-decoration: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
                     Pay {{ $currencyCode }} {{ number_format(floor(max(0, $booking->amount_to_pay ?? $booking->total_estimated - ($booking->amount_paid ?? 0))), 0) }}
                 </a>
             @else
-                <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 5px 12px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
+                <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 4px 10px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
                     {{ $booking->payment_status === 'paid' ? 'Confirmed' : ($booking->status === 'quotation_requested' ? 'Quote Requested' : 'Received') }}
                 </span>
             @endif
+        </td>
+        <td width="10" style="width: 10px;">&nbsp;</td>
+        <td width="48%" style="width: 48%; vertical-align: top; background-color: #ffffff; border: 1px solid #e3e4e7; border-radius: 6px; padding: 12px 14px;">
+            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 3px;">Prepared For</div>
+            <div style="font-size: 13.5px; font-weight: 700; color: #17191d; margin-bottom: 3px;">{{ $customerName }}</div>
+            @if ($customerPhone)<div style="font-size: 12px; color: #656970;">{{ $customerPhone }}</div>@endif
+            @if ($customerEmail)<div style="font-size: 12px; color: #656970; word-break: break-all;">{{ $customerEmail }}</div>@endif
         </td>
     </tr>
 </table>
@@ -172,17 +177,30 @@
     </table>
 @endif
 
-<!-- Support Contact Card -->
+<!-- Horizontal 3-Column Support Bar -->
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
-    <tr><td colspan="2" style="{{ $t4SectionHead }}">Need Assistance? (24/7 Support)</td></tr>
-    @if($supportPhone)
-        <tr><td style="{{ $t4Label }}">Phone</td><td style="{{ $t4Value }}"><a href="tel:{{ $supportPhoneTel }}" style="color: {{ $brandColor }}; text-decoration: none; font-weight: 600;">{{ $supportPhone }}</a></td></tr>
-    @endif
-    <tr><td style="{{ $t4Label }}">Email</td><td style="{{ $t4Value }}"><a href="mailto:{{ $supportEmail }}" style="color: {{ $brandColor }}; text-decoration: none; font-weight: 600;">{{ $supportEmail }}</a></td></tr>
-    <tr><td style="{{ $t4Label }}">Website</td><td style="{{ $t4Value }}"><a href="{{ $supportWebsite }}" style="color: {{ $brandColor }}; text-decoration: none; font-weight: 600;">{{ $supportWebsite }}</a></td></tr>
-    @if($supportWhatsapp)
-        <tr><td style="{{ $t4Label }}">WhatsApp</td><td style="{{ $t4Value }}"><a href="https://wa.me/{{ $supportWhatsappUrl }}" style="color: {{ $brandColor }}; text-decoration: none; font-weight: 600;">{{ $supportWhatsapp }}</a></td></tr>
-    @endif
+    <tr><td colspan="3" style="{{ $t4SectionHead }}">Need Assistance? (24/7 Support)</td></tr>
+    <tr>
+        @if($supportPhone)
+            <td style="padding: 10px 12px; border-right: 1px solid #eef0f2; vertical-align: top;">
+                <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #656970; margin-bottom: 2px;">Phone</div>
+                <a href="tel:{{ $supportPhoneTel }}" style="font-size: 12.5px; color: {{ $brandColor }}; text-decoration: none; font-weight: 600;">{{ $supportPhone }}</a>
+            </td>
+        @endif
+        <td style="padding: 10px 12px; border-right: 1px solid #eef0f2; vertical-align: top;">
+            <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #656970; margin-bottom: 2px;">Email</div>
+            <a href="mailto:{{ $supportEmail }}" style="font-size: 12.5px; color: {{ $brandColor }}; text-decoration: none; font-weight: 600; word-break: break-all;">{{ $supportEmail }}</a>
+        </td>
+        <td style="padding: 10px 12px; vertical-align: top;">
+            @if($supportWhatsapp)
+                <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #656970; margin-bottom: 2px;">WhatsApp</div>
+                <a href="https://wa.me/{{ $supportWhatsappUrl }}" style="font-size: 12.5px; color: {{ $brandColor }}; text-decoration: none; font-weight: 600;">{{ $supportWhatsapp }}</a>
+            @else
+                <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #656970; margin-bottom: 2px;">Website</div>
+                <a href="{{ $supportWebsite }}" style="font-size: 12.5px; color: {{ $brandColor }}; text-decoration: none; font-weight: 600; word-break: break-all;">{{ $supportWebsite }}</a>
+            @endif
+        </td>
+    </tr>
 </table>
 
 <p style="text-align: center; color: #656970; font-size: 13px; margin: 16px 0 4px;">
