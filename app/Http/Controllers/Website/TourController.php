@@ -169,15 +169,20 @@ class TourController extends Controller
         $activityNames = TourActivity::query()->where('is_published', true)->where('is_selectable', true)
             ->whereHas('destination', fn ($query) => $query->where('service_type_id', $tourService->id)->where('is_published', true))
             ->whereIn('id', $activityIds)->pluck('name', 'id');
-        $routeSummary = collect($plan['days'])->map(fn (array $day) => [
-            'day_number' => (int) $day['day_number'],
-            'start_time' => $day['start_time'],
-            'start' => $destinationNames->get($day['start_destination_id'], 'Start location'),
-            'end' => $destinationNames->get($day['end_destination_id'], 'End location'),
-            'stops' => collect($day['stops'])->map(fn (array $stop) => $stop['kind'] === 'activity'
+        $routeSummary = collect($plan['days'])->map(function (array $day) use ($destinationNames, $activityNames): array {
+            $start = $destinationNames->get($day['start_destination_id'], 'Start location');
+            $end = $destinationNames->get($day['end_destination_id'], 'End location');
+            $stops = collect($day['stops'])->map(fn (array $stop) => $stop['kind'] === 'activity'
                 ? $activityNames->get($stop['catalogue_id'], 'Activity')
-                : $destinationNames->get($stop['catalogue_id'], 'Tour stop'))->all(),
-        ])->all();
+                : $destinationNames->get($stop['catalogue_id'], 'Tour stop'))
+                ->map(fn (string $name) => ['name' => $name])->all();
+
+            return [
+                'day_number' => (int) $day['day_number'],
+                'start_time' => $day['start_time'],
+                'route' => \App\Support\Tours\TourRouteFormatter::summary(['start' => $start, 'stops' => $stops, 'end' => $end]),
+            ];
+        })->all();
         $routeChoiceForCheckout = $data['route_choice'] ?? 'original';
 
         $routePrice = null;
@@ -231,7 +236,6 @@ class TourController extends Controller
                 return $day + [
                     'distance_km' => $routeDay['distance_km'] ?? null,
                     'drive_seconds' => $routeDay['duration_seconds'] ?? null,
-                    'schedule' => $routeDay['schedule'] ?? [],
                 ];
         })->all();
 

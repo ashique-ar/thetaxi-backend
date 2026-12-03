@@ -20,29 +20,29 @@
         @foreach ($cart as $key => $item)
             @if ($tourPlanPending && !empty($item['is_tour_pending']))
                 <li class="border-b border-slate-100 p-5">
-                    <h3 class="text-sm font-bold text-slate-900">Private Tour Plan</h3>
-                    <p class="mt-1 text-xs text-slate-500">{{ \Carbon\Carbon::parse($item['pickup_date'])->format('M d, Y') }} – {{ \Carbon\Carbon::parse($item['return_date'])->format('M d, Y') }} · {{ $item['days'] }} days</p>
-                    <p class="mt-1 text-xs text-slate-500">{{ $tourPlanPendingRouteSummary['vehicle_class'] ?? 'Vehicle class' }} · {{ $item['adult_count'] }} adults · {{ $item['child_count'] }} children · {{ $item['luggage_count'] }} bags @if (!empty($item['child_seat_count'])) · {{ $item['child_seat_count'] }} child seats @endif</p>
+                    <h3 class="text-xs font-semibold text-slate-900">Private Tour Plan</h3>
+                    <p class="mt-1 text-[11px] text-slate-500">{{ \Carbon\Carbon::parse($item['pickup_date'])->format('M d, Y') }} – {{ \Carbon\Carbon::parse($item['return_date'])->format('M d, Y') }} · {{ $item['days'] }} days</p>
+                    <p class="mt-1 text-[11px] text-slate-500">{{ $tourPlanPendingRouteSummary['vehicle_class'] ?? 'Vehicle class' }} · {{ $item['adult_count'] }} adults · {{ $item['child_count'] }} children · {{ $item['luggage_count'] }} bags @if (!empty($item['child_seat_count'])) · {{ $item['child_seat_count'] }} child seats @endif</p>
                     @if (is_numeric($tourPlanPendingRouteSummary['distance_km'] ?? null) || is_numeric($tourPlanPendingRouteSummary['drive_seconds'] ?? null))
-                        <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-y border-slate-100 py-2 text-[11px] text-slate-600">
                             @if (is_numeric($tourPlanPendingRouteSummary['distance_km'] ?? null))<span><strong class="text-slate-900">Total distance:</strong> {{ number_format((float) $tourPlanPendingRouteSummary['distance_km'], 1) }} km</span>@endif
                             @if (is_numeric($tourPlanPendingRouteSummary['drive_seconds'] ?? null))<span><strong class="text-slate-900">Estimated driving:</strong> {{ intdiv((int) $tourPlanPendingRouteSummary['drive_seconds'], 3600) }}h {{ intdiv(((int) $tourPlanPendingRouteSummary['drive_seconds']) % 3600, 60) }}m</span>@endif
                         </div>
                     @endif
                     @if (!empty($tourPlanPendingRouteSummary['days']))
-                        <div class="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                            <strong class="text-slate-900">Tour itinerary and daily distance</strong>
+                        <div class="mt-3 text-[11px] text-slate-600">
+                            <p class="mb-1 font-semibold text-slate-700">Tour itinerary</p>
                             @foreach ($tourPlanPendingRouteSummary['days'] as $tourDay)
-                                <p class="mt-2"><strong>Day {{ $tourDay['day_number'] }} · {{ $tourDay['start_time'] }}:</strong> {{ collect(array_merge([$tourDay['start']], $tourDay['stops'], [$tourDay['end']]))->implode(' → ') }}</p>
-                                <p class="mt-1 text-slate-500">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km @else Distance unavailable @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))· {{ intdiv((int) $tourDay['drive_seconds'], 3600) }}h {{ intdiv(((int) $tourDay['drive_seconds']) % 3600, 60) }}m drive @endif</p>
-                                @if (!empty($tourDay['schedule']))<ul class="mt-1 list-disc pl-4 text-slate-500">@foreach ($tourDay['schedule'] as $tourStop)@if (!empty($tourStop['estimated_arrival']))<li>{{ $tourStop['stop_name'] }} · estimated {{ $tourStop['estimated_arrival'] }}</li>@endif @endforeach</ul>@endif
+                                <div class="border-t border-slate-100 py-2 first:border-0">
+                                    <p class="font-medium text-slate-700"><span class="font-semibold">Day {{ $tourDay['day_number'] }} · {{ $tourDay['start_time'] }}</span> · {{ collect(array_merge([$tourDay['route']['from']], array_column($tourDay['route']['via'], 'name'), [$tourDay['route']['to']]))->implode(' → ') }}</p>
+                                    <p class="mt-0.5 text-[10px] text-slate-500">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km @else Distance unavailable @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))· {{ intdiv((int) $tourDay['drive_seconds'], 3600) }}h {{ intdiv(((int) $tourDay['drive_seconds']) % 3600, 60) }}m drive @endif</p>
+                                </div>
                             @endforeach
                         </div>
                     @endif
                     @if (is_array($tourPlanPendingPrice) && is_numeric($tourPlanPendingPrice['amount'] ?? null))
-                        <p class="mt-2 text-sm font-semibold text-checkout-accent">Tour price · {{ strtoupper((string) ($tourPlanPendingPrice['currency'] ?? $displayCurrency)) }} {{ number_format((float) $tourPlanPendingPrice['amount'], 2) }}</p>
+                        <p class="mt-2 text-xs font-semibold text-checkout-accent">Tour price · {{ strtoupper((string) ($tourPlanPendingPrice['currency'] ?? $displayCurrency)) }} {{ number_format((float) $tourPlanPendingPrice['amount'], 2) }}</p>
                     @endif
-                    <p class="mt-2 text-xs text-slate-500">Direct Tour pricing uses the route and vehicle class you selected.</p>
                     @include('checkout.v2.item-addons', ['key' => $key, 'item' => $item])
                 </li>
             @else
