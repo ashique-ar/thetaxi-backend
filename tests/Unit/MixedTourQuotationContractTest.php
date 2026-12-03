@@ -10,6 +10,7 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
         ->toContain('$hasVehicleItems = collect($cartItems)->contains(')
         ->toContain("\$cartItems['tour-'.\$itineraryId] = \$tourItem;")
         ->toContain("if (\$paymentType !== 'quotation')")
+        ->toContain("if (is_array(\$pendingTour) && (\$pendingTour['intent'] ?? null) === 'quotation')")
         ->toContain('return $this->processQuotationRequest($booking);');
 
     expect($success)->toContain(':show_pricing="true"');
