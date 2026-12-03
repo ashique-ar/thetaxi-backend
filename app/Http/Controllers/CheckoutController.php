@@ -1063,10 +1063,14 @@ class CheckoutController extends Controller
                     $tourItem['tour_quote_id'] = null;
                     $tourItem['tour_itinerary_revision'] = (int) ($itinerary['revision'] ?? 1);
                     $tourItem['tour_route_snapshot'] = $pendingTour['route_summary'] ?? [];
+                    $tourItem['pickup_location'] = data_get(collect($routeDays)->first(), 'route.from', '');
+                    $tourItem['dropoff_location'] = data_get(collect($routeDays)->last(), 'route.to', '');
                     $tourItem['tour_days_snapshot'] = collect($routeDays)->map(fn ($day) => [
                         'day_number' => $day['day_number'] ?? null,
                         'service_date' => Carbon::parse($plan['start_date'])->addDays(max(0, (int) ($day['day_number'] ?? 1) - 1))->toDateString(),
                         'start_time' => $day['start_time'] ?? null,
+                        'distance_km' => $day['distance_km'] ?? null,
+                        'drive_seconds' => $day['drive_seconds'] ?? null,
                         'start_location' => ['name' => data_get($day, 'route.from', 'Start location')],
                         'end_location' => ['name' => data_get($day, 'route.to', 'End location')],
                         'stops' => collect(data_get($day, 'route.via', []))->map(fn ($stop) => [
@@ -1106,62 +1110,62 @@ class CheckoutController extends Controller
 
             if ($paymentType !== 'quotation') {
                 $routeChoice = data_get($pendingTour, 'route_choice', 'original');
-            if (data_get($routeOptions, $routeChoice.'.quote.status') !== 'priced') {
-                $pendingTour['route_price'] = null;
-                $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
-            }
+                if (data_get($routeOptions, $routeChoice.'.quote.status') !== 'priced') {
+                    $pendingTour['route_price'] = null;
+                    $request->session()->put('tour_checkout_pending', $pendingTour);
+                    return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
+                }
 
-            $revision = (int) $itinerary['revision'];
-            if ($routeChoice === 'suggested' && !empty($routeOptions['changed'])) {
-                $request->merge([
-                    'expected_revision' => $revision,
-                    'days' => array_map(fn (array $day): array => [
-                        'day_number' => (int) ($day['day_number'] ?? 0),
-                        'stop_ids' => $day['suggested_stop_ids'] ?? [],
-                    ], $routeOptions['days'] ?? []),
-                ]);
-                $itinerary = $tourController->applyRoute($request, $itineraryId)->getData(true)['data'] ?? $itinerary;
-                $revision = (int) ($itinerary['revision'] ?? $revision);
-            }
+                $revision = (int) $itinerary['revision'];
+                if ($routeChoice === 'suggested' && !empty($routeOptions['changed'])) {
+                    $request->merge([
+                        'expected_revision' => $revision,
+                        'days' => array_map(fn (array $day): array => [
+                            'day_number' => (int) ($day['day_number'] ?? 0),
+                            'stop_ids' => $day['suggested_stop_ids'] ?? [],
+                        ], $routeOptions['days'] ?? []),
+                    ]);
+                    $itinerary = $tourController->applyRoute($request, $itineraryId)->getData(true)['data'] ?? $itinerary;
+                    $revision = (int) ($itinerary['revision'] ?? $revision);
+                }
 
-            try {
-                $request->merge(['expected_revision' => $revision]);
-                $quote = $tourController->quote($request, $itineraryId)->getData(true)['data'] ?? [];
-            } catch (\Throwable $exception) {
-                report($exception);
-                $pendingTour['route_price'] = null;
-                $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
-            }
+                try {
+                    $request->merge(['expected_revision' => $revision]);
+                    $quote = $tourController->quote($request, $itineraryId)->getData(true)['data'] ?? [];
+                } catch (\Throwable $exception) {
+                    report($exception);
+                    $pendingTour['route_price'] = null;
+                    $request->session()->put('tour_checkout_pending', $pendingTour);
+                    return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
+                }
 
-            $quoteId = (string) ($quote['id'] ?? '');
-            if (!$quoteId || !is_numeric($quote['total_amount'] ?? null)) {
-                $pendingTour['route_price'] = null;
-                $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
-            }
+                $quoteId = (string) ($quote['id'] ?? '');
+                if (!$quoteId || !is_numeric($quote['total_amount'] ?? null)) {
+                    $pendingTour['route_price'] = null;
+                    $request->session()->put('tour_checkout_pending', $pendingTour);
+                    return redirect()->route('checkout')->withInput()->with('error', 'We could not confirm the price for this route. Return to Tours, update the route or vehicle, and try checkout again.');
+                }
 
-            $shownTourPrice = data_get($pendingTour, 'route_price');
-            $currentTourAmount = (float) $quote['total_amount'];
-            $currentTourCurrency = strtoupper((string) ($quote['currency'] ?? ''));
-            if (!is_array($shownTourPrice)
-                || !is_numeric($shownTourPrice['amount'] ?? null)
-                || strtoupper((string) ($shownTourPrice['currency'] ?? '')) !== $currentTourCurrency
-                || abs((float) $shownTourPrice['amount'] - $currentTourAmount) >= 0.01) {
-                $pendingTour['route_price'] = [
-                    'amount' => $currentTourAmount,
-                    'currency' => $currentTourCurrency,
-                ];
-                $request->session()->put('tour_checkout_pending', $pendingTour);
-                return redirect()->route('checkout')->withInput()->with('error', 'Your direct Tour price has been updated from the current route and rates. Review the new price to continue.');
-            }
+                $shownTourPrice = data_get($pendingTour, 'route_price');
+                $currentTourAmount = (float) $quote['total_amount'];
+                $currentTourCurrency = strtoupper((string) ($quote['currency'] ?? ''));
+                if (!is_array($shownTourPrice)
+                    || !is_numeric($shownTourPrice['amount'] ?? null)
+                    || strtoupper((string) ($shownTourPrice['currency'] ?? '')) !== $currentTourCurrency
+                    || abs((float) $shownTourPrice['amount'] - $currentTourAmount) >= 0.01) {
+                    $pendingTour['route_price'] = [
+                        'amount' => $currentTourAmount,
+                        'currency' => $currentTourCurrency,
+                    ];
+                    $request->session()->put('tour_checkout_pending', $pendingTour);
+                    return redirect()->route('checkout')->withInput()->with('error', 'Your direct Tour price has been updated from the current route and rates. Review the new price to continue.');
+                }
 
-            $request->merge(['expected_revision' => $revision, 'accept_terms' => true]);
-            $tourController->acceptQuote($request, $itineraryId, $quoteId);
-            $request->merge(['quote_id' => $quoteId, 'expected_revision' => $revision]);
-            $tourController->submitBooking($request, $itineraryId, $this->cartService);
-            }
+                $request->merge(['expected_revision' => $revision, 'accept_terms' => true]);
+                $tourController->acceptQuote($request, $itineraryId, $quoteId);
+                $request->merge(['quote_id' => $quoteId, 'expected_revision' => $revision]);
+                $tourController->submitBooking($request, $itineraryId, $this->cartService);
+                }
         }
 
         // Get cart from database

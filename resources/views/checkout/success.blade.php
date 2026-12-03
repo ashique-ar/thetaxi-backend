@@ -457,7 +457,7 @@
                                 $tourPriceDisplay = $tourPriceAmount !== null
                                     ? app(\App\Services\CurrencyService::class)->convert($tourPriceAmount, $tourPriceCurrency, $currencyCode)
                                     : null;
-                                $tourDistanceKm = $tourQuote['distance_km'] ?? null;
+                                $tourDistanceKm = $tourQuote['distance_km'] ?? data_get($tourPayload, 'route_summary.distance_km');
                                 $hasTourDistance = is_numeric($tourDistanceKm);
                             @endphp
                             <div class="reference-box">

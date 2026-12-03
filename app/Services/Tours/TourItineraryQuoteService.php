@@ -280,6 +280,8 @@ class TourItineraryQuoteService
             'days' => collect($dayPlans)->map(fn(array $day): array => [
                 'day_number' => $day['day_number'],
                 'start_time' => $day['start_time'],
+                'distance_km' => $day[$key]['distance_km'] ?? null,
+                'duration_seconds' => $day[$key]['duration_seconds'] ?? null,
                 'schedule' => $day[$key]['schedule'] ?? [],
                 'timing_issues' => $day[$key]['timing_issues'] ?? [],
             ])->values()->all(),

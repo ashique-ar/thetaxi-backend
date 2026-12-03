@@ -235,13 +235,38 @@ class TourController extends Controller
                 );
         }
         $routeDaysByNumber = collect($routePricing['days'] ?? [])->keyBy('day_number');
-        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber): array {
-                $routeDay = $routeDaysByNumber->get($day['day_number'], []);
-                return $day + [
-                    'distance_km' => $routeDay['distance_km'] ?? null,
-                    'drive_seconds' => $routeDay['duration_seconds'] ?? null,
-                ];
+        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber, $routeChoice): array {
+            $routeDay = $routeDaysByNumber->get($day['day_number'], []);
+            $selectedRoute = $routeDay[$routeChoice] ?? [];
+            $schedule = collect($selectedRoute['schedule'] ?? [])->keyBy('stop_id');
+            $routeStops = array_values((array) ($selectedRoute['stops'] ?? []));
+            $route = $day['route'];
+
+            if (count($routeStops) >= 2) {
+                $via = collect(array_slice($routeStops, 1, -1))->map(function (array $stop) use ($schedule): array {
+                    $timing = $schedule->get($stop['id'] ?? '', []);
+
+                    return [
+                        'name' => $stop['name'] ?? 'Tour stop',
+                        'kind' => $stop['kind'] ?? 'stop',
+                        'estimated_arrival' => $timing['estimated_arrival'] ?? null,
+                        'visit_duration_minutes' => $stop['visit_minutes'] ?? null,
+                    ];
+                })->all();
+                $route = \App\Support\Tours\TourRouteFormatter::summary([
+                    'start' => $routeStops[0]['name'] ?? $route['from'],
+                    'stops' => $via,
+                    'end' => $routeStops[array_key_last($routeStops)]['name'] ?? $route['to'],
+                ]);
+            }
+
+            return array_merge($day, [
+                'route' => $route,
+                'distance_km' => $selectedRoute['distance_km'] ?? null,
+                'drive_seconds' => $selectedRoute['duration_seconds'] ?? null,
+            ]);
         })->all();
+        $selectedRouteSummary = $routePricing[$routeChoice] ?? [];
 
         $vehicleClass = VehicleClass::query()->find($plan['vehicle_class_id']);
         $request->session()->put('tour_checkout_pending', [
@@ -249,8 +274,8 @@ class TourController extends Controller
             'route_choice' => $routeChoiceForCheckout,
             'plan' => $plan,
             'route_summary' => [
-                'distance_km' => is_numeric($routePricing['distance_km'] ?? null) ? (float) $routePricing['distance_km'] : null,
-                'drive_seconds' => is_numeric($routePricing['duration_seconds'] ?? null) ? (int) $routePricing['duration_seconds'] : null,
+                'distance_km' => is_numeric($selectedRouteSummary['distance_km'] ?? null) ? (float) $selectedRouteSummary['distance_km'] : null,
+                'drive_seconds' => is_numeric($selectedRouteSummary['duration_seconds'] ?? null) ? (int) $selectedRouteSummary['duration_seconds'] : null,
                 'vehicle_class' => $vehicleClass?->name,
                 'days' => $routeSummary,
             ],
@@ -473,19 +498,26 @@ class TourController extends Controller
 
             $quote = $itinerary->quotes()->whereIn('status', ['current', 'accepted'])->latest()->first();
             $routeSnapshot = $quote?->route_snapshot;
-            $days = $itinerary->days->map(function ($day) use ($routeSnapshot): array {
+            $routeSummary = (array) $request->session()->get('tour_checkout_pending.route_summary', []);
+            $routeSummaryDays = collect($routeSummary['days'] ?? [])->keyBy('day_number');
+            $days = $itinerary->days->map(function ($day) use ($routeSnapshot, $routeSummaryDays): array {
                 $routeDay = collect(data_get($routeSnapshot, 'days', []))->firstWhere('day_number', (int) $day->day_number);
                 $schedule = collect($routeDay['schedule'] ?? [])->keyBy('stop_id');
+                $summaryDay = $routeSummaryDays->get((int) $day->day_number, []);
+                $summaryStops = collect(data_get($summaryDay, 'route.via', []));
 
                 return [
                     'day_number' => $day->day_number,
                     'date' => $day->service_date,
                     'timezone' => $day->timezone,
                     'start_time' => substr((string) $day->start_time, 0, 5),
+                    'distance_km' => $summaryDay['distance_km'] ?? $routeDay['distance_km'] ?? null,
+                    'drive_seconds' => $summaryDay['drive_seconds'] ?? $routeDay['duration_seconds'] ?? null,
                     'start' => $day->start_location_snapshot,
                     'end' => $day->end_location_snapshot,
-                    'stops' => $day->stops->map(function ($stop) use ($schedule): array {
+                    'stops' => $day->stops->map(function ($stop, $index) use ($schedule, $summaryStops): array {
                         $timing = $schedule->get((string) $stop->id, []);
+                        $summaryTiming = $summaryStops->firstWhere('name', $stop->activity?->name ?? $stop->destination?->name);
 
                         return [
                             'kind' => $stop->kind,
@@ -493,7 +525,7 @@ class TourController extends Controller
                             'location' => $stop->location_snapshot,
                             'visit_duration_minutes' => $stop->visit_duration_minutes,
                             'arrival_time' => $stop->arrival_time ? substr((string) $stop->arrival_time, 0, 5) : null,
-                            'estimated_arrival' => $timing['estimated_arrival'] ?? null,
+                            'estimated_arrival' => $timing['estimated_arrival'] ?? data_get($summaryTiming, 'stop.estimated_arrival'),
                             'opens_at' => $timing['opens_at'] ?? null,
                             'closes_at' => $timing['closes_at'] ?? null,
                         ];
@@ -533,6 +565,7 @@ class TourController extends Controller
                         'expires_at' => $quote->expires_at?->toIso8601String(),
                     ] : null,
                     'route_price' => $this->sessionTourPrice($request),
+                    'route_summary' => $routeSummary,
                     'requested_addons' => array_values((array) $request->session()->get('tour_checkout_requested_addons', [])),
                     'days' => $days,
                     'custom_answers' => $itinerary->custom_answers ?? [],

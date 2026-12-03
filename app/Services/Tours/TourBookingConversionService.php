@@ -89,6 +89,8 @@ class TourBookingConversionService
                     'service_date' => $day->service_date,
                     'timezone' => $day->timezone,
                     'start_time' => substr((string) $day->start_time, 0, 5),
+                    'distance_km' => $routeDay['distance_km'] ?? null,
+                    'drive_seconds' => $routeDay['duration_seconds'] ?? null,
                     'start_location' => $day->start_location_snapshot,
                     'end_location' => $day->end_location_snapshot,
                     'overnight_location' => $day->overnight_destination_id,

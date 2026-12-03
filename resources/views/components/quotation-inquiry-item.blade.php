@@ -5,6 +5,7 @@
     $form = (array) ($payload['form'] ?? []);
     $isTour = in_array($inquiry->inquiry_type, ['tour_review', 'tour_quotation'], true);
     $days = (array) ($payload['days'] ?? []);
+    $routeSummary = (array) ($payload['route_summary'] ?? []);
     $party = (array) ($payload['party'] ?? []);
     $vehicleName = $payload['vehicle_group_name'] ?? $payload['vehicle_class'] ?? 'Vehicle to be confirmed';
     $serviceName = $payload['service_type_name'] ?? $payload['service_type'] ?? $inquiry->service_type ?? null;
@@ -17,6 +18,13 @@
     @endif
 
     @if ($isTour)
+        @if (is_numeric($routeSummary['distance_km'] ?? null) || is_numeric($routeSummary['drive_seconds'] ?? null))
+            <div style="margin:10px 0;padding:9px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;color:#475569;font-size:13px;">
+                @if (is_numeric($routeSummary['distance_km'] ?? null))<strong>Total distance:</strong> {{ number_format((float) $routeSummary['distance_km'], 1) }} km@endif
+                @if (is_numeric($routeSummary['distance_km'] ?? null) && is_numeric($routeSummary['drive_seconds'] ?? null)) · @endif
+                @if (is_numeric($routeSummary['drive_seconds'] ?? null))<strong>Estimated driving:</strong> {{ floor((int) $routeSummary['drive_seconds'] / 3600) }}h {{ floor(((int) $routeSummary['drive_seconds'] % 3600) / 60) }}m@endif
+            </div>
+        @endif
         <table class="info-table" style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;">
             @if (!empty($payload['start_date']))<tr><td style="padding:6px 0;color:#475569;">Start date</td><td style="padding:6px 0;">{{ \Carbon\Carbon::parse($payload['start_date'])->format('M d, Y') }}</td></tr>@endif
             @if (!empty($payload['duration_days']))<tr><td style="padding:6px 0;color:#475569;">Duration</td><td style="padding:6px 0;">{{ $payload['duration_days'] }} {{ (int) $payload['duration_days'] === 1 ? 'day' : 'days' }}</td></tr>@endif
@@ -26,7 +34,11 @@
             @php($route = \App\Support\Tours\TourRouteFormatter::summary((array) $day))
             <div style="margin-top:8px;padding:9px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;font-size:13px;">
                 <strong>Day {{ $day['day_number'] ?? $loop->iteration }}</strong> · From {{ $route['from'] }} → To {{ $route['to'] }}
-                @if (!empty($route['via']))<div style="margin-top:3px;color:#64748b;">Via {{ implode(' → ', array_column($route['via'], 'name')) }}</div>@endif
+                @if (is_numeric($day['distance_km'] ?? null) || is_numeric($day['drive_seconds'] ?? null))
+                    <div style="margin-top:3px;color:#64748b;">@if (is_numeric($day['distance_km'] ?? null)){{ number_format((float) $day['distance_km'], 1) }} km@endif @if (is_numeric($day['distance_km'] ?? null) && is_numeric($day['drive_seconds'] ?? null))· @endif @if (is_numeric($day['drive_seconds'] ?? null))Estimated driving {{ floor((int) $day['drive_seconds'] / 3600) }}h {{ floor(((int) $day['drive_seconds'] % 3600) / 60) }}m@endif</div>
+                @endif
+                @if (!empty($route['via']))<div style="margin-top:3px;color:#64748b;">Via @foreach ($route['via'] as $vIndex => $segment)@if ($vIndex > 0) → @endif{{ $segment['name'] }}@if (!empty($segment['stop']['estimated_arrival'])) (arrives ~{{ $segment['stop']['estimated_arrival'] }})@endif @if (!empty($segment['stop']['visit_duration_minutes']))({{ $segment['stop']['visit_duration_minutes'] }} min)@endif @endforeach</div>@endif
+                @if (!empty($route['via']))<div style="margin-top:3px;color:#64748b;font-size:11px;">Activity arrival times are estimates in the day’s local time zone.</div>@endif
             </div>
         @endforeach
     @else
