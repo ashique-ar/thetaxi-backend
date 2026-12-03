@@ -778,7 +778,7 @@
                                             @else
                                                 <strong class="brand-name" style="color: #17191d; font-size: 16px; letter-spacing: 0.2px;">{{ $brandName }}</strong>
                                             @endif
-                                            <p class="t4-masthead-kicker" style="font-size: 10px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: {{ $brandColor }}; margin: 4px 0 0;">Dispatch Summary</p>
+                                            <p class="t4-masthead-kicker" style="font-size: 10px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: {{ $brandColor }}; margin: 4px 0 0;">{{ $settings['email_header_subtitle'] ?? '' }}</p>
                                         </td>
                                         <td valign="middle" align="right" style="text-align: right; width: 58%;">
                                             <h1 class="t4-masthead-title" style="color: #17191d; font-size: 19px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.25; margin: 0;">@yield('header_title', 'Welcome')</h1>
