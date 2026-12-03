@@ -38,8 +38,8 @@
         <td width="48%" style="width: 48%; vertical-align: top; background-color: #ffffff; border: 1px solid #e3e4e7; border-radius: 6px; padding: 12px 14px;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #656970; margin-bottom: 3px;">Prepared For</div>
             <div style="font-size: 13.5px; font-weight: 700; color: #17191d; margin-bottom: 3px;">{{ $customerName }}</div>
-            @if ($booking->customer?->phone)<div style="font-size: 12px; color: #656970;">{{ $booking->customer->phone }}</div>@endif
-            @if ($booking->customer?->email)<div style="font-size: 12px; color: #656970; word-break: break-all;">{{ $booking->customer->email }}</div>@endif
+            @if ($customerPhone)<div style="font-size: 12px; color: #656970;">{{ $customerPhone }}</div>@endif
+            @if ($customerEmail)<div style="font-size: 12px; color: #656970; word-break: break-all;">{{ $customerEmail }}</div>@endif
         </td>
     </tr>
 </table>
@@ -130,8 +130,8 @@
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
     <tr><td colspan="2" style="{{ $t4SectionHead }}">Customer Information</td></tr>
     <tr><td style="{{ $t4Label }}">Name</td><td style="{{ $t4Value }}">{{ $customerName }}</td></tr>
-    <tr><td style="{{ $t4Label }}">Email</td><td style="{{ $t4Value }}">{{ $booking->customer?->email ?? 'N/A' }}</td></tr>
-    <tr><td style="{{ $t4Label }}">Phone</td><td style="{{ $t4Value }}">{{ $booking->customer?->phone ?? 'N/A' }}</td></tr>
+    <tr><td style="{{ $t4Label }}">Email</td><td style="{{ $t4Value }}">{{ $customerEmail ?: 'N/A' }}</td></tr>
+    <tr><td style="{{ $t4Label }}">Phone</td><td style="{{ $t4Value }}">{{ $customerPhone ?: 'N/A' }}</td></tr>
     @if ($booking->customer?->identification ?? null)
         <tr><td style="{{ $t4Label }}">Identification</td><td style="{{ $t4Value }}">{{ $booking->customer->identification }}</td></tr>
     @endif

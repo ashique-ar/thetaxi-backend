@@ -208,7 +208,7 @@ class KmRangePricingController extends Controller
         }
 
         try {
-            $rule = KmRangePricingRule::findOrFail($id);
+            $rule = KmRangePricingRule::withInactive()->findOrFail($id);
             $rule->update($validator->validated());
             $rule->load(['serviceType', 'vehicleGroup']);
 

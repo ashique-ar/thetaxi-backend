@@ -13,6 +13,8 @@
             ? json_decode($booking->workflow_data, true)
             : $booking->workflow_data ?? [];
         $checkoutContact = (array) ($workflowData['checkout_contact'] ?? []);
+        $customerEmail = $checkoutContact['email'] ?? $booking->customer?->email;
+        $customerPhone = $checkoutContact['phone'] ?? $booking->customer?->phone;
         $customerName = trim((string) ($checkoutContact['first_name'] ?? '') . ' ' . (string) ($checkoutContact['last_name'] ?? ''))
             ?: ($booking->customer?->full_name ?: 'Valued Customer');
         $cartItems = $workflowData['cart_items'] ?? [];
@@ -74,11 +76,11 @@
             </tr>
             <tr>
                 <td>Email</td>
-                <td>{{ $booking->customer?->email ?? 'N/A' }}</td>
+                <td>{{ $customerEmail ?: 'N/A' }}</td>
             </tr>
             <tr>
                 <td>Phone</td>
-                <td>{{ $booking->customer?->phone ?? 'N/A' }}</td>
+                <td>{{ $customerPhone ?: 'N/A' }}</td>
             </tr>
             @if ($booking->customer?->identification ?? null)
                 <tr>
