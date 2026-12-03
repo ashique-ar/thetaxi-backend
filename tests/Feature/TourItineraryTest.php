@@ -784,7 +784,11 @@ class TourItineraryTest extends TestCase
         $cart = new Cart;
         $cartService = $this->createMock(CartService::class);
         $cartService->expects(self::once())->method('getOrCreateCart')->willReturn($cart);
-        $cartService->expects(self::once())->method('addItem')->with($cart, ['is_tour' => true], 'tour-'.$itinerary['id']);
+        $cartService->expects(self::once())->method('addItem')->with($cart, [
+            'is_tour' => true,
+            'tour_itinerary_id' => (string) $itinerary['id'],
+            'tour_quote_id' => $quoteId,
+        ], 'tour-'.$itinerary['id']);
         app()->instance(CartService::class, $cartService);
 
         $this->withoutMiddleware(\App\Http\Middleware\WebsiteSettingsSecurity::class)->withSession([

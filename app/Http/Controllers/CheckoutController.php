@@ -92,144 +92,154 @@ class CheckoutController extends Controller
             return;
         }
 
-        $itineraryId = (string) session('tour_checkout_itinerary_id', '');
-        $quoteId = (string) session('tour_checkout_quote_id', '');
         $userId = (string) session('tour_checkout_user_id', '');
-        abort_unless($tourKeys->count() === 1 && $itineraryId && $quoteId && $userId, 409, 'This Tour checkout session is no longer valid. Return to Tours and try again.');
+        abort_unless($userId, 409, 'This Tour checkout session is no longer valid. Return to Tours and try again.');
 
-        $itinerary = TourItinerary::query()
-            ->where('user_id', $userId)
-            ->with(['package', 'vehicleClass', 'days.stops.activity', 'days.stops.destination'])
-            ->findOrFail($itineraryId);
-        $serviceType = ServiceType::publicContext()->whereKey($itinerary->service_type_id)->firstOrFail();
-        $quote = $itinerary->quotes()->whereKey($quoteId)->where('status', 'accepted')->firstOrFail();
-        abort_unless(
-            $itinerary->status === 'accepted'
-            && !$itinerary->booking_id
-            && (int) $quote->itinerary_revision === (int) $itinerary->revision
-            && $this->currencyService->isValidCurrency($quote->currency)
-            && is_numeric($quote->total_amount)
-            && abs((float) $quote->total_amount - (float) data_get($quote->pricing_snapshot, 'total_amount')) < 0.01,
-            409,
-            'This accepted Tour quote is no longer available in the selected currency. Return to Tours and request a current quote.'
-        );
-        abort_unless($this->websiteSettingsService->isTourService($serviceType, true), 409, 'This Tour is no longer accepting bookings.');
+        foreach ($tourKeys as $key) {
+            $keyItineraryId = str_starts_with((string) $key, 'tour-') ? substr((string) $key, 5) : '';
+            $itineraryId = (string) ($items[$key]['tour_itinerary_id'] ?? ($keyItineraryId ?: session('tour_checkout_itinerary_id', '')));
+            $quoteId = (string) ($items[$key]['tour_quote_id'] ?? '');
+            if ($quoteId === '' && (string) session('tour_checkout_itinerary_id', '') === $itineraryId) {
+                $quoteId = (string) session('tour_checkout_quote_id', '');
+            }
+            abort_unless($itineraryId, 409, 'This Tour checkout session is no longer valid. Return to Tours and try again.');
 
-        $days = $itinerary->days->map(function ($day) use ($quote): array {
-            $routeDay = collect(data_get($quote->route_snapshot, 'days', []))->firstWhere('day_number', (int) $day->day_number);
-            $schedule = collect($routeDay['schedule'] ?? [])->keyBy('stop_id');
+            $itinerary = TourItinerary::query()
+                ->where('user_id', $userId)
+                ->with(['package', 'vehicleClass', 'days.stops.activity', 'days.stops.destination'])
+                ->findOrFail($itineraryId);
+            $quoteId = $quoteId ?: (string) $itinerary->quotes()->where('status', 'accepted')->latest('created_at')->value('id');
+            abort_unless($quoteId, 409, 'This Tour checkout session is no longer valid. Return to Tours and try again.');
+            $serviceType = ServiceType::publicContext()->whereKey($itinerary->service_type_id)->firstOrFail();
+            $quote = $itinerary->quotes()->whereKey($quoteId)->where('status', 'accepted')->firstOrFail();
+            abort_unless(
+                $itinerary->status === 'accepted'
+                && !$itinerary->booking_id
+                && (int) $quote->itinerary_revision === (int) $itinerary->revision
+                && $this->currencyService->isValidCurrency($quote->currency)
+                && is_numeric($quote->total_amount)
+                && abs((float) $quote->total_amount - (float) data_get($quote->pricing_snapshot, 'total_amount')) < 0.01,
+                409,
+                'This accepted Tour quote is no longer available in the selected currency. Return to Tours and request a current quote.'
+            );
+            abort_unless($this->websiteSettingsService->isTourService($serviceType, true), 409, 'This Tour is no longer accepting bookings.');
 
-            return [
-                'day_number' => $day->day_number,
-                'service_date' => $day->service_date?->toDateString(),
-                'timezone' => $day->timezone,
-                'start_time' => substr((string) $day->start_time, 0, 5),
-                'start_location' => $day->start_location_snapshot,
-                'end_location' => $day->end_location_snapshot,
-                'overnight_location' => $day->overnight_destination_id,
-                'stops' => $day->stops->map(function ($stop) use ($schedule): array {
-                    $timing = $schedule->get((string) $stop->id, []);
+            $days = $itinerary->days->map(function ($day) use ($quote): array {
+                $routeDay = collect(data_get($quote->route_snapshot, 'days', []))->firstWhere('day_number', (int) $day->day_number);
+                $schedule = collect($routeDay['schedule'] ?? [])->keyBy('stop_id');
 
-                    return [
-                        'id' => (string) $stop->id,
-                        'kind' => $stop->kind,
-                        'name' => $stop->activity?->name ?? $stop->destination?->name ?? data_get($stop->location_snapshot, 'name'),
-                        'location' => $stop->location_snapshot,
-                        'visit_duration_minutes' => $stop->visit_duration_minutes,
-                        'arrival_time' => $stop->arrival_time ? substr((string) $stop->arrival_time, 0, 5) : null,
-                        'estimated_arrival' => $timing['estimated_arrival'] ?? null,
-                        'opens_at' => $timing['opens_at'] ?? null,
-                        'closes_at' => $timing['closes_at'] ?? null,
-                        'is_locked' => (bool) $stop->is_locked,
-                        'activity_id' => $stop->tour_activity_id,
-                        'destination_id' => $stop->tour_destination_id,
-                    ];
-                })->values()->all(),
+                return [
+                    'day_number' => $day->day_number,
+                    'service_date' => $day->service_date?->toDateString(),
+                    'timezone' => $day->timezone,
+                    'start_time' => substr((string) $day->start_time, 0, 5),
+                    'start_location' => $day->start_location_snapshot,
+                    'end_location' => $day->end_location_snapshot,
+                    'overnight_location' => $day->overnight_destination_id,
+                    'stops' => $day->stops->map(function ($stop) use ($schedule): array {
+                        $timing = $schedule->get((string) $stop->id, []);
+
+                        return [
+                            'id' => (string) $stop->id,
+                            'kind' => $stop->kind,
+                            'name' => $stop->activity?->name ?? $stop->destination?->name ?? data_get($stop->location_snapshot, 'name'),
+                            'location' => $stop->location_snapshot,
+                            'visit_duration_minutes' => $stop->visit_duration_minutes,
+                            'arrival_time' => $stop->arrival_time ? substr((string) $stop->arrival_time, 0, 5) : null,
+                            'estimated_arrival' => $timing['estimated_arrival'] ?? null,
+                            'opens_at' => $timing['opens_at'] ?? null,
+                            'closes_at' => $timing['closes_at'] ?? null,
+                            'is_locked' => (bool) $stop->is_locked,
+                            'activity_id' => $stop->tour_activity_id,
+                            'destination_id' => $stop->tour_destination_id,
+                        ];
+                    })->values()->all(),
+                ];
+            })->values()->all();
+            $lastDay = $itinerary->start_date->copy()->addDays($itinerary->duration_days - 1)->toDateString();
+            $amountLkr = $this->currencyService->convertToLKR((float) $quote->total_amount, $quote->currency);
+            abort_unless((string) $key === 'tour-'.$itinerary->id, 409, 'This Tour cart item does not match its itinerary.');
+            $existingAddons = is_array($items[$key]['addons'] ?? null) ? $items[$key]['addons'] : [];
+            $items[$key] = [
+                'is_tour' => true,
+                'tour_itinerary_id' => (string) $itinerary->id,
+                'tour_quote_id' => (string) $quote->id,
+                'tour_distance_km' => (float) $quote->distance_km,
+                'tour_itinerary_revision' => (int) $itinerary->revision,
+                'tour_route_snapshot' => $quote->route_snapshot,
+                'tour_days_snapshot' => $days,
+                'tour_quote_snapshot' => $quote->pricing_snapshot,
+                'tour_custom_answers' => $itinerary->custom_answers ?? [],
+                'tour_custom_fields_snapshot' => $itinerary->custom_fields_snapshot ?? [],
+                'activity_entry_note' => 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately. Activity booking will be introduced in a future release.',
+                'vehicle_class_id' => (string) $itinerary->vehicle_class_id,
+                'pricing_basis' => 'vehicle_class',
+                'service_type' => $serviceType->code,
+                'service_type_data' => ['id' => (string) $itinerary->service_type_id, 'name' => $serviceType->name],
+                'service_package_id' => $itinerary->service_package_id,
+                'service_package_info' => $itinerary->package ? [
+                    'id' => (string) $itinerary->package->id,
+                    'name' => $itinerary->package->name,
+                    'max_km_per_day' => $itinerary->package->max_km_per_day,
+                    'max_km_per_package' => $itinerary->package->max_km_per_package,
+                ] : null,
+                'name' => trim(($serviceType->name ?: 'Tour').' · '.(data_get($quote->pricing_snapshot, 'tour_pricing_lock.purchased_class.name') ?: $itinerary->vehicleClass->name)),
+                'pickup_date' => $itinerary->start_date->toDateString(),
+                'return_date' => $lastDay,
+                'from_date' => $itinerary->start_date->toDateString(),
+                'to_date' => $lastDay,
+                'from_time' => '00:00',
+                'to_time' => '23:59',
+                'days' => (int) $itinerary->duration_days,
+                'passenger_count' => (int) $itinerary->adult_count + (int) $itinerary->child_count,
+                'luggage_count' => (int) $itinerary->luggage_count,
+                'child_seat_count' => (int) $itinerary->child_seat_count,
+                'pickup_location' => data_get($days, '0.start_location.name', ''),
+                'dropoff_location' => data_get($days, (string) (count($days) - 1).'.end_location.name', ''),
+                'price_lkr' => $amountLkr,
+                'total_price_lkr' => $amountLkr,
+                'tour_quote_total' => (float) $quote->total_amount,
+                'tour_quote_currency' => $quote->currency,
+                'price' => $amountLkr,
+                'total_price' => $amountLkr,
+                'is_package' => true,
+                'currency' => $quote->currency,
             ];
-        })->values()->all();
-        $lastDay = $itinerary->start_date->copy()->addDays($itinerary->duration_days - 1)->toDateString();
-        $amountLkr = $this->currencyService->convertToLKR((float) $quote->total_amount, $quote->currency);
-        $key = 'tour-'.$itinerary->id;
-        abort_unless($tourKeys->first() === $key, 409, 'This Tour cart item does not match the current Tour checkout.');
-        $existingAddons = is_array($items[$key]['addons'] ?? null) ? $items[$key]['addons'] : [];
-        $items[$key] = [
-            'is_tour' => true,
-            'tour_itinerary_id' => (string) $itinerary->id,
-            'tour_quote_id' => (string) $quote->id,
-            'tour_distance_km' => (float) $quote->distance_km,
-            'tour_itinerary_revision' => (int) $itinerary->revision,
-            'tour_route_snapshot' => $quote->route_snapshot,
-            'tour_days_snapshot' => $days,
-            'tour_quote_snapshot' => $quote->pricing_snapshot,
-            'tour_custom_answers' => $itinerary->custom_answers ?? [],
-            'tour_custom_fields_snapshot' => $itinerary->custom_fields_snapshot ?? [],
-            'activity_entry_note' => 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately. Activity booking will be introduced in a future release.',
-            'vehicle_class_id' => (string) $itinerary->vehicle_class_id,
-            'pricing_basis' => 'vehicle_class',
-            'service_type' => $serviceType->code,
-            'service_type_data' => ['id' => (string) $itinerary->service_type_id, 'name' => $serviceType->name],
-            'service_package_id' => $itinerary->service_package_id,
-            'service_package_info' => $itinerary->package ? [
-                'id' => (string) $itinerary->package->id,
-                'name' => $itinerary->package->name,
-                'max_km_per_day' => $itinerary->package->max_km_per_day,
-                'max_km_per_package' => $itinerary->package->max_km_per_package,
-            ] : null,
-            'name' => trim(($serviceType->name ?: 'Tour').' · '.(data_get($quote->pricing_snapshot, 'tour_pricing_lock.purchased_class.name') ?: $itinerary->vehicleClass->name)),
-            'pickup_date' => $itinerary->start_date->toDateString(),
-            'return_date' => $lastDay,
-            'from_date' => $itinerary->start_date->toDateString(),
-            'to_date' => $lastDay,
-            'from_time' => '00:00',
-            'to_time' => '23:59',
-            'days' => (int) $itinerary->duration_days,
-            'passenger_count' => (int) $itinerary->adult_count + (int) $itinerary->child_count,
-            'luggage_count' => (int) $itinerary->luggage_count,
-            'child_seat_count' => (int) $itinerary->child_seat_count,
-            'pickup_location' => data_get($days, '0.start_location.name', ''),
-            'dropoff_location' => data_get($days, (string) (count($days) - 1).'.end_location.name', ''),
-            'price_lkr' => $amountLkr,
-            'total_price_lkr' => $amountLkr,
-            'tour_quote_total' => (float) $quote->total_amount,
-            'tour_quote_currency' => $quote->currency,
-            'price' => $amountLkr,
-            'total_price' => $amountLkr,
-            'is_package' => true,
-            'currency' => $quote->currency,
-        ];
-        $this->currencyService->setSelectedCurrency($quote->currency);
-        $cart->items = $items;
-        $cart->save();
-        foreach ($existingAddons as $addonId => $addon) {
-            $quantity = is_array($addon) ? filter_var($addon['qty'] ?? null, FILTER_VALIDATE_INT) : false;
-            if (!is_array($addon) || $quantity === false || $quantity < 1
-                || !$this->cartService->addAddon($cart, $key, (string) ($addon['id'] ?? $addonId), $quantity)) {
-                throw ValidationException::withMessages([
-                    'addons' => ['A selected add-on is no longer available. It has been removed; review the updated total before continuing.'],
-                ]);
-            }
-        }
-        $requiredSeats = (int) $itinerary->child_seat_count;
-        if ($requiredSeats > 0) {
-            $selectedSeatAddons = VehicleAddon::query()
-                ->available()
-                ->whereIn('id', collect($existingAddons)->map(fn ($addon, $id) => is_array($addon) ? ($addon['id'] ?? $id) : $id)->all())
-                ->get(['id', 'tags'])
-                ->filter(fn (VehicleAddon $addon): bool => collect($addon->tags ?? [])
-                    ->contains(fn ($tag): bool => is_string($tag) && mb_strtolower(trim($tag)) === 'child-seat'))
-                ->keyBy('id');
-            $selectedSeatCount = collect($existingAddons)->sum(function ($addon, $id) use ($selectedSeatAddons): int {
-                if (!is_array($addon) || !$selectedSeatAddons->has($addon['id'] ?? $id)) {
-                    return 0;
+            $this->currencyService->setSelectedCurrency($quote->currency);
+            $cart->items = $items;
+            $cart->save();
+            foreach ($existingAddons as $addonId => $addon) {
+                $quantity = is_array($addon) ? filter_var($addon['qty'] ?? null, FILTER_VALIDATE_INT) : false;
+                if (!is_array($addon) || $quantity === false || $quantity < 1
+                    || !$this->cartService->addAddon($cart, $key, (string) ($addon['id'] ?? $addonId), $quantity)) {
+                    throw ValidationException::withMessages([
+                        'addons' => ['A selected add-on is no longer available. It has been removed; review the updated total before continuing.'],
+                    ]);
                 }
-
-                return max(0, (int) ($addon['qty'] ?? 0));
-            });
-            if ($selectedSeatCount < $requiredSeats) {
-                throw ValidationException::withMessages([
-                    'addons' => ["Select at least {$requiredSeats} child-seat add-on(s) here to match the seats requested for your Tour."],
-                ]);
             }
+            $requiredSeats = (int) $itinerary->child_seat_count;
+            if ($requiredSeats > 0) {
+                $selectedSeatAddons = VehicleAddon::query()
+                    ->available()
+                    ->whereIn('id', collect($existingAddons)->map(fn ($addon, $id) => is_array($addon) ? ($addon['id'] ?? $id) : $id)->all())
+                    ->get(['id', 'tags'])
+                    ->filter(fn (VehicleAddon $addon): bool => collect($addon->tags ?? [])
+                        ->contains(fn ($tag): bool => is_string($tag) && mb_strtolower(trim($tag)) === 'child-seat'))
+                    ->keyBy('id');
+                $selectedSeatCount = collect($existingAddons)->sum(function ($addon, $id) use ($selectedSeatAddons): int {
+                    if (!is_array($addon) || !$selectedSeatAddons->has($addon['id'] ?? $id)) {
+                        return 0;
+                    }
+
+                    return max(0, (int) ($addon['qty'] ?? 0));
+                });
+                if ($selectedSeatCount < $requiredSeats) {
+                    throw ValidationException::withMessages([
+                        'addons' => ["Select at least {$requiredSeats} child-seat add-on(s) here to match the seats requested for your Tour."],
+                    ]);
+                }
+            }
+            $items = $cart->items;
         }
         $this->cartService->updateTotals($cart);
     }
@@ -289,7 +299,7 @@ class CheckoutController extends Controller
         ])->values()->all();
     }
 
-    private function removePendingTourCartItem(Cart $cart, bool $moveAddonsToTour = false): void
+    private function removePendingTourCartItem(Cart $cart, bool $moveAddonsToTour = false, ?string $targetTourKey = null): void
     {
         $items = $cart->items ?? [];
         if (!isset($items['tour-pending'])) {
@@ -302,7 +312,9 @@ class CheckoutController extends Controller
         unset($items['tour-pending']);
 
         if ($moveAddonsToTour && $pendingAddons) {
-            $tourKey = collect($items)
+            $tourKey = $targetTourKey !== null && isset($items[$targetTourKey])
+                ? $targetTourKey
+                : collect($items)
                 ->filter(fn ($item) => is_array($item) && !empty($item['is_tour']) && empty($item['is_tour_pending']))
                 ->keys()
                 ->first();
@@ -318,13 +330,12 @@ class CheckoutController extends Controller
 
     private function sessionTourCustomer(array $cart): ?Customer
     {
-        $tourItems = collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']));
-        $itineraryId = (string) session('tour_checkout_itinerary_id', '');
+        $tourItems = collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']) && empty($item['is_tour_pending']));
         $userId = (string) session('tour_checkout_user_id', '');
         $customerId = (string) session('tour_checkout_customer_id', '');
-        if ($tourItems->count() !== 1 || !$itineraryId || !$userId || !$customerId
-            || (string) data_get($tourItems->first(), 'tour_itinerary_id', '') !== $itineraryId
-            || !TourItinerary::query()->where('user_id', $userId)->whereKey($itineraryId)->exists()) {
+        $itineraryIds = $tourItems->pluck('tour_itinerary_id')->filter()->map(fn ($id) => (string) $id)->unique();
+        if ($tourItems->isEmpty() || $itineraryIds->count() !== $tourItems->count() || !$userId || !$customerId
+            || TourItinerary::query()->where('user_id', $userId)->whereIn('id', $itineraryIds)->count() !== $tourItems->count()) {
             return null;
         }
 
@@ -1048,14 +1059,13 @@ class CheckoutController extends Controller
             if (($pendingTour['intent'] ?? 'booking') === 'quotation' || $paymentType === 'quotation') {
                 $tourCart = $this->cartService->getOrCreateCart();
                 $cartItems = $tourCart->items ?? [];
-                $hasVehicleItems = collect($cartItems)->contains(
+                $hasOtherItems = collect($cartItems)->contains(
                     fn ($item, $key) => $key !== 'tour-pending'
                         && is_array($item)
-                        && empty($item['is_tour'])
                         && empty($item['is_tour_pending'])
                 );
 
-                if ($hasVehicleItems) {
+                if ($hasOtherItems) {
                     $tourItem = $cartItems['tour-pending'] ?? $this->pendingTourCheckoutItem($pendingTour, $tourService);
                     $routeDays = (array) data_get($pendingTour, 'route_summary.days', []);
                     $tourItem['name'] = 'Tour · '.(data_get($pendingTour, 'route_summary.vehicle_class') ?: 'Vehicle class');
@@ -1170,7 +1180,7 @@ class CheckoutController extends Controller
 
         // Get cart from database
         $cartModel = $this->cartService->getOrCreateCart();
-        $this->removePendingTourCartItem($cartModel, true);
+        $this->removePendingTourCartItem($cartModel, true, isset($itineraryId) ? 'tour-'.$itineraryId : null);
         $this->syncTourCartItem($cartModel);
         $cart = $cartModel->items ?? [];
 

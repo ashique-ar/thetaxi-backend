@@ -6,11 +6,12 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
     $email = file_get_contents(resource_path('views/emails/quotation-request.blade.php'));
     $tourEmail = file_get_contents(resource_path('views/emails/inquiry-confirmation.blade.php'));
     $tourController = file_get_contents(app_path('Http/Controllers/Website/TourController.php'));
+    $checkoutController = file_get_contents(app_path('Http/Controllers/CheckoutController.php'));
     $quoteItem = file_get_contents(resource_path('views/components/quotation-inquiry-item.blade.php'));
     $bookingItem = file_get_contents(resource_path('views/components/booking-item-email.blade.php'));
 
     expect($checkout)
-        ->toContain('$hasVehicleItems = collect($cartItems)->contains(')
+        ->toContain('$hasOtherItems = collect($cartItems)->contains(')
         ->toContain("\$cartItems['tour-'.\$itineraryId] = \$tourItem;")
         ->toContain("if (\$paymentType !== 'quotation')")
         ->toContain("if (is_array(\$pendingTour) && (\$pendingTour['intent'] ?? null) === 'quotation')")
@@ -30,5 +31,14 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
     expect($success)->toContain("data_get(\$tourPayload, 'route_summary.distance_km')");
     expect($tourController)->toContain('$selectedRoute = $routeDay;')
         ->toContain('$selectedRouteSummary = $routePricing;')
-        ->toContain('$dayDistances->sum()');
+        ->toContain('$dayDistances->sum()')
+        ->toContain("'tour_itinerary_id' => (string) \$itinerary->id")
+        ->toContain("'tour_quote_id' => (string) \$quote->id")
+        ->not->toContain('Your accepted Tour is already in checkout');
+    expect($checkoutController)->toContain('foreach ($tourKeys as $key)')
+        ->toContain("str_starts_with((string) \$key, 'tour-')")
+        ->toContain("where('status', 'accepted')->latest('created_at')->value('id')")
+        ->toContain("empty(\$item['is_tour_pending'])")
+        ->toContain('$itineraryIds->count() !== $tourItems->count()')
+        ->toContain('$hasOtherItems');
 });

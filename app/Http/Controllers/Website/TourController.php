@@ -7,7 +7,6 @@ use App\Http\Controllers\Api\Tours\TourItineraryController;
 use App\Mail\InquiryConfirmationMail;
 use App\Models\Customer;
 use App\Models\Booking\Booking;
-use App\Models\Cart;
 use App\Models\Inquiry;
 use App\Models\Service\ServiceType;
 use App\Models\Tours\TourItinerary;
@@ -389,24 +388,6 @@ class TourController extends Controller
                     $request->merge(['expected_revision' => $existing->revision]);
                     $stored = $controller->update($request, (string) $existing->id)->getData(true);
                 } else {
-                    $activeCart = Cart::query()
-                        ->where('status', 'active')
-                        ->where(function ($query) use ($user): void {
-                            $query->where('session_id', session()->getId());
-                            if (Auth::check()) {
-                                $query->orWhere('user_id', $user->id);
-                            }
-                        })
-                        ->latest('last_activity_at')
-                        ->first();
-                    $hasTourInCart = collect($activeCart?->items ?? [])->contains(
-                        fn ($item): bool => is_array($item) && !empty($item['is_tour'])
-                    );
-                    if ($hasTourInCart) {
-                        throw ValidationException::withMessages([
-                            'tour' => ['Your accepted Tour is already in checkout. Finish checkout or remove it from your cart before planning another Tour.'],
-                        ]);
-                    }
                     $request->session()->forget(['tour_checkout_quote_id', 'tour_checkout_booking_id', 'tour_checkout_inquiry_id']);
                     $stored = $controller->store($request)->getData(true);
                 }
@@ -472,7 +453,11 @@ class TourController extends Controller
 
         app(CurrencyService::class)->setSelectedCurrency($quote->currency);
         $cartModel = $cart->getOrCreateCart();
-        $cart->addItem($cartModel, ['is_tour' => true], 'tour-'.$itinerary->id);
+        $cart->addItem($cartModel, [
+            'is_tour' => true,
+            'tour_itinerary_id' => (string) $itinerary->id,
+            'tour_quote_id' => (string) $quote->id,
+        ], 'tour-'.$itinerary->id);
         $request->session()->put([
             'tour_checkout_itinerary_id' => (string) $itinerary->id,
             'tour_checkout_quote_id' => (string) $quote->id,
