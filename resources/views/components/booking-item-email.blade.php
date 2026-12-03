@@ -588,9 +588,9 @@
                 </tr>
                 @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null) || is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))
                     <tr><td colspan="2" style="padding: 7px 10px; color: #17191d; font-size: 12px; border-bottom: 1px solid #eef0f2;">
-                        @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null))<strong>Total distance:</strong> {{ number_format((float) $tourRouteSnapshot['distance_km'], 1) }} km@endif
+                        @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null))<strong>Total distance:</strong> {{ number_format((float) $tourRouteSnapshot['distance_km'], 1) }} km @endif
                         @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null) && is_numeric($tourRouteSnapshot['drive_seconds'] ?? null)) · @endif
-                        @if (is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))<strong>Estimated driving:</strong> {{ floor((int) $tourRouteSnapshot['drive_seconds'] / 3600) }}h {{ floor(((int) $tourRouteSnapshot['drive_seconds'] % 3600) / 60) }}m@endif
+                        @if (is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))<strong>Estimated driving:</strong> {{ floor((int) $tourRouteSnapshot['drive_seconds'] / 3600) }}h {{ floor(((int) $tourRouteSnapshot['drive_seconds'] % 3600) / 60) }}m @endif
                     </td></tr>
                 @endif
                 @foreach ($tourDays as $tourDay)
@@ -605,7 +605,7 @@
                             <div style="margin-top: 3px;"><strong>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</strong>
                                 @if (!empty($tourRoute['via']))<br><span style="color: #656970;">Via @foreach ($tourRoute['via'] as $vIdx => $tourSegment)@if ($vIdx > 0) → @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival'])) (~{{ $tourSegment['stop']['estimated_arrival'] }})@endif @if (!empty($tourSegment['stop']['visit_duration_minutes']))({{ $tourSegment['stop']['visit_duration_minutes'] }} min)@endif @endforeach</span>@endif
                             </div>
-                            @if (is_numeric($tourDay['distance_km'] ?? null) || is_numeric($tourDay['drive_seconds'] ?? null))<small style="display:block;margin-top:3px;color:#656970;">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km@endif @if (is_numeric($tourDay['distance_km'] ?? null) && is_numeric($tourDay['drive_seconds'] ?? null))· @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))Estimated driving {{ floor((int) $tourDay['drive_seconds'] / 3600) }}h {{ floor(((int) $tourDay['drive_seconds'] % 3600) / 60) }}m@endif</small>@endif
+                            @if (is_numeric($tourDay['distance_km'] ?? null) || is_numeric($tourDay['drive_seconds'] ?? null))<small style="display:block;margin-top:3px;color:#656970;">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km @endif @if (is_numeric($tourDay['distance_km'] ?? null) && is_numeric($tourDay['drive_seconds'] ?? null))· @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))Estimated driving {{ floor((int) $tourDay['drive_seconds'] / 3600) }}h {{ floor(((int) $tourDay['drive_seconds'] % 3600) / 60) }}m @endif</small>@endif
                             <small style="color: #656970;">Stop arrival times are estimates in the day’s local time zone.</small>
                         </td>
                     </tr>
@@ -991,9 +991,9 @@
         </tr>
         @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null) || is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))
         <tr><td colspan="2" style="padding: 7px 10px; color: #374151; border-bottom: 1px solid #e5e7eb;">
-            @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null))<strong>Total distance:</strong> {{ number_format((float) $tourRouteSnapshot['distance_km'], 1) }} km@endif
+            @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null))<strong>Total distance:</strong> {{ number_format((float) $tourRouteSnapshot['distance_km'], 1) }} km @endif
             @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null) && is_numeric($tourRouteSnapshot['drive_seconds'] ?? null)) · @endif
-            @if (is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))<strong>Estimated driving:</strong> {{ floor((int) $tourRouteSnapshot['drive_seconds'] / 3600) }}h {{ floor(((int) $tourRouteSnapshot['drive_seconds'] % 3600) / 60) }}m@endif
+            @if (is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))<strong>Estimated driving:</strong> {{ floor((int) $tourRouteSnapshot['drive_seconds'] / 3600) }}h {{ floor(((int) $tourRouteSnapshot['drive_seconds'] % 3600) / 60) }}m @endif
         </td></tr>
         @endif
         @foreach ($tourDays as $tourDay)
@@ -1020,7 +1020,7 @@
                     @endif
                 </div>
                 @if (is_numeric($tourDay['distance_km'] ?? null) || is_numeric($tourDay['drive_seconds'] ?? null))
-                    <small style="display:block;margin-top:3px;">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km@endif @if (is_numeric($tourDay['distance_km'] ?? null) && is_numeric($tourDay['drive_seconds'] ?? null))· @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))Estimated driving {{ floor((int) $tourDay['drive_seconds'] / 3600) }}h {{ floor(((int) $tourDay['drive_seconds'] % 3600) / 60) }}m@endif</small>
+                    <small style="display:block;margin-top:3px;">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km @endif @if (is_numeric($tourDay['distance_km'] ?? null) && is_numeric($tourDay['drive_seconds'] ?? null))· @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))Estimated driving {{ floor((int) $tourDay['drive_seconds'] / 3600) }}h {{ floor(((int) $tourDay['drive_seconds'] % 3600) / 60) }}m @endif</small>
                 @endif
                 <small>Stop arrival times are estimates in the day’s local time zone.</small>
             </td>
