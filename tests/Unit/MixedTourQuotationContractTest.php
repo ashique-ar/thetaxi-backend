@@ -38,6 +38,7 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
     expect($checkoutController)->toContain('foreach ($tourKeys as $key)')
         ->toContain("str_starts_with((string) \$key, 'tour-')")
         ->toContain("where('status', 'accepted')->latest('created_at')->value('id')")
+        ->toContain("filled(\$item['tour_itinerary_id'] ?? null)")
         ->toContain("empty(\$item['is_tour_pending'])")
         ->toContain('$itineraryIds->count() !== $tourItems->count()')
         ->toContain('$hasOtherItems');

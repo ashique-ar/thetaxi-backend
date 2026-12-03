@@ -330,7 +330,7 @@ class CheckoutController extends Controller
 
     private function sessionTourCustomer(array $cart): ?Customer
     {
-        $tourItems = collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']) && empty($item['is_tour_pending']));
+        $tourItems = collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_tour']) && filled($item['tour_itinerary_id'] ?? null));
         $userId = (string) session('tour_checkout_user_id', '');
         $customerId = (string) session('tour_checkout_customer_id', '');
         $itineraryIds = $tourItems->pluck('tour_itinerary_id')->filter()->map(fn ($id) => (string) $id)->unique();
