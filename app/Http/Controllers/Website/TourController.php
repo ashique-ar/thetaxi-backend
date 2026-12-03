@@ -235,9 +235,9 @@ class TourController extends Controller
                 );
         }
         $routeDaysByNumber = collect($routePricing['days'] ?? [])->keyBy('day_number');
-        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber, $routeChoice): array {
+        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber): array {
             $routeDay = $routeDaysByNumber->get($day['day_number'], []);
-            $selectedRoute = $routeDay[$routeChoice] ?? [];
+            $selectedRoute = $routeDay;
             $schedule = collect($selectedRoute['schedule'] ?? [])->keyBy('stop_id');
             $routeStops = array_values((array) ($selectedRoute['stops'] ?? []));
             $route = $day['route'];
@@ -266,7 +266,11 @@ class TourController extends Controller
                 'drive_seconds' => $selectedRoute['duration_seconds'] ?? null,
             ]);
         })->all();
-        $selectedRouteSummary = $routePricing[$routeChoice] ?? [];
+        $selectedRouteSummary = $routePricing;
+        $dayDistances = collect($routeSummary)->pluck('distance_km');
+        $totalDistanceKm = is_numeric($selectedRouteSummary['distance_km'] ?? null)
+            ? (float) $selectedRouteSummary['distance_km']
+            : ($dayDistances->isNotEmpty() && $dayDistances->every(fn ($distance): bool => is_numeric($distance)) ? (float) $dayDistances->sum() : null);
 
         $vehicleClass = VehicleClass::query()->find($plan['vehicle_class_id']);
         $request->session()->put('tour_checkout_pending', [
@@ -274,7 +278,7 @@ class TourController extends Controller
             'route_choice' => $routeChoiceForCheckout,
             'plan' => $plan,
             'route_summary' => [
-                'distance_km' => is_numeric($selectedRouteSummary['distance_km'] ?? null) ? (float) $selectedRouteSummary['distance_km'] : null,
+                'distance_km' => $totalDistanceKm,
                 'drive_seconds' => is_numeric($selectedRouteSummary['duration_seconds'] ?? null) ? (int) $selectedRouteSummary['duration_seconds'] : null,
                 'vehicle_class' => $vehicleClass?->name,
                 'days' => $routeSummary,

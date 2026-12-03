@@ -5,6 +5,7 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
     $success = file_get_contents(resource_path('views/checkout/success.blade.php'));
     $email = file_get_contents(resource_path('views/emails/quotation-request.blade.php'));
     $tourEmail = file_get_contents(resource_path('views/emails/inquiry-confirmation.blade.php'));
+    $tourController = file_get_contents(app_path('Http/Controllers/Website/TourController.php'));
     $quoteItem = file_get_contents(resource_path('views/components/quotation-inquiry-item.blade.php'));
     $bookingItem = file_get_contents(resource_path('views/components/booking-item-email.blade.php'));
 
@@ -27,4 +28,7 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
         ->toContain("\$tourDay['drive_seconds']")
         ->toContain("estimated_arrival");
     expect($success)->toContain("data_get(\$tourPayload, 'route_summary.distance_km')");
+    expect($tourController)->toContain('$selectedRoute = $routeDay;')
+        ->toContain('$selectedRouteSummary = $routePricing;')
+        ->toContain('$dayDistances->sum()');
 });
