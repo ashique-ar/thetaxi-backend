@@ -89,7 +89,7 @@
                                 @if (empty($quotation['options']))
                                     <div class="t4-quote-single-price mt-3">
                                         <span>Quoted price</span>
-                                        <strong>{{ number_format((float) ($item['total_price'] ?? 0), 2) }} {{ $currency }}</strong>
+                                        <strong>{{ number_format((float) ($item['total_price'] ?? 0), $currencyDigits) }} {{ $currency }}</strong>
                                     </div>
                                 @endif
 
@@ -118,10 +118,10 @@
                                                 </span>
                                                 <span class="quotation-vehicle-option__price text-end">
                                                     <small class="d-block text-muted">Trip price</small>
-                                                    <strong>{{ number_format($choice['price'], 2) }} {{ $currency }}</strong>
+                                                    <strong>{{ number_format($choice['price'], $currencyDigits) }} {{ $currency }}</strong>
                                                     @if ($choice['deposit'] > 0)
-                                                        <small class="d-block text-muted mt-1">Refundable deposit: {{ number_format($choice['deposit'], 2) }} {{ $currency }}</small>
-                                                        <small class="d-block fw-semibold">Total incl. deposit: {{ number_format($choice['price'] + $choice['deposit'], 2) }} {{ $currency }}</small>
+                                                        <small class="d-block text-muted mt-1">Refundable deposit: {{ number_format($choice['deposit'], $currencyDigits) }} {{ $currency }}</small>
+                                                        <small class="d-block fw-semibold">Total incl. deposit: {{ number_format($choice['price'] + $choice['deposit'], $currencyDigits) }} {{ $currency }}</small>
                                                     @endif
                                                 </span>
                                             </label>
@@ -168,19 +168,19 @@
                             <input id="quotation-option-id" type="hidden" name="quotation_option_id" value="{{ $defaultOption['id'] ?? '' }}">
                             <div class="quotation-selected-total t4-due-hero" aria-live="polite">
                                 <span>Selected vehicle combination</span>
-                                <strong id="quotation-combined-total">{{ number_format((float) data_get($defaultOption, 'totals.total_estimated', 0), 2) }} {{ $currency }}</strong>
+                                <strong id="quotation-combined-total">{{ number_format((float) data_get($defaultOption, 'totals.total_estimated', 0), $currencyDigits) }} {{ $currency }}</strong>
                                 <small class="d-block mt-1 text-muted">Updates automatically as you choose one vehicle for each trip.</small>
                             </div>
                             @error('quotation_option_id')<p class="text-danger small" role="alert">{{ $message }}</p>@enderror
                         @else
                             <div class="t4-due-hero">
                                 <span>Due After Acceptance</span>
-                                <strong>{{ number_format($amountDue, 2) }} {{ $currency }}</strong>
+                                <strong>{{ number_format($amountDue, $currencyDigits) }} {{ $currency }}</strong>
                             </div>
                             <dl class="t4-kv-list mb-3">
-                                <div><dt>Total</dt><dd><strong>{{ number_format($total, 2) }} {{ $currency }}</strong></dd></div>
+                                <div><dt>Total</dt><dd><strong>{{ number_format($total, $currencyDigits) }} {{ $currency }}</strong></dd></div>
                                 @if ($amountPaid > 0)
-                                    <div><dt>Paid</dt><dd>{{ number_format($amountPaid, 2) }} {{ $currency }}</dd></div>
+                                    <div><dt>Paid</dt><dd>{{ number_format($amountPaid, $currencyDigits) }} {{ $currency }}</dd></div>
                                 @endif
                             </dl>
                             <div class="t4-deposit-wrap mb-3">

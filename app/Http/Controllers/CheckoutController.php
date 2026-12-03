@@ -1662,7 +1662,11 @@ class CheckoutController extends Controller
             // Reload booking with eager loaded relations for email
             $booking = $this->reloadBookingForEmail($booking);
 
-            $this->smsAutomationService->queueWebsiteQuotationRequested($booking);
+            try {
+                $this->smsAutomationService->queueWebsiteQuotationRequested($booking);
+            } catch (\Throwable $e) {
+                report($e);
+            }
 
             // Send quotation request email to customer
             try {
@@ -1936,19 +1940,27 @@ class CheckoutController extends Controller
         ])->where('booking_number', $reference)->first();
 
         if (!$booking && $type === 'quotation') {
-            $tourInquiry = Inquiry::query()
+            $quotationInquiry = Inquiry::query()
                 ->where('inquiry_number', $reference)
-                ->whereIn('inquiry_type', ['tour_review', 'tour_quotation'])
+                ->whereIn('inquiry_type', ['tour_review', 'tour_quotation', 'quotation_request'])
                 ->first();
 
-            if ($tourInquiry) {
+            if ($quotationInquiry?->inquiry_type === 'quotation_request'
+                && (string) $request->session()->get('quotation_success_inquiry_id') !== (string) $quotationInquiry->id) {
+                $quotationInquiry = null;
+            }
+
+            if ($quotationInquiry) {
                 return view('checkout.success', [
                     'type' => 'quotation',
                     'reference' => $reference,
                     'method' => $method,
-                    'status' => $status ?: $tourInquiry->status,
+                    'status' => $status ?: $quotationInquiry->status,
                     'booking' => null,
-                    'tourInquiry' => $tourInquiry,
+                    'quotationInquiry' => $quotationInquiry,
+                    'tourInquiry' => in_array($quotationInquiry->inquiry_type, ['tour_review', 'tour_quotation'], true)
+                        ? $quotationInquiry
+                        : null,
                 ]);
             }
         }

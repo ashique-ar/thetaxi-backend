@@ -12,6 +12,6 @@
             @endswitch
         </div></div>
         <input type="hidden" name="payment_method" id="payment_method_field" value="" form="checkout-form">
-        <button type="submit" id="checkout-submit-btn" form="checkout-form" class="flex w-full items-center justify-center rounded-xl bg-checkout-accent px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-checkout-accent-hover"><span>@if ($paymentType === 'quotation') {{ $tourPlanPending ? 'Request a Tour quotation' : 'Request a Quote' }} @elseif ($paymentType === 'checkin') Confirm Booking - {{ $tourOnlyCheckout ? 'Pay Later' : 'Pay on Check-in' }} @else Complete Booking - <small class="currency-symbol">{{ $currencySymbol }}</small> {{ number_format(floor(max(0, $paymentAmount)), 0) }} @endif</span></button>
+        <button type="submit" id="checkout-submit-btn" form="checkout-form" class="flex w-full items-center justify-center rounded-xl bg-checkout-accent px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-checkout-accent-hover"><span>@if ($paymentType === 'quotation') {{ $tourPlanPending ? 'Request a Tour quotation' : 'Request a Quote' }} @elseif ($paymentType === 'checkin') Confirm Booking - {{ $tourOnlyCheckout ? 'Pay Later' : 'Pay on Check-in' }} @else Complete Booking - <small class="currency-symbol">{{ $currencySymbol }}</small> {{ $formatCheckoutMoney($paymentAmount) }} @endif</span></button>
     </div>
 </div>

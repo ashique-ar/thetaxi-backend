@@ -13,6 +13,9 @@
         $totals = $cartData['totals'] ?? [];
         $currencySymbol = $cartData['currency_symbol'] ?? getCurrencySymbol();
         $displayCurrency = $cartData['currency'] ?? getSelectedCurrency();
+        $currencyService = app(\App\Services\CurrencyService::class);
+        $currencyDigits = $currencyService->fractionDigits($displayCurrency);
+        $formatCheckoutMoney = fn ($amount) => number_format($currencyService->roundAmount(max(0, (float) $amount), $displayCurrency), $currencyDigits);
 
         $subtotal = $totals['subtotal'] ?? 0;
         $serviceFee = $totals['service_fee'] ?? 0;
@@ -61,7 +64,7 @@
         }
 
         // The minimum can make the advance more than the configured percentage.
-        $advancePaymentAmount = min($total, max($total * ($advancePercentage / 100), $advanceMinAmount));
+        $advancePaymentAmount = $currencyService->roundAmount(min($total, max($total * ($advancePercentage / 100), $advanceMinAmount)), $displayCurrency);
         $advanceActualPercentage = $total > 0 ? round(($advancePaymentAmount / $total) * 100, 2) : 0;
 
         // Payment amount based on type
@@ -70,7 +73,7 @@
             'quotation' => 0,
             default => $total,
         };
-        $paymentAmount = floor(max(0, $paymentAmount));
+        $paymentAmount = $currencyService->roundAmount(max(0, $paymentAmount), $displayCurrency);
     @endphp
     @include('checkout.v2.' . (get_active_theme() === 'default' ? 'theme-01' : get_active_theme()))
 @endsection

@@ -48,14 +48,12 @@ class QuotationRequestConfirmation extends Mailable
         $settings = app(\App\Services\WebsiteSettingsService::class);
 
         return new Content(
-            view: 'emails.quotation-request-confirmation',
+            view: 'emails.inquiry-confirmation',
             with: [
                 'inquiry' => $this->inquiry,
-                'requestData' => $this->requestData,
-                'vehicleGroup' => $this->vehicleGroup,
-                'customerName' => $this->requestData['customer_name'] ?? 'Dear Customer',
-                'quotationNumber' => $this->quotationNumber,
-                'estimatedResponseTime' => '2 business hours',
+                'typeLabel' => 'Vehicle quotation request',
+                'intro' => 'We’ve received your vehicle and trip details. Our team will contact you with an offer.',
+                'contactName' => $this->requestData['customer_name'] ?? 'Valued Customer',
                 'supportEmail' => $settings->get('company_email', config('mail.support_email', '')),
                 'supportPhone' => $settings->get('company_phone', ''),
             ]

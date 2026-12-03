@@ -9,6 +9,7 @@
 @section('content')
     @php
         $currencyCode = getBookingDisplayCurrency($booking);
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits($currencyCode);
         $workflowData = is_string($booking->workflow_data)
             ? json_decode($booking->workflow_data, true)
             : $booking->workflow_data ?? [];
@@ -131,12 +132,12 @@
                                 <td style="padding-right:8px; vertical-align:middle;"><img src="{{ $choice['image'] }}" alt="{{ $choice['vehicle_group_name'] }}" width="80" height="54" style="display:block; width:80px; height:54px; object-fit:cover; border-radius:4px;"></td>
                                 <td style="vertical-align:middle;">
                                     <strong>{{ $choice['vehicle_group_name'] }}</strong>
-                                    <div>Trip price: {{ number_format($choice['price'], 2) }} {{ $currencyCode }}</div>
+                                    <div>Trip price: {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($choice['price'], $currencyCode), $currencyDigits) }} {{ $currencyCode }}</div>
                                     @if (!empty($choice['included_km_label']))<div>Included distance: {{ $choice['included_km_label'] }}</div>@endif
                                     @if (!empty($choice['extra_km_rate_label']))<div>Extra KM rate: {{ $choice['extra_km_rate_label'] }}</div>@endif
                                     @if ($choice['deposit'] > 0)
-                                        <div>Refundable deposit due at vehicle collection: {{ number_format($choice['deposit'], 2) }} {{ $currencyCode }}</div>
-                                        <strong>Total including deposit: {{ number_format($choice['price'] + $choice['deposit'], 2) }} {{ $currencyCode }}</strong>
+                                        <div>Refundable deposit due at vehicle collection: {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($choice['deposit'], $currencyCode), $currencyDigits) }} {{ $currencyCode }}</div>
+                                        <strong>Total including deposit: {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($choice['price'] + $choice['deposit'], $currencyCode), $currencyDigits) }} {{ $currencyCode }}</strong>
                                     @endif
                                 </td>
                             </tr>
@@ -157,6 +158,7 @@
         @php
             // Keep all persisted checkout amounts paired with their snapshot currency.
             $currencyCode = getBookingDisplayCurrency($booking);
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits($currencyCode);
         @endphp
         @if ($booking->bookingItems->count() > 0)
             @foreach ($booking->bookingItems as $index => $item)

@@ -6,6 +6,7 @@
 @section('header_subtitle', 'Invoice ' . $invoice->invoice_number)
 
 @section('content')
+@php($currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits((string) $invoice->currency))
 <p style="margin-bottom:16px; color:#555;">
     Dear {{ $invoice->customer_name }},
 </p>
@@ -43,14 +44,14 @@
     <tr style="border-bottom:1px solid #e5e7eb;">
         <td style="padding:10px 20px; color:#666; font-size:13px;">Discount</td>
         <td style="padding:10px 20px; font-weight:600; font-size:13px; color:#dc2626;">
-            -{{ $invoice->currency }} {{ number_format($invoice->discount_amount, 2) }}
+            -{{ $invoice->currency }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($invoice->discount_amount, $invoice->currency), $currencyDigits) }}
         </td>
     </tr>
     @endif
     <tr class="{{ ($emailTheme ?? 'default') === 'theme-04' ? 't4-invoice-total' : '' }}" style="background:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#f7f7f8' : '#eff6ff' }}; border-top:{{ ($emailTheme ?? 'default') === 'theme-04' ? '2px solid ' . $brandColor : 'none' }};">
         <td style="padding:12px 20px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? '#17191d' : '#1d4ed8' }}; font-weight:700; font-size:15px;">Total Amount</td>
         <td style="padding:12px 20px; font-weight:700; font-size:15px; color:{{ ($emailTheme ?? 'default') === 'theme-04' ? $brandColor : '#1d4ed8' }};">
-            {{ $invoice->currency }} {{ number_format($invoice->total_amount, 2) }}
+            {{ $invoice->currency }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($invoice->total_amount, $invoice->currency), $currencyDigits) }}
         </td>
     </tr>
 </table>

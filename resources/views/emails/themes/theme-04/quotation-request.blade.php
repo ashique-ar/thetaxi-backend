@@ -92,12 +92,12 @@
                                     <td style="padding: 8px; width: 88px; vertical-align: middle;"><img src="{{ $choice['image'] }}" alt="{{ $choice['vehicle_group_name'] }}" width="80" height="54" style="display: block; width: 80px; height: 54px; object-fit: cover; border-radius: 4px;"></td>
                                     <td style="padding: 8px 10px 8px 0; vertical-align: middle; font-size: 12.5px; color: #17191d;">
                                         <strong>{{ $choice['vehicle_group_name'] }}</strong>
-                                        <div style="color: {{ $brandColor }}; font-weight: 700;">Trip price: {{ number_format($choice['price'], 2) }} {{ $currencyCode }}</div>
+                                        <div style="color: {{ $brandColor }}; font-weight: 700;">Trip price: {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($choice['price'], $currencyCode), $currencyDigits) }} {{ $currencyCode }}</div>
                                         @if (!empty($choice['included_km_label']))<div style="color: #656970;">Included distance: {{ $choice['included_km_label'] }}</div>@endif
                                         @if (!empty($choice['extra_km_rate_label']))<div style="color: #656970;">Extra KM rate: {{ $choice['extra_km_rate_label'] }}</div>@endif
                                         @if ($choice['deposit'] > 0)
-                                            <div style="color: #656970;">Refundable deposit due at vehicle collection: {{ number_format($choice['deposit'], 2) }} {{ $currencyCode }}</div>
-                                            <strong>Total including deposit: {{ number_format($choice['price'] + $choice['deposit'], 2) }} {{ $currencyCode }}</strong>
+                                            <div style="color: #656970;">Refundable deposit due at vehicle collection: {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($choice['deposit'], $currencyCode), $currencyDigits) }} {{ $currencyCode }}</div>
+                                            <strong>Total including deposit: {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($choice['price'] + $choice['deposit'], $currencyCode), $currencyDigits) }} {{ $currencyCode }}</strong>
                                         @endif
                                     </td>
                                 </tr>

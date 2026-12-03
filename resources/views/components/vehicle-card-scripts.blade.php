@@ -446,6 +446,10 @@
                 success: function(response) {
                     if (response.success) {
                         if (typeof window.trackInquirySuccess === 'function') window.trackInquirySuccess();
+                        if (response.confirmation_url) {
+                            window.location.assign(response.confirmation_url);
+                            return;
+                        }
                         // Close modal and show success
                         $('#requestQuotationModal').modal('hide');
                         showSuccessNotification(

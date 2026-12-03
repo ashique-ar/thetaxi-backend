@@ -11,6 +11,7 @@
     @php
         $snapshot = $quotation['display_snapshot'] ?? $quotation['snapshot'] ?? [];
         $currency = $snapshot['currency'] ?? $booking->currency ?? 'LKR';
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits((string) $currency);
         $customerName = trim(($booking->customer?->user?->first_name ?? '') . ' ' . ($booking->customer?->user?->last_name ?? '')) ?: 'Customer';
         $total = (float) ($snapshot['total_estimated'] ?? $booking->total_estimated ?? 0);
         $amountPaid = (float) ($snapshot['amount_paid'] ?? 0);
@@ -99,7 +100,7 @@
                         @endif
                     </div>
                     @if (empty($quotation['options']))
-                        <div class="fw-semibold mt-3">Quoted price: {{ number_format((float) ($item['total_price'] ?? 0), 2) }} {{ $currency }}</div>
+                        <div class="fw-semibold mt-3">Quoted price: {{ number_format((float) ($item['total_price'] ?? 0), $currencyDigits) }} {{ $currency }}</div>
                     @endif
                     @if (!empty($quotationOptions))
                         <fieldset class="mt-3">
@@ -124,12 +125,12 @@
                                             @endif
                                         </span>
                                     </span>
-                                    <strong class="quotation-vehicle-option__price"><small>Trip price</small>{{ number_format($choice['price'], 2) }} {{ $currency }}
+                                    <strong class="quotation-vehicle-option__price"><small>Trip price</small>{{ number_format($choice['price'], $currencyDigits) }} {{ $currency }}
                                         @if ($choice['deposit'] > 0)
                                             <small class="d-block mt-1">Refundable deposit</small>
-                                            <span class="d-block">{{ number_format($choice['deposit'], 2) }} {{ $currency }}</span>
+                                            <span class="d-block">{{ number_format($choice['deposit'], $currencyDigits) }} {{ $currency }}</span>
                                             <small class="d-block mt-1">Total including deposit</small>
-                                            <span class="d-block">{{ number_format($choice['price'] + $choice['deposit'], 2) }} {{ $currency }}</span>
+                                            <span class="d-block">{{ number_format($choice['price'] + $choice['deposit'], $currencyDigits) }} {{ $currency }}</span>
                                         @endif
                                     </strong>
                                 </label>
@@ -144,15 +145,15 @@
             @if (empty($quotation['options']))
             <div class="d-flex justify-content-between border-top pt-3">
                 <strong>Total</strong>
-                <strong>{{ number_format($total, 2) }} {{ $currency }}</strong>
+                <strong>{{ number_format($total, $currencyDigits) }} {{ $currency }}</strong>
             </div>
             @if ($amountPaid > 0)
                 <div class="d-flex justify-content-between mt-2">
-                    <span>Paid</span><span>{{ number_format($amountPaid, 2) }} {{ $currency }}</span>
+                    <span>Paid</span><span>{{ number_format($amountPaid, $currencyDigits) }} {{ $currency }}</span>
                 </div>
             @endif
             <div class="d-flex justify-content-between mt-2">
-                <span>Due after acceptance</span><strong>{{ number_format($amountDue, 2) }} {{ $currency }}</strong>
+                <span>Due after acceptance</span><strong>{{ number_format($amountDue, $currencyDigits) }} {{ $currency }}</strong>
             </div>
             <x-booking-refundable-deposit :booking="$booking" :currency="$currency" />
             @endif
@@ -178,7 +179,7 @@
                 <input id="quotation-option-id" type="hidden" name="quotation_option_id" value="{{ $defaultOption['id'] ?? '' }}">
                 <div class="quotation-selected-total" aria-live="polite">
                     <span>Selected vehicle combination</span>
-                    <strong id="quotation-combined-total">{{ number_format((float) data_get($defaultOption, 'totals.total_estimated', 0), 2) }} {{ $currency }}</strong>
+                    <strong id="quotation-combined-total">{{ number_format((float) data_get($defaultOption, 'totals.total_estimated', 0), $currencyDigits) }} {{ $currency }}</strong>
                     <small>The total updates as you choose one vehicle for each trip.</small>
                 </div>
                 @error('quotation_option_id')<p class="text-danger" role="alert">{{ $message }}</p>@enderror

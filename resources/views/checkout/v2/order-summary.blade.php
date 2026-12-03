@@ -28,7 +28,7 @@
                             <div class="flex flex-wrap items-start justify-between gap-2">
                                 <h3 class="text-sm font-bold text-slate-900">Private Tour Plan</h3>
                                 @if (is_array($tourPlanPendingPrice) && is_numeric($tourPlanPendingPrice['amount'] ?? null))
-                                    <strong class="text-xs font-bold text-checkout-accent">{{ strtoupper((string) ($tourPlanPendingPrice['currency'] ?? $displayCurrency)) }} {{ number_format((float) $tourPlanPendingPrice['amount'], 2) }}</strong>
+                                    <strong class="text-xs font-bold text-checkout-accent">{{ strtoupper((string) ($tourPlanPendingPrice['currency'] ?? $displayCurrency)) }} {{ $formatCheckoutMoney($tourPlanPendingPrice['amount']) }}</strong>
                                 @else
                                     <strong class="text-xs font-bold text-checkout-accent">Quotation</strong>
                                 @endif
@@ -72,11 +72,11 @@
     </ul>
     <div class="space-y-3 border-t border-slate-100 p-5 text-xs text-slate-600">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Price details</h3>
-        <div class="flex justify-between gap-3"><span>Subtotal</span><strong class="text-slate-900" data-summary-field="subtotal">{{ $currencySymbol }} {{ number_format(floor(max(0, $subtotal)), 0) }}</strong></div>
+        <div class="flex justify-between gap-3"><span>Subtotal</span><strong class="text-slate-900" data-summary-field="subtotal">{{ $currencySymbol }} {{ $formatCheckoutMoney($subtotal) }}</strong></div>
         @foreach ($summaryRows as $field => [$label, $amount])
-            <div data-summary-row="{{ $field }}" @if ($amount <= 0) style="display:none" @endif class="v2-summary-row gap-3"><span>{{ $label }}</span><strong class="text-slate-900" data-summary-field="{{ $field }}">{{ $currencySymbol }} {{ number_format(floor(max(0, $amount)), 0) }}</strong></div>
+            <div data-summary-row="{{ $field }}" @if ($amount <= 0) style="display:none" @endif class="v2-summary-row gap-3"><span>{{ $label }}</span><strong class="text-slate-900" data-summary-field="{{ $field }}">{{ $currencySymbol }} {{ $formatCheckoutMoney($amount) }}</strong></div>
         @endforeach
-        <div data-summary-row="coupon_discount" @if ($discount <= 0) style="display:none" @endif class="v2-summary-row gap-3 text-emerald-700"><span>Discount</span><strong data-summary-field="coupon_discount">-{{ $currencySymbol }} {{ number_format(floor(max(0, $discount)), 0) }}</strong></div>
+        <div data-summary-row="coupon_discount" @if ($discount <= 0) style="display:none" @endif class="v2-summary-row gap-3 text-emerald-700"><span>Discount</span><strong data-summary-field="coupon_discount">-{{ $currencySymbol }} {{ $formatCheckoutMoney($discount) }}</strong></div>
         <div class="border-t border-slate-100 pt-3">
             <label for="checkout-promo-input" class="mb-2 block text-xs font-bold text-slate-800">Promo code</label>
             <div id="checkout-promo-body">
@@ -88,10 +88,10 @@
             </div>
             <div id="checkout-promo-message" class="mt-2 text-xs" role="status" aria-live="polite"></div>
         </div>
-        <div class="flex items-start justify-between gap-3 border-t border-slate-200 pt-4"><div><strong class="text-sm text-slate-900">{{ $tourPlanPendingIntent === 'quotation' && $tourPlanPending ? 'Tour price' : 'Total Amount' }}</strong><small class="mt-1 block text-slate-500">{{ $tourPlanPending ? ($tourPlanPendingIntent === 'quotation' ? 'Price will be provided with your requested tour quotation.' : 'Includes the direct route price, selected add-ons, and applicable charges.') : 'Includes selected add-ons' . ($hasNonTourItem ? ' and extra distance' : '') }}</small></div><strong class="whitespace-nowrap text-lg font-extrabold text-checkout-accent" data-summary-field="total">@if ($tourPlanPending && $tourPlanPendingIntent === 'quotation') Price on quotation @else {{ $currencySymbol }} {{ number_format(floor(max(0, $total)), 0) }} @endif</strong></div>
+        <div class="flex items-start justify-between gap-3 border-t border-slate-200 pt-4"><div><strong class="text-sm text-slate-900">{{ $tourPlanPendingIntent === 'quotation' && $tourPlanPending ? 'Tour price' : 'Total Amount' }}</strong><small class="mt-1 block text-slate-500">{{ $tourPlanPending ? ($tourPlanPendingIntent === 'quotation' ? 'Price will be provided with your requested tour quotation.' : 'Includes the direct route price, selected add-ons, and applicable charges.') : 'Includes selected add-ons' . ($hasNonTourItem ? ' and extra distance' : '') }}</small></div><strong class="whitespace-nowrap text-lg font-extrabold text-checkout-accent" data-summary-field="total">@if ($tourPlanPending && $tourPlanPendingIntent === 'quotation') Price on quotation @else {{ $currencySymbol }} {{ $formatCheckoutMoney($total) }} @endif</strong></div>
         @if ($pickupDepositTotal > 0)
-            <div class="flex justify-between gap-3"><span>Refundable deposit at vehicle collection</span><strong class="text-slate-900">{{ $currencySymbol }} {{ number_format(floor($pickupDepositTotal), 0) }}</strong></div>
-            <div class="flex justify-between gap-3"><span>Booking total including refundable deposit</span><strong class="text-slate-900" data-summary-field="pickup_total">{{ $currencySymbol }} {{ number_format(floor(max(0, $total + $pickupDepositTotal)), 0) }}</strong></div>
+            <div class="flex justify-between gap-3"><span>Refundable deposit at vehicle collection</span><strong class="text-slate-900">{{ $currencySymbol }} {{ $formatCheckoutMoney($pickupDepositTotal) }}</strong></div>
+            <div class="flex justify-between gap-3"><span>Booking total including refundable deposit</span><strong class="text-slate-900" data-summary-field="pickup_total">{{ $currencySymbol }} {{ $formatCheckoutMoney($total + $pickupDepositTotal) }}</strong></div>
             <p class="text-slate-500">The refundable deposit is not charged in today’s checkout payment.</p>
         @endif
     </div>

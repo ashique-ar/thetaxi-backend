@@ -61,6 +61,9 @@ class TourController extends Controller
             $currency->getSelectedCurrency()
         );
         $tourFaqs = FAQCategory::active()->where('slug', 'tours')->first()?->activeFaqs ?? collect();
+        $currencyFractionDigits = \App\Models\Currency::query()->pluck('code')->mapWithKeys(
+            fn ($code) => [strtoupper((string) $code) => $currency->fractionDigits((string) $code)]
+        )->all();
 
         return view('tours.index', [
             'guestBookingEnabled' => filter_var($bookingSettings['guest_booking_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN),
@@ -69,6 +72,7 @@ class TourController extends Controller
             'advancePaymentEnabled' => $advancePaymentEnabled,
             'advancePercentage' => $advancePercentage,
             'advanceMinAmount' => $advanceMinAmount,
+            'currencyFractionDigits' => $currencyFractionDigits,
         ]);
     }
 
@@ -544,6 +548,11 @@ class TourController extends Controller
         if ($inquiry->wasRecentlyCreated) {
             try {
                 app(SmsAutomationService::class)->queueWebsiteInquiryReceived($inquiry);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+
+            try {
                 app(MailDispatchService::class)->sendToCustomer(
                     (string) $inquiry->email,
                     new InquiryConfirmationMail($inquiry, 'Tour quote request', 'We’ve received your trip plan. We’ll prepare a price for it and contact you.')

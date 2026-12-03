@@ -57,7 +57,7 @@ class QuotationRequestMail extends Mailable
         }
 
         return new Content(
-            view: 'emails.quotation-request',
+            view: $this->staffRequested ? 'emails.quotation-request' : 'emails.checkout-confirmation',
             with: [
                 'booking' => $this->booking,
                 'staffRequested' => $this->staffRequested,

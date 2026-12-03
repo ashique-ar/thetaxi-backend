@@ -9,6 +9,7 @@
 
 @section('content')
     @php
+        $quotationInquiry = $quotationInquiry ?? ($tourInquiry ?? null);
         $tourInquiry = $tourInquiry ?? null;
         $isTourInquiry = $tourInquiry !== null;
         $isQuotation = $type === 'quotation';
@@ -17,10 +18,22 @@
             : ($booking?->workflow_data ?? []);
         $checkoutContact = (array) ($workflowData['checkout_contact'] ?? []);
         $customerName = trim((string) ($checkoutContact['first_name'] ?? '') . ' ' . (string) ($checkoutContact['last_name'] ?? ''))
-            ?: ($booking?->customer?->full_name ?: ($tourInquiry?->name ?: 'Valued Customer'));
-        $isAdvancePayment = $booking && $booking->payment_type === 'advance' && $booking->payment_status === 'paid';
-        $isFullPayment = $booking && $booking->payment_type === 'full' && $booking->payment_status === 'paid';
-        $isPaid = $isAdvancePayment || $isFullPayment;
+            ?: ($booking?->customer?->full_name ?: ($quotationInquiry?->name ?: 'Valued Customer'));
+        $totalPaymentAmount = (float) ($booking?->total_actual ?? $booking?->total_estimated ?? 0);
+        $recordedPaidAmount = $booking?->payment_collected_amount ?? $booking?->amount_paid;
+        $amountPaid = $recordedPaidAmount !== null && (float) $recordedPaidAmount > 0
+            ? (float) $recordedPaidAmount
+            : ($booking?->payment_status === 'paid'
+                ? $totalPaymentAmount
+                : ($booking?->payment_status === 'partially_paid'
+                    ? max(0, $totalPaymentAmount - (float) ($booking->amount_to_pay ?? $totalPaymentAmount))
+                    : 0));
+        $balanceDue = max(0, round($totalPaymentAmount - $amountPaid, 2));
+        $isPartialPayment = $booking && ($booking->payment_status === 'partially_paid' || ($amountPaid > 0 && $balanceDue > 0.01));
+        $isFullPayment = $booking && ($booking->payment_status === 'paid' || ($amountPaid > 0 && $balanceDue <= 0.01));
+        $isAdvancePayment = $isPartialPayment && $booking->payment_type === 'advance';
+        $paymentPercentage = $totalPaymentAmount > 0 ? round($amountPaid / $totalPaymentAmount * 100, 2) : 0;
+        $isPaid = $isPartialPayment || $isFullPayment;
         $isPending = $booking && $booking->payment_status === 'pending';
         $isPayOnCheckin = $booking && $booking->payment_type === 'checkin';
         $tourOnlyBooking = $booking && $booking->bookingItems->count() === 1
@@ -60,7 +73,7 @@
         $supportWebsite = $settings['company_website'] ?? config('app.url');
     @endphp
 
-    @if (is_theme('theme-04'))
+    @if (is_theme('theme-04') && !$quotationInquiry)
         @include('checkout.themes.theme-04.success')
     @else
     <!-- Breadcrumb section -->
@@ -79,7 +92,10 @@
                         <i class="bi bi-check-circle-fill"></i>
                     </div> --}}
                     <h1>Advance Payment Successful!</h1>
-                    <p class="lead">Your {{ $advancePercentage }}% advance payment is confirmed. Your booking is confirmed, and the remaining balance is due {{ $tourOnlyBooking ? 'according to your Tour booking terms' : 'at vehicle pickup' }}. A confirmation email will follow.</p>
+                    <p class="lead">Your {{ $paymentPercentage }}% advance payment is confirmed. Your booking is confirmed, and the remaining balance is due {{ $tourOnlyBooking ? 'according to your Tour booking terms' : 'at vehicle pickup' }}. A confirmation email will follow.</p>
+                @elseif($isPartialPayment)
+                    <h1>Partial Payment Successful!</h1>
+                    <p class="lead">Your payment of {{ $currencySymbol }} {{ number_format($displayAmount($amountPaid), $currencyDigits) }} was received. The remaining balance is {{ $currencySymbol }} {{ number_format($displayAmount($balanceDue), $currencyDigits) }}.</p>
                 @elseif($isFullPayment)
                     {{-- <div class="success-icon paid">
                         <i class="bi bi-check-circle-fill"></i>
@@ -124,7 +140,9 @@
                                 {{ $isTourInquiry ? 'Thank you for your Tour quote request. We’ve received your itinerary and will contact you with an offer.' : 'Thank you for your quote request. We’ve received your details and will contact you with an offer.' }}
                             @elseif($isAdvancePayment)
                                 Thank you for your advance payment with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}!
-                                Your {{ $advancePercentage }}% advance payment is confirmed, and your booking is confirmed. The remaining balance is due {{ $tourOnlyBooking ? 'according to your Tour booking terms' : 'at vehicle pickup' }}.
+                                Your {{ $paymentPercentage }}% advance payment is confirmed, and your booking is confirmed. The remaining balance is due {{ $tourOnlyBooking ? 'according to your Tour booking terms' : 'at vehicle pickup' }}.
+                            @elseif($isPartialPayment)
+                                Your partial payment of {{ $currencySymbol }} {{ number_format($displayAmount($amountPaid), $currencyDigits) }} is confirmed. The remaining balance is {{ $currencySymbol }} {{ number_format($displayAmount($balanceDue), $currencyDigits) }}.
                             @elseif($isFullPayment)
                                 Thank you for your booking with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}! Your
                                 reservation has been confirmed and fully paid. We're excited to serve you.
@@ -255,14 +273,13 @@
                                             <li>The payment link sent by email expires after 7 days. Contact us if it has expired.</li>
                                         </ol>
                                     </div>
-                                @elseif($isAdvancePayment)
+                                @elseif($isPartialPayment)
                                     <div class="highlight-box success">
-                                        <h3>✓ Booking Confirmed — Advance Payment Received</h3>
-                                        <p>Your booking is confirmed. You have paid {{ $advancePercentage }}% of the total
-                                            ({{ $currencySymbol }}
-                                            {{ number_format(max(0, $displayAmount($booking->amount_to_pay ?? 0)), $currencyDigits) }}).</p>
+                                        <h3>✓ Booking Confirmed — {{ $isAdvancePayment ? 'Advance' : 'Partial' }} Payment Received</h3>
+                                        <p>Your booking is confirmed. You have paid {{ $paymentPercentage }}% of the total
+                                            ({{ $currencySymbol }} {{ number_format($displayAmount($amountPaid), $currencyDigits) }}).</p>
                                         <p><strong>{{ $tourOnlyBooking ? 'Remaining balance due under your Tour terms:' : 'Remaining balance due at vehicle pickup:' }}</strong> {{ $currencySymbol }}
-                                            {{ number_format(max(0, $displayAmount($booking->total_estimated - ($booking->amount_to_pay ?? 0))), $currencyDigits) }}
+                                            {{ number_format($displayAmount($balanceDue), $currencyDigits) }}
                                         </p>
                                         @unless ($tourOnlyBooking)
                                             <p class="mb-0">Please bring your valid ID and driver's licence to pickup. Arrive 15 minutes before your scheduled pickup time.</p>
@@ -432,9 +449,6 @@
                         @elseif ($isTourInquiry)
                             @php
                                 $tourPayload = (array) ($tourInquiry->payload ?? []);
-                                $tourParty = (array) ($tourPayload['party'] ?? []);
-                                $tourDays = (array) ($tourPayload['days'] ?? []);
-                                $tourRequestedAddons = (array) ($tourPayload['requested_addons'] ?? []);
                                 $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
                                 $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
                                 $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
@@ -448,54 +462,12 @@
                             @endphp
                             <div class="reference-box">
                                 <div class="reference-label">Quote Reference</div>
-                                <div class="reference-number">{{ $tourInquiry->inquiry_number }}</div>
+                                <div class="reference-number">{{ data_get($tourPayload, 'quotation_number', $tourInquiry->inquiry_number) }}</div>
                             </div>
                             <div class="section">
                                 <h2 class="section-title"><span class="icon">🗺️</span> Tour plan received</h2>
-                                <table class="info-table">
-                                    @if (!empty($tourPayload['vehicle_class']))
-                                        <tr><td>Vehicle</td><td>{{ $tourPayload['vehicle_class'] }}</td></tr>
-                                    @endif
-                                    @if (!empty($tourPayload['start_date']))
-                                        <tr><td>Start date</td><td>{{ \Carbon\Carbon::parse($tourPayload['start_date'])->format('M d, Y') }}</td></tr>
-                                    @endif
-                                    @if (!empty($tourPayload['duration_days']))
-                                        <tr><td>Duration</td><td>{{ $tourPayload['duration_days'] }} {{ (int) $tourPayload['duration_days'] === 1 ? 'day' : 'days' }}</td></tr>
-                                    @endif
-                                    <tr>
-                                        <td>Travellers</td>
-                                        <td>{{ (int) ($tourParty['adults'] ?? 0) }} adults{{ !empty($tourParty['children']) ? ', ' . (int) $tourParty['children'] . ' children' : '' }}{{ !empty($tourParty['luggage']) ? ', ' . (int) $tourParty['luggage'] . ' bags' : '' }}</td>
-                                    </tr>
-                                </table>
-                                @if ($tourDays)
-                                    <div class="tour-confirmation-days mt-3">
-                                        @foreach ($tourDays as $day)
-                                            @php
-                                                $tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day);
-                                                $tourViaNames = array_column($tourRoute['via'], 'name');
-                                            @endphp
-                                            <div class="tour-confirmation-day">
-                                                <strong>Day {{ $day['day_number'] ?? $loop->iteration }}</strong>
-                                                <span>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</span>
-                                                @if ($tourViaNames)
-                                                    <small class="d-block">Via {{ implode(' → ', $tourViaNames) }}</small>
-                                                @endif
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
+                                <x-quotation-inquiry-item :inquiry="$tourInquiry" />
                             </div>
-                            @if ($tourRequestedAddons)
-                                <div class="border rounded-3 p-3 my-3" style="background:#f8fafc; border-color:#dbe3ec !important;">
-                                    <strong>Requested add-ons</strong>
-                                    <ul class="mb-0 mt-2 ps-3">
-                                        @foreach ($tourRequestedAddons as $addon)
-                                            <li>{{ $addon['name'] ?? 'Add-on' }} × {{ max(1, (int) ($addon['qty'] ?? 1)) }} — {{ strtoupper($addon['currency'] ?? 'LKR') }} {{ number_format((float) ($addon['amount'] ?? 0), 2) }}</li>
-                                        @endforeach
-                                    </ul>
-                                    <small class="text-muted">These extras are included in your price request and will be confirmed with the final quote.</small>
-                                </div>
-                            @endif
                             @if ($tourPriceDisplay !== null)
                                 <div class="border rounded-3 p-3 my-3" style="background:#f8fafc; border-color:#dbe3ec !important;">
                                     <div class="d-flex justify-content-between align-items-center gap-3">
@@ -507,7 +479,7 @@
                                                 <div class="text-muted small">Estimated distance: {{ number_format((float) $tourDistanceKm, 1) }} km</div>
                                             @endif
                                         </div>
-                                        <strong class="text-danger fs-5">{{ getCurrencySymbol($currencyCode) }}{{ number_format($tourPriceDisplay, 2) }} <small>{{ $currencyCode }}</small></strong>
+                                        <strong class="text-danger fs-5">{{ getCurrencySymbol($currencyCode) }}{{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($tourPriceDisplay, $currencyCode), $currencyDigits) }} <small>{{ $currencyCode }}</small></strong>
                                     </div>
                                 </div>
                             @else
@@ -520,6 +492,20 @@
                                 <a href="{{ route('tours.index') }}" class="btn btn-new">Plan another Tour</a>
                                 <a href="{{ route('home') }}" class="btn btn-outline-primary">Visit our website</a>
                             </div>
+                        @elseif ($quotationInquiry)
+                            @php
+                                $quotePayload = (array) ($quotationInquiry->payload ?? []);
+                            @endphp
+                            <div class="reference-box">
+                                <div class="reference-label">Quote Reference</div>
+                                <div class="reference-number">{{ data_get($quotePayload, 'quotation_number', $quotationInquiry->inquiry_number) }}</div>
+                            </div>
+                            <div class="section">
+                                <h2 class="section-title"><span class="icon">🚗</span> Vehicle quotation request</h2>
+                                <x-quotation-inquiry-item :inquiry="$quotationInquiry" />
+                            </div>
+                            <div class="highlight-box info"><p class="mb-0">This is a price request. No vehicle has been reserved and no payment has been taken.</p></div>
+                            <div class="btn-container"><a href="{{ route('home') }}" class="btn btn-new">Visit our website</a></div>
                         @endif
                     </div>
                 </div>
@@ -882,7 +868,7 @@
 
                         gtag('event', 'conversion', {
                             'send_to': '{{ $settings['google_ads_conversion_id'] }}/{{ $settings['google_ads_conversion_label'] }}',
-                            'value': {{ $booking->amount_to_pay ?? $booking->total_estimated }},
+                            'value': {{ $isPartialPayment ? $amountPaid : $totalPaymentAmount }},
                             'currency': '{{ $currencyCode }}',
                             'transaction_id': '{{ $booking->booking_number }}',
                             'new_customer': {{ $isNewCustomer ? 'true' : 'false' }}
@@ -890,7 +876,7 @@
 
                         console.log('Google Ads Conversion tracked successfully', {
                             booking: '{{ $booking->booking_number }}',
-                            value: {{ $booking->amount_to_pay ?? $booking->total_estimated }},
+                            value: {{ $isPartialPayment ? $amountPaid : $totalPaymentAmount }},
                             currency: '{{ $currencyCode }}',
                             new_customer: {{ $isNewCustomer ? 'true' : 'false' }}
                         });

@@ -21,7 +21,7 @@
             <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px; margin-bottom: 8px;">{{ $booking->booking_number }}</div>
             @if (!$isFallbackPaymentLink)
                 <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 7px 14px; border-radius: 4px; text-decoration: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
-                    Pay {{ $currencyCode }} {{ number_format(floor(max(0, $amount)), 0) }}
+                    Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
                 </a>
             @else
                 <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 4px 10px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
@@ -48,7 +48,7 @@
             @if (!$isFallbackPaymentLink)
                 <div style="text-align: center; margin: 10px 0 12px;">
                     <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 11px 28px; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.7px;">
-                        Pay {{ $currencyCode }} {{ number_format(floor(max(0, $amount)), 0) }}
+                        Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
                     </a>
                 </div>
                 <p style="text-align: center; color: #656970; font-size: 11.5px; margin: 8px 0;">Secure SSL Encryption · All Major Cards Accepted · Instant Confirmation</p>

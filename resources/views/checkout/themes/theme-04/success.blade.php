@@ -1,8 +1,8 @@
 @php
     $statusBadgeText = $isQuotation
         ? 'Quotation Requested'
-        : ($isAdvancePayment
-            ? 'Advance Paid'
+        : ($isPartialPayment
+            ? ($isAdvancePayment ? 'Advance Paid' : 'Partially Paid')
             : ($isFullPayment
                 ? 'Fully Paid & Confirmed'
                 : ($isPayOnCheckin ? 'Confirmed · Pay Later' : 'Booking Received')));
@@ -15,21 +15,25 @@
         ? 'Your Quotation Request Has Been Submitted'
         : ($isAdvancePayment
             ? 'Advance Payment Successful!'
+            : ($isPartialPayment
+                ? 'Partial Payment Successful!'
             : ($isFullPayment
                 ? 'Payment Successful!'
-                : ($isPayOnCheckin ? 'Booking Confirmed!' : 'Booking Received!')));
+                : ($isPayOnCheckin ? 'Booking Confirmed!' : 'Booking Received!'))));
 
     $leadText = $isQuotation
         ? ($isTourInquiry
             ? 'Thank you. We’ve received your Tour plan and will contact you with an offer.'
             : 'Thank you. We’ve received your request and will contact you with an offer.')
         : ($isAdvancePayment
-            ? "Your {$advancePercentage}% advance payment is confirmed. The remaining balance is due " . ($tourOnlyBooking ? 'according to your Tour booking terms.' : 'at vehicle pickup.')
-            : ($isFullPayment
+            ? "Your {$paymentPercentage}% advance payment is confirmed. The remaining balance is due " . ($tourOnlyBooking ? 'according to your Tour booking terms.' : 'at vehicle pickup.')
+            : ($isPartialPayment
+                ? 'Your partial payment of ' . $currencySymbol . ' ' . number_format($displayAmount($amountPaid), $currencyDigits) . ' was received. The remaining balance is ' . $currencySymbol . ' ' . number_format($displayAmount($balanceDue), $currencyDigits) . '.'
+                : ($isFullPayment
                 ? 'Your booking has been confirmed and fully paid. You will receive a confirmation email shortly.'
                 : ($isPayOnCheckin
                     ? ($tourOnlyBooking ? 'Your Tour booking is confirmed. Payment is due according to the booking terms.' : 'Payment will be collected when you check-in to collect the vehicle.')
-                    : 'Your booking has been received. Please complete the payment to confirm your reservation.')));
+                    : 'Your booking has been received. Please complete the payment to confirm your reservation.'))));
 
     $referenceLabelText = ($isQuotation || $isTourInquiry) ? 'Quote Reference' : 'Booking Reference';
     $referenceValue = $booking?->booking_number ?? $tourInquiry?->inquiry_number;
@@ -114,11 +118,11 @@
                                         <li><span class="t4-step-num">3</span><span>The payment link sent by email expires after 7 days. Contact us if it has expired.</span></li>
                                     </ol>
                                 </div>
-                            @elseif($isAdvancePayment)
+                            @elseif($isPartialPayment)
                                 <div class="highlight-box success t4-callout">
-                                    <h3>Booking Confirmed — Advance Payment Received</h3>
-                                    <p>Your booking is confirmed. You have paid {{ $advancePercentage }}% of the total ({{ $currencySymbol }} {{ number_format(max(0, $displayAmount($booking->amount_to_pay ?? 0)), $currencyDigits) }}).</p>
-                                    <p><strong>{{ $tourOnlyBooking ? 'Remaining balance due under your Tour terms:' : 'Remaining balance due at vehicle pickup:' }}</strong> {{ $currencySymbol }} {{ number_format(max(0, $displayAmount($booking->total_estimated - ($booking->amount_to_pay ?? 0))), $currencyDigits) }}</p>
+                                    <h3>Booking Confirmed — {{ $isAdvancePayment ? 'Advance' : 'Partial' }} Payment Received</h3>
+                                    <p>Your booking is confirmed. You have paid {{ $paymentPercentage }}% of the total ({{ $currencySymbol }} {{ number_format($displayAmount($amountPaid), $currencyDigits) }}).</p>
+                                    <p><strong>{{ $tourOnlyBooking ? 'Remaining balance due under your Tour terms:' : 'Remaining balance due at vehicle pickup:' }}</strong> {{ $currencySymbol }} {{ number_format($displayAmount($balanceDue), $currencyDigits) }}</p>
                                     @unless ($tourOnlyBooking)
                                         <p class="mb-0">Please bring your valid ID and driver's licence to pickup. Arrive 15 minutes before your scheduled pickup time.</p>
                                     @endunless
@@ -343,7 +347,7 @@
                             <div class="t4-hub-card__body">
                                 <ul class="t4-check-list mb-2">
                                     @foreach ($tourRequestedAddons as $addon)
-                                        <li>{{ $addon['name'] ?? 'Add-on' }} × {{ max(1, (int) ($addon['qty'] ?? 1)) }} — {{ strtoupper($addon['currency'] ?? 'LKR') }} {{ number_format((float) ($addon['amount'] ?? 0), 2) }}</li>
+                                        <li>{{ $addon['name'] ?? 'Add-on' }} × {{ max(1, (int) ($addon['qty'] ?? 1)) }} — {{ strtoupper($addon['currency'] ?? 'LKR') }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount((float) ($addon['amount'] ?? 0), $addon['currency'] ?? 'LKR'), app(\App\Services\CurrencyService::class)->fractionDigits($addon['currency'] ?? 'LKR')) }}</li>
                                     @endforeach
                                 </ul>
                                 <small class="text-muted">These extras are included in your price request and will be confirmed with the final quote.</small>
@@ -360,7 +364,7 @@
                         <div class="t4-hub-card__body">
                             @if ($tourPriceDisplay !== null)
                                 <div class="t4-amount-highlight">
-                                    <strong>{{ getCurrencySymbol($currencyCode) }}{{ number_format($tourPriceDisplay, 2) }} <small>{{ $currencyCode }}</small></strong>
+                                    <strong>{{ getCurrencySymbol($currencyCode) }}{{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($tourPriceDisplay, $currencyCode), $currencyDigits) }} <small>{{ $currencyCode }}</small></strong>
                                     @if (!$hasTourQuotePrice)
                                         <p class="text-muted small mb-1">Estimate only; the final price will be confirmed by our team.</p>
                                     @endif

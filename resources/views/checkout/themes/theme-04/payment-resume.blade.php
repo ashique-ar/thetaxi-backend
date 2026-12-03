@@ -156,9 +156,9 @@
 
                                         @if (!empty($oneWayPrice) || !empty($returnPrice))
                                             <div class="t4-sub-ledger">
-                                                <div><span>Outbound Trip</span><span>{{ $currencySymbol }} {{ number_format(floor(max(0, (float) ($oneWayPrice ?? 0))), 0) }}</span></div>
-                                                <div><span>Return Trip @if(!empty($returnDiscount) && $returnDiscount > 0)<small class="text-success">({{ $returnDiscount }}% off)</small>@endif</span><span>{{ $currencySymbol }} {{ number_format(floor(max(0, (float) ($returnPrice ?? 0))), 0) }}</span></div>
-                                                <div class="t4-sub-ledger__total"><span>Combined</span><span>{{ $currencySymbol }} {{ number_format(floor(max(0, (float) (($oneWayPrice ?? 0) + ($returnPrice ?? 0)))), 0) }}</span></div>
+                                                <div><span>Outbound Trip</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) ($oneWayPrice ?? 0))), $currencyDigits) }}</span></div>
+                                                <div><span>Return Trip @if(!empty($returnDiscount) && $returnDiscount > 0)<small class="text-success">({{ $returnDiscount }}% off)</small>@endif</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) ($returnPrice ?? 0))), $currencyDigits) }}</span></div>
+                                                <div class="t4-sub-ledger__total"><span>Combined</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) (($oneWayPrice ?? 0) + ($returnPrice ?? 0)))), $currencyDigits) }}</span></div>
                                             </div>
                                         @endif
 
@@ -167,8 +167,8 @@
                                                 <h4 class="t4-sub-ledger__title">Selected Add-ons</h4>
                                                 @foreach ($addonsList as $addon)
                                                     <div>
-                                                        <span><strong>{{ $addon['name'] }}</strong> <small class="text-muted">(Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0) × {{ $currencySymbol }} {{ number_format(floor(max(0, $addon['rate'])), 0) }}@elseif($addon['total'] > 0 && $addon['qty'] > 0) - Avg: {{ $currencySymbol }} {{ number_format(floor(max(0, $addon['total'] / $addon['qty'])), 0) }}@endif)</small></span>
-                                                        <strong class="t4-accent-text">{{ $currencySymbol }} {{ number_format(floor(max(0, $addon['total'])), 0) }}</strong>
+                                                        <span><strong>{{ $addon['name'] }}</strong> <small class="text-muted">(Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0) × {{ $currencySymbol }} {{ number_format(max(0, $addon['rate'])), $currencyDigits) }}@elseif($addon['total'] > 0 && $addon['qty'] > 0) - Avg: {{ $currencySymbol }} {{ number_format(max(0, $addon['total'] / $addon['qty'])), $currencyDigits) }}@endif)</small></span>
+                                                        <strong class="t4-accent-text">{{ $currencySymbol }} {{ number_format(max(0, $addon['total'])), $currencyDigits) }}</strong>
                                                     </div>
                                                 @endforeach
                                             </div>
@@ -179,7 +179,7 @@
                                                 <h4 class="t4-sub-ledger__title">Extra Kilometers</h4>
                                                 <div>
                                                     <span><strong>{{ number_format($extraKilometers) }} km</strong> @if ($extraKmRate > 0)<small class="text-muted">@ {{ $currencySymbol }} {{ number_format(max(0, (float) $extraKmRate), $currencyDigits) }}/km</small>@endif</span>
-                                                    @if ($extraKmTotal > 0)<strong class="t4-accent-text">{{ $currencySymbol }} {{ number_format(floor(max(0, $extraKmTotal)), 0) }}</strong>@endif
+                                                    @if ($extraKmTotal > 0)<strong class="t4-accent-text">{{ $currencySymbol }} {{ number_format(max(0, $extraKmTotal)), $currencyDigits) }}</strong>@endif
                                                 </div>
                                             </div>
                                         @endif
@@ -202,11 +202,11 @@
                                         <div class="item-total-section t4-item-total-bar">
                                             <div class="t4-item-total-bar__row">
                                                 <span>Base fare</span>
-                                                <span>{{ $currencySymbol }} {{ number_format(floor(max(0, $baseItemTotal)), 0) }}</span>
+                                                <span>{{ $currencySymbol }} {{ number_format(max(0, $baseItemTotal)), $currencyDigits) }}</span>
                                             </div>
                                             <div class="t4-item-total-bar__grand">
                                                 <span>Booking item total</span>
-                                                <strong>{{ $currencySymbol }} {{ number_format(floor(max(0, $itemGrandTotal)), 0) }}</strong>
+                                                <strong>{{ $currencySymbol }} {{ number_format(max(0, $itemGrandTotal)), $currencyDigits) }}</strong>
                                             </div>
                                             @if ($addonsTotal > 0 || $extraKmTotal > 0)
                                                 <small class="text-muted">Includes add-ons and extra kilometers</small>
@@ -265,38 +265,38 @@
                         <div class="t4-hub-card__body">
                             <div class="t4-due-hero">
                                 <span>Amount Due Today</span>
-                                <strong>{{ $currencySymbol }} {{ number_format(floor(max(0, (float) $amountDue)), 0) }}</strong>
+                                <strong>{{ $currencySymbol }} {{ number_format(max(0, (float) $amountDue)), $currencyDigits) }}</strong>
                             </div>
 
                             @if ($hasRevisedSelection)
                                 <dl class="t4-kv-list mb-3">
-                                    <div><dt>Original offer total</dt><dd>{{ $currencySymbol }} {{ number_format((float) ($context['pricing']['total_estimated'] ?? 0), 2) }}</dd></div>
-                                    <div><dt>Updated trip total</dt><dd><strong>{{ $currencySymbol }} {{ number_format((float) ($paymentData['revision_total'] ?? 0), 2) }}</strong></dd></div>
+                                    <div><dt>Original offer total</dt><dd>{{ $currencySymbol }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount((float) ($context['pricing']['total_estimated'] ?? 0), $context['pricing']['currency'] ?? 'LKR'), $currencyDigits) }}</dd></div>
+                                    <div><dt>Updated trip total</dt><dd><strong>{{ $currencySymbol }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount((float) ($paymentData['revision_total'] ?? 0), $context['pricing']['currency'] ?? 'LKR'), $currencyDigits) }}</strong></dd></div>
                                 </dl>
                             @else
                                 <dl class="t4-kv-list mb-3">
-                                    <div><dt>Subtotal</dt><dd>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['base_amount'])), 0) }}</dd></div>
+                                    <div><dt>Subtotal</dt><dd>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['base_amount'])), $currencyDigits) }}</dd></div>
                                     @if (($context['pricing']['addon_charges'] ?? 0) > 0)
-                                        <div><dt>Add-on Charges</dt><dd>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['addon_charges'])), 0) }}</dd></div>
+                                        <div><dt>Add-on Charges</dt><dd>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['addon_charges'])), $currencyDigits) }}</dd></div>
                                     @endif
                                     @if (($context['pricing']['extra_km_charges'] ?? 0) > 0)
-                                        <div><dt>Extra KM Charges</dt><dd>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['extra_km_charges'])), 0) }}</dd></div>
+                                        <div><dt>Extra KM Charges</dt><dd>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['extra_km_charges'])), $currencyDigits) }}</dd></div>
                                     @endif
                                     @if ($context['pricing']['service_fee'] > 0)
-                                        <div><dt>Service Fee</dt><dd>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['service_fee'])), 0) }}</dd></div>
+                                        <div><dt>Service Fee</dt><dd>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['service_fee'])), $currencyDigits) }}</dd></div>
                                     @endif
                                     @if ($context['pricing']['tax_amount'] > 0)
-                                        <div><dt>Tax</dt><dd>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['tax_amount'])), 0) }}</dd></div>
+                                        <div><dt>Tax</dt><dd>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['tax_amount'])), $currencyDigits) }}</dd></div>
                                     @endif
                                     @if (($context['pricing']['vat_amount'] ?? 0) > 0)
-                                        <div><dt>VAT</dt><dd>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['vat_amount'])), 0) }}</dd></div>
+                                        <div><dt>VAT</dt><dd>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['vat_amount'])), $currencyDigits) }}</dd></div>
                                     @endif
                                     @if ($context['pricing']['discount_amount'] > 0)
-                                        <div><dt>Discount</dt><dd class="text-success">-{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['discount_amount'])), 0) }}</dd></div>
+                                        <div><dt>Discount</dt><dd class="text-success">-{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['discount_amount'])), $currencyDigits) }}</dd></div>
                                     @endif
-                                    <div><dt>Total Booking Amount</dt><dd><strong>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['total_estimated'])), 0) }}</strong></dd></div>
+                                    <div><dt>Total Booking Amount</dt><dd><strong>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['total_estimated'])), $currencyDigits) }}</strong></dd></div>
                                     @if ($context['pricing']['amount_paid'] > 0)
-                                        <div><dt>Amount Already Paid</dt><dd><strong>{{ $currencySymbol }} {{ number_format(floor(max(0, $context['pricing']['amount_paid'])), 0) }}</strong></dd></div>
+                                        <div><dt>Amount Already Paid</dt><dd><strong>{{ $currencySymbol }} {{ number_format(max(0, $context['pricing']['amount_paid'])), $currencyDigits) }}</strong></dd></div>
                                     @endif
                                 </dl>
                                 <div class="t4-deposit-wrap mb-3">
@@ -332,7 +332,7 @@
                                     </a>
                                 @elseif ($amountDue > 0)
                                     <button type="submit" class="btn submit-btn w-100 mb-2">
-                                        Pay {{ $currencySymbol }} {{ number_format(floor($amountDue), 0) }}
+                                        Pay {{ $currencySymbol }} {{ number_format(max(0, $amountDue), $currencyDigits) }}
                                     </button>
                                 @else
                                     <p class="text-center text-success fw-semibold mb-2">No payment is due for this booking.</p>

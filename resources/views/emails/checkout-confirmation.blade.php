@@ -3,7 +3,7 @@
 @section('title', ($booking->status === 'quotation_requested' ? 'Your Quotation Request Has Been Submitted' : 'Booking Confirmation') . ' - ' . config('app.name'))
 
 @section('header_title')
-    @if ($booking->payment_status === 'paid')
+    @if (in_array($booking->payment_status, ['paid', 'partially_paid'], true))
         Booking Confirmed!
     @elseif($booking->status === 'quotation_requested')
         Your Quotation Request Has Been Submitted
@@ -18,6 +18,7 @@
     @php
         // Keep all persisted checkout amounts paired with their snapshot currency.
         $currencyCode = getBookingDisplayCurrency($booking);
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits($currencyCode);
         $tourOnlyBooking = $booking->bookingItems->count() === 1
             && filled(data_get($booking->bookingItems->first()->metadata, 'tour_itinerary_id'));
         $hasDriverService = $booking->bookingItems->contains(fn ($item) => !(bool) $item->is_self_driven);
@@ -32,6 +33,21 @@
         $customerAddress = array_key_exists('address', $checkoutContact) ? $checkoutContact['address'] : ($booking->customer->address ?? null);
         $customerCity = array_key_exists('city', $checkoutContact) ? $checkoutContact['city'] : ($booking->customer->city ?? null);
         $customerCountry = array_key_exists('country', $checkoutContact) ? $checkoutContact['country'] : ($booking->customer->country ?? null);
+        $bookingTotalAmount = (float) ($booking->total_actual ?? $booking->total_estimated ?? 0);
+        $recordedPaidAmount = $booking->payment_collected_amount ?? $booking->amount_paid;
+        $bookingPaidAmount = $recordedPaidAmount !== null && (float) $recordedPaidAmount > 0
+            ? (float) $recordedPaidAmount
+            : ($booking->payment_status === 'paid'
+                ? $bookingTotalAmount
+                : ($booking->payment_status === 'partially_paid'
+                    ? max(0, $bookingTotalAmount - (float) ($booking->amount_to_pay ?? $bookingTotalAmount))
+                    : 0));
+        $bookingBalanceDue = max(0, round($bookingTotalAmount - $bookingPaidAmount, 2));
+        $isBookingPartialPayment = $booking->payment_status === 'partially_paid'
+            || ($bookingPaidAmount > 0 && $bookingBalanceDue > 0.01);
+        $isBookingFullyPaid = $booking->payment_status === 'paid'
+            || ($bookingPaidAmount > 0 && $bookingBalanceDue <= 0.01);
+        $bookingPaidPercentage = $bookingTotalAmount > 0 ? round($bookingPaidAmount / $bookingTotalAmount * 100, 2) : 0;
         $cartItems = $workflowData['cart_items'] ?? [];
         $pickupLocation = is_string($booking->pickup_location)
             ? json_decode($booking->pickup_location, true)
@@ -72,7 +88,9 @@
     </p>
 
     <p class="intro-text">
-        @if ($booking->payment_status === 'paid')
+        @if ($isBookingPartialPayment)
+            Thank you for your payment. {{ $bookingPaidPercentage }}% of your booking total has been received; the remaining balance is {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($bookingBalanceDue, $currencyCode), $currencyDigits) }}.
+        @elseif ($isBookingFullyPaid)
             Thank you for your booking with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}! Your reservation has been
             confirmed and we're excited to serve you.
         @elseif($booking->status === 'quotation_requested')
@@ -226,12 +244,10 @@
                 <p style="margin-bottom: 0;">When you’re ready, we’ll send a payment link to
                     confirm your booking</p>
             </div>
-        @elseif($booking->payment_type === 'advance' && $booking->payment_status === 'paid')
+        @elseif($isBookingPartialPayment || $isBookingFullyPaid)
             @php
-                $actualAmountPaid = $booking->amount_to_pay ?? 0;
-                $actualPercentagePaid = $booking->total_estimated > 0
-                    ? round(($actualAmountPaid / $booking->total_estimated) * 100, 2)
-                    : 0;
+                $actualAmountPaid = $bookingPaidAmount;
+                $actualPercentagePaid = $bookingPaidPercentage;
             @endphp
             <div class="highlight-box success">
                 <h3>✓ Your Booking is Confirmed!</h3>
@@ -243,15 +259,15 @@
                 @if ($hasDriverService)
                     <p>Driver Details will be shared with you before 3 hours of pickup time.</p>
                 @endif
-                @if($actualPercentagePaid >= 100)
+                @if($isBookingFullyPaid)
                     <p>You have successfully paid the <strong>full amount</strong>
-                        ({{ $currencyCode }} {{ number_format(floor(max(0, $actualAmountPaid)), 0) }}).</p>
+                        ({{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $actualAmountPaid), $currencyCode), $currencyDigits) }}).</p>
                 @else
-                    <p>You have successfully paid {{ $actualPercentagePaid }}% advance
-                        ({{ $currencyCode }} {{ number_format(floor(max(0, $actualAmountPaid)), 0) }}).</p>
+                    <p>You have successfully paid {{ $actualPercentagePaid }}% {{ $booking->payment_type === 'advance' ? 'advance' : 'partial payment' }}
+                        ({{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $actualAmountPaid), $currencyCode), $currencyDigits) }}).</p>
                     <p><strong>{{ $tourOnlyBooking ? 'Remaining balance due according to your Tour booking terms:' : 'Remaining balance due at vehicle pickup:' }}</strong>
                         {{ $currencyCode }}
-                        {{ number_format(floor(max(0, $booking->total_estimated - $actualAmountPaid)), 0) }}
+                        {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $bookingBalanceDue), $currencyCode), $currencyDigits) }}
                     </p>
                 @endif
             </div>
@@ -260,7 +276,7 @@
                 <h3>✓ Pay on Check-in</h3>
                 <p>Your booking is confirmed. Please pay the full amount when you check-in to collect the vehicle.</p>
                 <p><strong>Amount Due at Check-in:</strong> {{ $currencyCode }}
-                    {{ number_format(floor(max(0, $booking->total_estimated)), 0) }}</p>
+                    {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $booking->total_estimated), $currencyCode), $currencyDigits) }}</p>
             </div>
         @elseif($booking->payment_status === 'pending')
             @php
@@ -278,7 +294,7 @@
                             style="display: inline-block; background-color: #15803d; background-image: linear-gradient(135deg, #15803d 0%, #166534 100%); box-shadow: 0 4px 12px rgba(21, 128, 61, 0.24); color: #FFFFFF; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">
                             🔒 Pay
                             {{ $currencyCode }}
-                            {{ number_format(floor(max(0, $booking->amount_to_pay ?? $booking->total_estimated)), 0) }}
+                            {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $booking->amount_to_pay ?? $booking->total_estimated), $currencyCode), $currencyDigits) }}
                         </a>
                         <p style="text-align: center; color: #717171; font-size: 13px; margin: 10px 0;">
                             <span style="color: #28a745;">✓ Secure SSL Encryption</span> •
@@ -383,7 +399,7 @@
             @if (!$isFallbackPaymentLink)
                 <a href="{{ $paymentLink }}" class="btn">Complete Payment -
                     {{ $currencyCode }}
-                    {{ number_format(floor(max(0, $booking->amount_to_pay ?? $booking->total_estimated - ($booking->amount_paid ?? 0))), 0) }}</a>
+                    {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $booking->amount_to_pay ?? ($booking->total_estimated - ($booking->amount_paid ?? 0))), $currencyCode), $currencyDigits) }}</a>
             @else
                 <a href="mailto:{{ config('mail.from.address', 'bookings@example.com') }}" class="btn">Contact
                     Support to Complete Payment</a>

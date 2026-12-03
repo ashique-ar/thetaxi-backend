@@ -339,6 +339,11 @@ class TourItineraryController extends Controller
         if ($inquiry->wasRecentlyCreated) {
             try {
                 $sms->queueWebsiteInquiryReceived($inquiry);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+
+            try {
                 $mail->sendToCustomer((string) $inquiry->email, new InquiryConfirmationMail($inquiry, 'Tour quote request', 'We’ve received your trip plan. We’ll prepare a price for it and contact you.'));
             } catch (\Throwable $exception) {
                 report($exception);

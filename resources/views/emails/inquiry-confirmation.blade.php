@@ -64,15 +64,12 @@
     <!-- Reference Box -->
     <div class="reference-box">
         <div class="reference-label">Reference Number</div>
-        <div class="reference-number">{{ $inquiry->inquiry_number }}</div>
+        <div class="reference-number">{{ data_get($inquiry->payload, 'quotation_number', $inquiry->inquiry_number) }}</div>
     </div>
 
     @if (in_array($inquiry->inquiry_type, ['tour_review', 'tour_quotation'], true))
         @php
             $tourPayload = (array) ($inquiry->payload ?? []);
-            $tourParty = (array) ($tourPayload['party'] ?? []);
-            $tourDays = (array) ($tourPayload['days'] ?? []);
-            $tourRequestedAddons = (array) ($tourPayload['requested_addons'] ?? []);
             $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
             $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
             $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
@@ -80,49 +77,24 @@
             $tourPriceCurrency = strtoupper((string) ($hasTourQuotePrice ? ($tourQuote['currency'] ?? '') : ($tourEstimate['currency'] ?? '')));
         @endphp
         <div class="section">
-            <h2 class="section-title"><span class="icon">Tour</span> Your Tour plan</h2>
-            <table class="info-table">
-                @if (!empty($tourPayload['vehicle_class']))
-                    <tr><td>Vehicle</td><td>{{ $tourPayload['vehicle_class'] }}</td></tr>
-                @endif
-                @if (!empty($tourPayload['start_date']))
-                    <tr><td>Start date</td><td>{{ \Carbon\Carbon::parse($tourPayload['start_date'])->format('M d, Y') }}</td></tr>
-                @endif
-                @if (!empty($tourPayload['duration_days']))
-                    <tr><td>Duration</td><td>{{ $tourPayload['duration_days'] }} {{ (int) $tourPayload['duration_days'] === 1 ? 'day' : 'days' }}</td></tr>
-                @endif
-                <tr>
-                    <td>Travellers</td>
-                    <td>{{ (int) ($tourParty['adults'] ?? 0) }} adults{{ !empty($tourParty['children']) ? ', ' . (int) $tourParty['children'] . ' children' : '' }}{{ !empty($tourParty['luggage']) ? ', ' . (int) $tourParty['luggage'] . ' bags' : '' }}</td>
-                </tr>
-            </table>
-            @foreach ($tourDays as $day)
-                @php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day))
-                <p style="margin:8px 0 0;"><strong>Day {{ $day['day_number'] ?? $loop->iteration }}:</strong>
-                    From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}
-                    @if (!empty($tourRoute['via']))<br><span style="color:#64748b;">Via {{ implode(' → ', array_column($tourRoute['via'], 'name')) }}</span>@endif
-                </p>
-            @endforeach
+            <h2 class="section-title"><span class="icon">{{ $inquiry->inquiry_type === 'quotation_request' ? '🚗' : 'Tour' }}</span> {{ $inquiry->inquiry_type === 'quotation_request' ? 'Vehicle quotation request' : 'Your Tour plan' }}</h2>
+            <x-quotation-inquiry-item :inquiry="$inquiry" />
         </div>
-        @if ($tourRequestedAddons)
-            <div style="margin:16px 0;padding:14px 16px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc;">
-                <strong>Requested add-ons</strong>
-                <ul style="margin:8px 0 0;padding-left:20px;">
-                    @foreach ($tourRequestedAddons as $addon)
-                        <li>{{ $addon['name'] ?? 'Add-on' }} × {{ max(1, (int) ($addon['qty'] ?? 1)) }} — {{ strtoupper($addon['currency'] ?? 'LKR') }} {{ number_format((float) ($addon['amount'] ?? 0), 2) }}</li>
-                    @endforeach
-                </ul>
-                <small style="color:#64748b;">These extras are included in your price request and will be confirmed with the final quote.</small>
-            </div>
-        @endif
         <div style="margin:16px 0;padding:14px 16px;border:1px solid #dbe3ec;border-radius:8px;background:#f8fafc;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td>
                 <strong>{{ $hasTourQuotePrice ? 'Existing Tour quote' : ($tourPriceAmount !== null ? 'Estimated Tour price' : 'Tour price') }}</strong>
                 @if ($tourPriceAmount !== null && !$hasTourQuotePrice)<br><span style="color:#64748b;font-size:12px;">Estimate only; the final price will be confirmed by our team.</span>
                 @elseif ($tourPriceAmount === null)<br><span style="color:#64748b;font-size:12px;">We’ll review your itinerary and confirm the price with your quote.</span>@endif
             </td>
-            @if ($tourPriceAmount !== null)<td align="right" style="font-size:18px;font-weight:bold;color:#c52228;white-space:nowrap;">{{ $tourPriceCurrency }} {{ number_format($tourPriceAmount, 2) }}</td>@endif
+            @if ($tourPriceAmount !== null)<td align="right" style="font-size:18px;font-weight:bold;color:#c52228;white-space:nowrap;">{{ $tourPriceCurrency }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount($tourPriceAmount, $tourPriceCurrency), app(\App\Services\CurrencyService::class)->fractionDigits($tourPriceCurrency)) }}</td>@endif
             </tr></table>
+        </div>
+    @endif
+
+    @if ($inquiry->inquiry_type === 'quotation_request')
+        <div class="section">
+            <h2 class="section-title"><span class="icon">🚗</span> Vehicle quotation request</h2>
+            <x-quotation-inquiry-item :inquiry="$inquiry" />
         </div>
     @endif
 

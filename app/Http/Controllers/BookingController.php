@@ -2490,6 +2490,7 @@ class BookingController extends Controller
                 'quotation_number' => $quotationNumber,
             ]);
             $inquiry->save();
+            $request->session()->put('quotation_success_inquiry_id', (string) $inquiry->id);
 
             // Trigger email notifications
             $this->sendQuotationRequestEmails($inquiry, $requestData, $vehicleGroup, $quotationNumber);
@@ -2498,12 +2499,17 @@ class BookingController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Your quotation request has been submitted successfully! Our team will contact you shortly.',
+                    'confirmation_url' => route('checkout.success', [
+                        'type' => 'quotation',
+                        'reference' => $inquiry->inquiry_number,
+                    ]),
                 ]);
             }
 
-            return redirect()->back()
-                ->with('success', 'Your quotation request has been submitted successfully! Our team will contact you within 2 business hours with a detailed quote.')
-                ->with('inquiry_saved', true);
+            return redirect()->route('checkout.success', [
+                'type' => 'quotation',
+                'reference' => $inquiry->inquiry_number,
+            ]);
 
         } catch (\Exception $e) {
             Log::error('Error processing quotation request', [
@@ -2619,22 +2625,25 @@ class BookingController extends Controller
                 $adminEmail,
                 new \App\Mail\QuotationRequestNotification($inquiry, $requestData, $vehicleGroup, $quotationNumber)
             );
+        } catch (\Throwable $e) {
+            Log::error('Error sending internal quotation request notification', [
+                'inquiry_id' => $inquiry->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
-            // Send confirmation to customer
+        try {
             $this->mailDispatchService->sendToCustomer(
                 $requestData['customer_email'],
                 new \App\Mail\QuotationRequestConfirmation($inquiry, $requestData, $vehicleGroup, $quotationNumber)
             );
-
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error sending quotation request emails', [
                 'inquiry_id' => $inquiry->id,
                 'inquiry_number' => $inquiry->inquiry_number ?? null,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
-            // Don't throw exception - inquiry was still created successfully
         }
     }
 

@@ -12,7 +12,7 @@
     Dear <strong style="color: {{ $brandColor }};">{{ $customerName }}</strong>,
 </p>
 <p style="font-size: 13.5px; color: #656970; margin: 0 0 16px; line-height: 1.55;">
-    @if ($booking->payment_status === 'paid')
+    @if ($isBookingFullyPaid || $isBookingPartialPayment)
         Thank you for your booking with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}! Your reservation has been confirmed and we're excited to serve you.
     @elseif($booking->status === 'quotation_requested')
         Thank you for your quotation request. Our team will review your requirements and get back to you within 24 hours.
@@ -29,7 +29,7 @@
             <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px; margin-bottom: 8px;">{{ $booking->booking_number }}</div>
             @if ($booking->payment_status === 'pending' && !$isFallbackPaymentLink)
                 <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 7px 14px; border-radius: 4px; text-decoration: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
-                    Pay {{ $currencyCode }} {{ number_format(floor(max(0, $booking->amount_to_pay ?? $booking->total_estimated - ($booking->amount_paid ?? 0))), 0) }}
+                    Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $booking->amount_to_pay ?? ($booking->total_estimated - ($booking->amount_paid ?? 0))), $currencyCode), $currencyDigits) }}
                 </a>
             @else
                 <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 4px 10px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
@@ -57,31 +57,31 @@
                 <p style="margin: 0 0 4px; color: #656970;"><strong style="color: #17191d;">1. Contact:</strong> We'll contact you at <strong style="color: #17191d;">{{ $customerPhone ?: 'your provided number' }}</strong> as soon as possible.</p>
                 <p style="margin: 0 0 4px; color: #656970;"><strong style="color: #17191d;">2. Options:</strong> You'll receive trip pricing and available vehicle options.</p>
                 <p style="margin: 0; color: #656970;"><strong style="color: #17191d;">3. Confirm:</strong> When you’re ready, we’ll send a payment link to confirm your booking.</p>
-            @elseif($booking->payment_type === 'advance' && $booking->payment_status === 'paid')
+            @elseif($isBookingPartialPayment || $isBookingFullyPaid)
                 @php
-                    $actualAmountPaid = $booking->amount_to_pay ?? 0;
-                    $actualPercentagePaid = $booking->total_estimated > 0 ? round(($actualAmountPaid / $booking->total_estimated) * 100, 2) : 0;
+                    $actualAmountPaid = $bookingPaidAmount;
+                    $actualPercentagePaid = $bookingPaidPercentage;
                 @endphp
                 <strong style="display: block; margin-bottom: 6px; color: #17191d;">Your Booking is Confirmed</strong>
                 <p style="margin: 0 0 6px; color: #656970;">Your booking is confirmed{{ $tourOnlyBooking ? '.' : ', and your vehicle will be prepared and ready for pickup on' }} @unless ($tourOnlyBooking)<strong style="color: #17191d;">{{ \Carbon\Carbon::parse($booking->from_date)->format('F d, Y \a\t g:i A') }}</strong>.@endunless</p>
                 @if ($hasDriverService)<p style="margin: 0 0 6px; color: #656970;">Driver Details will be shared with you before 3 hours of pickup time.</p>@endif
-                @if($actualPercentagePaid >= 100)
-                    <p style="margin: 0; color: #17191d;">You have successfully paid the <strong>full amount</strong> ({{ $currencyCode }} {{ number_format(floor(max(0, $actualAmountPaid)), 0) }}).</p>
+                @if($isBookingFullyPaid)
+                    <p style="margin: 0; color: #17191d;">You have successfully paid the <strong>full amount</strong> ({{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $actualAmountPaid), $currencyCode), $currencyDigits) }}).</p>
                 @else
-                    <p style="margin: 0 0 4px; color: #656970;">You have successfully paid {{ $actualPercentagePaid }}% advance ({{ $currencyCode }} {{ number_format(floor(max(0, $actualAmountPaid)), 0) }}).</p>
-                    <p style="margin: 0; color: #17191d;"><strong>{{ $tourOnlyBooking ? 'Remaining balance due according to your Tour booking terms:' : 'Remaining balance due at vehicle pickup:' }}</strong> {{ $currencyCode }} {{ number_format(floor(max(0, $booking->total_estimated - $actualAmountPaid)), 0) }}</p>
+                    <p style="margin: 0 0 4px; color: #656970;">You have successfully paid {{ $actualPercentagePaid }}% {{ $booking->payment_type === 'advance' ? 'advance' : 'partial payment' }} ({{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $actualAmountPaid), $currencyCode), $currencyDigits) }}).</p>
+                    <p style="margin: 0; color: #17191d;"><strong>{{ $tourOnlyBooking ? 'Remaining balance due according to your Tour booking terms:' : 'Remaining balance due at vehicle pickup:' }}</strong> {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $bookingBalanceDue), $currencyCode), $currencyDigits) }}</p>
                 @endif
             @elseif($booking->payment_type === 'checkin')
                 <strong style="display: block; margin-bottom: 6px; color: #17191d;">Pay on Check-in</strong>
                 <p style="margin: 0 0 6px; color: #656970;">Your booking is confirmed. Please pay the full amount when you check-in to collect the vehicle.</p>
-                <p style="margin: 0; color: #17191d;"><strong>Amount Due at Check-in:</strong> {{ $currencyCode }} {{ number_format(floor(max(0, $booking->total_estimated)), 0) }}</p>
+                <p style="margin: 0; color: #17191d;"><strong>Amount Due at Check-in:</strong> {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $booking->total_estimated), $currencyCode), $currencyDigits) }}</p>
             @elseif($booking->payment_status === 'pending')
                 <strong style="display: block; margin-bottom: 6px; color: #17191d;">Complete Your Payment</strong>
                 @if (!$isFallbackPaymentLink)
                     <p style="margin: 0 0 12px; color: #656970;">Click below to securely complete your payment online using WebXPay:</p>
                     <div style="text-align: center; margin: 12px 0;">
                         <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 11px 28px; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px;">
-                            Pay {{ $currencyCode }} {{ number_format(floor(max(0, $booking->amount_to_pay ?? $booking->total_estimated)), 0) }}
+                            Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $booking->amount_to_pay ?? $booking->total_estimated), $currencyCode), $currencyDigits) }}
                         </a>
                     </div>
                     <p style="text-align: center; color: #656970; font-size: 11.5px; margin: 8px 0;">Secure SSL Encryption · All Major Cards Accepted · Instant Confirmation</p>
@@ -91,7 +91,7 @@
                 @endif
             @else
                 <strong style="display: block; margin-bottom: 6px; color: #17191d;">Your Booking is Confirmed</strong>
-                <p style="margin: 0 0 4px; color: #656970;">{{ $booking->payment_type === 'full' && $booking->payment_status === 'paid' ? 'Your payment has been successfully processed and your vehicle will be prepared and ready for pickup on' : 'Your vehicle will be prepared and ready for pickup on' }} <strong style="color: #17191d;">{{ \Carbon\Carbon::parse($booking->from_date)->format('F d, Y \a\t g:i A') }}</strong>.</p>
+                <p style="margin: 0 0 4px; color: #656970;">{{ $isBookingFullyPaid ? 'Your payment has been successfully processed and your vehicle will be prepared and ready for pickup on' : 'Your vehicle will be prepared and ready for pickup on' }} <strong style="color: #17191d;">{{ \Carbon\Carbon::parse($booking->from_date)->format('F d, Y \a\t g:i A') }}</strong>.</p>
                 @if ($hasDriverService)<p style="margin: 0; color: #656970;">Driver Details will be shared with you before 3 hours of pickup time.</p>@endif
             @endif
         </td>

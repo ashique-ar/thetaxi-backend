@@ -1276,6 +1276,8 @@
             const dayEditorEnd = document.getElementById('tour-day-editor-end');
             const roundTripCheckbox = document.getElementById('tour-round-trip');
             const whatsappSupportNumber = @json($supportWhatsapp);
+            const tourCurrencyFractionDigits = @json($currencyFractionDigits);
+            const formatTourMoney = (amount, currency) => Number(amount).toLocaleString(undefined, { minimumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2, maximumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2 });
             const api = '/api/public/tours';
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
             let services = [];
@@ -1398,9 +1400,9 @@
             function showQuoteSummary(quote) {
                 if (quote.total_amount === null || quote.total_amount === undefined || !Number.isFinite(Number(quote.total_amount))) return;
                 currentTourQuote = quote;
-                const formatted = `${quote.currency} ${Number(quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                const formatted = `${quote.currency} ${formatTourMoney(quote.total_amount, quote.currency)}`;
                 document.getElementById('tour-summary-total-label').textContent = 'Total payable';
-                document.getElementById('tour-total-amount').textContent = Number(quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                document.getElementById('tour-total-amount').textContent = formatTourMoney(quote.total_amount, quote.currency);
                 document.getElementById('tour-total-amount').classList.remove('is-pending');
                 document.getElementById('tour-summary-currency').textContent = quote.currency;
                 document.getElementById('tour-summary-price-label').textContent = 'Trip price';
@@ -1434,7 +1436,7 @@
                 }
                 const amount = Math.min(total, Math.max(total * percentage / 100, Number(note.dataset.minimum) || 0));
                 const effectivePercentage = Math.round((amount / total) * 10000) / 100;
-                note.textContent = `Pay ${effectivePercentage}% (${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) at checkout to confirm your Tour. The remaining balance is payable according to the booking terms.`;
+                note.textContent = `Pay ${effectivePercentage}% (${currency} ${formatTourMoney(amount, currency)}) at checkout to confirm your Tour. The remaining balance is payable according to the booking terms.`;
                 note.hidden = false;
             }
             function renderTourSummaryDetails(routeOptions = null, routeChoice = preferredRouteChoice) {
@@ -1538,9 +1540,9 @@
                 document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Choose a vehicle'} (${document.getElementById('tour-days').value} Days)`;
                 document.getElementById('tour-summary-price-label').textContent = 'Trip price';
                 if (routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))) {
-                    const formatted = `${routePrice.currency} ${Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                    const formatted = `${routePrice.currency} ${formatTourMoney(routePrice.total_amount, routePrice.currency)}`;
                     document.getElementById('tour-summary-total-label').textContent = 'Transport price';
-                    document.getElementById('tour-total-amount').textContent = Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    document.getElementById('tour-total-amount').textContent = formatTourMoney(routePrice.total_amount, routePrice.currency);
                     document.getElementById('tour-total-amount').classList.remove('is-pending');
                     document.getElementById('tour-summary-currency').textContent = routePrice.currency;
                     document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
@@ -2296,8 +2298,8 @@
                     updateTourBookingActions();
                     const routePrice = classRoutePrices.get(String(classSelect.value));
                     if (routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))) {
-                        const formatted = `${routePrice.currency} ${Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                        document.getElementById('tour-total-amount').textContent = Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        const formatted = `${routePrice.currency} ${formatTourMoney(routePrice.total_amount, routePrice.currency)}`;
+                        document.getElementById('tour-total-amount').textContent = formatTourMoney(routePrice.total_amount, routePrice.currency);
                         document.getElementById('tour-total-amount').classList.remove('is-pending');
                         document.getElementById('tour-summary-currency').textContent = routePrice.currency;
                         document.getElementById('tour-summary-total-label').textContent = 'Day rate';
@@ -2360,8 +2362,8 @@
                             updateTourBookingActions();
                             const routePrice = classRoutePrices.get(String(classSelect.value));
                             if (routePrice?.status === 'priced') {
-                                const formatted = `${routePrice.currency} ${Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                                document.getElementById('tour-total-amount').textContent = Number(routePrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                const formatted = `${routePrice.currency} ${formatTourMoney(routePrice.total_amount, routePrice.currency)}`;
+                                document.getElementById('tour-total-amount').textContent = formatTourMoney(routePrice.total_amount, routePrice.currency);
                                 document.getElementById('tour-summary-currency').textContent = routePrice.currency;
                                 document.getElementById('tour-summary-total-label').textContent = 'Transport price';
                                 document.getElementById('tour-total-amount').classList.remove('is-pending');
@@ -2518,7 +2520,7 @@
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const routePrice = classRoutePrices.get(String(item.id));
                     const routePriceMarkup = routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))
-                        ? `<span class="tour-class-price"><small>ROUTE PRICE</small><strong>${escapeHtml(routePrice.currency || 'LKR')} ${Number(routePrice.total_amount).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></span>`
+                        ? `<span class="tour-class-price"><small>ROUTE PRICE</small><strong>${escapeHtml(routePrice.currency || 'LKR')} ${formatTourMoney(routePrice.total_amount, routePrice.currency || 'LKR')}</strong></span>`
                         : routePrice?.status === 'quotation_required'
                             ? `<span class="tour-class-price"><small>PRICE</small><strong>Price on request</strong></span>`
                              : classPricesLoading
@@ -2847,7 +2849,7 @@
                     const checkoutLabel = routeKey === 'suggested' ? 'Use route & continue to checkout' : 'Continue to checkout';
                     const action = '<div class="d-grid gap-2 mt-auto">' + (canCheckout ? '<button type="button" class="btn tour-btn-primary tour-use-route" data-route="' + routeKey + '">' + checkoutLabel + '</button>' : '') + '<button type="button" class="btn tour-btn-outline tour-result-quotation" data-route="' + routeKey + '">Request a quote</button></div>';
                     const price = route.quote?.status === 'priced'
-                        ? `<p class="tour-route-review-price"><small class="d-block tour-muted">Transport price</small>${escapeHtml(route.quote.currency)} ${Number(route.quote.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>`
+                        ? `<p class="tour-route-review-price"><small class="d-block tour-muted">Transport price</small>${escapeHtml(route.quote.currency)} ${formatTourMoney(route.quote.total_amount, route.quote.currency)}</p>`
                         : `<p class="tour-route-review-request"><strong>Direct price at checkout.</strong> We’ll calculate it from the selected route and vehicle class.</p>`;
                     return `<div class="col-md-6"><section class="tour-route-review-card d-flex flex-column"><h3>${escapeHtml(label)}</h3><p class="tour-route-review-distance"><strong>${route.distance_km == null ? 'Distance unavailable' : `${escapeHtml(route.distance_km)} km total`}</strong>${route.duration_seconds != null ? ` · ${Math.round(route.duration_seconds / 3600 * 10) / 10} hr driving` : ''}</p>${price}<div class="mb-3">${(route.days || []).map(day => `<div class="tour-route-stop"><span class="fw-bold">Day ${day.day_number}:</span> ${formatRouteStops(day.schedule || [])}</div>`).join('')}</div>${action}</section></div>`;
                 };
@@ -2906,8 +2908,8 @@
                         showRoutePriceSummary(routeOptionsForPrice, preferredRouteChoice);
                     } else if (selectedPrice?.status === 'priced') {
                         renderTourSummaryDetails();
-                        const formatted = `${selectedPrice.currency} ${Number(selectedPrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                        document.getElementById('tour-total-amount').textContent = Number(selectedPrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        const formatted = `${selectedPrice.currency} ${formatTourMoney(selectedPrice.total_amount, selectedPrice.currency)}`;
+                        document.getElementById('tour-total-amount').textContent = formatTourMoney(selectedPrice.total_amount, selectedPrice.currency);
                         document.getElementById('tour-summary-currency').textContent = selectedPrice.currency;
                         document.getElementById('tour-summary-total-label').textContent = 'Transport price';
                         document.getElementById('tour-total-amount').classList.remove('is-pending');
@@ -3427,8 +3429,8 @@
                 fillOptions();
                 const initialPrice = classRoutePrices.get(String(classSelect.value));
                 if (initialPrice?.status === 'priced') {
-                    const formatted = `${initialPrice.currency} ${Number(initialPrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                    document.getElementById('tour-total-amount').textContent = Number(initialPrice.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    const formatted = `${initialPrice.currency} ${formatTourMoney(initialPrice.total_amount, initialPrice.currency)}`;
+                    document.getElementById('tour-total-amount').textContent = formatTourMoney(initialPrice.total_amount, initialPrice.currency);
                     document.getElementById('tour-summary-currency').textContent = initialPrice.currency;
                     document.getElementById('tour-summary-total-label').textContent = 'Transport price';
                     document.getElementById('tour-total-amount').classList.remove('is-pending');

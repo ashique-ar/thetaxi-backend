@@ -11,6 +11,7 @@
         // Use the checkout snapshot currency for every amount in this email.
         // The ISO code is intentionally shown instead of an ambiguous symbol.
         $currencyCode = getBookingDisplayCurrency($booking);
+        $currencyDigits = app(\App\Services\CurrencyService::class)->fractionDigits($currencyCode);
         $tourOnlyBooking = $booking->bookingItems->count() === 1
             && filled(data_get($booking->bookingItems->first()->metadata, 'tour_itinerary_id'));
         $workflowData = is_string($booking->workflow_data)
@@ -151,7 +152,7 @@
         @if (!$isFallbackPaymentLink)
             <a href="{{ $paymentLink }}" class="btn"
                 style="display: inline-block; background-color: #15803d; background-image: linear-gradient(135deg, #15803d 0%, #166534 100%); box-shadow: 0 4px 12px rgba(21, 128, 61, 0.24); color: #FFFFFF; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 0; font-size: 16px;">
-                Pay {{ $currencyCode }} {{ number_format(floor(max(0, $amount)), 0) }}
+                Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
             </a>
             <p style="text-align: center; color: #717171; font-size: 13px; margin: 10px 0;">
                 <span style="color: #28a745;">✓ Secure SSL Encryption</span> •
