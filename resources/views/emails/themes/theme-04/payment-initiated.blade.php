@@ -130,7 +130,7 @@
                 @foreach ($applicableTerms as $t)
                     <div style="margin-bottom: 10px;">
                         <strong style="color: #17191d;">{{ $t->title }}@if ($t->service_name) ({{ $t->service_name }})@endif</strong>
-                        <div style="margin-top: 4px; white-space: pre-wrap;">{{ \App\Services\PendingPaymentManager::quotationTermText((string) $t->content) }}</div>
+                        <div style="margin-top: 4px;">{!! nl2br(e(\App\Services\PendingPaymentManager::quotationTermText((string) $t->content))) !!}</div>
                     </div>
                 @endforeach
             </td>

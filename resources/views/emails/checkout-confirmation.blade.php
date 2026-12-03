@@ -204,7 +204,7 @@
                 <div class="term-item mb-3">
                     <h6 style="margin:0; font-weight:700">{{ $tc->title ?? 'Terms' }}
                     </h6>
-                    <div style="color:#555;margin-top:6px;white-space:pre-wrap;line-height:1.55">{{ \App\Services\PendingPaymentManager::quotationTermText((string) ($tc->content ?? '')) }}</div>
+                    <div style="color:#555;margin-top:6px;line-height:1.55">{!! nl2br(e(\App\Services\PendingPaymentManager::quotationTermText((string) ($tc->content ?? '')))) !!}</div>
                 </div>
             @endforeach
         </div>

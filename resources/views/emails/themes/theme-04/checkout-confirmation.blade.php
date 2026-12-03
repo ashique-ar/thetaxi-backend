@@ -169,7 +169,7 @@
                     @php $tc = $bt->terms; @endphp
                     <div style="margin-bottom: 10px;">
                         <strong style="color: #17191d;">{{ $tc->title ?? 'Terms' }}</strong>
-                        <div style="margin-top: 4px; white-space: pre-wrap;">{{ \App\Services\PendingPaymentManager::quotationTermText((string) ($tc->content ?? '')) }}</div>
+                        <div style="margin-top: 4px;">{!! nl2br(e(\App\Services\PendingPaymentManager::quotationTermText((string) ($tc->content ?? '')))) !!}</div>
                     </div>
                 @endforeach
             </td>
