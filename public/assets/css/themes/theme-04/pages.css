@@ -11,7 +11,6 @@ body.theme-theme-04 .t4-site-main {
     position: relative;
     min-height: 55vh;
     background: #fff;
-    isolation: isolate;
 }
 
 body.theme-theme-04 .t4-site-main :where(.row, [class*="col-"], .banner-content, .section-title, .filter-wrapper, .filter-input-wrap) {

@@ -10,7 +10,6 @@ body.theme-theme-03 .t3-site-main {
     min-height: 55vh;
     overflow: clip;
     background: var(--t3-paper);
-    isolation: isolate;
 }
 
 body.theme-theme-03 .t3-site-main :where(.row, [class*="col-"], .banner-content, .section-title, .filter-wrapper, .filter-input-wrap) {

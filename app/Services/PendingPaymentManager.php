@@ -439,6 +439,13 @@ class PendingPaymentManager
             if (!$booking) {
                 return null;
             }
+            $checkoutContact = (array) data_get($booking->workflow_data, 'checkout_contact', []);
+            foreach (['email', 'phone'] as $field) {
+                if (filled($checkoutContact[$field] ?? null)) {
+                    data_set($bookingContext, "customer.{$field}", $checkoutContact[$field]);
+                }
+            }
+
             return [
                 'booking' => $booking,
                 'context' => $bookingContext,
@@ -517,14 +524,16 @@ class PendingPaymentManager
             }
         }
 
+        $checkoutContact = (array) data_get($booking->workflow_data, 'checkout_contact', []);
+
         return [
             'booking_id' => $booking->id,
             'booking_number' => $booking->booking_number,
             'customer' => [
                 'id' => $booking->customer?->id,
                 'name' => $booking->customer?->user?->full_name,
-                'email' => $booking->customer?->user?->email,
-                'phone' => $booking->customer?->user?->phone,
+                'email' => $checkoutContact['email'] ?? $booking->customer?->user?->email,
+                'phone' => $checkoutContact['phone'] ?? $booking->customer?->user?->phone,
                 'address' => $booking->customer?->defaultAddressRecord()?->address,
                 'city' => $booking->customer?->defaultAddressRecord()?->city,
                 'country' => $booking->customer?->defaultAddressRecord()?->country?->name ?? $booking->customer?->defaultAddressRecord()?->country_name,
