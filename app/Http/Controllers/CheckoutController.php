@@ -1001,6 +1001,10 @@ class CheckoutController extends Controller
         }
 
         $pendingTour = $request->session()->get('tour_checkout_pending');
+        if (is_array($pendingTour) && ($pendingTour['intent'] ?? null) === 'quotation') {
+            $paymentType = $validated['payment_type'] = 'quotation';
+            $validated['payment_method'] = null;
+        }
         if (is_array($pendingTour) && is_array($pendingTour['plan'] ?? null)) {
             $tourService = $this->websiteSettingsService->getTourService(true);
             if (!$tourService) {
@@ -1043,18 +1047,65 @@ class CheckoutController extends Controller
 
             if (($pendingTour['intent'] ?? 'booking') === 'quotation' || $paymentType === 'quotation') {
                 $tourCart = $this->cartService->getOrCreateCart();
-                $requestedAddons = $this->pendingTourRequestedAddons($tourCart);
-                if ($requestedAddons) {
-                    $request->session()->put('tour_checkout_requested_addons', $requestedAddons);
+                $cartItems = $tourCart->items ?? [];
+                $hasVehicleItems = collect($cartItems)->contains(
+                    fn ($item, $key) => $key !== 'tour-pending'
+                        && is_array($item)
+                        && empty($item['is_tour'])
+                        && empty($item['is_tour_pending'])
+                );
+
+                if ($hasVehicleItems) {
+                    $tourItem = $cartItems['tour-pending'] ?? $this->pendingTourCheckoutItem($pendingTour, $tourService);
+                    $routeDays = (array) data_get($pendingTour, 'route_summary.days', []);
+                    $tourItem['name'] = 'Tour · '.(data_get($pendingTour, 'route_summary.vehicle_class') ?: 'Vehicle class');
+                    $tourItem['tour_itinerary_id'] = $itineraryId;
+                    $tourItem['tour_quote_id'] = null;
+                    $tourItem['tour_itinerary_revision'] = (int) ($itinerary['revision'] ?? 1);
+                    $tourItem['tour_route_snapshot'] = $pendingTour['route_summary'] ?? [];
+                    $tourItem['tour_days_snapshot'] = collect($routeDays)->map(fn ($day) => [
+                        'day_number' => $day['day_number'] ?? null,
+                        'service_date' => Carbon::parse($plan['start_date'])->addDays(max(0, (int) ($day['day_number'] ?? 1) - 1))->toDateString(),
+                        'start_time' => $day['start_time'] ?? null,
+                        'start_location' => ['name' => data_get($day, 'route.from', 'Start location')],
+                        'end_location' => ['name' => data_get($day, 'route.to', 'End location')],
+                        'stops' => collect(data_get($day, 'route.via', []))->map(fn ($stop) => [
+                            'name' => $stop['name'] ?? 'Tour stop',
+                            'visit_duration_minutes' => data_get($stop, 'stop.visit_duration_minutes'),
+                            'estimated_arrival' => data_get($stop, 'stop.estimated_arrival'),
+                        ])->all(),
+                    ])->all();
+                    $tourItem['tour_quote_snapshot'] = [
+                        'total_amount' => $tourItem['total_price'] ?? 0,
+                        'currency' => $tourItem['currency'] ?? $this->currencyService->getSelectedCurrency(),
+                        'tour_pricing_lock' => ['purchased_class' => ['name' => data_get($pendingTour, 'route_summary.vehicle_class', 'Vehicle class')]],
+                    ];
+                    $tourItem['tour_custom_answers'] = $plan['custom_answers'] ?? [];
+                    $tourItem['tour_custom_fields_snapshot'] = $itinerary['custom_fields_snapshot'] ?? [];
+                    $tourItem['activity_entry_note'] = 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately.';
+
+                    unset($cartItems['tour-pending']);
+                    $tourItem['is_tour_pending'] = true;
+                    $cartItems['tour-'.$itineraryId] = $tourItem;
+                    $tourCart->items = $cartItems;
+                    $tourCart->save();
+                    $this->cartService->updateTotals($tourCart);
+                    $request->session()->forget('tour_checkout_pending');
                 } else {
-                    $request->session()->forget('tour_checkout_requested_addons');
+                    $requestedAddons = $this->pendingTourRequestedAddons($tourCart);
+                    if ($requestedAddons) {
+                        $request->session()->put('tour_checkout_requested_addons', $requestedAddons);
+                    } else {
+                        $request->session()->forget('tour_checkout_requested_addons');
+                    }
+                    $quotation = $tourController->requestQuotation($request, $itineraryId)->getData(true)['data'] ?? [];
+                    $this->removePendingTourCartItem($tourCart);
+                    return redirect()->to($quotation['confirmation_url'] ?? route('tours.confirmation'));
                 }
-                $quotation = $tourController->requestQuotation($request, $itineraryId)->getData(true)['data'] ?? [];
-                $this->removePendingTourCartItem($tourCart);
-                return redirect()->to($quotation['confirmation_url'] ?? route('tours.confirmation'));
             }
 
-            $routeChoice = data_get($pendingTour, 'route_choice', 'original');
+            if ($paymentType !== 'quotation') {
+                $routeChoice = data_get($pendingTour, 'route_choice', 'original');
             if (data_get($routeOptions, $routeChoice.'.quote.status') !== 'priced') {
                 $pendingTour['route_price'] = null;
                 $request->session()->put('tour_checkout_pending', $pendingTour);
@@ -1110,6 +1161,7 @@ class CheckoutController extends Controller
             $tourController->acceptQuote($request, $itineraryId, $quoteId);
             $request->merge(['quote_id' => $quoteId, 'expected_revision' => $revision]);
             $tourController->submitBooking($request, $itineraryId, $this->cartService);
+            }
         }
 
         // Get cart from database

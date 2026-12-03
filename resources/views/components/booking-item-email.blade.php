@@ -581,7 +581,7 @@
 
             @if ($isTourItem)
                 <tr>
-                    <td colspan="2" style="padding: 8px 10px; background: #f7f7f8; border-left: 3px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;">Accepted Tour Itinerary</td>
+                    <td colspan="2" style="padding: 8px 10px; background: #f7f7f8; border-left: 3px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;">{{ $item->booking?->status === 'quotation_requested' ? 'Requested Tour Itinerary' : 'Accepted Tour Itinerary' }}</td>
                 </tr>
                 @foreach ($tourDays as $tourDay)
                     @php
@@ -976,7 +976,7 @@
         <tr>
             <td colspan="2"
                 style="padding: 9px 10px; background: #eef2ff; color: #312e81; font-weight: 700; border-bottom: 1px solid #c7d2fe;">
-                Accepted Tour itinerary</td>
+                {{ $item->booking?->status === 'quotation_requested' ? 'Requested Tour itinerary' : 'Accepted Tour itinerary' }}</td>
         </tr>
         @foreach ($tourDays as $tourDay)
         @php

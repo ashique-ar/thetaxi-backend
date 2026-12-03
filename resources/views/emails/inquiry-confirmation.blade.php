@@ -71,7 +71,7 @@
         @php
             $tourPayload = (array) ($inquiry->payload ?? []);
             $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
-            $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
+            $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : (is_array($tourPayload['route_price'] ?? null) ? $tourPayload['route_price'] : []);
             $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
             $tourPriceAmount = $hasTourQuotePrice ? (float) $tourQuote['total_amount'] : (is_numeric($tourEstimate['amount'] ?? null) ? (float) $tourEstimate['amount'] : null);
             $tourPriceCurrency = strtoupper((string) ($hasTourQuotePrice ? ($tourQuote['currency'] ?? '') : ($tourEstimate['currency'] ?? '')));

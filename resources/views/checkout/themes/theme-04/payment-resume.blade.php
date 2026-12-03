@@ -156,9 +156,9 @@
 
                                         @if (!empty($oneWayPrice) || !empty($returnPrice))
                                             <div class="t4-sub-ledger">
-                                                <div><span>Outbound Trip</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) ($oneWayPrice ?? 0))), $currencyDigits) }}</span></div>
-                                                <div><span>Return Trip @if(!empty($returnDiscount) && $returnDiscount > 0)<small class="text-success">({{ $returnDiscount }}% off)</small>@endif</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) ($returnPrice ?? 0))), $currencyDigits) }}</span></div>
-                                                <div class="t4-sub-ledger__total"><span>Combined</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) (($oneWayPrice ?? 0) + ($returnPrice ?? 0)))), $currencyDigits) }}</span></div>
+                                                <div><span>Outbound Trip</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) ($oneWayPrice ?? 0)), $currencyDigits) }}</span></div>
+                                                <div><span>Return Trip @if(!empty($returnDiscount) && $returnDiscount > 0)<small class="text-success">({{ $returnDiscount }}% off)</small>@endif</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) ($returnPrice ?? 0)), $currencyDigits) }}</span></div>
+                                                <div class="t4-sub-ledger__total"><span>Combined</span><span>{{ $currencySymbol }} {{ number_format(max(0, (float) (($oneWayPrice ?? 0) + ($returnPrice ?? 0))), $currencyDigits) }}</span></div>
                                             </div>
                                         @endif
 

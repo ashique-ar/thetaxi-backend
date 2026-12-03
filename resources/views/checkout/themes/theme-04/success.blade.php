@@ -97,7 +97,7 @@
                         <div class="t4-hub-card__body">
                             @if ($booking->bookingItems->count() > 0)
                                 @foreach ($booking->bookingItems as $index => $item)
-                                    <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" :show_pricing="!$isQuotation" />
+                                    <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" :show_pricing="true" />
                                 @endforeach
                             @endif
                         </div>

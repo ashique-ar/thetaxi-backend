@@ -162,7 +162,7 @@
         @endphp
         @if ($booking->bookingItems->count() > 0)
             @foreach ($booking->bookingItems as $index => $item)
-                <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :show_pricing="false" />
+                <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :show_pricing="true" />
             @endforeach
         @endif
     </div>

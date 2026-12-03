@@ -168,7 +168,7 @@
                                 </h2>
                                 @if ($booking->bookingItems->count() > 0)
                                     @foreach ($booking->bookingItems as $index => $item)
-                                        <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" :show_pricing="!$isQuotation" />
+                                        <x-booking-item-email :item="$item" :index="$index" :currency="$currencyCode" :source_currency="$bookingCurrencyCode" :show_pricing="true" />
                                     @endforeach
                                 @endif
                             </div>
@@ -450,7 +450,7 @@
                             @php
                                 $tourPayload = (array) ($tourInquiry->payload ?? []);
                                 $tourQuote = is_array($tourPayload['quote'] ?? null) ? $tourPayload['quote'] : [];
-                                $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : [];
+                                $tourEstimate = is_array($tourPayload['estimate'] ?? null) ? $tourPayload['estimate'] : (is_array($tourPayload['route_price'] ?? null) ? $tourPayload['route_price'] : []);
                                 $hasTourQuotePrice = is_numeric($tourQuote['total_amount'] ?? null);
                                 $tourPriceAmount = $hasTourQuotePrice ? (float) $tourQuote['total_amount'] : (is_numeric($tourEstimate['amount'] ?? null) ? (float) $tourEstimate['amount'] : null);
                                 $tourPriceCurrency = strtoupper((string) ($hasTourQuotePrice ? ($tourQuote['currency'] ?? $currencyCode) : ($tourEstimate['currency'] ?? $currencyCode)));
