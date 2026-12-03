@@ -222,8 +222,8 @@
                         <div class="t4-hub-card__body">
                             <dl class="t4-kv-list">
                                 <div><dt>Name</dt><dd>{{ $customerName }}</dd></div>
-                                <div><dt>Email</dt><dd>{{ $booking->customer?->user?->email ?? 'N/A' }}</dd></div>
-                                <div><dt>Phone</dt><dd>{{ $booking->customer?->user?->phone ?? 'N/A' }}</dd></div>
+                                <div><dt>Email</dt><dd>{{ $checkoutContact['email'] ?? $booking->customer?->user?->email ?? 'N/A' }}</dd></div>
+                                <div><dt>Phone</dt><dd>{{ $checkoutContact['phone'] ?? $booking->customer?->user?->phone ?? 'N/A' }}</dd></div>
                                 @if ($booking->customer->identification ?? null)
                                     <div><dt>ID Type</dt><dd>{{ $booking->customer->identification }}</dd></div>
                                 @endif

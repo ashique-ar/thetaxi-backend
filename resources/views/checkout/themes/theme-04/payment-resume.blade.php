@@ -108,17 +108,19 @@
                                         @endif
 
                                         <div class="t4-resume-item__head">
-                                            @if ($defaultImage)
-                                                <img src="{{ asset($defaultImage) }}" alt="{{ $item['vehicle_group'] }}" class="t4-resume-item__img">
-                                            @endif
                                             <div class="t4-resume-item__title-wrap">
                                                 <h3>{{ !empty($item['is_tour']) ? 'Tour itinerary' : 'Vehicle ' . ($index + 1) . ': ' . ($item['vehicle_group'] ?? 'N/A') }}</h3>
-                                                <span class="service-type-badge">{{ $item['service_type'] }}</span>
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <span class="service-type-badge">{{ $item['service_type'] }}</span>
+                                                    <span class="duration-badge">{{ $item['duration_days'] ?? 'N/A' }} Days</span>
+                                                </div>
                                                 @if (!empty($item['is_tour']) && !empty($item['vehicle_class_name']))
                                                     <p class="mb-0 mt-1 small text-muted"><strong>Purchased class:</strong> {{ $item['vehicle_class_name'] }}</p>
                                                 @endif
                                             </div>
-                                            <span class="duration-badge">{{ $item['duration_days'] ?? 'N/A' }} Days</span>
+                                            @if ($defaultImage)
+                                                <img src="{{ asset($defaultImage) }}" alt="{{ $item['vehicle_group'] }}" class="t4-resume-item__img">
+                                            @endif
                                         </div>
 
                                         @if (!empty($item['is_tour']) && !empty($item['tour_days']))

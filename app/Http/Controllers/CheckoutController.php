@@ -1226,7 +1226,8 @@ class CheckoutController extends Controller
             $customer = $this->customerService->getOrCreateCustomer(
                 $validated,
                 $guestBookingEnabled && ! $customerLookupEnabled,
-                $tourSessionCustomer
+                $tourSessionCustomer,
+                true
             );
 
             // Use the converted snapshot shown on checkout, not the raw LKR cart.

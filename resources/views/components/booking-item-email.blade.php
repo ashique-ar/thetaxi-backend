@@ -415,15 +415,6 @@
         <!-- Header -->
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
             <tr>
-                @if ($isTourItem)
-                    <td style="width: 56px; padding-right: 12px; vertical-align: middle;">
-                        <div style="width: 56px; height: 42px; text-align: center; line-height: 42px; border-radius: 4px; border: 1px solid #e3e4e7; background: #f7f7f8; color: {{ $t4Accent }}; font-size: 11px; font-weight: 700; text-transform: uppercase;">TOUR</div>
-                    </td>
-                @elseif ($imageUrl)
-                    <td style="width: 96px; padding-right: 12px; vertical-align: middle;">
-                        <img src="{{ $imageUrl }}" alt="{{ $vehicleGroupName }}" style="width: 96px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid #e3e4e7; display: block;">
-                    </td>
-                @endif
                 <td style="vertical-align: middle;">
                     <div style="font-size: 15px; font-weight: 700; color: #17191d; margin-bottom: 4px;">
                         {{ $isTourItem ? 'Tour' : 'Vehicle' }} {{ $index + 1 }}: {{ $purchasedClassName }}
@@ -437,6 +428,15 @@
                         </span>
                     @endif
                 </td>
+                @if ($isTourItem)
+                    <td align="right" style="width: 56px; padding-left: 12px; vertical-align: middle; text-align: right;">
+                        <div style="width: 56px; height: 42px; text-align: center; line-height: 42px; border-radius: 4px; border: 1px solid #e3e4e7; background: #f7f7f8; color: {{ $t4Accent }}; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-left: auto;">TOUR</div>
+                    </td>
+                @elseif ($imageUrl)
+                    <td align="right" style="width: 96px; padding-left: 12px; vertical-align: middle; text-align: right;">
+                        <img src="{{ $imageUrl }}" alt="{{ $vehicleGroupName }}" style="width: 96px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid #e3e4e7; display: block; margin-left: auto;">
+                    </td>
+                @endif
             </tr>
         </table>
 

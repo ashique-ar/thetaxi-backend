@@ -40,10 +40,7 @@
                         @forelse (($snapshot['items'] ?? []) as $item)
                             @php $tripIndex = $loop->index; @endphp
                             <article class="quotation-trip-card t4-quote-trip">
-                                <div class="t4-quote-trip__head">
-                                    @if (!empty($item['vehicle_image']))
-                                        <img src="{{ $item['vehicle_image'] }}" alt="{{ $item['vehicle_group_name'] ?? 'Vehicle' }}" width="112" height="72" class="t4-quote-trip__img">
-                                    @endif
+                                <div class="t4-quote-trip__head justify-content-between">
                                     <div>
                                         <span class="t4-hub-count mb-1 d-inline-block">Trip {{ $tripIndex + 1 }}</span>
                                         <h3 class="t4-quote-trip__title">{{ ($item['service_name'] ?? '') ?: 'Rental / taxi service' }}</h3>
@@ -52,6 +49,9 @@
                                         @endif
                                         <div class="text-muted small">{{ !empty($item['is_self_driven']) ? 'Self-drive' : 'With driver' }}</div>
                                     </div>
+                                    @if (!empty($item['vehicle_image']))
+                                        <img src="{{ $item['vehicle_image'] }}" alt="{{ $item['vehicle_group_name'] ?? 'Vehicle' }}" width="112" height="72" class="t4-quote-trip__img">
+                                    @endif
                                 </div>
 
                                 <div class="t4-route-grid mt-3">

@@ -167,11 +167,11 @@
                                     </tr>
                                     <tr>
                                         <td>Email</td>
-                                        <td>{{ $booking->customer?->user?->email ?? 'N/A' }}</td>
+                                        <td>{{ $checkoutContact['email'] ?? $booking->customer?->user?->email ?? 'N/A' }}</td>
                                     </tr>
                                     <tr>
                                         <td>Phone</td>
-                                        <td>{{ $booking->customer?->user?->phone ?? 'N/A' }}</td>
+                                        <td>{{ $checkoutContact['phone'] ?? $booking->customer?->user?->phone ?? 'N/A' }}</td>
                                     </tr>
                                     @if ($booking->customer->identification ?? null)
                                         <tr>

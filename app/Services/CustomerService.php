@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use App\Support\PhoneNumberMatch;
 
 /**
  * CustomerService - Manages customer creation and profile management
@@ -26,27 +25,22 @@ class CustomerService
      * Create a customer for guest checkout
      * 
      * Creates both User and Customer records atomically
-     * If user with email exists, reuses that user
+     * Contact-only guests do not use booking details as login identifiers.
      * 
      * @param array $data Customer data
      * @return Customer The created customer with user relationship
      */
-    public function createGuestCustomer(array $data): Customer
+    public function createGuestCustomer(array $data, bool $bookingContactOnly = false): Customer
     {
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $bookingContactOnly) {
             $data = $this->normalizeCheckoutData($data);
             $email = $data['customer_email'] ?? null;
-            if ($email) {
+            if ($email && ! $bookingContactOnly) {
                 $this->lockCustomerEmail($email);
             }
-            $phone = (string) ($data['customer_phone'] ?? '');
-            if ($phone && ! $email) {
-                $this->lockCustomerPhone($phone);
-            }
-            
             // CRITICAL FIX: Check if user with this email already exists FIRST
             // This prevents duplicate customer creation and links checkout bookings to the existing customer.
-            $user = $email ? $this->findUserByEmail($email, true) : null;
+            $user = $email && ! $bookingContactOnly ? $this->findUserByEmail($email, true) : null;
 
             if ($user) {
                 if (!$this->checkoutEmailIsVerified($email)) {
@@ -72,25 +66,18 @@ class CustomerService
                 $user->update([
                     'first_name' => $data['first_name'] ?? $this->splitCustomerName($data['customer_name'])[0],
                     'last_name' => $data['last_name'] ?? $this->splitCustomerName($data['customer_name'])[1],
-                    'phone' => $data['customer_phone'] ?? $user->phone,
                 ]);
 
                 return $this->ensureCustomerForUser($user, $data)->load('user');
             }
 
-            // No existing user or customer - create new ones
-            if ($phone && $this->getCustomerByPhone($phone, $data['phone_country_code'] ?? null)) {
-                throw ValidationException::withMessages([
-                    'phone' => ['This mobile number is linked to an existing customer. Choose “Returning customer” and verify it, or use a different number.'],
-                ]);
-            }
             [$firstName, $lastName] = $this->splitCustomerName($data['customer_name']);
 
             $user = User::create([
                 'first_name' => $data['first_name'] ?? $firstName,
                 'last_name' => $data['last_name'] ?? $lastName,
-                'email' => $email,
-                'phone' => $data['customer_phone'] ?? null,
+                'email' => $bookingContactOnly ? null : $email,
+                'phone' => null,
                 'password' => bcrypt(Str::random(16)), // Random password, guest won't login
                 'is_guest' => true,
             ]);
@@ -152,14 +139,14 @@ class CustomerService
      * @param array $data Checkout form data
      * @return Customer
      */
-    public function getOrCreateCustomer(array $data, bool $allowUnverifiedExistingCustomer = false, ?Customer $sessionOwnedCustomer = null): Customer
+    public function getOrCreateCustomer(array $data, bool $allowUnverifiedExistingCustomer = false, ?Customer $sessionOwnedCustomer = null, bool $bookingContactOnly = false): Customer
     {
         $data = $this->normalizeCheckoutData($data);
 
         if (Auth::check()) {
             $user = Auth::user();
 
-            if (filled($data['customer_email'] ?? null)
+            if (! $bookingContactOnly && filled($data['customer_email'] ?? null)
                 && strtolower(trim((string) $data['customer_email'])) !== strtolower(trim((string) $user->email))) {
                 throw ValidationException::withMessages([
                     'email' => ['Use the email address on your signed-in account to complete this booking.'],
@@ -172,6 +159,23 @@ class CustomerService
             }
 
             return $this->createCustomerForUser($user, $data);
+        }
+
+        if ($bookingContactOnly) {
+            if ($sessionOwnedCustomer?->user
+                && strtolower(trim((string) $sessionOwnedCustomer->user->email)) === strtolower(trim((string) ($data['customer_email'] ?? '')))) {
+                return $this->updateCustomerProfile($sessionOwnedCustomer, $data)->load('user');
+            }
+
+            if (! empty($data['customer_email']) && $this->checkoutEmailIsVerified($data['customer_email'])) {
+                $customer = $this->getCustomerByEmail($data['customer_email']);
+                if ($customer?->user && ! $customer->user->trashed() && $customer->user->is_active) {
+                    $this->ensureCustomerContext($customer->user, $customer);
+                    return $customer->load('user');
+                }
+            }
+
+            return $this->createGuestCustomer($data, true);
         }
 
         if (!empty($data['customer_email'])) {
@@ -200,36 +204,6 @@ class CustomerService
             }
         }
 
-        $phoneCustomer = $this->getCustomerByPhone((string) ($data['customer_phone'] ?? ''), $data['phone_country_code'] ?? null);
-        if ($phoneCustomer) {
-            $verifiedCustomerId = (string) session('checkout_verified_customer_id', '');
-            $verifiedMobile = preg_replace('/\D+/', '', (string) session('checkout_verified_customer_mobile', ''));
-            $submittedMobile = preg_replace('/\D+/', '', (string) ($data['customer_phone'] ?? ''));
-            $mobileVerified = $verifiedCustomerId === (string) $phoneCustomer->id
-                && $verifiedMobile !== '' && $verifiedMobile === $submittedMobile
-                && now()->timestamp - (int) session('checkout_verified_email_at', 0) <= 1800;
-            if (!$mobileVerified && !$allowUnverifiedExistingCustomer) {
-                throw ValidationException::withMessages([
-                    'phone' => ['This mobile number is linked to an existing customer. Choose “Returning customer” and verify it, or use a different number.'],
-                ]);
-            }
-
-            if (!$mobileVerified) {
-                $submittedEmail = strtolower(trim((string) ($data['customer_email'] ?? '')));
-                $savedEmail = strtolower(trim((string) ($phoneCustomer->user?->email ?? '')));
-                if ($submittedEmail !== '' && $submittedEmail !== $savedEmail) {
-                    throw ValidationException::withMessages(['phone' => ['This mobile number is already on file with a different email address. Use the saved email or contact the booking team.']]);
-                }
-            }
-
-            if (! $phoneCustomer->user || $phoneCustomer->user->trashed() || ! $phoneCustomer->user->is_active) {
-                throw ValidationException::withMessages(['phone' => ['This customer profile is inactive. Please contact the business before booking with this number.']]);
-            }
-            return $mobileVerified
-                ? $this->updateCustomerProfile($phoneCustomer, $data)->load('user')
-                : $phoneCustomer->load('user');
-        }
-
         return $this->createGuestCustomer($data);
     }
 
@@ -253,32 +227,6 @@ class CustomerService
         $userId = User::query()->whereRaw('LOWER(email) = ?', [$email])->value('id');
         $customerId = $userId ? DB::table('customer_user_aliases')->where('user_id', $userId)->value('customer_id') : null;
         return $customerId ? Customer::query()->with('user')->find($customerId) : null;
-    }
-
-    private function getCustomerByPhone(string $phone, ?string $callingCode = null): ?Customer
-    {
-        $digits = preg_replace('/\D+/', '', trim($phone)) ?? '';
-        if (str_starts_with($digits, '00')) $digits = substr($digits, 2);
-        if ($digits === '') return null;
-
-        $callingCode = preg_replace('/\D+/', '', (string) $callingCode) ?: null;
-        $nationalNumber = $callingCode && str_starts_with($digits, $callingCode) ? substr($digits, strlen($callingCode)) : '';
-        $candidates = array_values(array_filter(array_unique([$digits, $nationalNumber])));
-        $users = User::query()->whereRaw(
-            PhoneNumberMatch::sqlExpression('users.phone', $callingCode).' IN ('.implode(',', array_fill(0, count($candidates), '?')).')',
-            $candidates
-        )->limit(2)->get();
-        if ($users->isEmpty()) return null;
-        if ($users->count() !== 1) {
-            throw ValidationException::withMessages(['phone' => ['This mobile number is shared by more than one profile. Please contact the booking team so they can find the right customer.']]);
-        }
-
-        $user = $users->first();
-        $customer = $this->customerForUser($user);
-        if (! $customer) {
-            throw ValidationException::withMessages(['phone' => ['This mobile number is already used by another account. Please contact the booking team or use a different number.']]);
-        }
-        return $customer->load('user');
     }
 
     /**
@@ -433,15 +381,6 @@ class CustomerService
         }
 
         DB::statement('SELECT pg_advisory_xact_lock(?)', [(string) sprintf('%u', crc32(strtolower(trim($email))))]);
-    }
-
-    private function lockCustomerPhone(string $phone): void
-    {
-        if (DB::connection()->getDriverName() !== 'pgsql') {
-            return;
-        }
-
-        DB::statement('SELECT pg_advisory_xact_lock(?)', [(string) sprintf('%u', crc32('phone:'.preg_replace('/\D+/', '', $phone)))]);
     }
 
     private function normalizeCheckoutData(array $data): array
