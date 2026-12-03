@@ -363,11 +363,18 @@ body.theme-theme-04 .t4-header__cart {
     display: grid;
     width: 42px;
     height: 42px;
+    border: 1px solid var(--t4-line);
     border-radius: 7px;
-    background: var(--t4-text);
-    color: #fff;
+    background: #fff;
+    color: var(--t4-text);
     place-items: center;
     text-decoration: none;
+    transition: border-color 180ms ease, color 180ms ease;
+}
+
+body.theme-theme-04 .t4-header__cart:hover {
+    border-color: var(--t4-accent);
+    color: var(--t4-accent);
 }
 
 body.theme-theme-04 .t4-header__cart .cart-badge {

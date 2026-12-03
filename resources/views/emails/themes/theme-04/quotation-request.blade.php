@@ -80,7 +80,7 @@
                 <p style="margin: 0 0 12px;">Choose one vehicle for each trip on the quotation page. The total will update to match your selections.</p>
                 @foreach ($tripOptionGroups as $tripNumber => $choices)
                     @php $trip = $quotationDisplaySnapshot['items'][$tripNumber - 1] ?? []; @endphp
-                    <div style="border: 1px solid #e3e4e7; border-left: 3px solid {{ $brandColor }}; border-radius: 4px; padding: 12px; margin-bottom: 12px; background-color: #f7f7f8;">
+                    <div style="border: 1px solid #e3e4e7; border-radius: 4px; padding: 12px; margin-bottom: 12px; background-color: #f7f7f8;">
                         <strong style="color: #17191d; font-size: 13.5px;">Trip {{ $tripNumber }} — {{ $trip['service_name'] ?? 'Trip' }}</strong>
                         @if (!empty($trip['from_date']))
                             <div style="font-size: 12.5px; color: #656970; margin-top: 2px;">{{ \Carbon\Carbon::parse($trip['from_date'])->format('M j, Y') }} {{ $trip['from_time'] ?? '' }} — {{ !empty($trip['to_date']) ? \Carbon\Carbon::parse($trip['to_date'])->format('M j, Y') : '' }} {{ $trip['to_time'] ?? '' }}</div>

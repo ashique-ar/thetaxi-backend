@@ -411,7 +411,7 @@
         }
     @endphp
     <div class="booking-item-email t4-booking-item-card"
-        style="background-color: #ffffff; border: 1px solid #e3e4e7; border-left: 4px solid {{ $t4Accent }}; border-radius: 4px; padding: 14px; margin-bottom: 14px;">
+        style="background-color: #ffffff; border: 1px solid #e3e4e7; border-radius: 4px; padding: 14px; margin-bottom: 14px;">
         <!-- Header -->
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
             <tr>
@@ -632,7 +632,7 @@
     </div>
 @else
 <div class="{{ $isTheme04 ? 'booking-item-email t4-booking-item-card' : 'booking-item-email' }}"
-    style="{{ $isTheme04 ? "background-color: #ffffff; border: 1px solid #e3e4e7; border-left: 4px solid {$t4Accent}; border-radius: 4px; padding: 16px; margin-bottom: 18px;" : 'background-color: #fff; border: 1px solid #dfe3e8; border-top: 4px solid #BF2629; border-radius: 10px; padding: 16px; margin-bottom: 18px;' }}">
+    style="{{ $isTheme04 ? "background-color: #ffffff; border: 1px solid #e3e4e7; border-radius: 4px; padding: 16px; margin-bottom: 18px;" : 'background-color: #fff; border: 1px solid #dfe3e8; border-top: 4px solid #BF2629; border-radius: 10px; padding: 16px; margin-bottom: 18px;' }}">
     <div style="display: flex; align-items: flex-start; gap: 12px;">
         @php
             if ($defaultImage) {

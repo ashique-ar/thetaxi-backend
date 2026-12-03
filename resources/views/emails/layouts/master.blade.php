@@ -686,7 +686,6 @@
         .t4-card-surface {
             background-color: #ffffff !important;
             border: 1px solid #e3e4e7 !important;
-            border-left: 4px solid {{ $brandColor }} !important;
             border-radius: 4px !important;
         }
         .t4-invoice-header {

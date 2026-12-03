@@ -47,7 +47,7 @@
 
         @php $isT4Email = ($emailTheme ?? 'default') === 'theme-04'; @endphp
         <div class="{{ $isT4Email ? 't4-card-surface' : '' }}"
-            style="{{ $isT4Email ? "background-color: #f8f9fb; border: 1px solid #cbd2dc; border-left: 4px solid {$brandColor}; border-radius: 2px; padding: 15px; margin-bottom: 20px;" : 'background-color: #f8f9fa; border: 1px solid #eef0f2; border-radius: 8px; padding: 15px; margin-bottom: 20px;' }}">
+            style="{{ $isT4Email ? "background-color: #f8f9fb; border: 1px solid #cbd2dc; border-radius: 2px; padding: 15px; margin-bottom: 20px;" : 'background-color: #f8f9fa; border: 1px solid #eef0f2; border-radius: 8px; padding: 15px; margin-bottom: 20px;' }}">
             <div style="display: flex; align-items: flex-start; gap: 15px;">
                 @if ($imageUrl)
                     <div style="flex-shrink: 0;">
