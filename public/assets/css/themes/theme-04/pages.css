@@ -369,8 +369,8 @@ body.theme-theme-04.theme-page-vehicle-details .vehicle-details-section { margin
 body.theme-theme-04.theme-page-vehicle-details :where(.vehicle-gallery, .vehicle-details-image, .main-vehicle-image) { border: 1px solid var(--t4-line); border-radius: 10px; background: linear-gradient(180deg, #fff, #f2f3f4); }
 body.theme-theme-04.theme-page-vehicle-details .main-vehicle-image { padding: clamp(20px, 4vw, 48px); object-fit: contain; }
 body.theme-theme-04.theme-page-vehicle-details .booking-shell-header { border-bottom: 3px solid var(--t4-accent); background: #fff !important; color: var(--t4-text) !important; }
-body.theme-theme-04.theme-page-vehicle-details .booking-shell-header h5 { color: var(--t4-text) !important; }
-body.theme-theme-04.theme-page-vehicle-details .booking-shell-header small { color: var(--t4-muted) !important; }
+body.theme-theme-04.theme-page-vehicle-details .booking-shell-header :where(h5, strong, .booking-shell-price strong) { color: var(--t4-text) !important; }
+body.theme-theme-04.theme-page-vehicle-details .booking-shell-header :where(small, .booking-shell-price small) { color: var(--t4-muted) !important; }
 body.theme-theme-04.theme-page-vehicle-details .details-grid { border-top: 1px solid var(--t4-line); border-left: 1px solid var(--t4-line); }
 body.theme-theme-04.theme-page-vehicle-details .detail-row { padding: 16px; border-right: 1px solid var(--t4-line); border-bottom: 1px solid var(--t4-line); }
 
@@ -467,7 +467,7 @@ body.theme-theme-04.theme-page-search .vehicle-card--theme-04 .vehicle-card-cont
 body.theme-theme-04.theme-page-search .no-results-card { padding: clamp(34px, 6vw, 70px); border: 1px solid var(--t4-line); border-top: 4px solid var(--t4-accent); border-radius: 10px; background: #fff; }
 body.theme-theme-04 :where(#requestQuotationModal, #newSearchModal, #vehicleQuotationModal) .modal-content { overflow: hidden; border: 1px solid var(--t4-line); border-radius: 10px; background: #fff; box-shadow: var(--t4-shadow); }
 body.theme-theme-04 :where(#requestQuotationModal, #newSearchModal, #vehicleQuotationModal) .modal-header { border-bottom: 3px solid var(--t4-accent); background: #fff !important; color: var(--t4-text) !important; }
-body.theme-theme-04 :where(#requestQuotationModal, #newSearchModal, #vehicleQuotationModal) .modal-header .modal-title { color: var(--t4-text) !important; }
+body.theme-theme-04 :where(#requestQuotationModal, #newSearchModal, #vehicleQuotationModal) .modal-header :where(.modal-title, h5, i, span) { color: var(--t4-text) !important; }
 
 body.theme-theme-04.theme-page-vehicle-details .vehicle-details--theme-04 { margin: 0; padding: 28px 0 !important; }
 body.theme-theme-04.theme-page-vehicle-details .vehicle-details-page-layout--theme-04 { width: min(calc(100% - 48px), 1600px); margin-inline: auto; }
@@ -511,10 +511,14 @@ body.theme-theme-04 .pls-dropdown-option:is(:hover, .pls-selected) { background:
 body.theme-theme-04 :where(.booking-textarea, .dynamic-conditional-location input, .custom-location-box input) { max-width: 100%; }
 body.theme-theme-04 .cart-summary-float--theme-04 { right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); overflow: hidden; border: 1px solid var(--t4-line); border-top: 4px solid var(--t4-accent); border-radius: 10px; background: #fff; color: var(--t4-text); box-shadow: var(--t4-shadow); }
 body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-float-content, .cart-float-header, .cart-float-body, .cart-float-footer) { background: #fff !important; color: var(--t4-text) !important; border-color: var(--t4-line) !important; }
-body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-float-header h6, .cart-float-item strong, .cart-total-row, .cart-total-row strong, .cart-subtotal-row strong, .text-white) { color: var(--t4-text) !important; }
-body.theme-theme-04 .cart-summary-float--theme-04 :where(#clearCartFloat, .cart-close-btn, .cart-float-item .small, .cart-subtotal-row, .cart-breakdown-item) { color: var(--t4-muted) !important; }
-body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-float-icon-badge, .cart-count-pill) { border: 1px solid var(--t4-line); background: var(--t4-surface-soft) !important; color: var(--t4-text) !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-float-header h6, .cart-item-title, .cart-item-price, .cart-float-item strong, .cart-breakdown > div, .cart-total, .cart-total strong#cartTotalPrice, .cart-subtotal-row strong, .text-white) { color: var(--t4-text) !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 :where(#clearCartFloat, .cart-close-btn, .cart-item-dates, .cart-item-remove, .cart-item-rate-muted, .cart-breakdown > div span:first-child, .cart-total-overline, .cart-float-meta, .cart-float-item .small, .cart-subtotal-row, .cart-breakdown-item) { color: var(--t4-muted) !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 :where(#clearCartFloat, .cart-close-btn, .cart-item-remove):hover { background: var(--t4-surface-soft) !important; color: var(--t4-text) !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-float-icon-badge, .cart-count-pill, .cart-item-thumb-placeholder) { border: 1px solid var(--t4-line); background: var(--t4-surface-soft) !important; color: var(--t4-text) !important; }
 body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-float-item, .return-trip-breakdown) { border-color: var(--t4-line) !important; background: var(--t4-surface-soft) !important; color: var(--t4-text) !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 :where(.cart-item-bottom, .cart-total) { border-top-color: var(--t4-line) !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 .cart-checkout-btn { border-color: var(--t4-accent) !important; background: var(--t4-accent) !important; color: #fff !important; }
+body.theme-theme-04 .cart-summary-float--theme-04 .cart-checkout-btn:hover { border-color: var(--t4-accent-strong) !important; background: var(--t4-accent-strong) !important; color: #fff !important; }
 
 /* Service-builder pages: cinematic hero followed by clean reference bands. */
 body.theme-theme-04:is(.theme-page-point-to-point, .theme-page-corporate-transfers, .theme-page-inquiry-services-show) .home4-banner-section {
@@ -566,6 +570,8 @@ body.theme-theme-04.theme-page-rate-chart :where(.rate-chart-card, .mobile-rate-
 body.theme-theme-04.theme-page-rate-chart table { margin: 0; background: #fff; }
 body.theme-theme-04.theme-page-rate-chart table thead { border-bottom: 3px solid var(--t4-accent); background: #fff; color: var(--t4-text); }
 body.theme-theme-04.theme-page-rate-chart .rate-table thead { border-bottom: 3px solid var(--t4-accent); background: #fff !important; color: var(--t4-text) !important; }
+body.theme-theme-04.theme-page-rate-chart :where(table, .rate-table) thead th { color: var(--t4-text) !important; }
+body.theme-theme-04.theme-page-rate-chart :where(table, .rate-table) thead th small { color: var(--t4-muted) !important; }
 body.theme-theme-04.theme-page-rate-chart table :where(th, td) { padding: 16px 18px; border-color: var(--t4-line); vertical-align: middle; }
 
 /* Checkout/payment/status/quotation: light architectural dossier & dispatch sheets (no dark/black fills). */
@@ -577,6 +583,7 @@ body.theme-theme-04.theme-page-checkout :where(.checkout-form-wrapper, .checkout
 body.theme-theme-04.theme-page-checkout .checkout-form-title { padding-bottom: 18px; border-bottom: 3px solid var(--t4-accent); }
 body.theme-theme-04.theme-page-checkout :where(.order-summary, .cart-summary, .checkout-summary) { border: 1px solid var(--t4-line) !important; border-top: 3px solid var(--t4-accent) !important; border-radius: 10px !important; background: #fff !important; color: var(--t4-text) !important; box-shadow: var(--t4-shadow) !important; }
 body.theme-theme-04.theme-page-checkout :where(.order-summary, .cart-summary, .checkout-summary) :where(h2, h3, h4, h5, p, span, strong, label) { color: inherit; }
+body.theme-theme-04.theme-page-checkout :where(.order-summary, .cart-summary, .checkout-summary) :where(button, .btn) :where(span, i) { color: inherit; }
 
 /* Light architectural masthead for success, quotation acceptance, and payment resume */
 body.theme-theme-04:is(.theme-page-checkout-success, .theme-page-checkout-payment-resume, .theme-page-checkout-quotation-convert) .breadcrumb-section {
