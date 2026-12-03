@@ -11,7 +11,6 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
     $bookingItem = file_get_contents(resource_path('views/components/booking-item-email.blade.php'));
 
     expect($checkout)
-        ->toContain('$hasOtherItems = collect($cartItems)->contains(')
         ->toContain("\$cartItems['tour-'.\$itineraryId] = \$tourItem;")
         ->toContain("if (\$paymentType !== 'quotation')")
         ->toContain("if (is_array(\$pendingTour) && (\$pendingTour['intent'] ?? null) === 'quotation')")
@@ -42,5 +41,6 @@ it('keeps all mixed cart items and their prices in Tour quotation results', func
         ->toContain("filled(\$item['tour_itinerary_id'] ?? null)")
         ->toContain("empty(\$item['is_tour_pending'])")
         ->toContain('$itineraryIds->count() !== $tourItems->count()')
-        ->toContain('$hasOtherItems');
+        ->toContain("\$tourItem['is_tour_pending'] = true;")
+        ->not->toContain("\$tourController->requestQuotation(");
 });

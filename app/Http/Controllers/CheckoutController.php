@@ -284,21 +284,6 @@ class CheckoutController extends Controller
         ];
     }
 
-    private function pendingTourRequestedAddons(Cart $cart): array
-    {
-        $addons = data_get($cart->items, 'tour-pending.addons', []);
-        if (!is_array($addons)) {
-            return [];
-        }
-
-        return collect($addons)->filter(fn ($addon) => is_array($addon))->map(fn ($addon) => [
-            'name' => (string) ($addon['name'] ?? 'Add-on'),
-            'qty' => max(1, (int) ($addon['qty'] ?? 1)),
-            'amount' => max(0, (float) ($addon['calculated_amount'] ?? 0)),
-            'currency' => 'LKR',
-        ])->values()->all();
-    }
-
     private function removePendingTourCartItem(Cart $cart, bool $moveAddonsToTour = false, ?string $targetTourKey = null): void
     {
         $items = $cart->items ?? [];
@@ -1059,66 +1044,48 @@ class CheckoutController extends Controller
             if (($pendingTour['intent'] ?? 'booking') === 'quotation' || $paymentType === 'quotation') {
                 $tourCart = $this->cartService->getOrCreateCart();
                 $cartItems = $tourCart->items ?? [];
-                $hasOtherItems = collect($cartItems)->contains(
-                    fn ($item, $key) => $key !== 'tour-pending'
-                        && is_array($item)
-                        && empty($item['is_tour_pending'])
-                );
+                $tourItem = $cartItems['tour-pending'] ?? $this->pendingTourCheckoutItem($pendingTour, $tourService);
+                $routeDays = (array) data_get($pendingTour, 'route_summary.days', []);
+                $tourItem['name'] = 'Tour · '.(data_get($pendingTour, 'route_summary.vehicle_class') ?: 'Vehicle class');
+                $tourItem['tour_itinerary_id'] = $itineraryId;
+                $tourItem['tour_quote_id'] = null;
+                $tourItem['tour_itinerary_revision'] = (int) ($itinerary['revision'] ?? 1);
+                $tourItem['tour_distance_km'] = is_numeric(data_get($pendingTour, 'route_summary.distance_km'))
+                    ? (float) data_get($pendingTour, 'route_summary.distance_km')
+                    : null;
+                $tourItem['tour_route_snapshot'] = $pendingTour['route_summary'] ?? [];
+                $tourItem['pickup_location'] = data_get(collect($routeDays)->first(), 'route.from', '');
+                $tourItem['dropoff_location'] = data_get(collect($routeDays)->last(), 'route.to', '');
+                $tourItem['tour_days_snapshot'] = collect($routeDays)->map(fn ($day) => [
+                    'day_number' => $day['day_number'] ?? null,
+                    'service_date' => Carbon::parse($plan['start_date'])->addDays(max(0, (int) ($day['day_number'] ?? 1) - 1))->toDateString(),
+                    'start_time' => $day['start_time'] ?? null,
+                    'distance_km' => $day['distance_km'] ?? null,
+                    'drive_seconds' => $day['drive_seconds'] ?? null,
+                    'start_location' => ['name' => data_get($day, 'route.from', 'Start location')],
+                    'end_location' => ['name' => data_get($day, 'route.to', 'End location')],
+                    'stops' => collect(data_get($day, 'route.via', []))->map(fn ($stop) => [
+                        'name' => $stop['name'] ?? 'Tour stop',
+                        'visit_duration_minutes' => data_get($stop, 'stop.visit_duration_minutes'),
+                        'estimated_arrival' => data_get($stop, 'stop.estimated_arrival'),
+                    ])->all(),
+                ])->all();
+                $tourItem['tour_quote_snapshot'] = [
+                    'total_amount' => $tourItem['total_price'] ?? 0,
+                    'currency' => $tourItem['currency'] ?? $this->currencyService->getSelectedCurrency(),
+                    'tour_pricing_lock' => ['purchased_class' => ['name' => data_get($pendingTour, 'route_summary.vehicle_class', 'Vehicle class')]],
+                ];
+                $tourItem['tour_custom_answers'] = $plan['custom_answers'] ?? [];
+                $tourItem['tour_custom_fields_snapshot'] = $itinerary['custom_fields_snapshot'] ?? [];
+                $tourItem['activity_entry_note'] = 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately.';
 
-                if ($hasOtherItems) {
-                    $tourItem = $cartItems['tour-pending'] ?? $this->pendingTourCheckoutItem($pendingTour, $tourService);
-                    $routeDays = (array) data_get($pendingTour, 'route_summary.days', []);
-                    $tourItem['name'] = 'Tour · '.(data_get($pendingTour, 'route_summary.vehicle_class') ?: 'Vehicle class');
-                    $tourItem['tour_itinerary_id'] = $itineraryId;
-                    $tourItem['tour_quote_id'] = null;
-                    $tourItem['tour_itinerary_revision'] = (int) ($itinerary['revision'] ?? 1);
-                    $tourItem['tour_distance_km'] = is_numeric(data_get($pendingTour, 'route_summary.distance_km'))
-                        ? (float) data_get($pendingTour, 'route_summary.distance_km')
-                        : null;
-                    $tourItem['tour_route_snapshot'] = $pendingTour['route_summary'] ?? [];
-                    $tourItem['pickup_location'] = data_get(collect($routeDays)->first(), 'route.from', '');
-                    $tourItem['dropoff_location'] = data_get(collect($routeDays)->last(), 'route.to', '');
-                    $tourItem['tour_days_snapshot'] = collect($routeDays)->map(fn ($day) => [
-                        'day_number' => $day['day_number'] ?? null,
-                        'service_date' => Carbon::parse($plan['start_date'])->addDays(max(0, (int) ($day['day_number'] ?? 1) - 1))->toDateString(),
-                        'start_time' => $day['start_time'] ?? null,
-                        'distance_km' => $day['distance_km'] ?? null,
-                        'drive_seconds' => $day['drive_seconds'] ?? null,
-                        'start_location' => ['name' => data_get($day, 'route.from', 'Start location')],
-                        'end_location' => ['name' => data_get($day, 'route.to', 'End location')],
-                        'stops' => collect(data_get($day, 'route.via', []))->map(fn ($stop) => [
-                            'name' => $stop['name'] ?? 'Tour stop',
-                            'visit_duration_minutes' => data_get($stop, 'stop.visit_duration_minutes'),
-                            'estimated_arrival' => data_get($stop, 'stop.estimated_arrival'),
-                        ])->all(),
-                    ])->all();
-                    $tourItem['tour_quote_snapshot'] = [
-                        'total_amount' => $tourItem['total_price'] ?? 0,
-                        'currency' => $tourItem['currency'] ?? $this->currencyService->getSelectedCurrency(),
-                        'tour_pricing_lock' => ['purchased_class' => ['name' => data_get($pendingTour, 'route_summary.vehicle_class', 'Vehicle class')]],
-                    ];
-                    $tourItem['tour_custom_answers'] = $plan['custom_answers'] ?? [];
-                    $tourItem['tour_custom_fields_snapshot'] = $itinerary['custom_fields_snapshot'] ?? [];
-                    $tourItem['activity_entry_note'] = 'Activity visits are included in your route only. Tickets, entry fees and activity reservations are not included. Please arrange these separately.';
-
-                    unset($cartItems['tour-pending']);
-                    $tourItem['is_tour_pending'] = true;
-                    $cartItems['tour-'.$itineraryId] = $tourItem;
-                    $tourCart->items = $cartItems;
-                    $tourCart->save();
-                    $this->cartService->updateTotals($tourCart);
-                    $request->session()->forget('tour_checkout_pending');
-                } else {
-                    $requestedAddons = $this->pendingTourRequestedAddons($tourCart);
-                    if ($requestedAddons) {
-                        $request->session()->put('tour_checkout_requested_addons', $requestedAddons);
-                    } else {
-                        $request->session()->forget('tour_checkout_requested_addons');
-                    }
-                    $quotation = $tourController->requestQuotation($request, $itineraryId)->getData(true)['data'] ?? [];
-                    $this->removePendingTourCartItem($tourCart);
-                    return redirect()->to($quotation['confirmation_url'] ?? route('tours.confirmation'));
-                }
+                unset($cartItems['tour-pending']);
+                $tourItem['is_tour_pending'] = true;
+                $cartItems['tour-'.$itineraryId] = $tourItem;
+                $tourCart->items = $cartItems;
+                $tourCart->save();
+                $this->cartService->updateTotals($tourCart);
+                $request->session()->forget('tour_checkout_pending');
             }
 
             if ($paymentType !== 'quotation') {
