@@ -372,6 +372,7 @@
     $convertDisplayAmount = fn($amount) => $sourceCurrencyCode && $sourceCurrencyCode !== $displayCurrencyCode
         ? $currencyService->convert((float) $amount, $sourceCurrencyCode, $displayCurrencyCode)
         : (float) $amount;
+    $extraKmPriceCurrency = $sourceCurrencyCode ?: $displayCurrencyCode;
     if ((float) ($extraKmPrice ?? 0) <= 0 && !empty($item->vehicle_group_id)) {
         try {
             $fallbackExtraKmRate = app(\App\Services\CartService::class)->getExtraKmRateForVehicleGroup(
@@ -379,14 +380,15 @@
                 !empty($item->service_type_id) ? (string) $item->service_type_id : null
             );
             $extraKmPrice = $fallbackExtraKmRate['rate'] ?? $extraKmPrice;
+            if ((float) ($fallbackExtraKmRate['rate'] ?? 0) > 0) {
+                $extraKmPriceCurrency = strtoupper(trim((string) ($fallbackExtraKmRate['currency'] ?? 'LKR')));
+            }
         } catch (\Throwable) {
             // Keep null when database/rate lookup is unavailable in isolated views
         }
     }
     $displayExtraKmPrice = (float) ($extraKmPrice ?? 0) > 0
-        ? ($displayCurrencyCode === 'LKR'
-            ? (float) $extraKmPrice
-            : $currencyService->convertFromLKR((float) $extraKmPrice, $displayCurrencyCode))
+        ? $currencyService->convert((float) $extraKmPrice, $extraKmPriceCurrency, $displayCurrencyCode)
         : 0;
     $displayExtraKmTotal = $convertDisplayAmount($extraKmTotal);
     $displayBaseItemTotal = $convertDisplayAmount($baseItemTotal);
