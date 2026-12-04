@@ -543,27 +543,27 @@
         #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
         #tour-ai-helper textarea { min-height: 52px; padding: 0.4rem 0.65rem; }
         #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
-        .tour-ai-preview { padding: 0.85rem; border: 1px solid var(--tour-border); border-radius: 0.75rem; background: var(--tour-surface); }
-        .tour-ai-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .tour-ai-preview { padding: 0.55rem; border: 1px solid var(--tour-border); border-radius: 0.75rem; background: var(--tour-surface); }
+        .tour-ai-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
         .tour-ai-preview-title { margin: 0; color: var(--tour-ink); font-size: 0.95rem; font-weight: 700; }
-        .tour-ai-preview-note { margin: 0.2rem 0 0; color: var(--tour-ink-soft); font-size: 0.75rem; line-height: 1.45; }
+        .tour-ai-preview-note { margin: 0.1rem 0 0; color: var(--tour-ink-soft); font-size: 0.72rem; line-height: 1.3; }
         .tour-ai-preview-status { flex: 0 0 auto; padding: 0.2rem 0.5rem; border-radius: 999px; background: var(--tour-primary-soft); color: var(--tour-primary-dark); font-size: 0.68rem; font-weight: 700; }
-        .tour-ai-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
-        .tour-ai-setting { min-width: 0; padding: 0.55rem 0.65rem; border: 1px solid var(--tour-border); border-radius: 0.55rem; background: #f8fafc; }
-        .tour-ai-setting-label { display: block; margin-bottom: 0.15rem; color: var(--tour-ink-soft); font-size: 0.65rem; font-weight: 600; }
+        .tour-ai-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; margin-bottom: 0.45rem; }
+        .tour-ai-setting { min-width: 0; padding: 0.4rem 0.5rem; border: 1px solid var(--tour-border); border-radius: 0.55rem; background: #f8fafc; }
+        .tour-ai-setting-label { display: block; margin-bottom: 0.05rem; color: var(--tour-ink-soft); font-size: 0.63rem; font-weight: 600; }
         .tour-ai-setting-value { display: block; overflow-wrap: anywhere; color: var(--tour-ink); font-size: 0.76rem; font-weight: 700; }
-        .tour-ai-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
-        .tour-ai-day { min-width: 0; padding: 0.65rem 0.75rem; border: 1px solid var(--tour-border); border-radius: 0.65rem; background: #fff; }
-        .tour-ai-day-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
+        .tour-ai-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+        .tour-ai-day { min-width: 0; padding: 0.45rem 0.55rem; border: 1px solid var(--tour-border); border-radius: 0.65rem; background: #fff; }
+        .tour-ai-day-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.25rem; }
         .tour-ai-day-title { margin: 0; color: var(--tour-ink); font-size: 0.8rem; font-weight: 700; }
-        .tour-ai-route { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
-        .tour-ai-route-step { position: relative; display: flex; align-items: flex-start; gap: 0.45rem; color: var(--tour-ink); font-size: 0.76rem; line-height: 1.4; }
-        .tour-ai-route-step + .tour-ai-route-step::before { position: absolute; top: -0.32rem; left: 0.22rem; height: 0.35rem; border-left: 1px solid var(--tour-border); content: ""; }
-        .tour-ai-route-dot { z-index: 1; flex: 0 0 auto; width: 0.45rem; height: 0.45rem; margin-top: 0.23rem; border: 1.5px solid var(--tour-primary); border-radius: 50%; background: #fff; }
+        .tour-ai-route { display: grid; gap: 0.1rem; margin: 0; padding: 0; list-style: none; }
+        .tour-ai-route-step { position: relative; display: flex; align-items: flex-start; gap: 0.35rem; color: var(--tour-ink); font-size: 0.74rem; line-height: 1.25; }
+        .tour-ai-route-step + .tour-ai-route-step::before { position: absolute; top: -0.17rem; left: 0.19rem; height: 0.2rem; border-left: 1px solid var(--tour-border); content: ""; }
+        .tour-ai-route-dot { z-index: 1; flex: 0 0 auto; width: 0.4rem; height: 0.4rem; margin-top: 0.16rem; border: 1.5px solid var(--tour-primary); border-radius: 50%; background: #fff; }
         .tour-ai-route-detail { display: block; color: var(--tour-ink-soft); font-size: 0.68rem; }
-        .tour-ai-day-end { margin: 0.45rem 0 0; padding-top: 0.4rem; border-top: 1px solid #eef2f6; color: var(--tour-ink-soft); font-size: 0.69rem; }
-        .tour-ai-preview-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-        .tour-ai-preview-actions .btn { min-height: 40px; }
+        .tour-ai-day-end { margin: 0.25rem 0 0; padding-top: 0.25rem; border-top: 1px solid #eef2f6; color: var(--tour-ink-soft); font-size: 0.67rem; }
+        .tour-ai-preview-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+        .tour-ai-preview-actions .btn { min-height: 36px; padding-top: 0.4rem; padding-bottom: 0.4rem; }
         @media (max-width: 767.98px) {
             .tour-ai-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .tour-ai-days { grid-template-columns: 1fr; }
@@ -1588,7 +1588,7 @@
             function showRoutePriceSummary(routes, routeChoice = preferredRouteChoice) {
                 renderTourSummaryDetails(routes, routeChoice);
                 const route = routes?.[routeChoice];
-                const routePrice = classRoutePrices.get(String(classSelect.value)) || route?.quote;
+                const routePrice = classSelect.value ? (classRoutePrices.get(String(classSelect.value)) || route?.quote) : null;
                     document.getElementById('tour-summary-price-class').textContent = `${classSelect.selectedOptions[0]?.textContent?.trim() || 'Choose a vehicle'} (${formatTourDuration(document.getElementById('tour-days').value)})`;
                 document.getElementById('tour-summary-price-label').textContent = 'Trip price';
                 if (routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))) {
@@ -1682,13 +1682,25 @@
             }
             function selectedTourPricingKey() {
                 return JSON.stringify([
-                    selectedTourPlanKey(), classSelect.value, packageSelect.value,
+                    selectedTourPlanKey(), packageSelect.value,
                     document.getElementById('tour-date').value,
                     document.getElementById('tour-days').value,
                     document.getElementById('tour-adults').value,
                     document.getElementById('tour-children').value,
                     document.getElementById('tour-luggage').value,
                 ]);
+            }
+            function tourPricingVehicleClassId() {
+                if (classSelect.value) return classSelect.value;
+                const packageData = (currentService()?.packages || []).find(item => String(item.id) === String(packageSelect.value));
+                const allowed = packageData
+                    ? new Set([packageData.default_vehicle_class_id, ...(packageData.allowed_upgrade_class_ids || [])].filter(Boolean).map(String))
+                    : null;
+                const passengers = Number(document.getElementById('tour-adults').value || 0) + Number(document.getElementById('tour-children').value || 0);
+                const luggage = Number(document.getElementById('tour-luggage').value || 0);
+                return (currentService()?.classes || []).find(item => (!allowed || allowed.has(String(item.id)))
+                    && passengers > 0 && passengers <= Number(item.max_passengers)
+                    && luggage <= Number(item.max_luggage))?.id || '';
             }
             function selectedTourMapStops() {
                 return buildSelectedTourDayPlans().map(plan => ({
@@ -2471,7 +2483,8 @@
                 const plans = buildSelectedTourDayPlans();
                 const planKey = selectedTourPlanKey();
                 const pricingKey = selectedTourPricingKey();
-                if (!startSelect.value || !classSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) {
+                const pricingClassId = tourPricingVehicleClassId();
+                if (!startSelect.value || !pricingClassId || !plans.length || plans.some(day => !day.startId || !day.endId)) {
                     currentLiveRouteOptions = null;
                     classPricesLoading = true;
                     classRoutePrices.clear();
@@ -2550,7 +2563,7 @@
                         const route = await request(`${api}/route-preview`, {
                             method: 'POST',
                             body: JSON.stringify({
-                                vehicle_class_id: classSelect.value,
+                                vehicle_class_id: pricingClassId,
                                 service_package_id: packageSelect.value || null,
                                 start_date: document.getElementById('tour-date').value,
                                 duration_days: Number(document.getElementById('tour-days').value) || 1,
@@ -2579,7 +2592,7 @@
                             if (help) help.textContent = 'We could not map the drive between all your stops. Your selected places are still saved.';
                             return;
                         }
-                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey, pricingKey, vehicle_class_id: String(classSelect.value), service_package_id: String(packageSelect.value || '') };
+                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey, pricingKey, vehicle_class_id: String(pricingClassId), service_package_id: String(packageSelect.value || '') };
                         setClassRoutePrices(currentLiveRouteOptions, 'original');
                         classPricesLoading = false;
                         renderClassCards();
