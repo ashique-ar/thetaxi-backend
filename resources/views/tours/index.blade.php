@@ -543,6 +543,32 @@
         #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
         #tour-ai-helper textarea { min-height: 52px; padding: 0.4rem 0.65rem; }
         #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+        .tour-ai-preview { padding: 0.85rem; border: 1px solid var(--tour-border); border-radius: 0.75rem; background: var(--tour-surface); }
+        .tour-ai-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .tour-ai-preview-title { margin: 0; color: var(--tour-ink); font-size: 0.95rem; font-weight: 700; }
+        .tour-ai-preview-note { margin: 0.2rem 0 0; color: var(--tour-ink-soft); font-size: 0.75rem; line-height: 1.45; }
+        .tour-ai-preview-status { flex: 0 0 auto; padding: 0.2rem 0.5rem; border-radius: 999px; background: var(--tour-primary-soft); color: var(--tour-primary-dark); font-size: 0.68rem; font-weight: 700; }
+        .tour-ai-settings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
+        .tour-ai-setting { min-width: 0; padding: 0.55rem 0.65rem; border: 1px solid var(--tour-border); border-radius: 0.55rem; background: #f8fafc; }
+        .tour-ai-setting-label { display: block; margin-bottom: 0.15rem; color: var(--tour-ink-soft); font-size: 0.65rem; font-weight: 600; }
+        .tour-ai-setting-value { display: block; overflow-wrap: anywhere; color: var(--tour-ink); font-size: 0.76rem; font-weight: 700; }
+        .tour-ai-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+        .tour-ai-day { min-width: 0; padding: 0.65rem 0.75rem; border: 1px solid var(--tour-border); border-radius: 0.65rem; background: #fff; }
+        .tour-ai-day-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
+        .tour-ai-day-title { margin: 0; color: var(--tour-ink); font-size: 0.8rem; font-weight: 700; }
+        .tour-ai-route { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+        .tour-ai-route-step { position: relative; display: flex; align-items: flex-start; gap: 0.45rem; color: var(--tour-ink); font-size: 0.76rem; line-height: 1.4; }
+        .tour-ai-route-step + .tour-ai-route-step::before { position: absolute; top: -0.32rem; left: 0.22rem; height: 0.35rem; border-left: 1px solid var(--tour-border); content: ""; }
+        .tour-ai-route-dot { z-index: 1; flex: 0 0 auto; width: 0.45rem; height: 0.45rem; margin-top: 0.23rem; border: 1.5px solid var(--tour-primary); border-radius: 50%; background: #fff; }
+        .tour-ai-route-detail { display: block; color: var(--tour-ink-soft); font-size: 0.68rem; }
+        .tour-ai-day-end { margin: 0.45rem 0 0; padding-top: 0.4rem; border-top: 1px solid #eef2f6; color: var(--tour-ink-soft); font-size: 0.69rem; }
+        .tour-ai-preview-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+        .tour-ai-preview-actions .btn { min-height: 40px; }
+        @media (max-width: 767.98px) {
+            .tour-ai-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tour-ai-days { grid-template-columns: 1fr; }
+            .tour-ai-preview-actions .btn { flex: 1 1 auto; }
+        }
 
         /* Theme Buttons */
         .tour-btn-primary {
@@ -2439,7 +2465,7 @@
                     document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip. Request a quotation to continue.';
                 }
             }
-            function scheduleLiveRoutePreview() {
+            function scheduleLiveRoutePreview(forceRefresh = false) {
                 clearTimeout(liveRoutePreviewTimer);
                 const sequence = ++liveRoutePreviewRequest;
                 const plans = buildSelectedTourDayPlans();
@@ -2502,7 +2528,7 @@
                     }, 650);
                     return;
                 }
-                if (currentLiveRouteOptions?.pricingKey === pricingKey) {
+                if (!forceRefresh && currentLiveRouteOptions?.pricingKey === pricingKey) {
                     classPricesLoading = false;
                     renderClassCards();
                     renderComparedTourMap(currentLiveRouteOptions);
@@ -2841,8 +2867,32 @@
                 const destinations = new Map((catalogue?.destinations || []).map(item => [item.id, item]));
                 const activities = new Map((catalogue?.destinations || []).flatMap(item => (item.activities || []).map(activity => [activity.id, { ...activity, destinationName: item.name }])));
                 const startName = destinations.get(String(suggestion.start_destination_id))?.name || startSelect.selectedOptions[0]?.textContent || 'Current start';
-                const changes = `<div class="tour-editor-top-panel mb-3"><strong class="small">Plan settings</strong><div class="small tour-muted mt-1">${escapeHtml(formatTourDuration(suggestion.duration_days))} · starts ${escapeHtml(suggestion.start_date || 'date not set')} at ${escapeHtml(startName)} · ${escapeHtml(suggestion.start_time)} · ${escapeHtml(suggestion.adults)} adults, ${escapeHtml(suggestion.children)} children, ${escapeHtml(suggestion.luggage)} bags</div></div>`;
-                document.getElementById('tour-ai-preview').innerHTML = `<p class="small tour-muted mb-2">Review the trip settings and route before applying this editable draft.</p>${changes}${suggestion.days.map(day => { const overnight = destinations.get(String(suggestion.overnight_destination_ids[Number(day.day_number) - 1])); return `<div class="mb-2"><strong>Day ${escapeHtml(day.day_number)}</strong><ul class="small mb-0">${day.stops.map(stop => { const place = stop.kind === 'activity' ? activities.get(stop.catalogue_id) : destinations.get(stop.catalogue_id); return `<li>${escapeHtml(place?.name || 'Place')}${stop.kind === 'activity' && place?.destinationName ? ` <span class="tour-muted">at ${escapeHtml(place.destinationName)}</span>` : ''}</li>`; }).join('') || '<li>Choose places yourself for this day.</li>'}</ul><span class="small tour-muted">${Number(day.day_number) < Number(suggestion.duration_days) ? 'Overnight' : 'Finish'}: ${escapeHtml(overnight?.name || 'Choose a place')}</span></div>`; }).join('')}<div class="d-flex flex-wrap gap-2 mt-3"><button id="tour-ai-apply" class="btn tour-btn-primary btn-sm" type="button">Apply this trip plan</button><button id="tour-ai-discard" class="btn btn-outline-secondary btn-sm" type="button">Discard draft</button></div>`;
+                const travelerSummary = `${Number(suggestion.adults) || 0} adults · ${Number(suggestion.children) || 0} children · ${Number(suggestion.luggage) || 0} bags`;
+                const settings = [
+                    ['Duration', formatTourDuration(suggestion.duration_days)],
+                    ['Start date', suggestion.start_date || 'Date not set'],
+                    ['Starting from', `${startName} · ${suggestion.start_time}`],
+                    ['Travel group', travelerSummary],
+                ].map(([label, value]) => `<div class="tour-ai-setting"><span class="tour-ai-setting-label">${escapeHtml(label)}</span><span class="tour-ai-setting-value">${escapeHtml(value)}</span></div>`).join('');
+                const days = suggestion.days.map(day => {
+                    const dayNumber = Number(day.day_number);
+                    const overnight = destinations.get(String(suggestion.overnight_destination_ids[dayNumber - 1]));
+                    const origin = dayNumber === 1
+                        ? startName
+                        : destinations.get(String(suggestion.overnight_destination_ids[dayNumber - 2]))?.name || 'Previous overnight stop';
+                    const stops = (day.stops || []).map(stop => {
+                        const place = stop.kind === 'activity' ? activities.get(stop.catalogue_id) : destinations.get(stop.catalogue_id);
+                        return {
+                            name: place?.name || 'Tour stop',
+                            detail: stop.kind === 'activity' && place?.destinationName ? `Activity at ${place.destinationName}` : '',
+                        };
+                    });
+                    const route = [{ name: origin, detail: '' }, ...stops, { name: overnight?.name || 'Choose a finish location', detail: '' }]
+                        .filter((place, index, places) => index === 0 || place.name !== places[index - 1].name);
+                    const endLabel = dayNumber < Number(suggestion.duration_days) ? 'Overnight' : 'Finish';
+                    return `<section class="tour-ai-day" aria-labelledby="tour-ai-day-${escapeHtml(dayNumber)}"><div class="tour-ai-day-head"><span class="tour-day-badge">Day ${escapeHtml(dayNumber)}</span><h4 class="tour-ai-day-title" id="tour-ai-day-${escapeHtml(dayNumber)}">${escapeHtml(dayNumber < Number(suggestion.duration_days) ? 'Explore and stay' : 'Final day')}</h4></div><ol class="tour-ai-route">${route.map(place => `<li class="tour-ai-route-step"><span class="tour-ai-route-dot" aria-hidden="true"></span><span>${escapeHtml(place.name)}${place.detail ? `<span class="tour-ai-route-detail">${escapeHtml(place.detail)}</span>` : ''}</span></li>`).join('')}</ol><p class="tour-ai-day-end"><strong>${endLabel}:</strong> ${escapeHtml(overnight?.name || 'Choose a place')}</p></section>`;
+                }).join('');
+                document.getElementById('tour-ai-preview').innerHTML = `<section class="tour-ai-preview" aria-labelledby="tour-ai-preview-title"><div class="tour-ai-preview-head"><div><h4 class="tour-ai-preview-title" id="tour-ai-preview-title">Review your suggested trip</h4><p class="tour-ai-preview-note">This is an editable draft. Applying it copies the plan into your trip builder; nothing is booked.</p></div><span class="tour-ai-preview-status">Draft</span></div><div class="tour-ai-settings">${settings}</div><div class="tour-ai-days">${days}</div><div class="tour-ai-preview-actions"><button id="tour-ai-apply" class="btn tour-btn-primary" type="button"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Use this itinerary</button><button id="tour-ai-discard" class="btn tour-btn-outline" type="button">Discard draft</button></div></section>`;
                 const preview = document.getElementById('tour-ai-preview');
                 preview.hidden = false;
                 document.getElementById('tour-ai-apply').addEventListener('click', () => {
@@ -2887,12 +2937,14 @@
                     syncStopSearchSelection();
                     renderClassCards();
                     invalidateDisplayedQuote();
+                    currentLiveRouteOptions = null;
+                    currentRouteOptions = null;
                     applyDestinationCategoryFilter();
                     renderSelectedTourMap();
                     renderTourItinerarySummary();
                     renderTourSummaryDetails();
                     saveLocalDraft();
-                    scheduleLiveRoutePreview();
+                    scheduleLiveRoutePreview(true);
                     scheduleAutomaticPriceRefresh();
                     preview.hidden = true;
                     document.getElementById('tour-ai-status').textContent = 'Your trip settings and places have been updated. Review the route and locations before continuing.';
