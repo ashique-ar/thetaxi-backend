@@ -542,6 +542,7 @@
         }
         #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
         #tour-ai-helper textarea { min-height: 52px; padding: 0.4rem 0.65rem; }
+        #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
 
         /* Theme Buttons */
         .tour-btn-primary {
