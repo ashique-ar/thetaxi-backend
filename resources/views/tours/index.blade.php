@@ -2166,7 +2166,7 @@
                     const actMins = stops.filter(stop => stop.kind === 'activity').reduce((sum, stop) => sum + Number(stop.item.visit_duration_minutes || 0), 0);
                     const totalHours = (metrics?.driveHours || 0) + (actMins / 60);
                     const metaParts = [];
-                    if (metrics?.km > 0) metaParts.push(`Google Maps · ${metrics.km} km · ~${formatDurationHours(metrics.driveHours)} drive`);
+                    if (metrics?.km > 0) metaParts.push(`${metrics.km} km · ~${formatDurationHours(metrics.driveHours)} drive`);
                     if (actMins > 0) metaParts.push(`+${formatDurationHours(actMins / 60)} activities`);
                     let warningHtml = '';
                     if (metrics && (metrics.driveHours > 6.5 || totalHours > 10)) {

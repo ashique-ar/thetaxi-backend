@@ -118,7 +118,7 @@ class TourRoutePlannerTest extends TestCase
             'distance_km' => 100, 'duration_seconds' => 3600,
         ]);
         $quote = (new TourRoutePlanner($quoteMaps))->suggestDays(array_map(fn (array $day): array => [...$day, 'locked' => true], $days));
-        self::assertSame(200.0, $quote['original']['distance_km']);
+        self::assertSame(200.0, $quote['days'][0]['original']['distance_km']);
     }
 
     public function test_keeps_locked_visits_in_place(): void
