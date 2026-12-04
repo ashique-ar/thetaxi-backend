@@ -150,6 +150,9 @@ class TourCatalogueController extends Controller
 
     public function suggestPublicItinerary(Request $request, AIContentService $ai): JsonResponse
     {
+        abort_unless(app(\App\Services\TurnstileVerification::class)->accepts($request, 'tour_ai_suggestion'), 422,
+            'Complete the bot check before requesting trip suggestions.');
+
         return $this->makeItinerarySuggestion($request, $ai);
     }
 

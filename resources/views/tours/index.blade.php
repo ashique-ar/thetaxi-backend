@@ -1004,6 +1004,14 @@
                             <label for="tour-prompt" class="form-label">What should your trip include?</label>
                             <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
                                 placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
+                            @if (config('services.turnstile.enabled'))
+                                <div id="tour-ai-turnstile" class="mt-2">
+                                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto"></div>
+                                </div>
+                                @once
+                                    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                                @endonce
+                            @endif
                             <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
                                 <button id="tour-ai-suggest" class="btn tour-btn-outline" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i><span id="tour-ai-button-label">Create my trip plan</span></button>
                                 <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
@@ -3102,6 +3110,9 @@
                         return values;
                     }, {}),
                 };
+                if (document.getElementById('tour-ai-turnstile')) {
+                    requestData['cf-turnstile-response'] = document.querySelector('#tour-ai-turnstile [name="cf-turnstile-response"]')?.value || '';
+                }
                 requestData.preferences.current_plan = JSON.stringify([
                     ...[...destinationList.querySelectorAll('.tour-destination:checked')].map(input => ({ kind: 'destination', catalogue_id: input.value, day: document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`)?.value || null })),
                     ...[...destinationList.querySelectorAll('.tour-activity:checked')].map(input => ({ kind: 'activity', catalogue_id: input.value, day: document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value || null })),
@@ -3126,6 +3137,9 @@
                 } catch (exception) {
                     status.textContent = exception.message || 'Suggestions are unavailable. You can continue planning manually.';
                 } finally {
+                    if (window.turnstile && document.querySelector('#tour-ai-turnstile .cf-turnstile')) {
+                        window.turnstile.reset();
+                    }
                     button.disabled = false;
                 }
             });

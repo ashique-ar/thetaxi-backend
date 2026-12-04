@@ -290,7 +290,7 @@ Route::prefix('public')->group(function () {
         Route::get('catalogue', [TourCatalogueController::class, 'published'])->middleware('throttle:60,1');
         Route::post('route-preview', [TourCatalogueController::class, 'previewRoute'])->middleware('throttle:30,1');
         Route::post('route-suggestion', [TourCatalogueController::class, 'suggestRoute'])->middleware('throttle:30,1');
-        Route::post('suggestions', [TourCatalogueController::class, 'suggestPublicItinerary'])->middleware('throttle:3,1');
+        Route::post('suggestions', [TourCatalogueController::class, 'suggestPublicItinerary'])->middleware('throttle:20,1');
     });
     Route::get('inquiry-services', [PublicInquiryServiceController::class, 'index']);
     Route::get('inquiry-services/{slug}', [PublicInquiryServiceController::class, 'show']);
@@ -360,7 +360,7 @@ Route::middleware(['auth:api'])->group(function () {
 
     Route::get('website-settings/driver-mobile/settings', [WebsiteSettingController::class, 'driverMobile']);
 
-    Route::post('customer-portal/tours/suggestions', [TourCatalogueController::class, 'suggestItinerary'])->middleware(['tours.schema', 'throttle:3,1']);
+    Route::post('customer-portal/tours/suggestions', [TourCatalogueController::class, 'suggestItinerary'])->middleware(['tours.schema', 'throttle:10,1']);
 
     Route::prefix('tours')->middleware('tours.schema')->group(function (): void {
         Route::get('manage-catalogue', [TourCatalogueController::class, 'manageIndex']);
