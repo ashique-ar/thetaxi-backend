@@ -541,7 +541,7 @@
             padding: 0.75rem 0.875rem;
         }
         #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
-        #tour-ai-helper textarea { min-height: 52px; padding: 0.4rem 0.65rem; }
+        #tour-ai-helper textarea { min-height: 52px; max-height: 240px; overflow-y: auto; padding: 0.4rem 0.65rem; }
         #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
         .tour-ai-preview { padding: 0.55rem; border: 1px solid var(--tour-border); border-radius: 0.75rem; background: var(--tour-surface); }
         .tour-ai-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
@@ -948,6 +948,27 @@
                 <!-- LEFT COLUMN: Step-by-Step Interactive Planner (8 Cols) -->
                 <div class="col-lg-8 d-flex flex-column gap-4">
 
+                    <div id="tour-ai-helper" class="tour-ai-box">
+                        <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
+                        <p class="small tour-muted mb-1">We’ll use your dates, group size, start location, and current plan. Review the draft before applying it.</p>
+                        <label for="tour-prompt" class="form-label">What should your trip include?</label>
+                        <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
+                            placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
+                        @if (config('services.turnstile.enabled'))
+                            <div id="tour-ai-turnstile" class="mt-2">
+                                <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto"></div>
+                            </div>
+                            @once
+                                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                            @endonce
+                        @endif
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <button id="tour-ai-suggest" class="btn tour-btn-outline" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i><span id="tour-ai-button-label">Create my trip plan</span></button>
+                            <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
+                        </div>
+                        <div id="tour-ai-preview" class="mt-2" hidden></div>
+                    </div>
+
                     <!-- STEP 1: Trip Essentials & Vehicle Tier -->
                     <section id="tour-step-1" class="tour-card p-3 p-md-3">
                         <div class="tour-card-header">
@@ -1023,27 +1044,6 @@
                                 <p class="tour-card-subtitle">Add destinations to your days. No rigid schedules, stop whenever you like!</p>
                             </div>
                             <span id="tour-stop-count" class="badge rounded-pill text-bg-light border">0 stops added</span>
-                        </div>
-
-                        <div id="tour-ai-helper" class="tour-ai-box mb-3">
-                            <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
-                            <p class="small tour-muted mb-1">We’ll use your dates, group size, start location, and current plan. Review the draft before applying it.</p>
-                            <label for="tour-prompt" class="form-label">What should your trip include?</label>
-                            <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
-                                placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
-                            @if (config('services.turnstile.enabled'))
-                                <div id="tour-ai-turnstile" class="mt-2">
-                                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto"></div>
-                                </div>
-                                @once
-                                    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-                                @endonce
-                            @endif
-                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                                <button id="tour-ai-suggest" class="btn tour-btn-outline" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i><span id="tour-ai-button-label">Create my trip plan</span></button>
-                                <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
-                            </div>
-                            <div id="tour-ai-preview" class="mt-2" hidden></div>
                         </div>
 
                         <div id="tour-day-settings" hidden></div>
@@ -1849,7 +1849,7 @@
                 let planReady = false;
                 try {
                     const days = itineraryDays();
-                    planReady = days.some(day => day.stops.length > 0);
+                    planReady = !!classSelect.value && days.length > 0;
                 } catch (_) {}
                 const routePrice = classRoutePrices.get(String(classSelect.value));
                 const priced = routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount));
@@ -2957,7 +2957,6 @@
                 if (!Number.isInteger(count) || count < 1 || count > 60) throw new Error('Choose between 1 and 60 trip days.');
                 const selected = [...document.querySelectorAll('.tour-destination:checked')];
                 const selectedActivities = [...document.querySelectorAll('.tour-activity:checked')];
-                if (!selected.length && !selectedActivities.length) throw new Error('Choose at least one destination or activity to visit.');
                 if (selected.some(input => !Number(document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`).value))
                     || selectedActivities.some(input => !Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value))) {
                     throw new Error('Choose a day for every selected place and activity.');
@@ -3137,6 +3136,13 @@
                 invalidateDisplayedQuote();
                 scheduleAutomaticPriceRefresh();
             });
+            const promptField = document.getElementById('tour-prompt');
+            const resizePromptField = () => {
+                promptField.style.height = 'auto';
+                promptField.style.height = `${Math.min(promptField.scrollHeight, 240)}px`;
+            };
+            promptField.addEventListener('input', resizePromptField);
+            resizePromptField();
             document.getElementById('tour-ai-suggest').addEventListener('click', async event => {
                 const button = event.currentTarget;
                 const status = document.getElementById('tour-ai-status');
