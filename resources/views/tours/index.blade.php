@@ -1654,6 +1654,16 @@
             function selectedTourPlanKey() {
                 return JSON.stringify(buildSelectedTourDayPlans().map(day => [day.day, day.startId, day.endId, day.startTime, day.stops.map(stop => `${stop.kind}:${stop.id}`)]));
             }
+            function selectedTourPricingKey() {
+                return JSON.stringify([
+                    selectedTourPlanKey(), classSelect.value, packageSelect.value,
+                    document.getElementById('tour-date').value,
+                    document.getElementById('tour-days').value,
+                    document.getElementById('tour-adults').value,
+                    document.getElementById('tour-children').value,
+                    document.getElementById('tour-luggage').value,
+                ]);
+            }
             function selectedTourMapStops() {
                 return buildSelectedTourDayPlans().map(plan => ({
                     day: plan.day,
@@ -2434,6 +2444,7 @@
                 const sequence = ++liveRoutePreviewRequest;
                 const plans = buildSelectedTourDayPlans();
                 const planKey = selectedTourPlanKey();
+                const pricingKey = selectedTourPricingKey();
                 if (!startSelect.value || !classSelect.value || !plans.length || plans.some(day => !day.startId || !day.endId)) {
                     currentLiveRouteOptions = null;
                     classPricesLoading = true;
@@ -2491,9 +2502,7 @@
                     }, 650);
                     return;
                 }
-                if (currentLiveRouteOptions?.planKey === planKey
-                    && String(currentLiveRouteOptions.vehicle_class_id) === String(classSelect.value)
-                    && String(currentLiveRouteOptions.service_package_id || '') === String(packageSelect.value || '')) {
+                if (currentLiveRouteOptions?.pricingKey === pricingKey) {
                     classPricesLoading = false;
                     renderClassCards();
                     renderComparedTourMap(currentLiveRouteOptions);
@@ -2544,7 +2553,7 @@
                             if (help) help.textContent = 'We could not map the drive between all your stops. Your selected places are still saved.';
                             return;
                         }
-                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey, vehicle_class_id: String(classSelect.value), service_package_id: String(packageSelect.value || '') };
+                        currentLiveRouteOptions = { ...route, original: route, suggested: route, changed: false, planKey, pricingKey, vehicle_class_id: String(classSelect.value), service_package_id: String(packageSelect.value || '') };
                         setClassRoutePrices(currentLiveRouteOptions, 'original');
                         classPricesLoading = false;
                         renderClassCards();
