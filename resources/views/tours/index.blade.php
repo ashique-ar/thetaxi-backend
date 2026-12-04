@@ -463,6 +463,7 @@
         .tour-highlight-category { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tour-primary); background: var(--tour-primary-soft); border-radius: 999px; padding: 0.18rem 0.45rem; }
         .tour-other-day-badge { display: inline-block; font-size: 0.65rem; font-weight: 700; color: #0369a1; background: #e0f2fe; border-radius: 999px; padding: 0.18rem 0.5rem; }
         .tour-place-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        #tour-day-editor .tour-highlight-item > .tour-option { padding: 0.65rem 0.75rem; }
 
         label.tour-option {
             cursor: pointer;
@@ -1002,7 +1003,7 @@
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
                                 <div>
                                     <h3 class="h6 fw-bold mb-1">Your trip plan</h3>
-                                    <p class="small tour-muted mb-0">Add places and activities to each day, or optimize your route below.</p>
+                                    <p class="small tour-muted mb-0">Click a place name to choose where a day starts or ends.</p>
                                 </div>
                                 <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-3" hidden>
                                     <button type="button" id="tour-optimize-route" class="tour-text-action">
@@ -1057,7 +1058,7 @@
                                             <select id="tour-destination-search" class="d-none" multiple aria-hidden="true" tabindex="-1"></select>
                                         </div>
 
-                                        <div id="tour-destinations" class="row g-3"></div>
+                                        <div id="tour-destinations" class="row g-2"></div>
                                         <p id="tour-destination-empty" class="small tour-muted mt-1 mb-0" hidden></p>
                                     </div>
                                     <div class="modal-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -1272,6 +1273,9 @@
             const stopSearchSelect = document.getElementById('tour-destination-search');
             const stopTextSearch = document.getElementById('tour-stop-text-search');
             const dayEditor = document.getElementById('tour-day-editor');
+            const locationPicker = document.getElementById('tour-location-picker');
+            const locationSearch = document.getElementById('tour-location-search');
+            const locationOptions = document.getElementById('tour-location-options');
             const whatsappSupportNumber = @json($supportWhatsapp);
             const tourCurrencyFractionDigits = @json($currencyFractionDigits);
             const formatTourMoney = (amount, currency) => Number(amount).toLocaleString(undefined, { minimumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2, maximumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2 });
@@ -1311,6 +1315,8 @@
             let focusStopSearchOnModalOpen = false;
             let lastTourStart = '';
             let roundTripRequired = true;
+            let activeLocationTarget = null;
+            let activeLocationTrigger = null;
 
             const tourSectionLinks = [...document.querySelectorAll('.tour-nav-pill')];
             tourSectionLinks.forEach(link => link.addEventListener('click', event => {
@@ -2096,7 +2102,6 @@
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
                 const optActions = document.getElementById('tour-optimize-actions');
                 if (optActions) optActions.hidden = destinationList.querySelectorAll('.tour-destination:checked').length < 2;
-                itineraryDaysSummary.querySelectorAll('.tour-day-end-visible').forEach(destroyTourSearch);
                 itineraryDaysSummary.innerHTML = Array.from({ length: totalDays }, (_, index) => {
                     const day = index + 1;
                     const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
@@ -2106,6 +2111,7 @@
                     const endItem = destinations.get(String(endId));
                     const startName = startItem?.name || 'Choose a start place';
                     const endName = endItem?.name || (day === totalDays ? 'Choose a finish place' : 'Choose an overnight place');
+                    const endLocationLabel = day === totalDays ? 'Finish location' : `Day ${day} overnight location *`;
                     const dayPlan = selectedPlans[index];
                     const stops = dayPlan.stops;
                     const liveDay = (liveRoute?.[currentLiveRouteChoice]?.days || liveRoute?.days || []).find(item => Number(item.day_number) === day);
@@ -2125,19 +2131,85 @@
                     } else if (metrics.detourKm > 85) {
                         warningHtml = `<div class="tour-itinerary-warning"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i><span>Includes a ~${metrics.detourKm} km detour off the direct route.</span></div>`;
                     }
-                    const endOptions = [...(endControl?.options || [])].map(option => `<option value="${escapeHtml(option.value)}" ${String(option.value) === String(endId) ? 'selected' : ''}>${escapeHtml(option.textContent)}</option>`).join('');
-                    const endLabel = day === totalDays ? 'Finish location' : `Day ${day} overnight location`;
-                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-day-badge">Day ${day}</span><div><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">From</span><span class="tour-itinerary-route-place">${escapeHtml(startName)}</span><span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span><span class="tour-itinerary-route-place">${escapeHtml(endName)}</span></div>${metaParts.length ? `<div class="tour-itinerary-meta"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}</div></div><div class="tour-itinerary-endpoint"><label for="tour-day-end-inline-${day}" class="form-label mb-1">${endLabel}</label><select id="tour-day-end-inline-${day}" class="form-select form-select-sm tour-day-end-visible tour-location-select" data-day="${day}" ${endControl?.disabled ? 'disabled' : ''}>${endOptions}</select></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button><button type="button" class="tour-itinerary-actions text-danger" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></div></div>${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
+                    const startTrigger = day === 1
+                        ? `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="start" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose tour start location">${escapeHtml(startName)} <i class="bi bi-chevron-down small" aria-hidden="true"></i></button>`
+                        : `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="day" data-day="${day - 1}" aria-haspopup="dialog" aria-expanded="false" aria-label="Change Day ${day - 1} overnight location">${escapeHtml(startName)} <i class="bi bi-chevron-down small" aria-hidden="true"></i></button>`;
+                    const endTrigger = `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="day" data-day="${day}" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose ${day === totalDays ? 'finish' : `Day ${day} overnight`} location" ${endControl?.disabled ? 'disabled title="Locked by tour settings"' : ''}>${escapeHtml(endName)} <i class="bi ${endControl?.disabled ? 'bi-lock-fill' : 'bi-chevron-down'} small" aria-hidden="true"></i></button>`;
+                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-day-badge">Day ${day}</span><div><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">${day === 1 ? 'Tour starts at *' : 'From'}</span>${startTrigger}<span aria-hidden="true">→</span><span class="tour-itinerary-route-label">${escapeHtml(endLocationLabel)}</span>${endTrigger}</div>${metaParts.length ? `<div class="tour-itinerary-meta"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}</div></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button><button type="button" class="tour-itinerary-actions text-danger" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></div></div>${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
                 }).join('');
-                itineraryDaysSummary.querySelectorAll('.tour-day-end-visible').forEach(select => { if (!select.disabled) enhanceTourSearch(select, 'Search a listed place'); });
             }
-            itineraryDaysSummary.addEventListener('change', event => {
-                const visibleEnd = event.target.closest('.tour-day-end-visible');
-                if (!visibleEnd) return;
-                const storedEnd = daySettings.querySelector(`.tour-day-end[data-day="${visibleEnd.dataset.day}"]`);
-                if (!storedEnd) return;
-                storedEnd.value = visibleEnd.value;
-                storedEnd.dispatchEvent(new Event('change', { bubbles: true }));
+            function renderTourLocationOptions() {
+                const currentId = activeLocationTarget?.kind === 'start'
+                    ? startSelect.value
+                    : daySettings.querySelector(`.tour-day-end[data-day="${activeLocationTarget?.day}"]`)?.value;
+                const query = locationSearch.value.trim().toLowerCase();
+                const matches = (catalogue?.destinations || []).filter(item => [item.name, item.category, item.location?.city].some(value => String(value || '').toLowerCase().includes(query)));
+                locationOptions.innerHTML = matches.length
+                    ? matches.map(item => `<button type="button" class="tour-location-option" role="option" aria-selected="${String(item.id) === String(currentId)}" data-location-id="${escapeHtml(item.id)}"><span class="fw-semibold">${escapeHtml(item.name)}</span><small>${escapeHtml(item.category || item.location?.city || 'Tour destination')}</small></button>`).join('')
+                    : '<p class="small tour-muted text-center my-3">No places match your search.</p>';
+            }
+            function openTourLocationPicker(trigger) {
+                if (trigger.disabled) return;
+                activeLocationTrigger?.setAttribute('aria-expanded', 'false');
+                activeLocationTrigger = trigger;
+                activeLocationTarget = { kind: trigger.dataset.locationTarget, day: Number(trigger.dataset.day) || null };
+                locationSearch.value = '';
+                renderTourLocationOptions();
+                locationPicker.hidden = false;
+                trigger.setAttribute('aria-expanded', 'true');
+                const rect = trigger.getBoundingClientRect();
+                const width = Math.min(352, window.innerWidth - 24);
+                const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
+                const estimatedHeight = Math.min(420, locationOptions.childElementCount * 54 + 112);
+                const top = rect.bottom + estimatedHeight + 12 > window.innerHeight ? Math.max(12, rect.top - estimatedHeight - 8) : rect.bottom + 8;
+                locationPicker.style.width = `${width}px`;
+                locationPicker.style.left = `${left}px`;
+                locationPicker.style.top = `${top}px`;
+                locationSearch.focus();
+            }
+            function closeTourLocationPicker() {
+                locationPicker.hidden = true;
+                activeLocationTrigger?.setAttribute('aria-expanded', 'false');
+                activeLocationTrigger = null;
+                activeLocationTarget = null;
+                locationSearch.value = '';
+            }
+            document.getElementById('tour-step-2').addEventListener('click', event => {
+                const trigger = event.target.closest('[data-location-trigger]');
+                if (trigger) {
+                    event.preventDefault();
+                    if (activeLocationTrigger === trigger && !locationPicker.hidden) closeTourLocationPicker();
+                    else openTourLocationPicker(trigger);
+                    return;
+                }
+                if (event.target.closest('#tour-location-picker-close')) { closeTourLocationPicker(); return; }
+                const option = event.target.closest('[data-location-id]');
+                if (!option || !activeLocationTarget) return;
+                const target = activeLocationTarget;
+                if (target.kind === 'start') {
+                    window.jQuery(startSelect).val(option.dataset.locationId).trigger('change');
+                } else {
+                    const endSelect = daySettings.querySelector(`.tour-day-end[data-day="${target.day}"]`);
+                    if (endSelect) {
+                        endSelect.value = option.dataset.locationId;
+                        endSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+                closeTourLocationPicker();
+                const focusTarget = target.kind === 'start'
+                    ? itineraryDaysSummary.querySelector('[data-location-target="start"]')
+                    : itineraryDaysSummary.querySelector(`[data-location-target="day"][data-day="${target.day}"]`);
+                focusTarget?.focus();
+            });
+            locationSearch.addEventListener('input', renderTourLocationOptions);
+            document.addEventListener('click', event => {
+                if (!locationPicker.hidden && !locationPicker.contains(event.target) && !event.target.closest('[data-location-trigger]')) closeTourLocationPicker();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || locationPicker.hidden) return;
+                const trigger = activeLocationTrigger;
+                closeTourLocationPicker();
+                trigger?.focus();
             });
             itineraryDaysSummary.addEventListener('click', event => {
                 const deleteDay = event.target.closest('[data-delete-day]');
@@ -2474,8 +2546,8 @@
             function currentService() { return selectedService; }
             function renderTourActivity(activity, destinationIndex, destinationId, selected, visitDay) {
                 const name = `<strong>${escapeHtml(activity.name)}</strong>${activity.visit_duration_minutes ? ` <span class="tour-muted">(${escapeHtml(activity.visit_duration_minutes)} min)</span>` : ''}${activity.description ? `<div class="small tour-muted ms-4">${escapeHtml(activity.description)}</div>` : ''}`;
-                if (!activity.is_selectable) return `<div class="mb-2 pb-2 border-bottom border-light small">${name}</div>`;
-                return `<div class="mb-2 pb-2 border-bottom border-light"><label class="form-check small mb-1" style="cursor: pointer;"><input class="form-check-input tour-activity" type="checkbox" value="${escapeHtml(activity.id)}" id="tour-activity-${destinationIndex}-${escapeHtml(activity.id)}" ${selected ? 'checked' : ''}><span class="form-check-label">${name}</span></label><input type="hidden" class="tour-activity-day" data-activity="${escapeHtml(activity.id)}" data-destination-id="${escapeHtml(destinationId)}" data-destination-index="${destinationIndex}" value="${escapeHtml(visitDay || '')}"></div>`;
+                if (!activity.is_selectable) return `<div class="mb-1 pb-1 border-bottom border-light small">${name}</div>`;
+                return `<div class="mb-1 pb-1 border-bottom border-light"><label class="form-check small mb-1" style="cursor: pointer;"><input class="form-check-input tour-activity" type="checkbox" value="${escapeHtml(activity.id)}" id="tour-activity-${destinationIndex}-${escapeHtml(activity.id)}" ${selected ? 'checked' : ''}><span class="form-check-label">${name}</span></label><input type="hidden" class="tour-activity-day" data-activity="${escapeHtml(activity.id)}" data-destination-id="${escapeHtml(destinationId)}" data-destination-index="${destinationIndex}" value="${escapeHtml(visitDay || '')}"></div>`;
             }
             function fillOptions() {
                 const service = currentService();
@@ -2714,16 +2786,15 @@
                     if (colombo) startSelect.value = colombo.id;
                 }
                 lastTourStart = startSelect.value;
-                enhanceTourSearch(startSelect, 'Search a listed place');
                 destinationList.innerHTML = destinations.map((item, index) => {
                     const searchBlob = [item.name, item.category, item.description, item.location?.city, ...(item.activities || []).map(a => a.name)].filter(Boolean).join(' ').toLowerCase();
                     const cat = (item.category || '').toLowerCase();
                     const seasonHint = cat.includes('east') ? 'Best May–Sep' : cat.includes('south') || cat.includes('west') ? 'Best Dec–Apr' : '';
                     return `<div class="col-xl-4 col-md-6 tour-highlight-item" data-category="${escapeHtml(item.category || 'Other')}" data-search-text="${escapeHtml(searchBlob)}"><div class="tour-option d-flex flex-column">
-                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><div class="d-flex flex-wrap align-items-center gap-1"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span>${seasonHint ? `<span class="badge rounded-pill text-bg-light border tour-muted" style="font-size: 0.62rem;">${seasonHint}</span>` : ''}</div><span class="tour-card-day-status"></span></div>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1"><div class="d-flex flex-wrap align-items-center gap-1"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span>${seasonHint ? `<span class="badge rounded-pill text-bg-light border tour-muted" style="font-size: 0.62rem;">${seasonHint}</span>` : ''}</div><span class="tour-card-day-status"></span></div>
                         <label class="form-check-label d-flex gap-2 align-items-start" style="cursor: pointer;"><input class="form-check-input mt-1 tour-destination" type="checkbox" value="${escapeHtml(item.id)}" id="tour-destination-${index}" ${previousDestinations.has(item.id) ? 'checked' : ''}><span><strong>Visit ${escapeHtml(item.name)}</strong><br><span class="small tour-muted tour-place-desc">${escapeHtml(item.description || item.location?.city || item.location?.address || '')}</span></span></label>
                         <div class="mt-2 tour-stop-day-control" hidden><label class="form-label mb-1" for="tour-place-day-${index}">Visit on</label><select class="form-select form-select-sm tour-place-day no-nice" id="tour-place-day-${index}" required disabled><option value="">Choose a day</option>${Array.from({ length: Number(document.getElementById('tour-days').value) || 1 }, (_, day) => `<option value="${day + 1}" ${Number(previousDays.get(String(index))) === day + 1 ? 'selected' : ''}>Day ${day + 1}</option>`).join('')}</select></div>
-                        ${(item.activities || []).length ? `<div class="border-top mt-3 pt-2 tour-destination-activities"><p class="small fw-bold text-uppercase tour-muted mb-2" style="letter-spacing: 0.04em; font-size: 0.68rem;">Activities at this place</p>${item.activities.map(activity => renderTourActivity(activity, index, item.id, previousActivities.has(activity.id), previousDays.get(String(index)))).join('')}</div>` : ''}
+                        ${(item.activities || []).length ? `<div class="border-top mt-2 pt-2 tour-destination-activities"><p class="small fw-bold text-uppercase tour-muted mb-1" style="letter-spacing: 0.04em; font-size: 0.68rem;">Activities at this place</p>${item.activities.map(activity => renderTourActivity(activity, index, item.id, previousActivities.has(activity.id), previousDays.get(String(index)))).join('')}</div>` : ''}
                     </div></div>`;
                 }).join('');
                 renderDestinationCategoryFilters(destinations);
