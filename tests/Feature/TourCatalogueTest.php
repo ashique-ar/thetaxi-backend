@@ -162,6 +162,7 @@ class TourCatalogueTest extends TestCase
     {
         $settings = \Mockery::mock(WebsiteSettingsService::class);
         $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(false);
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
         $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(fn () => ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
         app()->instance(WebsiteSettingsService::class, $settings);
         $serviceId = 'c2c58e96-7a3d-4974-81b8-2f6fef280947';
@@ -201,6 +202,7 @@ class TourCatalogueTest extends TestCase
         self::assertSame(1, $response['data']['services'][0]['packages'][0]['tour_itinerary_template']['days'][0]['day_number']);
         self::assertSame('Classic', $response['data']['services'][0]['packages'][0]['name']);
         self::assertFalse($response['data']['services'][0]['ai_itinerary_helper_enabled']);
+        self::assertTrue($response['data']['services'][0]['round_trip_required']);
         self::assertSame('pickup_note', $response['data']['services'][0]['form_fields'][0]['name']);
         self::assertCount(1, $response['data']['services'][0]['form_fields']);
         self::assertArrayNotHasKey('tour_booking_enabled', $response['data']['services'][0]);
@@ -209,10 +211,12 @@ class TourCatalogueTest extends TestCase
 
         $enabledSettings = \Mockery::mock(WebsiteSettingsService::class);
         $enabledSettings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(true);
+        $enabledSettings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
         $enabledSettings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail($serviceId));
         app()->instance(WebsiteSettingsService::class, $enabledSettings);
         $enabled = (new TourCatalogueController)->publishedServices()->getData(true);
         self::assertTrue($enabled['data']['services'][0]['ai_itinerary_helper_enabled']);
+        self::assertFalse($enabled['data']['services'][0]['round_trip_required']);
     }
 
     public function test_customer_and_staff_tour_catalogue_endpoints_are_distinct(): void
@@ -427,6 +431,7 @@ class TourCatalogueTest extends TestCase
 
         $settings = \Mockery::mock(WebsiteSettingsService::class);
         $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(true);
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
         $settings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
         app()->instance(WebsiteSettingsService::class, $settings);
         $requestedDate = today()->addDays(2)->toDateString();
@@ -466,6 +471,38 @@ class TourCatalogueTest extends TestCase
         self::assertCount(2, $result['data']['days']);
         self::assertSame([$destination['id'], $destination['id']], $result['data']['overnight_destination_ids']);
         self::assertStringContainsString('do not confirm availability', $result['data']['notice']);
+    }
+
+    public function test_route_preview_enforces_the_admin_tour_return_setting(): void
+    {
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
+        app()->instance(WebsiteSettingsService::class, $settings);
+
+        $request = Request::create('/api/public/tours/route-preview', 'POST', [
+            'vehicle_class_id' => 'ad150b30-e73c-43c8-8b46-884c5297caf9',
+            'start_date' => today()->addDays(2)->toDateString(),
+            'duration_days' => 1,
+            'adult_count' => 2, 'child_count' => 0, 'luggage_count' => 0,
+            'days' => [[
+                'day_number' => 1,
+                'start_destination_id' => '11111111-1111-4111-8111-111111111111',
+                'end_destination_id' => '22222222-2222-4222-8222-222222222222',
+                'start_time' => '09:00', 'stops' => [],
+            ]],
+        ]);
+
+        try {
+            (new TourCatalogueController)->previewRoute(
+                $request,
+                $this->createMock(TourRoutePlanner::class),
+                $this->createMock(\App\Services\Tours\TourItineraryQuoteService::class)
+            );
+            self::fail('The admin return setting must reject a different final destination.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            self::assertSame(422, $exception->getStatusCode());
+        }
     }
 
     public function test_tour_destination_cannot_use_an_unmapped_existing_location(): void

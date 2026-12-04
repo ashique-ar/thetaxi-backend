@@ -424,13 +424,21 @@
         .tour-itinerary-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.2rem; width: fit-content; font-size: 0.85rem; line-height: 1.2; color: #14213d; }
         .tour-itinerary-route-label { color: var(--tour-muted); font-weight: 600; }
         .tour-itinerary-route-place { color: #14213d; font-weight: 700; }
+        .tour-location-trigger { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; padding: 0; border: 0; border-bottom: 1px dashed #94a3b8; background: transparent; color: var(--tour-primary); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+        .tour-location-trigger:hover:not(:disabled) { border-bottom-color: var(--tour-primary); color: var(--tour-primary-dark); }
+        .tour-location-trigger:focus-visible { outline: 3px solid var(--tour-primary-ring); outline-offset: 3px; border-radius: 2px; }
+        .tour-location-trigger:disabled { border-bottom-color: transparent; color: #14213d; cursor: default; }
+        .tour-location-picker { position: fixed; z-index: 1100; width: min(22rem, calc(100vw - 1.5rem)); padding: 0.75rem; border: 1px solid #dbe3ed; border-radius: 0.85rem; background: #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18); }
+        .tour-location-picker-options { max-height: min(18rem, 45vh); overflow-y: auto; margin-top: 0.5rem; }
+        .tour-location-option { display: flex; width: 100%; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.55rem 0.65rem; border: 0; border-radius: 0.55rem; background: transparent; color: var(--tour-ink); text-align: left; }
+        .tour-location-option:hover, .tour-location-option[aria-selected="true"] { background: #eff6ff; color: var(--tour-primary-dark); }
+        .tour-location-option small { color: var(--tour-muted); }
         .tour-itinerary-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.1rem !important; font-size: 0.72rem; line-height: 1.15; color: var(--tour-muted); }
         .tour-itinerary-warning { display: flex; width: fit-content; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 0.4rem; padding: 0.25rem 0.55rem; margin-top: 0.4rem; }
         .tour-text-action { background: none; border: 0; padding: 0; color: var(--tour-primary); font-size: 0.8rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
         .tour-text-action:hover { text-decoration: underline; color: var(--tour-primary-dark); }
         .tour-itinerary-actions { color: var(--tour-primary); font-size: 0.78rem; font-weight: 600; background: none; border: 0; padding: 0.15rem 0; display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; }
         .tour-itinerary-actions:hover { text-decoration: underline; color: var(--tour-primary-dark); }
-        .tour-itinerary-endpoint { font-size: 0.75rem; width: 15rem; max-width: 100%; }
 
         /* Edit Day Modal Redesign */
         #tour-day-editor .modal-dialog { max-height: calc(100dvh - 2rem); }
@@ -900,8 +908,8 @@
                         <div class="tour-card-header">
                             <span class="tour-step-badge">1</span>
                             <div>
-                                <h2 class="tour-card-title">Your Trip &amp; Vehicle</h2>
-                                <p class="tour-card-subtitle">Choose your dates, group size, and the vehicle that suits your trip.</p>
+                                <h2 class="tour-card-title">Trip Details</h2>
+                                <p class="tour-card-subtitle">Choose your dates and group size.</p>
                             </div>
                         </div>
 
@@ -923,12 +931,6 @@
                             <div class="col-sm-6 col-md-4">
                                 <label for="tour-time" class="form-label">Daily start time *</label>
                                 <input id="tour-time" type="time" class="form-control" value="09:00" required>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-check d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer;">
-                                    <input id="tour-round-trip" type="checkbox" class="form-check-input mt-0" checked>
-                                    <span class="form-check-label small fw-semibold">Round trip — end the final day where the tour starts</span>
-                                </label>
                             </div>
                         </div>
 
@@ -966,13 +968,6 @@
 
                         <div id="tour-custom-fields" class="row g-3 mb-4"></div>
 
-                        <!-- Vehicle Tier Selector Cards -->
-                        <fieldset class="border-0 p-0 m-0">
-                            <legend class="tour-label mb-2">Choose your private vehicle *</legend>
-                            <div id="tour-class-cards" class="row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
-                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
-                        </fieldset>
-
                         <!-- Optional Trip Ideas -->
                         <div id="tour-ai-helper" class="mt-4" hidden>
                             <div class="tour-ai-box">
@@ -995,7 +990,7 @@
                         <div class="tour-card-header">
                             <span class="tour-step-badge">2</span>
                             <div>
-                                <h2 class="tour-card-title">Custom Itinerary &amp; Attractions</h2>
+                                <h2 class="tour-card-title">Plan Your Trip</h2>
                                 <p class="tour-card-subtitle">Add destinations to your days. No rigid schedules, stop whenever you like!</p>
                             </div>
                             <span id="tour-stop-count" class="badge rounded-pill text-bg-light border">0 stops added</span>
@@ -1021,15 +1016,22 @@
                                     </button>
                                 </div>
                             </div>
-                            <div class="row g-2 mb-3">
-                                <div class="col-md-6">
-                                    <label for="tour-start" class="form-label mb-1">Tour starts at *</label>
-                                    <select id="tour-start" class="form-select no-nice tour-location-select" required><option value="">Choose a place</option></select>
-                                </div>
-                            </div>
+                            <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
                             <div id="tour-quick-templates" class="mb-3" hidden></div>
                             <div id="tour-itinerary-days" aria-live="polite"></div>
+                            <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Choose a place</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
+                                <label for="tour-location-search" class="visually-hidden">Search tour places</label>
+                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search destinations…" autocomplete="off">
+                                <div id="tour-location-options" class="tour-location-picker-options" role="listbox" aria-label="Available tour places"></div>
+                            </div>
                         </div>
+
+                        <fieldset class="border-0 p-0 m-0">
+                            <legend class="tour-label mb-2">Choose your private vehicle *</legend>
+                            <div id="tour-class-cards" class="row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
+                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
+                        </fieldset>
 
                         <div class="modal fade" id="tour-day-editor" tabindex="-1" aria-labelledby="tour-day-editor-title" aria-hidden="true">
                             <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
@@ -1270,7 +1272,6 @@
             const stopSearchSelect = document.getElementById('tour-destination-search');
             const stopTextSearch = document.getElementById('tour-stop-text-search');
             const dayEditor = document.getElementById('tour-day-editor');
-            const roundTripCheckbox = document.getElementById('tour-round-trip');
             const whatsappSupportNumber = @json($supportWhatsapp);
             const tourCurrencyFractionDigits = @json($currencyFractionDigits);
             const formatTourMoney = (amount, currency) => Number(amount).toLocaleString(undefined, { minimumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2, maximumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2 });
@@ -1309,6 +1310,7 @@
             let knownStopSelection = new Set();
             let focusStopSearchOnModalOpen = false;
             let lastTourStart = '';
+            let roundTripRequired = true;
 
             const tourSectionLinks = [...document.querySelectorAll('.tour-nav-pill')];
             tourSectionLinks.forEach(link => link.addEventListener('click', event => {
@@ -1516,7 +1518,7 @@
                 const dayLines = [...document.querySelectorAll('#tour-summary-route-stops li')].map(li => `• ${li.textContent.trim()}`);
                 const text = [
                     `Hi The Taxi team! I'd like a quote for a ${dayCount}-day private tour:`,
-                    `Start Date: ${date}${roundTripCheckbox?.checked ? ' (Round trip)' : ''}`,
+                    `Start Date: ${date}${roundTripRequired ? ' (round trip; final location locked to start)' : ''}`,
                     `Pick-up: ${startName}`,
                     `Vehicle: ${vehicleName}`,
                     `Group: ${adults} Adults${children ? `, ${children} Children` : ''}, ${luggage} Bags`,
@@ -2486,9 +2488,7 @@
                 packageField.classList.toggle('col-md-12', packages.length > 1);
                 packageField.classList.toggle('col-md-6', packages.length <= 1);
                 document.getElementById('tour-ai-helper').hidden = !service?.ai_itinerary_helper_enabled;
-                if (roundTripCheckbox && typeof service?.round_trip_default === 'boolean') {
-                    roundTripCheckbox.checked = service.round_trip_default;
-                }
+                roundTripRequired = service?.round_trip_required !== false;
                 document.getElementById('tour-ai-preview').hidden = true;
                 document.getElementById('tour-ai-status').textContent = '';
                 limitPackageClasses();
@@ -2521,8 +2521,17 @@
                 const partySize = Number(document.getElementById('tour-adults').value || 0) + Number(document.getElementById('tour-children').value || 0);
                 const luggage = Number(document.getElementById('tour-luggage').value || 0);
                 const cards = document.getElementById('tour-class-cards');
+                const vehicleClasses = [...(currentService()?.classes || [])].sort((a, b) => {
+                    const price = item => {
+                        const value = classRoutePrices.get(String(item.id));
+                        return value?.status === 'priced' && Number.isFinite(Number(value.total_amount)) ? Number(value.total_amount) : null;
+                    };
+                    const aPrice = price(a);
+                    const bPrice = price(b);
+                    return aPrice === null ? (bPrice === null ? 0 : 1) : bPrice === null ? -1 : aPrice - bPrice;
+                });
                 let fittingCount = 0;
-                cards.innerHTML = (currentService()?.classes || []).map((item, index) => {
+                cards.innerHTML = vehicleClasses.map((item, index) => {
                     const classId = String(item.id);
                     const packageAllowed = !allowed || allowed.has(classId);
                     const capacityFits = partySize > 0 && partySize <= Number(item.max_passengers) && luggage <= Number(item.max_luggage);
@@ -2597,7 +2606,7 @@
                 results.hidden = true;
             }
             function syncRoundTripEnd() {
-                if (!roundTripCheckbox?.checked || !startSelect.value) return;
+                if (!roundTripRequired || !startSelect.value) return;
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const finalEnd = document.getElementById(`tour-day-end-${days}`);
                 if (finalEnd) window.jQuery(finalEnd).val(startSelect.value).trigger('change.select2');
@@ -2610,8 +2619,8 @@
                 const settingsMarkup = Array.from({ length: Math.max(1, Math.min(days, 60)) }, (_, index) => {
                     const day = index + 1;
                     const final = day === days;
-                    const label = final ? 'Finish location' : `Day ${day} overnight location`;
-                    const disabled = final && roundTripCheckbox?.checked;
+                    const label = final ? (roundTripRequired ? 'Finish location (returns to start)' : 'Finish location') : `Day ${day} overnight location`;
+                    const disabled = final && roundTripRequired;
                     return `<div class="col-md-6"><label for="tour-day-end-${day}" class="form-label mb-1">${label}${!final ? ' *' : ''}</label><select id="tour-day-end-${day}" class="form-select no-nice tour-day-end tour-location-select" data-day="${day}" ${!final ? 'required' : ''} ${disabled ? 'disabled' : ''}><option value="${escapeHtml(startSelect.value)}">${escapeHtml(destinations.find(item => String(item.id) === String(startSelect.value))?.name || 'Return to start')}</option>${destinations.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')}</select></div>`;
                 }).join('');
                 daySettings.querySelectorAll('.tour-day-end').forEach(destroyTourSearch);
@@ -2632,7 +2641,7 @@
                 const nextEnds = new Map();
                 for (let nextDay = 1; nextDay <= nextDays; nextDay++) {
                     const oldDay = nextDay < day ? nextDay : nextDay + 1;
-                    nextEnds.set(nextDay, nextDay === day - 1 && day === totalDays && roundTripCheckbox?.checked
+                    nextEnds.set(nextDay, nextDay === day - 1 && day === totalDays && roundTripRequired
                         ? startSelect.value
                         : oldEnds.get(oldDay) || startSelect.value);
                 }
@@ -2740,8 +2749,6 @@
                     document.getElementById('tour-adults').value = String(suggestion.adults);
                     document.getElementById('tour-children').value = String(suggestion.children);
                     document.getElementById('tour-luggage').value = String(suggestion.luggage);
-                    roundTripCheckbox.checked = suggestion.round_trip;
-                    roundTripCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
                     if (suggestion.start_destination_id) {
                         lastTourStart = suggestion.start_destination_id;
                         window.jQuery(startSelect).val(suggestion.start_destination_id).trigger('change');
@@ -2999,7 +3006,7 @@
                     children: Number(document.getElementById('tour-children').value) || 0,
                     luggage: Number(document.getElementById('tour-luggage').value) || 0,
                     start_destination_id: startSelect.value || null,
-                    round_trip: roundTripCheckbox.checked,
+                    round_trip: roundTripRequired,
                     overnight_destination_ids: [...daySettings.querySelectorAll('.tour-day-end')].map(select => select.value),
                     preferences: [...document.querySelectorAll('#tour-custom-fields [data-custom-name]')].reduce((values, input) => {
                         if (input.type === 'radio' && !input.checked) return values;
@@ -3137,7 +3144,7 @@
                     children: Number(document.getElementById('tour-children').value || 0),
                     luggage: Number(document.getElementById('tour-luggage').value || 0),
                     vehicleClass: classSelect.value,
-                    roundTrip: Boolean(roundTripCheckbox?.checked),
+                    roundTrip: roundTripRequired,
                     start: startSelect.value,
                     ends,
                     destinations,
@@ -3154,7 +3161,6 @@
                 if (plan.children != null) document.getElementById('tour-children').value = plan.children;
                 if (plan.luggage != null) document.getElementById('tour-luggage').value = plan.luggage;
                 if (plan.start) window.jQuery(startSelect).val(plan.start).trigger('change');
-                if (roundTripCheckbox && typeof plan.roundTrip === 'boolean') roundTripCheckbox.checked = plan.roundTrip;
                 renderDaySettings();
                 (plan.ends || []).forEach((endId, idx) => {
                     const sel = document.getElementById(`tour-day-end-${idx + 1}`);
@@ -3384,7 +3390,7 @@
                 ordered.forEach(entry => { if (entry.card) destinationList.appendChild(entry.card); });
                 // Distribute evenly across days and update overnight locations to each day's last stop
                 const perDay = Math.ceil(ordered.length / days);
-                const isRoundTrip = Boolean(roundTripCheckbox?.checked);
+                const isRoundTrip = roundTripRequired;
                 for (let d = 1; d <= days; d++) {
                     const slice = ordered.slice((d - 1) * perDay, d * perDay);
                     slice.forEach(entry => {
@@ -3426,17 +3432,6 @@
                 } catch (_) {
                     window.location.hash = `plan=${encoded}`;
                 }
-            });
-            roundTripCheckbox?.addEventListener('change', () => {
-                renderDaySettings();
-                refreshVisitDayOptions();
-                applyDestinationCategoryFilter();
-                renderSelectedTourMap();
-                renderTourItinerarySummary();
-                renderTourSummaryDetails();
-                invalidateDisplayedQuote();
-                saveLocalDraft();
-                scheduleAutomaticPriceRefresh();
             });
             const initialPricingParams = new URLSearchParams({
                 pricing_start_date: document.getElementById('tour-date').value,

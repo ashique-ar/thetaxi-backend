@@ -46,7 +46,7 @@ class TourCatalogueController extends Controller
     public function publishedServices(Request $request, \App\Services\Tours\TourItineraryQuoteService $quotes): JsonResponse
     {
         $aiItineraryEnabled = filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL);
-        $roundTripDefault = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);
+        $roundTripRequired = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);
         $tourService = app(WebsiteSettingsService::class)->getTourService(true);
         $initialPricing = null;
         if ($request->filled('pricing_start_date') && $request->filled('pricing_duration_days')) {
@@ -67,7 +67,7 @@ class TourCatalogueController extends Controller
                 ->exists(), 422, 'Choose an available Tour package.');
         }
         $services = collect($tourService ? [$tourService] : [])
-            ->map(function (ServiceType $service) use ($aiItineraryEnabled, $roundTripDefault, $initialPricing, $quotes): array {
+            ->map(function (ServiceType $service) use ($aiItineraryEnabled, $roundTripRequired, $initialPricing, $quotes): array {
                 $settings = ServiceVehicleClassSetting::query()
                     ->with('vehicleClass:id,name,description')
                     ->where('service_type_id', $service->id)
@@ -137,7 +137,7 @@ class TourCatalogueController extends Controller
                     'description' => $service->description,
                     'form_fields' => TourFormConfiguration::fields($service),
                     'ai_itinerary_helper_enabled' => $aiItineraryEnabled,
-                    'round_trip_default' => $roundTripDefault,
+                    'round_trip_required' => $roundTripRequired,
                     'classes' => $classes,
                     'class_prices' => $classPrices,
                     'packages' => $packages,
@@ -180,6 +180,7 @@ class TourCatalogueController extends Controller
         abort_unless(filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL), 404);
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
+        $roundTripRequired = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);
         $destinations = TourDestination::query()->with([
             'location:id,name,city',
             'activities' => fn($query) => $query->where('is_published', true)->where('is_selectable', true)->orderBy('sort_order')->orderBy('name'),
@@ -216,7 +217,7 @@ class TourCatalogueController extends Controller
                 'children' => (int) ($data['children'] ?? 0),
                 'luggage' => (int) ($data['luggage'] ?? 0),
                 'start_destination_id' => $data['start_destination_id'] ?? null,
-                'round_trip' => (bool) ($data['round_trip'] ?? true),
+                'round_trip' => $roundTripRequired,
                 'overnight_destination_ids' => $data['overnight_destination_ids'] ?? [],
             ], $catalogue);
             $duration = filter_var($suggestion['duration_days'] ?? $data['duration_days'], FILTER_VALIDATE_INT);
@@ -240,8 +241,7 @@ class TourCatalogueController extends Controller
                 if ($value === false || $value < 0 || $value > 100) throw new \RuntimeException('The suggestion contains invalid passenger or luggage details.');
                 $travellers[$field] = $value;
             }
-            $roundTrip = $suggestion['round_trip'] ?? $data['round_trip'] ?? true;
-            if (!is_bool($roundTrip)) throw new \RuntimeException('The suggestion contains an invalid trip type.');
+            $roundTrip = $roundTripRequired;
             $overnights = $suggestion['overnight_destination_ids'] ?? [];
             if (!is_array($overnights)) throw new \RuntimeException('The suggestion contains invalid overnight locations.');
             if ($overnights && count($overnights) !== $duration) throw new \RuntimeException('The suggestion contains an incomplete set of overnight locations.');
@@ -588,6 +588,14 @@ class TourCatalogueController extends Controller
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
         abort_unless((int) $data['duration_days'] === count($data['days']), 422, 'Add one route plan for every trip day.');
+        if (filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL)) {
+            $orderedDays = collect($data['days'])->sortBy('day_number')->values();
+            abort_unless(
+                (string) $orderedDays->last()['end_destination_id'] === (string) $orderedDays->first()['start_destination_id'],
+                422,
+                'The final day must end where the tour starts.'
+            );
+        }
         abort_unless(ServiceVehicleClassSetting::query()
             ->where('service_type_id', $service->id)
             ->where('vehicle_class_id', $data['vehicle_class_id'])

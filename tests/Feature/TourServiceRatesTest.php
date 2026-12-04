@@ -187,6 +187,7 @@ class TourServiceRatesTest extends TestCase
         $response = (new TourCatalogueController)->publishedServices()->getData(true);
         $class = $response['data']['services'][0]['classes'][0];
 
+        self::assertTrue($response['data']['services'][0]['round_trip_required']);
         self::assertSame(15000.0, (float) $class['per_day_rate']);
         self::assertSame(100, $class['included_km_per_day']);
         self::assertSame(160.0, (float) $class['extra_km_rate']);

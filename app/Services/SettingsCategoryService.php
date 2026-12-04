@@ -822,9 +822,9 @@ class SettingsCategoryService
                     'description' => 'Let customers request an editable itinerary draft based only on published tour places. Disabled by default; manual planning remains available.',
                 ],
                 'tour_round_trip_default' => [
-                    'label' => 'Default Tours to Round Trip',
+                    'label' => 'Require Tour to Return to Start',
                     'type' => 'toggle',
-                    'description' => 'Pre-select "Round trip" on the public tour planner so the final day ends where the tour starts by default.',
+                    'description' => 'Lock the final day finish location to the tour start. When disabled, customers can choose the final finish location.',
                 ],
                 'show_return_trip_toggle' => [
                     'label' => 'Show Return Trip Toggle',
