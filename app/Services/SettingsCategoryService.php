@@ -819,7 +819,7 @@ class SettingsCategoryService
                 'tour_ai_itinerary_enabled' => [
                     'label' => 'AI Tour Itinerary Suggestions',
                     'type' => 'toggle',
-                    'description' => 'Let customers request an editable itinerary draft based only on published tour places. Disabled by default; manual planning remains available.',
+                    'description' => 'Let customers request an editable itinerary draft based only on published tour places. Customers review the draft before applying it; manual planning remains available.',
                 ],
                 'tour_round_trip_default' => [
                     'label' => 'Require Tour to Return to Start',

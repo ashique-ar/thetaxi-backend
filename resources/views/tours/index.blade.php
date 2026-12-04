@@ -944,8 +944,7 @@
 
                         <!-- Party Size & Baggage Sub-panel -->
                         <fieldset class="tour-subpanel mb-3">
-                            <legend class="tour-subpanel-title">People &amp; Luggage</legend>
-                            <div class="row g-2">
+                            <div class="row">
                                 <div class="col-6 col-md-4">
                                     <label for="tour-adults" class="form-label">Adults *</label>
                                     <div class="tour-stepper">
@@ -976,21 +975,6 @@
 
                         <div id="tour-custom-fields" class="row g-3 mb-4"></div>
 
-                        <!-- Optional Trip Ideas -->
-                        <div id="tour-ai-helper" class="mt-4" hidden>
-                            <div class="tour-ai-box">
-                                <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
-                                <p class="small tour-muted mb-3">Describe the trip you have in mind. Include dates, places, pace, or anything else that matters.</p>
-                                <label for="tour-prompt" class="form-label">What would make this trip ideal? <span class="text-lowercase fw-normal tour-muted">(optional)</span></label>
-                                <textarea id="tour-prompt" class="form-control" rows="3" maxlength="2000"
-                                    placeholder="Example: We arrive on 12 August, love wildlife and quiet beaches, and want a relaxed 5-day trip for two adults."></textarea>
-                                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                                    <button id="tour-ai-suggest" class="btn tour-btn-outline btn-sm" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i>Build my tailored plan</button>
-                                    <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
-                                </div>
-                                <div id="tour-ai-preview" class="mt-3" hidden></div>
-                            </div>
-                        </div>
                     </section>
 
                     <!-- STEP 2: Day-by-Day Route & Stop Customizer -->
@@ -1004,14 +988,23 @@
                             <span id="tour-stop-count" class="badge rounded-pill text-bg-light border">0 stops added</span>
                         </div>
 
+                        <div id="tour-ai-helper" class="tour-ai-box mb-3">
+                            <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
+                            <p class="small tour-muted mb-2">Describe the trip you want. We’ll use your dates, group size, start place, and current plan too. You can review and change the draft before continuing.</p>
+                            <label for="tour-prompt" class="form-label">What should your trip include?</label>
+                            <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
+                                placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <button id="tour-ai-suggest" class="btn tour-btn-outline" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i><span id="tour-ai-button-label">Create my trip plan</span></button>
+                                <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
+                            </div>
+                            <div id="tour-ai-preview" class="mt-3" hidden></div>
+                        </div>
+
                         <div id="tour-day-settings" hidden></div>
 
                         <div class="tour-subpanel mb-4">
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
-                                <div>
-                                    <h3 class="h6 fw-bold mb-1">Your trip plan</h3>
-                                    <p class="small tour-muted mb-0">Click a place name to choose where a day starts or ends.</p>
-                                </div>
                                 <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-3" hidden>
                                     <button type="button" id="tour-optimize-route" class="tour-text-action">
                                         <i class="bi bi-arrow-down-up" aria-hidden="true"></i> Optimize stop order
@@ -2107,6 +2100,7 @@
                 const liveRoute = currentLiveRouteOptions?.planKey === selectedTourPlanKey() ? currentLiveRouteOptions : null;
                 const stopCount = destinationList.querySelectorAll('.tour-destination:checked, .tour-activity:checked').length;
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
+                document.getElementById('tour-ai-button-label').textContent = stopCount ? 'Improve my trip plan' : 'Create my trip plan';
                 const optActions = document.getElementById('tour-optimize-actions');
                 if (optActions) optActions.hidden = destinationList.querySelectorAll('.tour-destination:checked').length < 2;
                 itineraryDaysSummary.innerHTML = Array.from({ length: totalDays }, (_, index) => {
@@ -2567,10 +2561,16 @@
                 packageField.hidden = packages.length <= 1;
                 packageField.classList.toggle('col-md-12', packages.length > 1);
                 packageField.classList.toggle('col-md-6', packages.length <= 1);
-                document.getElementById('tour-ai-helper').hidden = !service?.ai_itinerary_helper_enabled;
+                const aiAvailable = Boolean(service?.ai_itinerary_helper_enabled && service?.ai_itinerary_helper_configured);
+                document.getElementById('tour-prompt').disabled = !aiAvailable;
+                document.getElementById('tour-ai-suggest').disabled = !aiAvailable;
+                document.getElementById('tour-ai-status').textContent = !service?.ai_itinerary_helper_enabled
+                    ? 'AI trip planning is turned off in booking settings. You can still build your route below.'
+                    : !service?.ai_itinerary_helper_configured
+                        ? 'AI trip planning is not configured yet. You can still build your route below.'
+                        : '';
                 roundTripRequired = service?.round_trip_required !== false;
                 document.getElementById('tour-ai-preview').hidden = true;
-                document.getElementById('tour-ai-status').textContent = '';
                 limitPackageClasses();
                 renderCustomFields();
             }
@@ -2822,12 +2822,12 @@
                 preview.hidden = false;
                 document.getElementById('tour-ai-apply').addEventListener('click', () => {
                     document.getElementById('tour-days').value = String(suggestion.duration_days);
-                    document.getElementById('tour-days').dispatchEvent(new Event('change', { bubbles: true }));
                     document.getElementById('tour-date').value = suggestion.start_date || '';
                     document.getElementById('tour-time').value = suggestion.start_time;
                     document.getElementById('tour-adults').value = String(suggestion.adults);
                     document.getElementById('tour-children').value = String(suggestion.children);
                     document.getElementById('tour-luggage').value = String(suggestion.luggage);
+                    document.getElementById('tour-days').dispatchEvent(new Event('change', { bubbles: true }));
                     if (suggestion.start_destination_id) {
                         lastTourStart = suggestion.start_destination_id;
                         window.jQuery(startSelect).val(suggestion.start_destination_id).trigger('change');

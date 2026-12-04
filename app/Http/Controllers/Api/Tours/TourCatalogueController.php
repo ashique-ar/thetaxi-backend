@@ -45,7 +45,7 @@ class TourCatalogueController extends Controller
 
     public function publishedServices(Request $request, \App\Services\Tours\TourItineraryQuoteService $quotes): JsonResponse
     {
-        $aiItineraryEnabled = filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL);
+        $aiItineraryEnabled = filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', true), FILTER_VALIDATE_BOOL);
         $roundTripRequired = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);
         $tourService = app(WebsiteSettingsService::class)->getTourService(true);
         $initialPricing = null;
@@ -137,6 +137,7 @@ class TourCatalogueController extends Controller
                     'description' => $service->description,
                     'form_fields' => TourFormConfiguration::fields($service),
                     'ai_itinerary_helper_enabled' => $aiItineraryEnabled,
+                    'ai_itinerary_helper_configured' => app(AIContentService::class)->isConfigured(),
                     'round_trip_required' => $roundTripRequired,
                     'classes' => $classes,
                     'class_prices' => $classPrices,
@@ -177,7 +178,7 @@ class TourCatalogueController extends Controller
             'overnight_destination_ids' => 'nullable|array|max:14',
             'overnight_destination_ids.*' => 'nullable|uuid',
         ]);
-        abort_unless(filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL), 404);
+        abort_unless(filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', true), FILTER_VALIDATE_BOOL), 404);
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
         $roundTripRequired = filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL);

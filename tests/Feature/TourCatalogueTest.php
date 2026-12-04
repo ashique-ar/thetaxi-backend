@@ -161,7 +161,7 @@ class TourCatalogueTest extends TestCase
     public function test_published_tour_services_expose_only_customer_selection_details_when_sales_are_enabled(): void
     {
         $settings = \Mockery::mock(WebsiteSettingsService::class);
-        $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(false);
+        $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', true)->andReturn(false);
         $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
         $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(fn () => ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
         app()->instance(WebsiteSettingsService::class, $settings);
@@ -210,7 +210,7 @@ class TourCatalogueTest extends TestCase
             ->assertOk()->assertJsonCount(0, 'data.destinations');
 
         $enabledSettings = \Mockery::mock(WebsiteSettingsService::class);
-        $enabledSettings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(true);
+        $enabledSettings->shouldReceive('get')->with('tour_ai_itinerary_enabled', true)->andReturn(true);
         $enabledSettings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
         $enabledSettings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail($serviceId));
         app()->instance(WebsiteSettingsService::class, $enabledSettings);
@@ -430,7 +430,7 @@ class TourCatalogueTest extends TestCase
         ]))->getData(true)['data'];
 
         $settings = \Mockery::mock(WebsiteSettingsService::class);
-        $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(true);
+        $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', true)->andReturn(true);
         $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
         $settings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
         app()->instance(WebsiteSettingsService::class, $settings);

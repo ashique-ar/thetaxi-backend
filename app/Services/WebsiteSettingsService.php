@@ -1178,7 +1178,7 @@ class WebsiteSettingsService
         ];
 
         $settings = $this->getMultiple($types);
-        $settings['tour_ai_itinerary_enabled'] = filter_var($settings['tour_ai_itinerary_enabled'] ?? false, FILTER_VALIDATE_BOOL);
+        $settings['tour_ai_itinerary_enabled'] = filter_var($settings['tour_ai_itinerary_enabled'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['tour_round_trip_default'] = filter_var($settings['tour_round_trip_default'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['checkout_returning_customer_lookup_enabled'] = filter_var(
             $settings['checkout_returning_customer_lookup_enabled'] ?? true,

@@ -175,7 +175,7 @@ class TourServiceRatesTest extends TestCase
         ]);
 
         $settings = \Mockery::mock(WebsiteSettingsService::class);
-        $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(false);
+        $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', true)->andReturn(false);
         $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
         $settings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail($serviceId));
         app()->instance(WebsiteSettingsService::class, $settings);
