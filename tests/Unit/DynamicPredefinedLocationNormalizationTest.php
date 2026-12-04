@@ -218,6 +218,7 @@ class DynamicPredefinedLocationNormalizationTest extends TestCase
     public function test_doorstep_dropoff_is_rendered_next_to_the_dynamic_pickup_field(): void
     {
         $renderer = file_get_contents(resource_path('views/components/dynamic-booking-form.blade.php'));
+        $bookingForm = file_get_contents(resource_path('views/components/booking-form.blade.php'));
         $pickupField = strpos($renderer, "@include('components.dynamic-form-field'");
         $dropoffField = strpos($renderer, 'id="{{ $prefix }}_dropoff_wrapper"');
         $fieldLoopEnd = strpos($renderer, '@endforeach', $pickupField);
@@ -226,6 +227,8 @@ class DynamicPredefinedLocationNormalizationTest extends TestCase
         $this->assertGreaterThan($pickupField, $dropoffField);
         $this->assertLessThan($fieldLoopEnd, $dropoffField);
         $this->assertStringContainsString("\$useConfiguredLocationDefault = \$locationMode === 'predefined_or_custom'", $renderer);
+        $this->assertStringContainsString('clearMirroredDropoff();', $bookingForm);
+        $this->assertStringContainsString('dropoffInput.value.trim().toLowerCase() === pickupControl.value.trim().toLowerCase()', $bookingForm);
     }
 
     private function configuredLocationRequest(array $input): BookingSearchRequest
