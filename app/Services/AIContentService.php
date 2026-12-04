@@ -423,7 +423,6 @@ PROMPT;
                     ['role' => 'system', 'content' => $systemPrompt],
                     ['role' => 'user', 'content' => $userPrompt],
                 ],
-                'reasoning_effort' => 'none',
                 'max_completion_tokens' => 4000,
                 'response_format' => ['type' => 'json_object'],
             ]);
