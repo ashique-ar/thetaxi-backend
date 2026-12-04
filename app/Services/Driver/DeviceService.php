@@ -139,7 +139,8 @@ class DeviceService
         Driver $driver, 
         string $deviceUuid, 
         string $pushToken, 
-        ?string $pushProvider = null
+        ?string $pushProvider = null,
+        array $deviceData = [],
     ): ?DriverDevice {
         $device = DriverDevice::where('driver_id', $driver->id)
             ->where('device_uuid', $deviceUuid)
@@ -153,7 +154,19 @@ class DeviceService
             return null;
         }
         
+        $details = array_intersect_key($deviceData, array_flip([
+            'device_name',
+            'device_model',
+            'device_manufacturer',
+            'platform',
+            'os_version',
+            'app_version',
+            'app_build',
+        ]));
+        $details = array_filter($details, fn ($value) => $value !== null && $value !== '');
+
         $device->update([
+            ...$details,
             'push_token' => $pushToken,
             'push_provider' => $pushProvider ?? $device->push_provider,
             'last_active_at' => now(),

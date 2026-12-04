@@ -111,16 +111,11 @@ class BookingSearchRequest extends FormRequest
                         : '';
                     $hasSubmittedDropoff = $hasSeparateDropoff
                         && !$this->isBlankSearchValue($data[$dropoffSubmitAs] ?? null);
+                    $isSeparateRoute = ($selectedRouteOption['option']['route_mode'] ?? 'shared') === 'separate';
 
-                    // A shared route option is a fallback for forms with one location
-                    // control. When this form also has a distinct drop-off control and
-                    // the customer filled it in, preserve that destination.
-                    if ($hasSeparateDropoff && (
-                        ($selectedRouteOption['option']['route_mode'] ?? 'shared') === 'separate'
-                        || $hasSubmittedDropoff
-                    )) {
+                    if ($isSeparateRoute && $hasSeparateDropoff) {
                         $this->copyLocationIdentity($data, $dropoffSubmitAs, 'dropoff');
-                    } else {
+                    } elseif (!$isSeparateRoute && (!$hasSeparateDropoff || !$hasSubmittedDropoff)) {
                         $this->copyLocationIdentity($data, (string) $sourceSubmitAs, 'dropoff');
                     }
                 } elseif ($pickupField && $dropoffField) {

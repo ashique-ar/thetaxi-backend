@@ -106,6 +106,13 @@ class DeviceController extends Controller
             'device_uuid' => ['required', 'string', 'max:255'],
             'push_token' => ['required', 'string', 'max:500'],
             'push_provider' => ['nullable', 'string', 'in:fcm,apns'],
+            'device_name' => ['nullable', 'string', 'max:255'],
+            'device_model' => ['nullable', 'string', 'max:255'],
+            'device_manufacturer' => ['nullable', 'string', 'max:255'],
+            'platform' => ['nullable', 'string', 'in:android,ios'],
+            'os_version' => ['nullable', 'string', 'max:50'],
+            'app_version' => ['nullable', 'string', 'max:50'],
+            'app_build' => ['nullable', 'string', 'max:50'],
         ]);
         
         $driver = $this->getAuthenticatedDriver($request);
@@ -114,7 +121,11 @@ class DeviceController extends Controller
             $driver,
             $request->input('device_uuid'),
             $request->input('push_token'),
-            $request->input('push_provider')
+            $request->input('push_provider'),
+            $request->only([
+                'device_name', 'device_model', 'device_manufacturer', 'platform',
+                'os_version', 'app_version', 'app_build',
+            ])
         );
         
         if (!$device) {
