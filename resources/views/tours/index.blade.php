@@ -467,8 +467,12 @@
         .tour-stop-chip:hover { background: #dcfce7; }
         .tour-category-chip { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 38px; padding: 0.35rem 0.7rem; line-height: 1.2; font-size: 0.78rem; font-weight: 600; }
         .tour-category-chip.active { background: #14213d; border-color: #14213d; color: #fff; }
-        .tour-highlight-category { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tour-primary); background: var(--tour-primary-soft); border-radius: 999px; padding: 0.18rem 0.45rem; }
-        .tour-other-day-badge { display: inline-block; font-size: 0.65rem; font-weight: 700; color: #0369a1; background: #e0f2fe; border-radius: 999px; padding: 0.18rem 0.5rem; }
+        .tour-highlight-category { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tour-primary); }
+        .tour-season-hint { font-size: 0.62rem; font-weight: 600; color: var(--tour-muted); }
+        .tour-card-day-status .tour-stop-chip,
+        .tour-other-day-badge { display: inline-block; border: 0; border-radius: 0; padding: 0; background: transparent; font-size: 0.65rem; font-weight: 700; }
+        .tour-card-day-status .tour-stop-chip { color: #155f4b; }
+        .tour-other-day-badge { color: #0369a1; }
         .tour-place-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         #tour-day-editor .tour-highlight-item > .tour-option { height: auto; padding: 0.6rem 0.7rem; }
 
@@ -2799,7 +2803,7 @@
                     const cat = (item.category || '').toLowerCase();
                     const seasonHint = cat.includes('east') ? 'Best May–Sep' : cat.includes('south') || cat.includes('west') ? 'Best Dec–Apr' : '';
                     return `<div class="col-xl-4 col-md-6 tour-highlight-item" data-category="${escapeHtml(item.category || 'Other')}" data-search-text="${escapeHtml(searchBlob)}"><div class="tour-option d-flex flex-column">
-                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1"><div class="d-flex flex-wrap align-items-center gap-1"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span>${seasonHint ? `<span class="badge rounded-pill text-bg-light border tour-muted" style="font-size: 0.62rem;">${seasonHint}</span>` : ''}</div><span class="tour-card-day-status"></span></div>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span>${seasonHint ? `<span class="tour-season-hint">${seasonHint}</span>` : ''}</div><span class="tour-card-day-status"></span></div>
                         <label class="form-check-label d-flex gap-2 align-items-start" style="cursor: pointer;"><input class="form-check-input mt-1 tour-destination" type="checkbox" value="${escapeHtml(item.id)}" id="tour-destination-${index}" ${previousDestinations.has(item.id) ? 'checked' : ''}><span><strong>Visit ${escapeHtml(item.name)}</strong><br><span class="small tour-muted tour-place-desc">${escapeHtml(item.description || item.location?.city || item.location?.address || '')}</span></span></label>
                         <div class="mt-2 tour-stop-day-control" hidden><label class="form-label mb-1" for="tour-place-day-${index}">Visit on</label><select class="form-select form-select-sm tour-place-day no-nice" id="tour-place-day-${index}" required disabled><option value="">Choose a day</option>${Array.from({ length: Number(document.getElementById('tour-days').value) || 1 }, (_, day) => `<option value="${day + 1}" ${Number(previousDays.get(String(index))) === day + 1 ? 'selected' : ''}>Day ${day + 1}</option>`).join('')}</select></div>
                         ${(item.activities || []).length ? `<div class="border-top mt-2 pt-2 tour-destination-activities"><p class="small fw-bold text-uppercase tour-muted mb-1" style="letter-spacing: 0.04em; font-size: 0.68rem;">Activities at this place</p>${item.activities.map(activity => renderTourActivity(activity, index, item.id, previousActivities.has(activity.id), previousDays.get(String(index)))).join('')}</div>` : ''}
