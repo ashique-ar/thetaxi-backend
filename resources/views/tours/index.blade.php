@@ -492,7 +492,6 @@
             box-shadow: 0 4px 14px -2px var(--tour-primary-ring);
         }
 
-        .tour-stop-day-control[hidden] { display: none !important; }
 
         .tour-page .form-check-input:checked {
             background-color: var(--tour-primary);
@@ -2278,11 +2277,9 @@
                 refreshVisitDayOptions();
                 destinationList.querySelectorAll('.tour-destination').forEach(input => {
                     const daySelect = document.getElementById(`tour-place-day-${input.id.replace('tour-destination-', '')}`);
-                    const control = daySelect?.closest('.tour-stop-day-control');
-                    if (!daySelect || !control) return;
+                    if (!daySelect) return;
                     const hasSelectedActivity = [...input.closest('.tour-highlight-item').querySelectorAll('.tour-activity')].some(activity => activity.checked);
                     const selectedForDay = input.checked || hasSelectedActivity;
-                    control.hidden = !selectedForDay;
                     daySelect.disabled = !selectedForDay;
                     if (!selectedForDay) daySelect.value = '';
                 });
@@ -2552,8 +2549,8 @@
             function currentService() { return selectedService; }
             function renderTourActivity(activity, destinationIndex, destinationId, selected, visitDay) {
                 const name = `<strong>${escapeHtml(activity.name)}</strong>${activity.visit_duration_minutes ? ` <span class="tour-muted">(${escapeHtml(activity.visit_duration_minutes)} min)</span>` : ''}${activity.description ? `<div class="small tour-muted ms-4">${escapeHtml(activity.description)}</div>` : ''}`;
-                if (!activity.is_selectable) return `<div class="mb-1 pb-1 border-bottom border-light small">${name}</div>`;
-                return `<div class="mb-1 pb-1 border-bottom border-light"><label class="form-check small mb-1" style="cursor: pointer;"><input class="form-check-input tour-activity" type="checkbox" value="${escapeHtml(activity.id)}" id="tour-activity-${destinationIndex}-${escapeHtml(activity.id)}" ${selected ? 'checked' : ''}><span class="form-check-label">${name}</span></label><input type="hidden" class="tour-activity-day" data-activity="${escapeHtml(activity.id)}" data-destination-id="${escapeHtml(destinationId)}" data-destination-index="${destinationIndex}" value="${escapeHtml(visitDay || '')}"></div>`;
+                if (!activity.is_selectable) return `<div class="mb-0 pb-1 border-bottom border-light small">${name}</div>`;
+                return `<div class="mb-0 pb-1 border-bottom border-light"><label class="form-check small mb-0" style="cursor: pointer;"><input class="form-check-input tour-activity" type="checkbox" value="${escapeHtml(activity.id)}" id="tour-activity-${destinationIndex}-${escapeHtml(activity.id)}" ${selected ? 'checked' : ''}><span class="form-check-label">${name}</span></label><input type="hidden" class="tour-activity-day" data-activity="${escapeHtml(activity.id)}" data-destination-id="${escapeHtml(destinationId)}" data-destination-index="${destinationIndex}" value="${escapeHtml(visitDay || '')}"></div>`;
             }
             function fillOptions() {
                 const service = currentService();
@@ -2805,8 +2802,8 @@
                     return `<div class="col-xl-4 col-md-6 tour-highlight-item" data-category="${escapeHtml(item.category || 'Other')}" data-search-text="${escapeHtml(searchBlob)}"><div class="tour-option d-flex flex-column">
                         <div class="d-flex align-items-center justify-content-between gap-2 mb-1"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span>${seasonHint ? `<span class="tour-season-hint">${seasonHint}</span>` : ''}</div><span class="tour-card-day-status"></span></div>
                         <label class="form-check-label d-flex gap-2 align-items-start" style="cursor: pointer;"><input class="form-check-input mt-1 tour-destination" type="checkbox" value="${escapeHtml(item.id)}" id="tour-destination-${index}" ${previousDestinations.has(item.id) ? 'checked' : ''}><span><strong>Visit ${escapeHtml(item.name)}</strong><br><span class="small tour-muted tour-place-desc">${escapeHtml(item.description || item.location?.city || item.location?.address || '')}</span></span></label>
-                        <div class="mt-2 tour-stop-day-control" hidden><label class="form-label mb-1" for="tour-place-day-${index}">Visit on</label><select class="form-select form-select-sm tour-place-day no-nice" id="tour-place-day-${index}" required disabled><option value="">Choose a day</option>${Array.from({ length: Number(document.getElementById('tour-days').value) || 1 }, (_, day) => `<option value="${day + 1}" ${Number(previousDays.get(String(index))) === day + 1 ? 'selected' : ''}>Day ${day + 1}</option>`).join('')}</select></div>
-                        ${(item.activities || []).length ? `<div class="border-top mt-2 pt-2 tour-destination-activities"><p class="small fw-bold text-uppercase tour-muted mb-1" style="letter-spacing: 0.04em; font-size: 0.68rem;">Activities at this place</p>${item.activities.map(activity => renderTourActivity(activity, index, item.id, previousActivities.has(activity.id), previousDays.get(String(index)))).join('')}</div>` : ''}
+                        <select class="tour-place-day no-nice" id="tour-place-day-${index}" required disabled hidden><option value="">Choose a day</option>${Array.from({ length: Number(document.getElementById('tour-days').value) || 1 }, (_, day) => `<option value="${day + 1}" ${Number(previousDays.get(String(index))) === day + 1 ? 'selected' : ''}>Day ${day + 1}</option>`).join('')}</select>
+                        ${(item.activities || []).length ? `<div class="border-top mt-1 pt-1 tour-destination-activities"><p class="small fw-bold text-uppercase tour-muted mb-0" style="letter-spacing: 0.04em; font-size: 0.68rem;">Activities at this place</p>${item.activities.map(activity => renderTourActivity(activity, index, item.id, previousActivities.has(activity.id), previousDays.get(String(index)))).join('')}</div>` : ''}
                     </div></div>`;
                 }).join('');
                 renderDestinationCategoryFilters(destinations);
