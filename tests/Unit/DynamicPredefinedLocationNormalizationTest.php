@@ -144,6 +144,42 @@ class DynamicPredefinedLocationNormalizationTest extends TestCase
         );
     }
 
+    public function test_doorstep_route_keeps_a_separately_mapped_dropoff(): void
+    {
+        $request = new class extends BookingSearchRequest {
+            public function normalizeForValidation(): void
+            {
+                $this->prepareForValidation();
+            }
+
+            protected function resolveServiceFormConfig(string $serviceCode): array
+            {
+                return [[
+                    'pickup_location' => [
+                        'type' => 'location', 'submit_as' => 'pickup',
+                        'options' => [['value' => 'doorstep', 'route_mode' => 'separate']],
+                    ],
+                    'dropoff_location' => ['type' => 'location', 'submit_as' => 'dropoff'],
+                ], true, false, null, ['locations' => [
+                    'pickup_location' => 'pickup', 'dropoff_location' => 'dropoff',
+                ]]];
+            }
+        };
+        $request->initialize([
+            'service_type' => 'configured-service',
+            'pickup' => 'Home address', 'pickup_predefined' => 'doorstep',
+            'pickup_lat' => '6.9', 'pickup_lng' => '79.8',
+            'dropoff' => 'Office address', 'dropoff_lat' => '7.1', 'dropoff_lng' => '80.0',
+        ]);
+
+        $request->normalizeForValidation();
+
+        $this->assertSame('Home address', $request->input('pickup'));
+        $this->assertSame('Office address', $request->input('dropoff'));
+        $this->assertSame('7.1', $request->input('dropoff_lat'));
+        $this->assertSame('80.0', $request->input('dropoff_lng'));
+    }
+
     public function test_doorstep_dropoff_is_rendered_next_to_the_dynamic_pickup_field(): void
     {
         $renderer = file_get_contents(resource_path('views/components/dynamic-booking-form.blade.php'));

@@ -83,8 +83,22 @@ class BookingSearchRequest extends FormRequest
 
                 $selectedRouteOption = $this->selectedLocationRouteOption($configuredFields, $data);
                 $locationMappings = $fieldMappings['locations'] ?? [];
-                $pickupField = $locationMappings['pickup_location'] ?? null;
-                $dropoffField = $locationMappings['dropoff_location'] ?? null;
+                $resolveMappedLocationField = static function ($mapping) use ($configuredFields): ?string {
+                    if (!is_string($mapping) || $mapping === '') {
+                        return null;
+                    }
+                    if (isset($configuredFields[$mapping])) {
+                        return $mapping;
+                    }
+                    foreach ($configuredFields as $name => $config) {
+                        if (is_array($config) && ($config['submit_as'] ?? $name) === $mapping) {
+                            return (string) $name;
+                        }
+                    }
+                    return null;
+                };
+                $pickupField = $resolveMappedLocationField($locationMappings['pickup_location'] ?? null);
+                $dropoffField = $resolveMappedLocationField($locationMappings['dropoff_location'] ?? null);
                 if ($selectedRouteOption) {
                     $sourceField = $selectedRouteOption['field_name'];
                     $sourceSubmitAs = $configuredFields[$sourceField]['submit_as'] ?? $sourceField;
