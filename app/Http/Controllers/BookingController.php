@@ -319,6 +319,7 @@ class BookingController extends Controller
                     data_get($fieldMappings, 'locations.dropoff_location'),
                     'dropoff'
                 );
+                $this->applyConfiguredRouteMode($params, $requestData, $formConfig);
 
                 $params['package_type'] = $requestData['package_type'] ?? 'multi-day';
 
@@ -390,6 +391,7 @@ class BookingController extends Controller
                     data_get($fieldMappings, 'locations.dropoff_location'),
                     'dropoff'
                 );
+                $this->applyConfiguredRouteMode($params, $requestData, $formConfig);
 
                 $params['package_type'] = $requestData['package_type'] ?? 'multi-day';
                 break;
@@ -444,6 +446,7 @@ class BookingController extends Controller
                     data_get($fieldMappings, 'locations.dropoff_location'),
                     'dropoff'
                 );
+                $this->applyConfiguredRouteMode($params, $requestData, $formConfig);
 
                 $params['package_type'] = $requestData['package_type'] ?? 'multi-day';
                 break;
@@ -498,6 +501,7 @@ class BookingController extends Controller
                     data_get($fieldMappings, 'locations.dropoff_location'),
                     'dropoff'
                 );
+                $this->applyConfiguredRouteMode($params, $requestData, $formConfig);
 
                 $params['package_type'] = $requestData['package_type'] ?? 'multi-day';
                 break;
@@ -710,21 +714,7 @@ class BookingController extends Controller
             }
         }
 
-        $selectedRouteOption = $this->selectedRouteLocationOption($fields, $requestData);
-        $selectedRouteMode = $selectedRouteOption['option']['route_mode'] ?? ($selectedRouteOption ? 'shared' : null);
-        $mappedDropoff = data_get($fieldMappings, 'locations.dropoff_location');
-        $hasSubmittedDistinctDropoff = $mappedDropoff
-            && $mappedDropoff !== ($selectedRouteOption['field_name'] ?? null)
-            && !empty($params['dropoff_location']['address']);
-        if ($selectedRouteMode === 'shared') {
-            if (!$hasSubmittedDistinctDropoff) {
-                $params['dropoff_location'] = $params['pickup_location'];
-            }
-        } elseif ($selectedRouteMode === 'separate') {
-            if (!$mappedDropoff || $mappedDropoff === $selectedRouteOption['field_name']) {
-                $params['dropoff_location'] = $this->formatLocation($requestData, 'dropoff');
-            }
-        }
+        $this->applyConfiguredRouteMode($params, $requestData, $formConfig);
 
         // Pass through any extra fields that don't map to standard params
         // (e.g., transfer_type, contract_type, package_hours, etc.)
@@ -775,6 +765,26 @@ class BookingController extends Controller
         }
 
         return $params;
+    }
+
+    private function applyConfiguredRouteMode(array &$params, array $requestData, array $formConfig): void
+    {
+        $fields = $formConfig['fields'] ?? [];
+        $selectedRouteOption = $this->selectedRouteLocationOption($fields, $requestData);
+        if (!$selectedRouteOption) {
+            return;
+        }
+
+        $mappedDropoff = data_get($formConfig, 'field_mappings.locations.dropoff_location');
+        $hasDistinctDropoffField = $mappedDropoff
+            && $mappedDropoff !== $selectedRouteOption['field_name'];
+        $routeMode = $selectedRouteOption['option']['route_mode'] ?? 'shared';
+
+        if ($routeMode === 'shared' && (!$hasDistinctDropoffField || empty($params['dropoff_location']['address']))) {
+            $params['dropoff_location'] = $params['pickup_location'];
+        } elseif ($routeMode === 'separate' && !$hasDistinctDropoffField) {
+            $params['dropoff_location'] = $this->formatLocation($requestData, 'dropoff');
+        }
     }
 
     /**

@@ -20,6 +20,24 @@ class DynamicRouteLocationTransformationTest extends TestCase
         $this->assertSame('Galle Face', $params['dropoff_location']['address']);
     }
 
+    public function test_self_drive_separate_route_uses_the_submitted_dropoff_instead_of_its_pickup_mapping(): void
+    {
+        $params = $this->selfDriveController()->transform([
+            'pickup_type' => 'doorstep',
+            'pickup' => 'BIA Arrival Terminal',
+            'pickup_location' => 'BIA Arrival Terminal',
+            'dropoff' => 'Casons Rent A Car - Rajagiriya',
+            'dropoff_location' => 'Casons Rent A Car - Rajagiriya',
+            'date' => '2026-12-04',
+            'time' => '15:00',
+            'return_date' => '2026-12-06',
+            'dropoff_time' => '09:00',
+        ]);
+
+        $this->assertSame('BIA Arrival Terminal', $params['pickup_location']['address']);
+        $this->assertSame('Casons Rent A Car - Rajagiriya', $params['dropoff_location']['address']);
+    }
+
     private function controller(): object
     {
         return new class extends BookingController {
@@ -66,6 +84,50 @@ class DynamicRouteLocationTransformationTest extends TestCase
                         'locations' => [
                             'pickup_location' => 'pickup_location',
                             'dropoff_location' => 'dropoff_location',
+                        ],
+                    ],
+                    'uses_dropoff_time' => true,
+                    'allow_return_trip' => false,
+                ];
+            }
+        };
+    }
+
+    private function selfDriveController(): object
+    {
+        return new class extends BookingController {
+            public function __construct()
+            {
+            }
+
+            public function transform(array $requestData): array
+            {
+                return $this->transformSearchParams(
+                    $requestData,
+                    new ServiceType(['code' => 'self_drive']),
+                    'self_drive'
+                );
+            }
+
+            protected function resolveServiceFormConfiguration(ServiceType $serviceType): array
+            {
+                return [
+                    'fields' => [
+                        'pickup_location' => [
+                            'type' => 'location',
+                            'label' => 'Pickup and drop-off location',
+                            'submit_as' => 'pickup',
+                            'options' => [[
+                                'value' => 'doorstep',
+                                'action' => 'google_search',
+                                'route_mode' => 'separate',
+                            ]],
+                        ],
+                    ],
+                    'field_mappings' => [
+                        'locations' => [
+                            'pickup_location' => 'pickup_location',
+                            'dropoff_location' => 'pickup_location',
                         ],
                     ],
                     'uses_dropoff_time' => true,
