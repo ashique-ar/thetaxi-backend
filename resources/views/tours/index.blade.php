@@ -3537,8 +3537,8 @@
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const startPt = tourLocationPoint(destinations.get(String(startSelect.value))?.location);
                 const checked = [...destinationList.querySelectorAll('.tour-destination:checked')];
-                clearError();
-                savePreOptimizeSnapshot();
+                const overnightIds = [...daySettings.querySelectorAll('.tour-day-end')].slice(0, -1)
+                    .map(select => select.value).filter((id, index, ids) => id && id !== startSelect.value && ids.indexOf(id) === index);
                 const ordered = checked.length >= 2
                     ? orderDestinationsNearest(startPt, checked.map(input => ({
                         input,
@@ -3546,14 +3546,31 @@
                         id: input.value,
                         pt: tourLocationPoint(destinations.get(String(input.value))?.location),
                     })))
-                    : orderDestinationsNearest(startPt, [...daySettings.querySelectorAll('.tour-day-end')].slice(0, -1)
-                        .map(select => select.value).filter((id, index, ids) => id && id !== startSelect.value && ids.indexOf(id) === index)
-                        .map(id => ({ id, pt: tourLocationPoint(destinations.get(String(id))?.location) })));
+                    : orderDestinationsNearest(startPt, overnightIds.map(id => ({ id, pt: tourLocationPoint(destinations.get(String(id))?.location) })));
                 if (ordered.length < 2) return;
+                const perDay = Math.ceil(ordered.length / days);
+                const currentEnds = [...daySettings.querySelectorAll('.tour-day-end')].map(select => select.value);
+                const plannedEnds = [...currentEnds];
+                for (let day = 1; day <= days; day++) {
+                    const last = ordered.slice((day - 1) * perDay, day * perDay).at(-1);
+                    if (day === days && roundTripRequired && startSelect.value) plannedEnds[day - 1] = startSelect.value;
+                    else if (last) plannedEnds[day - 1] = last.id;
+                }
+                const orderChanged = checked.length >= 2 && ordered.some((entry, index) => entry.id !== checked[index]?.value);
+                const stopDaysChanged = checked.length >= 2 && ordered.some((entry, index) => {
+                    const selector = document.getElementById(`tour-place-day-${entry.input.id.replace('tour-destination-', '')}`);
+                    return selector && Number(selector.value) !== Math.floor(index / perDay) + 1;
+                });
+                const routeChanged = orderChanged || stopDaysChanged || plannedEnds.some((id, index) => id !== currentEnds[index]);
+                if (!routeChanged) {
+                    document.getElementById('tour-ai-status').textContent = 'Your itinerary is already in this order.';
+                    return;
+                }
+                clearError();
+                savePreOptimizeSnapshot();
                 // Reorder cards in DOM so itineraryDays(), map, and chips follow the optimal order
                 ordered.forEach(entry => { if (entry.card) destinationList.appendChild(entry.card); });
                 // Distribute evenly across days and update overnight locations to each day's last stop
-                const perDay = Math.ceil(ordered.length / days);
                 const isRoundTrip = roundTripRequired;
                 for (let d = 1; d <= days; d++) {
                     const slice = ordered.slice((d - 1) * perDay, d * perDay);

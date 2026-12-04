@@ -31,20 +31,26 @@
     <section class="homepage-tour-banner-section my-4" aria-labelledby="homepage-tour-title">
         <div class="container">
             <div class="homepage-tour-banner">
-            <div class="homepage-tour-banner__main">
-                <p class="homepage-tour-banner__eyebrow"><i class="bi bi-map" aria-hidden="true"></i> Islandwide car &amp; driver service</p>
-                <h2 id="homepage-tour-title">Private Island Tours &amp; Multi-Day Hire</h2>
-                <p class="homepage-tour-banner__description">Hire a dedicated air-conditioned car, van, or minibus with an English-fluent tourist driver for your entire stay. Create your own itinerary or adapt routes on the go — with all fuel, expressway tolls, parking permits, and driver lodging completely taken care of.</p>
-                <ul class="homepage-tour-banner__benefits" aria-label="Tour benefits">
-                    <li><span aria-hidden="true">✓</span> 100% flexible daily schedule</li>
-                    <li><span aria-hidden="true">✓</span> All fuel, tolls &amp; driver stays included</li>
-                    <li><span aria-hidden="true">✓</span> Certified English-speaking driver</li>
-                </ul>
-            </div>
-            <div class="homepage-tour-banner__actions">
-                <a class="homepage-tour-banner__button" href="{{ route('tours.index') }}">Plan your itinerary <span aria-hidden="true">→</span></a>
-                <a class="homepage-tour-banner__routes" href="{{ url('/#destinations-section') }}">Browse popular routes <span aria-hidden="true">↓</span></a>
-            </div>
+                <div class="homepage-tour-banner__main">
+                    <p class="homepage-tour-banner__eyebrow"><i class="bi bi-signpost-split" aria-hidden="true"></i> Private multi-day tours</p>
+                    <h2 id="homepage-tour-title">See Sri Lanka at your own pace</h2>
+                    <p class="homepage-tour-banner__description">Travel with one private, air-conditioned vehicle and an English-speaking driver. Choose the places you want to see; fuel, expressway tolls, parking and driver lodging are included.</p>
+                    <ul class="homepage-tour-banner__benefits" aria-label="Tour benefits">
+                        <li><i class="bi bi-check-circle" aria-hidden="true"></i> Flexible daily plans</li>
+                        <li><i class="bi bi-check-circle" aria-hidden="true"></i> Fuel and tolls included</li>
+                        <li><i class="bi bi-check-circle" aria-hidden="true"></i> Dedicated local driver</li>
+                    </ul>
+                </div>
+                <aside class="homepage-tour-banner__journey" aria-label="Plan your private tour">
+                    <p class="homepage-tour-banner__journey-label">Your trip, your way</p>
+                    <ol class="homepage-tour-banner__steps">
+                        <li><span>1</span><div><strong>Set your trip</strong><small>Dates, pickup and group size</small></div></li>
+                        <li><span>2</span><div><strong>Choose your stops</strong><small>Build a route around your interests</small></div></li>
+                        <li><span>3</span><div><strong>Review your options</strong><small>See vehicles and route pricing</small></div></li>
+                    </ol>
+                    <a class="homepage-tour-banner__button" href="{{ route('tours.index') }}">Build my itinerary <span aria-hidden="true">→</span></a>
+                    <a class="homepage-tour-banner__routes" href="{{ url('/#destinations-section') }}">Explore destinations <span aria-hidden="true">↓</span></a>
+                </aside>
             </div>
         </div>
     </section>
