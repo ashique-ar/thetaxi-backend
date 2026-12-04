@@ -30,30 +30,76 @@
 @if ($tourBookingEnabled ?? false)
     <section class="homepage-tour-banner-section my-4" aria-labelledby="homepage-tour-title">
         <div class="container">
-            <div class="homepage-tour-banner">
+            <div class="homepage-tour-banner" id="homepage-tour-builder">
                 <div class="homepage-tour-banner__main">
                     <p class="homepage-tour-banner__eyebrow"><i class="bi bi-signpost-split" aria-hidden="true"></i> Private multi-day tours</p>
                     <h2 id="homepage-tour-title">See Sri Lanka at your own pace</h2>
                     <p class="homepage-tour-banner__description">Travel with one private, air-conditioned vehicle and an English-speaking driver. Choose the places you want to see; fuel, expressway tolls, parking and driver lodging are included.</p>
+                    <div class="homepage-tour-preview" aria-label="Your tour planning steps">
+                        <p class="homepage-tour-preview__title">A trip built around you</p>
+                        <ol>
+                            <li><span>1</span><strong>Choose a start</strong></li>
+                            <li><span>2</span><strong>Pick your places</strong></li>
+                            <li><span>3</span><strong>Review your route</strong></li>
+                        </ol>
+                        <p class="homepage-tour-preview__note">Your route distance and vehicle prices update in the planner.</p>
+                    </div>
                     <ul class="homepage-tour-banner__benefits" aria-label="Tour benefits">
                         <li><i class="bi bi-check-circle" aria-hidden="true"></i> Flexible daily plans</li>
                         <li><i class="bi bi-check-circle" aria-hidden="true"></i> Fuel and tolls included</li>
                         <li><i class="bi bi-check-circle" aria-hidden="true"></i> Dedicated local driver</li>
                     </ul>
                 </div>
-                <aside class="homepage-tour-banner__journey" aria-label="Plan your private tour">
-                    <p class="homepage-tour-banner__journey-label">Your trip, your way</p>
-                    <ol class="homepage-tour-banner__steps">
-                        <li><span>1</span><div><strong>Set your trip</strong><small>Dates, pickup and group size</small></div></li>
-                        <li><span>2</span><div><strong>Choose your stops</strong><small>Build a route around your interests</small></div></li>
-                        <li><span>3</span><div><strong>Review your options</strong><small>See vehicles and route pricing</small></div></li>
-                    </ol>
-                    <a class="homepage-tour-banner__button" href="{{ route('tours.index') }}">Build my itinerary <span aria-hidden="true">→</span></a>
-                    <a class="homepage-tour-banner__routes" href="{{ url('/#destinations-section') }}">Explore destinations <span aria-hidden="true">↓</span></a>
-                </aside>
+                <form class="homepage-tour-builder" action="{{ route('tours.index') }}" method="get">
+                    <div class="homepage-tour-builder__heading">
+                        <div>
+                            <p class="homepage-tour-builder__eyebrow">Start planning</p>
+                            <h3>Build your trip in a few steps</h3>
+                        </div>
+                        <i class="bi bi-stars" aria-hidden="true"></i>
+                    </div>
+                    <fieldset class="homepage-tour-fieldset">
+                        <legend>How many days?</legend>
+                        <div class="homepage-tour-choices homepage-tour-choices--days">
+                            @foreach ([3, 5, 7, 10] as $days)
+                                <label><input type="radio" name="tour_days" value="{{ $days }}" @checked($days === 7)><span>{{ $days }} days</span></label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <fieldset class="homepage-tour-fieldset">
+                        <legend>What would you like to see?</legend>
+                        <div class="homepage-tour-choices homepage-tour-choices--interests">
+                            @foreach (['Culture & heritage', 'Hill country', 'Beaches', 'Wildlife'] as $interest)
+                                <label><input type="checkbox" name="tour_interests[]" value="{{ $interest }}" @checked(in_array($interest, ['Culture & heritage', 'Hill country'], true))><span>{{ $interest }}</span></label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <fieldset class="homepage-tour-fieldset">
+                        <legend>Adults</legend>
+                        <div class="homepage-tour-choices homepage-tour-choices--adults">
+                            @foreach ([2, 4, 7] as $adults)
+                                <label><input type="radio" name="tour_adults" value="{{ $adults }}" @checked($adults === 2)><span>{{ $adults }} adults</span></label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <button class="homepage-tour-banner__button" type="submit"><span id="homepage-tour-cta-label">Plan my 7-day trip</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                    <p class="homepage-tour-builder__note">You can adjust children, luggage and vehicle in the planner.</p>
+                    <a class="homepage-tour-banner__routes" href="{{ url('/#destinations-section') }}">Explore destinations <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
+                </form>
             </div>
         </div>
     </section>
+    <script>
+        (() => {
+            const builder = document.getElementById('homepage-tour-builder');
+            if (!builder) return;
+            const ctaLabel = document.getElementById('homepage-tour-cta-label');
+            builder.addEventListener('change', () => {
+                const days = builder.querySelector('[name="tour_days"]:checked')?.value || '7';
+                ctaLabel.textContent = `Plan my ${days}-day trip`;
+            });
+        })();
+    </script>
 @endif
 @if (!empty($settings['hero_booking_note']))
     <p class="container shared-booking-note">{{ $settings['hero_booking_note'] }}</p>

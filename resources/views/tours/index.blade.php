@@ -1321,6 +1321,11 @@
             const locationPicker = document.getElementById('tour-location-picker');
             const locationSearch = document.getElementById('tour-location-search');
             const locationOptions = document.getElementById('tour-location-options');
+            const homeTourParams = new URLSearchParams(window.location.search);
+            const requestedTourDays = Number(homeTourParams.get('tour_days'));
+            const requestedTourAdults = Number(homeTourParams.get('tour_adults'));
+            if (Number.isInteger(requestedTourDays) && requestedTourDays >= 1 && requestedTourDays <= 60) document.getElementById('tour-days').value = requestedTourDays;
+            if (Number.isInteger(requestedTourAdults) && requestedTourAdults >= 1 && requestedTourAdults <= 100) document.getElementById('tour-adults').value = requestedTourAdults;
             const whatsappSupportNumber = @json($supportWhatsapp);
             const tourCurrencyFractionDigits = @json($currencyFractionDigits);
             const formatTourMoney = (amount, currency) => Number(amount).toLocaleString(undefined, { minimumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2, maximumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2 });
@@ -3144,6 +3149,11 @@
                 scheduleAutomaticPriceRefresh();
             });
             const promptField = document.getElementById('tour-prompt');
+            const homeTourInterests = homeTourParams.getAll('tour_interests[]')
+                .filter(interest => ['Culture & heritage', 'Hill country', 'Beaches', 'Wildlife'].includes(interest));
+            if (homeTourInterests.length && !window.location.hash.startsWith('#plan=')) {
+                promptField.value = `Please plan around these interests: ${homeTourInterests.join(', ')}.`;
+            }
             const resizePromptField = () => {
                 promptField.style.height = 'auto';
                 promptField.style.height = `${promptField.scrollHeight}px`;

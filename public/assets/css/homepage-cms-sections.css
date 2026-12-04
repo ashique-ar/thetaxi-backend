@@ -22,30 +22,49 @@
 @media(max-width:767px){.home-cms-section__head{align-items:start;flex-direction:column;gap:12px}.home-cms-section__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:479px){.home-cms-section__grid{gap:8px}.home-cms-section__image{height:170px}.home-cms-section__body{min-height:145px;padding:10px}}
 
-.homepage-tour-banner{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.8fr);align-items:center;gap:clamp(24px,5vw,64px);padding:clamp(24px,4vw,48px);border:1px solid #ead7d5;border-radius:12px;background:linear-gradient(115deg,#fff 0%,#fff8f7 100%);color:var(--title-color,#110f0f)}
-.homepage-tour-banner__main{min-width:0;max-width:46rem}
-.homepage-tour-banner__eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--primary-color1,#BF2629);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.homepage-tour-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(20rem,.95fr);align-items:stretch;gap:clamp(24px,4vw,48px);padding:clamp(20px,3vw,32px);border:1px solid #f0dcdc;border-radius:16px;background:linear-gradient(135deg,#fff9f9 0%,#fff 54%,#fdf2f2 100%);color:var(--title-color,#141416)}
+.homepage-tour-banner__main{display:flex;min-width:0;flex-direction:column;justify-content:space-between;gap:20px;padding:4px}
+.homepage-tour-banner__eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--primary-color1,#C42026);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .homepage-tour-banner__eyebrow i{font-size:1rem}
-.homepage-tour-banner h2{max-width:40rem;margin:0 0 12px;color:var(--title-color,#110f0f);font-size:clamp(1.8rem,3.2vw,2.8rem);font-weight:750;letter-spacing:-.035em;line-height:1.08}
-.homepage-tour-banner__description{max-width:42rem;margin:0;color:#586778;font-size:1rem;line-height:1.65}
-.homepage-tour-banner__benefits{display:flex;flex-wrap:wrap;gap:10px 22px;margin:24px 0 0;padding:0;list-style:none;color:#344253;font-size:.84rem;font-weight:600}
-.homepage-tour-banner__benefits li{display:flex;align-items:center;gap:8px}
-.homepage-tour-banner__benefits i{color:var(--primary-color1,#BF2629);font-size:1rem}
-.homepage-tour-banner__journey{padding:22px;border:1px solid #eadfe0;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.06)}
-.homepage-tour-banner__journey-label{margin:0 0 16px;color:#6b7785;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.homepage-tour-banner__steps{display:grid;gap:14px;margin:0 0 20px;padding:0;list-style:none}
-.homepage-tour-banner__steps li{display:flex;align-items:center;gap:12px;min-width:0}
-.homepage-tour-banner__steps li>span{display:grid;width:30px;height:30px;flex:none;place-items:center;border:1px solid #f0c8c7;border-radius:50%;background:#fff5f4;color:var(--primary-color1,#BF2629);font-size:.75rem;font-weight:700}
-.homepage-tour-banner__steps strong,.homepage-tour-banner__steps small{display:block}
-.homepage-tour-banner__steps strong{color:#202b38;font-size:.88rem}
-.homepage-tour-banner__steps small{margin-top:2px;color:#6b7785;font-size:.75rem;line-height:1.35}
-.homepage-tour-banner__button{display:flex;min-height:48px;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid var(--primary-color1,#BF2629);border-radius:6px;background:var(--primary-color1,#BF2629);color:#fff;text-decoration:none;font-size:.9rem;font-weight:700;transition:background-color .15s ease,transform .15s ease}
-.homepage-tour-banner__button:hover{transform:translateY(-1px);filter:brightness(.92);color:#fff}
-.homepage-tour-banner__routes{display:block;margin-top:12px;color:#586778;text-align:center;text-decoration:none;font-size:.8rem;font-weight:600}
-.homepage-tour-banner__routes:hover{color:var(--primary-color1,#BF2629);text-decoration:underline}
+.homepage-tour-banner h2{max-width:40rem;margin:0 0 12px;color:var(--title-color,#141416);font-size:clamp(1.8rem,3.2vw,2.5rem);font-weight:700;letter-spacing:-.035em;line-height:1.1}
+.homepage-tour-banner__description{max-width:42rem;margin:0;color:#52525b;font-size:.96rem;line-height:1.65}
+.homepage-tour-preview{padding:14px 16px;border:1px solid rgba(228,228,231,.9);border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 4px 20px -6px rgba(0,0,0,.06)}
+.homepage-tour-preview__title{margin:0 0 12px;color:#3f3f46;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.homepage-tour-preview ol{display:flex;align-items:center;gap:10px;margin:0;padding:0;list-style:none}
+.homepage-tour-preview li{display:flex;min-width:0;flex:1;align-items:center;gap:8px;color:#3f3f46;font-size:.78rem}
+.homepage-tour-preview li+li::before{width:14px;border-top:2px dotted #d5a1a2;content:""}
+.homepage-tour-preview li span{display:grid;width:26px;height:26px;flex:none;place-items:center;border-radius:50%;background:#fff0f0;color:var(--primary-color1,#C42026);font-size:.68rem;font-weight:700}
+.homepage-tour-preview li strong{font-size:.75rem}
+.homepage-tour-preview__note{margin:10px 0 0;padding-top:9px;border-top:1px solid #f4f4f5;color:#71717a;font-size:.72rem}
+.homepage-tour-banner__benefits{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0;padding:0;list-style:none;color:#3f3f46;font-size:.78rem;font-weight:500}
+.homepage-tour-banner__benefits li{display:flex;align-items:center;gap:6px}
+.homepage-tour-banner__benefits i{color:var(--primary-color1,#C42026);font-size:.95rem}
+.homepage-tour-builder{display:flex;min-width:0;flex-direction:column;justify-content:space-between;gap:18px;padding:20px;border:1px solid rgba(228,228,231,.9);border-radius:16px;background:#fff;box-shadow:0 12px 36px -12px rgba(20,20,22,.12)}
+.homepage-tour-builder__heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.homepage-tour-builder__heading h3{margin:3px 0 0;color:#141416;font-size:1.05rem;font-weight:700}
+.homepage-tour-builder__heading>i{color:var(--primary-color1,#C42026);font-size:1.25rem}
+.homepage-tour-builder__eyebrow{margin:0;color:#71717a;font-size:.67rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.homepage-tour-fieldset{min-width:0;margin:0;padding:0;border:0}
+.homepage-tour-fieldset legend{margin:0 0 8px;color:#27272a;font-size:.77rem;font-weight:600}
+.homepage-tour-choices{display:flex;flex-wrap:wrap;gap:8px}
+.homepage-tour-choices label{position:relative;cursor:pointer}
+.homepage-tour-choices input{position:absolute;width:1px;height:1px;opacity:0}
+.homepage-tour-choices label span{display:inline-flex;min-height:34px;align-items:center;justify-content:center;padding:7px 11px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#52525b;font-size:.74rem;font-weight:500;line-height:1.2;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.homepage-tour-choices input:checked+span{border-color:var(--primary-color1,#C42026);background:#fdf0f0;color:var(--primary-color1,#C42026);font-weight:600}
+.homepage-tour-choices input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--primary-color1,#C42026) 28%,transparent);outline-offset:2px}
+.homepage-tour-choices--days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.homepage-tour-choices--days label span{width:100%}
+.homepage-tour-choices--adults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.homepage-tour-choices--adults label span{width:100%}
+.homepage-tour-choices--interests label span{border-radius:999px}
+.homepage-tour-banner__button{display:flex;width:100%;min-height:46px;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border:1px solid var(--primary-color1,#C42026);border-radius:9px;background:var(--primary-color1,#C42026);color:#fff;text-decoration:none;font-size:.88rem;font-weight:600;transition:background-color .15s ease,transform .15s ease}
+.homepage-tour-banner__button:hover{transform:translateY(-1px);background:#a3181e;color:#fff}
+.homepage-tour-builder__note{margin:-10px 0 0;color:#71717a;text-align:center;font-size:.69rem;line-height:1.4}
+.homepage-tour-banner__routes{display:block;margin-top:-8px;color:#52525b;text-align:center;text-decoration:none;font-size:.75rem;font-weight:500}
+.homepage-tour-banner__routes:hover{color:var(--primary-color1,#C42026);text-decoration:underline}
 .homepage-tour-banner a:focus-visible{outline:3px solid var(--primary-color1,#BF2629);outline-offset:3px}
-@media(max-width:767px){.homepage-tour-banner{grid-template-columns:minmax(0,1fr);gap:22px;padding:22px}.homepage-tour-banner__benefits{gap:10px 16px;margin-top:18px}.homepage-tour-banner__journey{padding:18px}}
-@media(max-width:479px){.homepage-tour-banner{padding:18px}.homepage-tour-banner__description{font-size:.92rem}.homepage-tour-banner__benefits{display:grid;gap:9px}.homepage-tour-banner__journey{padding:16px}}
+@media(max-width:991px){.homepage-tour-banner{grid-template-columns:minmax(0,1fr);gap:22px}.homepage-tour-banner__main{gap:18px}}
+@media(max-width:479px){.homepage-tour-banner{gap:18px;padding:16px;border-radius:12px}.homepage-tour-builder{padding:16px}.homepage-tour-banner__description{font-size:.9rem}.homepage-tour-preview{padding:12px}.homepage-tour-preview ol{gap:6px}.homepage-tour-preview li{gap:5px;font-size:.7rem}.homepage-tour-preview li+li::before{width:8px}.homepage-tour-preview li strong{font-size:.68rem}.homepage-tour-banner__benefits{display:grid;gap:8px}}
 
 /* Alternate layouts for managed homepage CMS sections, shared by every theme. */
 .home-cms-section--features{padding-block:28px}
