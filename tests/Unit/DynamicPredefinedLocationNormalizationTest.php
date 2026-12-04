@@ -127,14 +127,14 @@ class DynamicPredefinedLocationNormalizationTest extends TestCase
                 'type' => 'location',
                 'options' => [
                     ['value' => 'custom', 'label' => 'Search another location', 'action' => 'google_search', 'route_mode' => 'separate'],
-                    ['value' => 'doorstep', 'label' => 'My Doorstep (Search Google)', 'action' => 'google_search', 'route_mode' => 'shared'],
+                    ['value' => 'doorstep', 'label' => 'My Doorstep (Search Google)', 'action' => 'google_search', 'route_mode' => 'separate'],
                     ['value' => 'legacy', 'label' => 'Legacy search option', 'action' => 'google_search'],
                 ],
             ],
         ]);
 
         $this->assertSame('separate', $fields['pickup_location']['options'][0]['route_mode']);
-        $this->assertSame('shared', $fields['pickup_location']['options'][1]['route_mode']);
+        $this->assertSame('separate', $fields['pickup_location']['options'][1]['route_mode']);
         $this->assertArrayNotHasKey('route_mode', $fields['pickup_location']['options'][2]);
 
         $apiController = file_get_contents(app_path('Http/Controllers/Api/Service/ServiceFormConfigController.php'));

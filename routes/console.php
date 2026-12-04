@@ -10,6 +10,10 @@ Artisan::command('inspire', function () {
 
 Schedule::command('gps:sync-fleet')->everyFiveMinutes()->withoutOverlapping();
 
+Schedule::command('drivers:monitor-notifications')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
 Schedule::command('sitemap:generate-and-ping')->daily();
 
 // Schedule::command('drivers:process-auto-offline')->everyFiveMinutes();
