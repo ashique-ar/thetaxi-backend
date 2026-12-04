@@ -451,8 +451,8 @@
         /* Edit Day Modal Redesign */
         #tour-day-editor .modal-dialog { max-height: calc(100dvh - 2rem); }
         #tour-day-editor .modal-content { border: 0; border-radius: 0.95rem; overflow: hidden; max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; }
-        #tour-day-editor .modal-header { padding: 0.9rem 1.25rem; border-bottom: 1px solid var(--tour-border); background: #fff; flex-shrink: 0; }
-        #tour-day-editor .modal-body { padding: 1rem 1.25rem; background: #f8fafc; overflow-y: auto !important; -webkit-overflow-scrolling: touch; flex: 1 1 auto; min-height: 0; }
+        #tour-day-editor .modal-header { padding: 0.65rem 1rem; border-bottom: 1px solid var(--tour-border); background: #fff; flex-shrink: 0; }
+        #tour-day-editor .modal-body { padding: 0.75rem 1rem; background: #f8fafc; overflow-y: auto !important; -webkit-overflow-scrolling: touch; flex: 1 1 auto; min-height: 0; }
         #tour-day-editor .modal-footer { padding: 0.75rem 1.25rem; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--tour-border); background: #fff; flex-shrink: 0; }
         @media (max-width: 767.98px) {
             #tour-day-editor .modal-dialog { margin: 0; max-width: 100%; height: 100dvh; max-height: 100dvh; }
@@ -461,12 +461,12 @@
             #tour-day-editor .modal-body { padding: 0.75rem 1rem; }
             #tour-day-editor .modal-footer { padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); }
         }
-        .tour-editor-top-panel { background: #fff; border: 1px solid var(--tour-border); border-radius: 0.75rem; padding: 0.75rem 0.9rem; }
-        .tour-category-scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 0.45rem; padding-bottom: 0.2rem; }
+        .tour-editor-top-panel { background: #fff; border: 1px solid var(--tour-border); border-radius: 0.75rem; padding: 0.55rem 0.7rem; }
+        .tour-category-scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 0.35rem; padding-bottom: 0.1rem; }
         .tour-category-scroll::-webkit-scrollbar { display: none; }
         .tour-stop-chip { border: 0; border-radius: 999px; padding: 0 0.6rem; background: #eef8f4; color: #155f4b; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; }
         .tour-stop-chip:hover { background: #dcfce7; }
-        .tour-category-chip { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 38px; padding: 0.35rem 0.7rem; line-height: 1.2; font-size: 0.78rem; font-weight: 600; }
+        .tour-category-chip { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 34px; padding: 0.25rem 0.6rem; line-height: 1.2; font-size: 0.78rem; font-weight: 600; }
         .tour-category-chip.active { background: #14213d; border-color: #14213d; color: #fff; }
         .tour-highlight-category { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tour-primary); }
         .tour-season-hint { font-size: 0.62rem; font-weight: 600; color: var(--tour-muted); }
@@ -1052,15 +1052,15 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <div class="tour-editor-top-panel mb-3">
-                                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+                                        <div class="tour-editor-top-panel mb-2">
+                                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-1">
                                                 <div class="input-group flex-grow-1">
                                                     <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted" aria-hidden="true"></i></span>
                                                     <input id="tour-stop-text-search" type="search" class="form-control border-start-0" placeholder="Search places or activities (e.g. Ella, Safari, Sigiriya)..." aria-label="Search places or activities">
                                                 </div>
                                                 <span id="tour-highlight-count" class="small tour-muted text-nowrap"></span>
                                             </div>
-                                            <div id="tour-day-selected-strip" class="d-flex flex-wrap align-items-center gap-2 mb-2" hidden></div>
+                                            <div id="tour-day-selected-strip" class="d-flex flex-wrap align-items-center gap-2 mb-1" hidden></div>
                                             <div id="tour-category-filters" class="tour-category-scroll" role="group" aria-label="Filter highlights by category"></div>
                                             <select id="tour-destination-search" class="d-none" multiple aria-hidden="true" tabindex="-1"></select>
                                         </div>
