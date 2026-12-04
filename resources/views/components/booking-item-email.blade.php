@@ -715,7 +715,7 @@
             <tr style="background-color: #eff6ff;">
                 <td
                     style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; font-weight: 700; color: #1e3a8a; width: 30%;">
-                    {{ $item->is_self_driven ? 'Return Date &amp; Time' : 'End Date &amp; Time' }}
+                    {{ $item->is_self_driven ? 'Return Date & Time' : 'End Date & Time' }}
                 </td>
                 <td style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; color: #1e3a8a; font-weight: 700;">
                     <span
@@ -761,7 +761,7 @@
             <tr style="background-color: #eff6ff;">
                 <td
                     style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; font-weight: 700; color: #1e3a8a; width: 30%;">
-                    Return Date &amp; Time
+                    Return Date & Time
                 </td>
                 <td style="padding: 8px 10px; border-bottom: 1px solid #bfdbfe; color: #1e3a8a; font-weight: 700;">
                     <span
