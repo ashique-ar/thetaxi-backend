@@ -212,6 +212,7 @@
         }
 
         #tour-step-1 .tour-card-header { padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+        #tour-step-2 .tour-card-header { padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
         #tour-step-1 .tour-subpanel { padding: 0.65rem 0.8rem; }
         #tour-step-1 .tour-subpanel-title { margin-bottom: 0.4rem; }
         #tour-step-1 .form-label { margin-bottom: 0.3rem; }
@@ -474,6 +475,7 @@
         .tour-card-day-status .tour-stop-chip { color: #155f4b; }
         .tour-other-day-badge { color: #0369a1; }
         .tour-place-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        #tour-day-editor .tour-highlight-item .form-check-label { line-height: 1.25; }
         #tour-day-editor .tour-highlight-item > .tour-option { height: auto; padding: 0.6rem 0.7rem; }
 
         label.tour-option {
@@ -534,8 +536,10 @@
             background: var(--tour-primary-soft);
             border: 1px solid var(--tour-primary-border);
             border-radius: 0.85rem;
-            padding: 1.125rem;
+            padding: 0.75rem 0.875rem;
         }
+        #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
+        #tour-ai-helper textarea { min-height: 52px; padding: 0.4rem 0.65rem; }
 
         /* Theme Buttons */
         .tour-btn-primary {
@@ -993,15 +997,15 @@
 
                         <div id="tour-ai-helper" class="tour-ai-box mb-3">
                             <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
-                            <p class="small tour-muted mb-2">Describe the trip you want. We’ll use your dates, group size, start place, and current plan too. You can review and change the draft before continuing.</p>
+                            <p class="small tour-muted mb-1">We’ll use your dates, group size, start location, and current plan. Review the draft before applying it.</p>
                             <label for="tour-prompt" class="form-label">What should your trip include?</label>
                             <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
                                 placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
-                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
                                 <button id="tour-ai-suggest" class="btn tour-btn-outline" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i><span id="tour-ai-button-label">Create my trip plan</span></button>
                                 <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
                             </div>
-                            <div id="tour-ai-preview" class="mt-3" hidden></div>
+                            <div id="tour-ai-preview" class="mt-2" hidden></div>
                         </div>
 
                         <div id="tour-day-settings" hidden></div>
