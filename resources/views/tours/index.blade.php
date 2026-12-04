@@ -541,7 +541,7 @@
             padding: 0.75rem 0.875rem;
         }
         #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
-        #tour-ai-helper textarea { min-height: 52px; max-height: 240px; overflow-y: auto; padding: 0.4rem 0.65rem; }
+        #tour-ai-helper textarea { min-height: 52px; overflow-y: hidden; padding: 0.4rem 0.65rem; }
         #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
         .tour-ai-preview { padding: 0.55rem; border: 1px solid var(--tour-border); border-radius: 0.75rem; background: var(--tour-surface); }
         .tour-ai-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
@@ -2146,7 +2146,14 @@
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
                 document.getElementById('tour-ai-button-label').textContent = stopCount ? 'Improve my trip plan' : 'Create my trip plan';
                 const optActions = document.getElementById('tour-optimize-actions');
-                if (optActions) optActions.hidden = destinationList.querySelectorAll('.tour-destination:checked').length < 2;
+                const selectedDestinationCount = destinationList.querySelectorAll('.tour-destination:checked').length;
+                const movableOvernights = [...daySettings.querySelectorAll('.tour-day-end')].slice(0, -1)
+                    .map(select => select.value).filter((id, index, ids) => id && id !== startSelect.value && ids.indexOf(id) === index);
+                const optimizeRouteButton = document.getElementById('tour-optimize-route');
+                const optimizePlanButton = document.getElementById('tour-optimize-plan');
+                if (optimizeRouteButton) optimizeRouteButton.hidden = selectedDestinationCount < 2;
+                if (optimizePlanButton) optimizePlanButton.hidden = selectedDestinationCount < 2 && movableOvernights.length < 2;
+                if (optActions) optActions.hidden = optimizeRouteButton?.hidden && optimizePlanButton?.hidden;
                 itineraryDaysSummary.innerHTML = Array.from({ length: totalDays }, (_, index) => {
                     const day = index + 1;
                     const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
@@ -3139,7 +3146,7 @@
             const promptField = document.getElementById('tour-prompt');
             const resizePromptField = () => {
                 promptField.style.height = 'auto';
-                promptField.style.height = `${Math.min(promptField.scrollHeight, 240)}px`;
+                promptField.style.height = `${promptField.scrollHeight}px`;
             };
             promptField.addEventListener('input', resizePromptField);
             resizePromptField();
@@ -3530,18 +3537,19 @@
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const startPt = tourLocationPoint(destinations.get(String(startSelect.value))?.location);
                 const checked = [...destinationList.querySelectorAll('.tour-destination:checked')];
-                if (checked.length < 2) {
-                    showError('Add at least two destinations before optimizing the entire plan.');
-                    return;
-                }
                 clearError();
                 savePreOptimizeSnapshot();
-                const ordered = orderDestinationsNearest(startPt, checked.map(input => ({
-                    input,
-                    card: input.closest('.tour-highlight-item'),
-                    id: input.value,
-                    pt: tourLocationPoint(destinations.get(String(input.value))?.location),
-                })));
+                const ordered = checked.length >= 2
+                    ? orderDestinationsNearest(startPt, checked.map(input => ({
+                        input,
+                        card: input.closest('.tour-highlight-item'),
+                        id: input.value,
+                        pt: tourLocationPoint(destinations.get(String(input.value))?.location),
+                    })))
+                    : orderDestinationsNearest(startPt, [...daySettings.querySelectorAll('.tour-day-end')].slice(0, -1)
+                        .map(select => select.value).filter((id, index, ids) => id && id !== startSelect.value && ids.indexOf(id) === index)
+                        .map(id => ({ id, pt: tourLocationPoint(destinations.get(String(id))?.location) })));
+                if (ordered.length < 2) return;
                 // Reorder cards in DOM so itineraryDays(), map, and chips follow the optimal order
                 ordered.forEach(entry => { if (entry.card) destinationList.appendChild(entry.card); });
                 // Distribute evenly across days and update overnight locations to each day's last stop
@@ -3550,7 +3558,7 @@
                 for (let d = 1; d <= days; d++) {
                     const slice = ordered.slice((d - 1) * perDay, d * perDay);
                     slice.forEach(entry => {
-                        const daySel = document.getElementById(`tour-place-day-${entry.input.id.replace('tour-destination-', '')}`);
+                        const daySel = entry.input && document.getElementById(`tour-place-day-${entry.input.id.replace('tour-destination-', '')}`);
                         if (daySel) daySel.value = String(d);
                     });
                     const endSel = document.getElementById(`tour-day-end-${d}`);
@@ -3565,6 +3573,7 @@
                 syncRoundTripEnd();
                 syncActivityDaysFromDestinations();
                 syncStopDaySelectors();
+                renderTourItinerarySummary();
                 renderSelectedTourMap();
                 renderTourSummaryDetails();
                 invalidateDisplayedQuote();
