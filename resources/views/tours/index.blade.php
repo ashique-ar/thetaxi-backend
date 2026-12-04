@@ -950,7 +950,7 @@
 
                     <div id="tour-ai-helper" class="tour-ai-box">
                         <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
-                        <p class="small tour-muted mb-1">We’ll use your dates, group size, start location, and current plan. Review the draft before applying it.</p>
+                        <p class="small tour-muted mb-1">Your description comes first. Trip settings and your current plan fill in details only when your description leaves them out.</p>
                         <label for="tour-prompt" class="form-label">What should your trip include?</label>
                         <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
                             placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
@@ -2672,7 +2672,7 @@
                     const selected = String(classSelect.value) === classId;
                     const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
                     const routePrice = classRoutePrices.get(String(item.id));
-                    const routePriceMarkup = routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))
+                    const routePriceMarkup = disabled ? '' : routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))
                         ? `<span class="tour-class-price"><small>ROUTE PRICE</small><strong>${escapeHtml(routePrice.currency || 'LKR')} ${formatTourMoney(routePrice.total_amount, routePrice.currency || 'LKR')}</strong></span>`
                         : routePrice?.status === 'quotation_required'
                             ? `<span class="tour-class-price"><small>PRICE</small><strong>Price on request</strong></span>`
