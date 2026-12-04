@@ -9,7 +9,9 @@
 
     <!-- Bootstrap CSS -->
     <link href="{{ asset('assets/css/bootstrap.min.css') }}" rel="stylesheet">
-    <link href="{{ asset('assets/css/jquery-ui.css') }}" rel="stylesheet">
+    @if (request()->routeIs('point-to-point'))
+        <link href="{{ asset('assets/css/jquery-ui.css') }}" rel="stylesheet">
+    @endif
     <!-- Bootstrap Icon CSS -->
     <link href="{{ asset('assets/css/bootstrap-icons.css') }}" rel="stylesheet">
     <!-- CSS -->
@@ -343,7 +345,9 @@ $themeContentType = request()->route('contentType');
     @include(theme_partial('footer'))
 
     <script src="{{ asset('assets/js/jquery-3.7.1.min.js') }}"></script>
-    <script src="{{ asset('assets/js/jquery-ui.js') }}"></script>
+    @if (request()->routeIs('point-to-point'))
+        <script src="{{ asset('assets/js/jquery-ui.js') }}"></script>
+    @endif
     <script src="{{ asset('assets/js/moment.min.js') }}"></script>
     <script src="{{ asset('assets/js/daterangepicker.min.js') }}"></script>
 
