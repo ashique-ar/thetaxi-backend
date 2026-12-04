@@ -211,9 +211,11 @@
             border-bottom: 1px solid #f1f5f9;
         }
 
-        #tour-step-1 .tour-card-header { padding-bottom: 0.75rem; margin-bottom: 1rem; }
-        #tour-step-1 .tour-subpanel { padding: 0.75rem 0.875rem; }
-        #tour-step-1 .tour-subpanel-title { margin-bottom: 0.5rem; }
+        #tour-step-1 .tour-card-header { padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+        #tour-step-1 .tour-subpanel { padding: 0.65rem 0.8rem; }
+        #tour-step-1 .tour-subpanel-title { margin-bottom: 0.4rem; }
+        #tour-step-1 .form-label { margin-bottom: 0.3rem; }
+        #tour-step-1 .form-control { min-height: 44px; padding: 0.45rem 0.7rem; font-size: 1rem !important; line-height: 1.4; }
 
         .tour-step-badge {
             width: 2.125rem;
@@ -376,8 +378,7 @@
             border-radius: 0 !important;
             text-align: center;
             font-weight: 700;
-            padding-left: 0.25rem;
-            padding-right: 0.25rem;
+            padding: 0.45rem 0.25rem !important;
             min-width: 0;
             box-shadow: none !important;
             -moz-appearance: textfield;
@@ -429,11 +430,16 @@
         .tour-location-trigger:hover:not(:disabled) { border-bottom-color: var(--tour-primary); color: var(--tour-primary-dark); }
         .tour-location-trigger:focus-visible { outline: 3px solid var(--tour-primary-ring); outline-offset: 3px; border-radius: 2px; }
         .tour-location-trigger:disabled { border-bottom-color: transparent; color: #14213d; cursor: default; }
-        .tour-location-picker { position: fixed; z-index: 1100; width: min(22rem, calc(100vw - 1.5rem)); padding: 0.75rem; border: 1px solid #dbe3ed; border-radius: 0.85rem; background: #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18); }
-        .tour-location-picker-options { max-height: min(18rem, 45vh); overflow-y: auto; margin-top: 0.5rem; }
-        .tour-location-option { display: flex; width: 100%; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.55rem 0.65rem; border: 0; border-radius: 0.55rem; background: transparent; color: var(--tour-ink); text-align: left; }
+        .tour-location-picker { position: fixed; z-index: 1100; width: max-content; min-width: min(14rem, calc(100vw - 1.5rem)); max-width: min(21rem, calc(100vw - 1.5rem)); padding: 0.45rem; border: 1px solid #dbe3ed; border-radius: 0.75rem; background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); }
+        .tour-location-picker > div:first-child { margin-bottom: 0.35rem !important; }
+        .tour-location-picker > div:first-child strong { font-size: 0.76rem; }
+        .tour-location-picker > div:first-child .btn-close { width: 0.6rem; height: 0.6rem; padding: 0.2rem; }
+        .tour-location-picker .form-control-sm { min-height: 32px; padding: 0.3rem 0.5rem; font-size: 0.76rem; }
+        .tour-location-picker-options { max-height: min(14rem, 40vh); overflow-y: auto; margin-top: 0.3rem; }
+        .tour-location-option { display: flex; width: 100%; align-items: baseline; gap: 0.35rem; padding: 0.34rem 0.45rem; border: 0; border-radius: 0.45rem; background: transparent; color: var(--tour-ink); text-align: left; }
+        .tour-location-option span { min-width: 0; overflow: hidden; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
         .tour-location-option:hover, .tour-location-option[aria-selected="true"] { background: #eff6ff; color: var(--tour-primary-dark); }
-        .tour-location-option small { color: var(--tour-muted); }
+        .tour-location-option small { min-width: 0; overflow: hidden; color: var(--tour-muted); font-size: 0.66rem; text-overflow: ellipsis; white-space: nowrap; }
         .tour-itinerary-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.1rem !important; font-size: 0.72rem; line-height: 1.15; color: var(--tour-muted); }
         .tour-itinerary-warning { display: flex; width: fit-content; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 0.4rem; padding: 0.25rem 0.55rem; margin-top: 0.4rem; }
         .tour-text-action { background: none; border: 0; padding: 0; color: var(--tour-primary); font-size: 0.8rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
@@ -459,12 +465,12 @@
         .tour-category-scroll::-webkit-scrollbar { display: none; }
         .tour-stop-chip { border: 0; border-radius: 999px; padding: 0 0.6rem; background: #eef8f4; color: #155f4b; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.3rem; }
         .tour-stop-chip:hover { background: #dcfce7; }
-        .tour-category-chip { border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 34px; font-size: 0.78rem; font-weight: 600; }
+        .tour-category-chip { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 38px; padding: 0.35rem 0.7rem; line-height: 1.2; font-size: 0.78rem; font-weight: 600; }
         .tour-category-chip.active { background: #14213d; border-color: #14213d; color: #fff; }
         .tour-highlight-category { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tour-primary); background: var(--tour-primary-soft); border-radius: 999px; padding: 0.18rem 0.45rem; }
         .tour-other-day-badge { display: inline-block; font-size: 0.65rem; font-weight: 700; color: #0369a1; background: #e0f2fe; border-radius: 999px; padding: 0.18rem 0.5rem; }
         .tour-place-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        #tour-day-editor .tour-highlight-item > .tour-option { padding: 0.65rem 0.75rem; }
+        #tour-day-editor .tour-highlight-item > .tour-option { height: auto; padding: 0.6rem 0.7rem; }
 
         label.tour-option {
             cursor: pointer;
@@ -2158,9 +2164,11 @@
                 locationPicker.hidden = false;
                 trigger.setAttribute('aria-expanded', 'true');
                 const rect = trigger.getBoundingClientRect();
-                const width = Math.min(352, window.innerWidth - 24);
+                const longestPlaceLabel = (catalogue?.destinations || []).reduce((longest, item) => Math.max(longest, `${item.name} ${item.category || item.location?.city || ''}`.length), 0);
+                const contentWidth = Math.min(336, Math.max(224, longestPlaceLabel * 6.1 + 52));
+                const width = Math.min(Math.max(rect.width, contentWidth), window.innerWidth - 24);
                 const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
-                const estimatedHeight = Math.min(420, locationOptions.childElementCount * 54 + 112);
+                const estimatedHeight = Math.min(320, locationOptions.childElementCount * 39 + 90);
                 const top = rect.bottom + estimatedHeight + 12 > window.innerHeight ? Math.max(12, rect.top - estimatedHeight - 8) : rect.bottom + 8;
                 locationPicker.style.width = `${width}px`;
                 locationPicker.style.left = `${left}px`;

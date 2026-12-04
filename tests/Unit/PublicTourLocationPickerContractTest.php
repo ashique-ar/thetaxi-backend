@@ -13,6 +13,8 @@ class PublicTourLocationPickerContractTest extends TestCase
         self::assertStringContainsString('data-location-trigger', $view);
         self::assertStringContainsString('id="tour-location-picker"', $view);
         self::assertStringContainsString('id="tour-location-search"', $view);
+        self::assertStringContainsString('longestPlaceLabel', $view);
+        self::assertStringContainsString('tour-location-option small', $view);
         self::assertStringNotContainsString('tour-day-end-visible', $view);
         self::assertStringNotContainsString('tour-itinerary-endpoint', $view);
     }
