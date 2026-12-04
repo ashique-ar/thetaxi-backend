@@ -430,7 +430,7 @@
         .tour-text-action:hover { text-decoration: underline; color: var(--tour-primary-dark); }
         .tour-itinerary-actions { color: var(--tour-primary); font-size: 0.78rem; font-weight: 600; background: none; border: 0; padding: 0.15rem 0; display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; }
         .tour-itinerary-actions:hover { text-decoration: underline; color: var(--tour-primary-dark); }
-        .tour-itinerary-endpoint { font-size: 0.75rem; white-space: nowrap; }
+        .tour-itinerary-endpoint { font-size: 0.75rem; width: 15rem; max-width: 100%; }
 
         /* Edit Day Modal Redesign */
         #tour-day-editor .modal-dialog { max-height: calc(100dvh - 2rem); }
@@ -932,17 +932,6 @@
                             </div>
                         </div>
 
-                        <fieldset class="tour-subpanel mb-3" aria-labelledby="tour-locations-title">
-                            <legend id="tour-locations-title" class="tour-subpanel-title">Trip locations</legend>
-                            <div class="row g-2">
-                                <div class="col-md-6">
-                                    <label for="tour-start" class="form-label mb-1">Tour starts at *</label>
-                                    <select id="tour-start" class="form-select no-nice tour-location-select" required><option value="">Choose a place</option></select>
-                                </div>
-                                <div id="tour-day-settings" class="col-12 row g-3 m-0" aria-live="polite"></div>
-                            </div>
-                        </fieldset>
-
                         <!-- Party Size & Baggage Sub-panel -->
                         <fieldset class="tour-subpanel mb-3">
                             <legend class="tour-subpanel-title">People &amp; Luggage</legend>
@@ -1012,6 +1001,8 @@
                             <span id="tour-stop-count" class="badge rounded-pill text-bg-light border">0 stops added</span>
                         </div>
 
+                        <div id="tour-day-settings" hidden></div>
+
                         <div class="tour-subpanel mb-4">
                             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
                                 <div>
@@ -1030,6 +1021,12 @@
                                     </button>
                                 </div>
                             </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-6">
+                                    <label for="tour-start" class="form-label mb-1">Tour starts at *</label>
+                                    <select id="tour-start" class="form-select no-nice tour-location-select" required><option value="">Choose a place</option></select>
+                                </div>
+                            </div>
                             <div id="tour-quick-templates" class="mb-3" hidden></div>
                             <div id="tour-itinerary-days" aria-live="polite"></div>
                         </div>
@@ -1040,7 +1037,7 @@
                                     <div class="modal-header">
                                         <div>
                                             <h2 class="modal-title fs-5 fw-bold" id="tour-day-editor-title">Edit Day 1</h2>
-                                            <p class="small tour-muted mb-0">Pick where this day ends and add places or activities for this day.</p>
+                                            <p class="small tour-muted mb-0">Add places and activities to visit on this day.</p>
                                         </div>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
@@ -2097,10 +2094,12 @@
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
                 const optActions = document.getElementById('tour-optimize-actions');
                 if (optActions) optActions.hidden = destinationList.querySelectorAll('.tour-destination:checked').length < 2;
+                itineraryDaysSummary.querySelectorAll('.tour-day-end-visible').forEach(destroyTourSearch);
                 itineraryDaysSummary.innerHTML = Array.from({ length: totalDays }, (_, index) => {
                     const day = index + 1;
                     const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
                     const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
+                    const endControl = daySettings.querySelector(`.tour-day-end[data-day="${day}"]`);
                     const startItem = destinations.get(String(startId));
                     const endItem = destinations.get(String(endId));
                     const startName = startItem?.name || 'Choose a start place';
@@ -2124,9 +2123,20 @@
                     } else if (metrics.detourKm > 85) {
                         warningHtml = `<div class="tour-itinerary-warning"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i><span>Includes a ~${metrics.detourKm} km detour off the direct route.</span></div>`;
                     }
-                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="d-flex flex-wrap align-items-center gap-1"><span class="tour-day-badge">Day ${day}</span><div><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">From</span><span class="tour-itinerary-route-place">${escapeHtml(startName)}</span><span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span><span class="tour-itinerary-route-place">${escapeHtml(endName)}</span></div>${metaParts.length ? `<div class="tour-itinerary-meta"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}</div></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><span class="small tour-muted">${day === totalDays ? 'Finish' : `Overnight: ${escapeHtml(endName)}`}</span><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button><button type="button" class="tour-itinerary-actions text-danger" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></div></div>${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
+                    const endOptions = [...(endControl?.options || [])].map(option => `<option value="${escapeHtml(option.value)}" ${String(option.value) === String(endId) ? 'selected' : ''}>${escapeHtml(option.textContent)}</option>`).join('');
+                    const endLabel = day === totalDays ? 'Finish location' : `Day ${day} overnight location`;
+                    return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-day-badge">Day ${day}</span><div><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">From</span><span class="tour-itinerary-route-place">${escapeHtml(startName)}</span><span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span><span class="tour-itinerary-route-place">${escapeHtml(endName)}</span></div>${metaParts.length ? `<div class="tour-itinerary-meta"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}</div></div><div class="tour-itinerary-endpoint"><label for="tour-day-end-inline-${day}" class="form-label mb-1">${endLabel}</label><select id="tour-day-end-inline-${day}" class="form-select form-select-sm tour-day-end-visible tour-location-select" data-day="${day}" ${endControl?.disabled ? 'disabled' : ''}>${endOptions}</select></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button><button type="button" class="tour-itinerary-actions text-danger" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></div></div>${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
                 }).join('');
+                itineraryDaysSummary.querySelectorAll('.tour-day-end-visible').forEach(select => { if (!select.disabled) enhanceTourSearch(select, 'Search a listed place'); });
             }
+            itineraryDaysSummary.addEventListener('change', event => {
+                const visibleEnd = event.target.closest('.tour-day-end-visible');
+                if (!visibleEnd) return;
+                const storedEnd = daySettings.querySelector(`.tour-day-end[data-day="${visibleEnd.dataset.day}"]`);
+                if (!storedEnd) return;
+                storedEnd.value = visibleEnd.value;
+                storedEnd.dispatchEvent(new Event('change', { bubbles: true }));
+            });
             itineraryDaysSummary.addEventListener('click', event => {
                 const deleteDay = event.target.closest('[data-delete-day]');
                 if (deleteDay) { deleteTourDay(Number(deleteDay.dataset.deleteDay)); return; }

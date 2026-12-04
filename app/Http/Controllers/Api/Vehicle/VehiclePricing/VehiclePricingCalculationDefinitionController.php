@@ -1495,6 +1495,7 @@ class VehiclePricingCalculationDefinitionController extends Controller
                 ['name' => 'duration_minutes', 'type' => 'duration', 'description' => 'Service duration in minutes', 'is_required' => false, 'default_value' => 0, 'category' => 'duration'],
                 ['name' => 'duration_days', 'type' => 'duration', 'description' => 'Service duration in days', 'is_required' => false, 'default_value' => 0, 'category' => 'duration'],
                 ['name' => 'number_of_days', 'type' => 'duration', 'description' => 'Billable whole-day count derived from exact booking minutes', 'is_required' => false, 'default_value' => 1, 'category' => 'duration'],
+                ...($serviceType->code === 'tours' ? [['name' => 'driver_accommodation_nights', 'type' => 'number', 'description' => 'Tour nights requiring driver accommodation', 'is_required' => false, 'default_value' => 0, 'category' => 'duration']] : []),
                 ...VehiclePricingCalculationDefinition::systemDistanceVariables(),
                 ['name' => 'package_included_hours', 'type' => 'duration', 'description' => 'Hours included by the selected service package', 'is_required' => false, 'default_value' => 0, 'category' => 'duration'],
                 ['name' => 'package_has_hour_limit', 'type' => 'number', 'description' => 'Selected package hour-limit flag (1 when extra hours apply, otherwise 0)', 'is_required' => false, 'default_value' => 0, 'category' => 'duration'],

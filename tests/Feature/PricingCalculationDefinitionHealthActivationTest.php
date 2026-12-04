@@ -429,6 +429,7 @@ it('registers health before the dynamic definition route', function () {
 });
 
 it('publishes the final-pricing runtime variables used by formulas and conditions', function () {
+    DB::table('service_types')->where('id', $this->serviceId)->update(['code' => 'tours']);
     $controller = app(VehiclePricingCalculationDefinitionController::class);
     $response = $controller->getAvailableVariables($this->serviceId);
     $variables = collect($response->getData(true)['data'])->keyBy('name');
@@ -439,6 +440,7 @@ it('publishes the final-pricing runtime variables used by formulas and condition
         'package_included_hours', 'package_has_hour_limit',
         'manual_additional_charge', 'late_return_fee', 'is_weekend', 'is_holiday',
         'month', 'day_of_week', 'customer_type',
+        'driver_accommodation_nights',
     ] as $name) {
         expect($variables)->toHaveKey($name);
     }
