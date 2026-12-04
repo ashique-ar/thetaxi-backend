@@ -35,7 +35,7 @@
                             </div>
                             <div class="mt-1 flex flex-wrap items-center gap-2">
                                 <span class="rounded-md bg-checkout-accent-soft px-2 py-0.5 text-[10px] font-semibold text-checkout-accent">Tour</span>
-                                <span class="text-xs text-slate-500">{{ $item['days'] }} {{ (int) $item['days'] === 1 ? 'day' : 'days' }} · {{ $tourPlanPendingRouteSummary['vehicle_class'] ?? 'Vehicle class' }}</span>
+                                <span class="text-xs text-slate-500">{{ $item['days'] }} {{ \Illuminate\Support\Str::plural('Day', (int) $item['days']) }} / {{ max(0, (int) $item['days'] - 1) }} {{ \Illuminate\Support\Str::plural('Night', max(0, (int) $item['days'] - 1)) }} · {{ $tourPlanPendingRouteSummary['vehicle_class'] ?? 'Vehicle class' }}</span>
                             </div>
                             <p class="mt-1 text-xs text-slate-500">{{ \Carbon\Carbon::parse($item['pickup_date'])->format('M d, Y') }} – {{ \Carbon\Carbon::parse($item['return_date'])->format('M d, Y') }}</p>
                             <p class="mt-1 text-xs text-slate-500">{{ $item['adult_count'] }} adults · {{ $item['child_count'] }} children · {{ $item['luggage_count'] }} bags @if (!empty($item['child_seat_count'])) · {{ $item['child_seat_count'] }} child seats @endif</p>
@@ -56,7 +56,7 @@
                                 <p class="v2-tour-itinerary-title">Tour itinerary</p>
                                 @foreach ($tourPlanPendingRouteSummary['days'] as $tourDay)
                                     <div class="v2-tour-day">
-                                        <p class="v2-tour-day-route"><strong>Day {{ $tourDay['day_number'] }} · {{ $tourDay['start_time'] }}</strong> · {{ collect(array_merge([$tourDay['route']['from']], array_column($tourDay['route']['via'], 'name'), [$tourDay['route']['to']]))->implode(' → ') }}</p>
+                                        <p class="v2-tour-day-route"><strong>Day {{ $tourDay['day_number'] }}@if (!empty($tourDay['service_date'])) · {{ \Carbon\Carbon::parse($tourDay['service_date'])->format('M j, Y') }}@endif · {{ $tourDay['start_time'] }}</strong> · {{ collect(array_merge([$tourDay['route']['from']], array_column($tourDay['route']['via'], 'name'), [$tourDay['route']['to']]))->implode(' → ') }}</p>
                                         <p class="v2-tour-day-meta">@if (is_numeric($tourDay['distance_km'] ?? null)){{ number_format((float) $tourDay['distance_km'], 1) }} km @else Distance unavailable @endif @if (is_numeric($tourDay['drive_seconds'] ?? null))· {{ intdiv((int) $tourDay['drive_seconds'], 3600) }}h {{ intdiv(((int) $tourDay['drive_seconds']) % 3600, 60) }}m drive @endif</p>
                                     </div>
                                 @endforeach

@@ -66,6 +66,24 @@ class TourRoutePlannerTest extends TestCase
         return $extra + ['id' => $id, 'latitude' => $latitude, 'longitude' => 80.0, 'visit_minutes' => 0];
     }
 
+    public function test_day_optimization_keeps_visits_with_their_saved_overnight_plan(): void
+    {
+        $maps = $this->createMock(GoogleMapsService::class);
+        $maps->method('distanceAndDuration')->willReturnCallback(fn (array $from, array $to): array => [
+            'distance_km' => abs($from['lat'] - $to['lat']), 'duration_seconds' => 60,
+        ]);
+        $days = [
+            ['day_number' => 1, 'start_time' => '09:00', 'locked' => false, 'start' => $this->stop('day-1-start', 0), 'end' => $this->stop('overnight-1', 0), 'visits' => [$this->stop('day-1-visit', 20)]],
+            ['day_number' => 2, 'start_time' => '09:00', 'locked' => false, 'start' => $this->stop('day-2-start', 10), 'end' => $this->stop('day-2-end', 10), 'visits' => [$this->stop('day-2-visit', 11)]],
+        ];
+
+        $result = (new TourRoutePlanner($maps))->suggestDays($days);
+
+        self::assertSame(['day-1-visit'], $result['days'][0]['suggested_stop_ids']);
+        self::assertSame(['day-2-visit'], $result['days'][1]['suggested_stop_ids']);
+        self::assertSame('overnight-1', $result['days'][0]['suggested']['stops'][2]['id']);
+    }
+
     public function test_keeps_locked_visits_in_place(): void
     {
         $maps = $this->createMock(GoogleMapsService::class);

@@ -511,10 +511,15 @@ class TourItineraryTest extends TestCase
             return ['status' => 'ready', 'original' => $original, 'suggested' => $suggested, 'changed' => $suggestedStops !== $stops, 'issues' => []];
         });
         $pricing = $this->createMock(BookingFlowService::class);
-        $pricing->expects(self::exactly(2))->method('calculateDynamicPricing')->willReturnOnConsecutiveCalls(
+        $pricing->expects(self::exactly(2))->method('calculateDynamicPricing')
+            ->with(self::callback(function (array $inputs): bool {
+                self::assertSame(1, $inputs['driver_accommodation_nights']);
+                return true;
+            }), false)
+            ->willReturnOnConsecutiveCalls(
             ['total_amount' => 52000, 'calculation_metadata' => ['definition_used' => 'tours-definition']],
             ['total_amount' => 50000, 'calculation_metadata' => ['definition_used' => 'tours-definition']]
-        );
+            );
         $currency = $this->createMock(CurrencyService::class);
         $currency->method('getBookingBaseCurrency')->willReturn('LKR');
         $currency->method('convertPricingStructure')->willReturnArgument(0);

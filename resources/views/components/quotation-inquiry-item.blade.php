@@ -5,6 +5,9 @@
     $form = (array) ($payload['form'] ?? []);
     $isTour = in_array($inquiry->inquiry_type, ['tour_review', 'tour_quotation'], true);
     $days = (array) ($payload['days'] ?? []);
+    $durationDays = max(1, (int) ($payload['duration_days'] ?? count($days)));
+    $durationNights = max(0, $durationDays - 1);
+    $durationLabel = $durationDays.' '.\Illuminate\Support\Str::plural('Day', $durationDays).' / '.$durationNights.' '.\Illuminate\Support\Str::plural('Night', $durationNights);
     $routeSummary = (array) ($payload['route_summary'] ?? []);
     $party = (array) ($payload['party'] ?? []);
     $vehicleName = $payload['vehicle_group_name'] ?? $payload['vehicle_class'] ?? 'Vehicle to be confirmed';
@@ -27,13 +30,13 @@
         @endif
         <table class="info-table" style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;">
             @if (!empty($payload['start_date']))<tr><td style="padding:6px 0;color:#475569;">Start date</td><td style="padding:6px 0;">{{ \Carbon\Carbon::parse($payload['start_date'])->format('M d, Y') }}</td></tr>@endif
-            @if (!empty($payload['duration_days']))<tr><td style="padding:6px 0;color:#475569;">Duration</td><td style="padding:6px 0;">{{ $payload['duration_days'] }} {{ (int) $payload['duration_days'] === 1 ? 'day' : 'days' }}</td></tr>@endif
+            @if (!empty($payload['duration_days']))<tr><td style="padding:6px 0;color:#475569;">Duration</td><td style="padding:6px 0;">{{ $durationLabel }}</td></tr>@endif
             <tr><td style="padding:6px 0;color:#475569;">Travellers</td><td style="padding:6px 0;">{{ (int) ($party['adults'] ?? 0) }} adults{{ !empty($party['children']) ? ', ' . (int) $party['children'] . ' children' : '' }}{{ !empty($party['luggage']) ? ', ' . (int) $party['luggage'] . ' bags' : '' }}</td></tr>
         </table>
         @foreach ($days as $day)
             @php($route = \App\Support\Tours\TourRouteFormatter::summary((array) $day))
             <div style="margin-top:8px;padding:9px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#f8fafc;font-size:13px;">
-                <strong>Day {{ $day['day_number'] ?? $loop->iteration }}</strong> · From {{ $route['from'] }} → To {{ $route['to'] }}
+                <strong>Day {{ $day['day_number'] ?? $loop->iteration }}@if (!empty($day['service_date'] ?? $day['date'] ?? null)) · {{ \Carbon\Carbon::parse($day['service_date'] ?? $day['date'])->format('M j, Y') }}@endif</strong> · From {{ $route['from'] }} → To {{ $route['to'] }}
                 @if (is_numeric($day['distance_km'] ?? null) || is_numeric($day['drive_seconds'] ?? null))
                     <div style="margin-top:3px;color:#64748b;">@if (is_numeric($day['distance_km'] ?? null)){{ number_format((float) $day['distance_km'], 1) }} km @endif @if (is_numeric($day['distance_km'] ?? null) && is_numeric($day['drive_seconds'] ?? null))· @endif @if (is_numeric($day['drive_seconds'] ?? null))Estimated driving {{ floor((int) $day['drive_seconds'] / 3600) }}h {{ floor(((int) $day['drive_seconds'] % 3600) / 60) }}m @endif</div>
                 @endif

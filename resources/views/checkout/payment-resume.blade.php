@@ -227,8 +227,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="duration-info">
-                                                    <span class="duration-badge">{{ $item['duration_days'] ?? 'N/A' }}
-                                                        Days</span>
+                                                    <span class="duration-badge">{{ $item['duration_days'] ?? 'N/A' }} {{ \Illuminate\Support\Str::plural('Day', (int) ($item['duration_days'] ?? 1)) }}@if (!empty($item['is_tour'])) / {{ max(0, (int) ($item['duration_days'] ?? 1) - 1) }} {{ \Illuminate\Support\Str::plural('Night', max(0, (int) ($item['duration_days'] ?? 1) - 1)) }}@endif</span>
                                                 </div>
                                             </div>
 

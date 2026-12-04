@@ -407,6 +407,7 @@ class VehiclePricingCalculationDefinition extends Model
         }
         // Other charges (decoration, waiting, stops, etc.)
         $otherCharges = [
+            'driver_accommodation_rate' => 'Driver accommodation',
             'decoration_charge' => 'Vehicle decoration',
             'waiting_charge_per_hour' => 'Waiting charges',
             'waiting_charge_per_minute' => 'Waiting charges',
@@ -418,6 +419,7 @@ class VehiclePricingCalculationDefinition extends Model
         ];
 
         $quantityVariables = [
+            'driver_accommodation_rate' => ['driver_accommodation_nights', 'nights'],
             'waiting_charge_per_hour' => ['waiting_hours', 'hours'],
             'waiting_charge_per_minute' => ['waiting_minutes', 'minutes'],
             'overtime_rate_per_hour' => ['overtime_hours', 'hours'],
@@ -995,6 +997,11 @@ class VehiclePricingCalculationDefinition extends Model
      */
     private function resolveVariable(string $varName, string $varType, array $inputs, $defaultValue = null, ?array $slabInfo = null, ?array $appliedCustomizations = null, ?array $servicePackageInfo = null, ?array $districtInfo = null): ?float
     {
+        if ($varName === 'driver_accommodation_nights'
+            && is_numeric(($tourLock = $this->tourPricingLock($inputs))['resolved_variables'][$varName] ?? null)) {
+            return (float) $tourLock['resolved_variables'][$varName];
+        }
+
         if (($varName === 'package_included_km' || in_array($varType, ['slab_rate', 'common_rate'], true))
             && ($tourLock = $this->tourPricingLock($inputs)) !== null) {
             $acceptedValue = $varName === 'package_included_km'

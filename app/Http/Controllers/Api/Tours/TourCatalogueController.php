@@ -165,6 +165,17 @@ class TourCatalogueController extends Controller
             'duration_days' => 'required|integer|min:1|max:14',
             'start_date' => 'nullable|date|after_or_equal:today',
             'interests' => 'nullable|string|max:500',
+            'prompt' => 'nullable|string|max:2000',
+            'preferences' => 'nullable|array|max:32',
+            'preferences.*' => 'nullable|string|max:4000',
+            'start_time' => 'nullable|date_format:H:i',
+            'adults' => 'nullable|integer|min:0|max:100',
+            'children' => 'nullable|integer|min:0|max:100',
+            'luggage' => 'nullable|integer|min:0|max:100',
+            'start_destination_id' => 'nullable|uuid',
+            'round_trip' => 'nullable|boolean',
+            'overnight_destination_ids' => 'nullable|array|max:14',
+            'overnight_destination_ids.*' => 'nullable|uuid',
         ]);
         abort_unless(filter_var(app(WebsiteSettingsService::class)->get('tour_ai_itinerary_enabled', false), FILTER_VALIDATE_BOOL), 404);
         $service = app(WebsiteSettingsService::class)->getTourService(true);
@@ -194,10 +205,54 @@ class TourCatalogueController extends Controller
         try {
             $suggestion = $ai->suggestTourItinerary([
                 'duration_days' => (int) $data['duration_days'],
+                'today' => today()->toDateString(),
+                'timezone' => 'Asia/Colombo',
                 'start_date' => $data['start_date'] ?? null,
                 'interests' => trim((string) ($data['interests'] ?? '')),
+                'request' => trim((string) ($data['prompt'] ?? '')),
+                'preferences' => $data['preferences'] ?? [],
+                'start_time' => $data['start_time'] ?? '09:00',
+                'adults' => (int) ($data['adults'] ?? 2),
+                'children' => (int) ($data['children'] ?? 0),
+                'luggage' => (int) ($data['luggage'] ?? 0),
+                'start_destination_id' => $data['start_destination_id'] ?? null,
+                'round_trip' => (bool) ($data['round_trip'] ?? true),
+                'overnight_destination_ids' => $data['overnight_destination_ids'] ?? [],
             ], $catalogue);
-            $days = $this->validatedAiSuggestionDays($suggestion['days'], (int) $data['duration_days'], $destinations);
+            $duration = filter_var($suggestion['duration_days'] ?? $data['duration_days'], FILTER_VALIDATE_INT);
+            if (!$duration || $duration < 1 || $duration > 14) {
+                throw new \RuntimeException('The suggestion contains an invalid trip duration.');
+            }
+            $destinationIds = $destinations->pluck('id')->map(fn($id): string => (string) $id)->all();
+            $startId = (string) ($suggestion['start_destination_id'] ?? $data['start_destination_id'] ?? '');
+            if ($startId !== '' && !in_array($startId, $destinationIds, true)) {
+                throw new \RuntimeException('The suggestion contains an unpublished start place.');
+            }
+            $startDate = $suggestion['start_date'] ?? ($data['start_date'] ?? null);
+            if ($startDate !== null && (!is_string($startDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) || $startDate < today()->toDateString() || !checkdate((int) substr($startDate, 5, 2), (int) substr($startDate, 8, 2), (int) substr($startDate, 0, 4)))) {
+                throw new \RuntimeException('The suggestion contains an invalid start date.');
+            }
+            $startTime = $suggestion['start_time'] ?? ($data['start_time'] ?? '09:00');
+            if (!is_string($startTime) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $startTime)) throw new \RuntimeException('The suggestion contains an invalid start time.');
+            $travellers = [];
+            foreach (['adults' => 2, 'children' => 0, 'luggage' => 0] as $field => $default) {
+                $value = filter_var($suggestion[$field] ?? $data[$field] ?? $default, FILTER_VALIDATE_INT);
+                if ($value === false || $value < 0 || $value > 100) throw new \RuntimeException('The suggestion contains invalid passenger or luggage details.');
+                $travellers[$field] = $value;
+            }
+            $roundTrip = $suggestion['round_trip'] ?? $data['round_trip'] ?? true;
+            if (!is_bool($roundTrip)) throw new \RuntimeException('The suggestion contains an invalid trip type.');
+            $overnights = $suggestion['overnight_destination_ids'] ?? [];
+            if (!is_array($overnights)) throw new \RuntimeException('The suggestion contains invalid overnight locations.');
+            if ($overnights && count($overnights) !== $duration) throw new \RuntimeException('The suggestion contains an incomplete set of overnight locations.');
+            $currentOvernights = $data['overnight_destination_ids'] ?? [];
+            $overnights = array_values(array_map(function (int $index) use ($overnights, $currentOvernights, $startId, $destinationIds): ?string {
+                $id = (string) ($overnights[$index] ?? $currentOvernights[$index] ?? $startId);
+                if ($id !== '' && !in_array($id, $destinationIds, true)) throw new \RuntimeException('The suggestion contains an unpublished overnight place.');
+                return $id ?: null;
+            }, range(0, $duration - 1)));
+            if ($roundTrip && $startId) $overnights[$duration - 1] = $startId;
+            $days = $this->validatedAiSuggestionDays($suggestion['days'], $duration, $destinations);
         } catch (\Throwable $exception) {
             Log::warning('Tour itinerary suggestion unavailable.', ['service_type_id' => $service->id, 'error' => $exception->getMessage()]);
             return response()->json([
@@ -207,7 +262,13 @@ class TourCatalogueController extends Controller
         }
 
         return response()->json(['success' => true, 'data' => [
-            'duration_days' => (int) $data['duration_days'],
+            'duration_days' => $duration,
+            'start_date' => $startDate,
+            'start_destination_id' => $startId ?: null,
+            'start_time' => $startTime,
+            ...$travellers,
+            'round_trip' => $roundTrip,
+            'overnight_destination_ids' => $overnights,
             'days' => $days,
             'notice' => 'AI suggestions are an editable draft. Review locations and route; they do not confirm availability, price, tickets or reservations.',
         ]]);

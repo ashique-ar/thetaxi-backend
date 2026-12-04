@@ -363,6 +363,7 @@ class TourItineraryQuoteService
             'from_time' => '00:00',
             'to_time' => '23:59',
             'duration_days' => $itinerary->duration_days,
+            'driver_accommodation_nights' => max(0, (int) $itinerary->duration_days - 1),
             'duration_minutes' => $itinerary->duration_days * 1440,
             'number_of_days' => $itinerary->duration_days,
             'journey_distance' => $distance,

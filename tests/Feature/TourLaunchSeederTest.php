@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Database\Seeders\TourLaunchSeeder;
+use Database\Seeders\TourDriverAccommodationPricingSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -123,6 +124,13 @@ class TourLaunchSeederTest extends TestCase
         app(ConsolidateTourPricingSeeder::class)->run();
         self::assertSame(1, DB::table('vehicle_pricing_calculation_definitions')->where('service_type_id', $tourId)->whereNull('deleted_at')->where('status', 'active')->count());
         self::assertSame('duration_days * slab_rate + extra_km * distance_rate', DB::table('vehicle_pricing_calculation_definitions')->where('service_type_id', $tourId)->whereNull('deleted_at')->value('formula'));
+
+        app(TourDriverAccommodationPricingSeeder::class)->run();
+        app(TourDriverAccommodationPricingSeeder::class)->run();
+        $accommodationRateId = DB::table('vehicle_pricing_common_rate_definitions')->where('service_type_id', $tourId)->where('code', 'driver_accommodation_rate')->value('id');
+        self::assertSame('LKR/night', DB::table('vehicle_pricing_common_rate_definitions')->where('id', $accommodationRateId)->value('display_unit'));
+        self::assertSame('duration_days * slab_rate + extra_km * distance_rate + driver_accommodation_nights * driver_accommodation_rate', DB::table('vehicle_pricing_calculation_definitions')->where('service_type_id', $tourId)->whereNull('deleted_at')->value('formula'));
+        self::assertSame(3500.0, (float) DB::table('vehicle_group_common_rate_pricing')->where('vehicle_class_id', 'economy-class')->where('common_rate_definition_id', $accommodationRateId)->value('value'));
     }
 
     private function createSchema(): void
@@ -194,7 +202,7 @@ class TourLaunchSeederTest extends TestCase
         DB::statement('CREATE UNIQUE INDEX vehicle_group_pricing_class_once ON vehicle_group_pricing (vehicle_class_id, slab_definition_id) WHERE vehicle_class_id IS NOT NULL AND deleted_at IS NULL');
         Schema::create('vehicle_pricing_common_rate_definitions', function (Blueprint $table): void {
             $table->string('id')->primary(); $table->string('name'); $table->string('code')->nullable(); $table->string('service_type_id')->nullable();
-            $table->string('vehicle_group_id')->nullable(); $table->string('description')->nullable(); $table->string('common_rate_type')->default('fixed_amount');
+            $table->string('vehicle_group_id')->nullable(); $table->string('description')->nullable(); $table->string('common_rate_type')->default('fixed_amount'); $table->string('display_unit')->nullable();
             $table->boolean('is_mandatory')->default(false); $table->boolean('is_active')->default(true); $table->unsignedInteger('sort_order')->default(0);
             $table->string('owner_type')->nullable(); $table->string('owner_id')->nullable(); $table->integer('priority')->default(0);
             $table->string('created_user_id')->nullable(); $table->string('updated_user_id')->nullable();

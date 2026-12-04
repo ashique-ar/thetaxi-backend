@@ -429,13 +429,31 @@ class TourCatalogueTest extends TestCase
         $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', false)->andReturn(true);
         $settings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
         app()->instance(WebsiteSettingsService::class, $settings);
+        $requestedDate = today()->addDays(2)->toDateString();
+        $suggestedDate = today()->addDays(10)->toDateString();
         $ai = \Mockery::mock(AIContentService::class);
         $ai->shouldReceive('suggestTourItinerary')->once()->with(
-            ['duration_days' => 1, 'start_date' => '2026-12-01', 'interests' => 'gardens'],
+            \Mockery::on(fn(array $trip): bool => $trip['duration_days'] === 1
+                && $trip['start_date'] === $requestedDate
+                && $trip['interests'] === 'gardens'
+                && $trip['request'] === ''
+                && $trip['start_time'] === '09:00'
+                && $trip['round_trip'] === true),
             \Mockery::on(fn(array $catalogue): bool => count($catalogue) === 1 && $catalogue[0]['id'] === $destination['id'] && !array_key_exists('latitude', $catalogue[0]))
-        )->andReturn(['days' => [['day_number' => 1, 'stops' => [['kind' => 'activity', 'catalogue_id' => $activity['id']]]]]]);
+        )->andReturn([
+            'duration_days' => 2,
+            'start_date' => $suggestedDate,
+            'start_destination_id' => $destination['id'],
+            'start_time' => '08:30', 'adults' => 2, 'children' => 1, 'luggage' => 2,
+            'round_trip' => true,
+            'overnight_destination_ids' => [$destination['id'], $destination['id']],
+            'days' => [
+                ['day_number' => 1, 'stops' => [['kind' => 'activity', 'catalogue_id' => $activity['id']]]],
+                ['day_number' => 2, 'stops' => [['kind' => 'destination', 'catalogue_id' => $destination['id']]]],
+            ],
+        ]);
         $request = Request::create('/api/public/tours/suggestions', 'POST', [
-            'duration_days' => 1, 'start_date' => '2026-12-01', 'interests' => 'gardens',
+            'duration_days' => 1, 'start_date' => $requestedDate, 'interests' => 'gardens',
         ]);
         $result = $controller->suggestPublicItinerary($request, $ai)->getData(true);
 
@@ -443,6 +461,10 @@ class TourCatalogueTest extends TestCase
         self::assertSame([
             ['kind' => 'activity', 'catalogue_id' => $activity['id']],
         ], $result['data']['days'][0]['stops']);
+        self::assertSame(2, $result['data']['duration_days']);
+        self::assertSame($suggestedDate, $result['data']['start_date']);
+        self::assertCount(2, $result['data']['days']);
+        self::assertSame([$destination['id'], $destination['id']], $result['data']['overnight_destination_ids']);
         self::assertStringContainsString('do not confirm availability', $result['data']['notice']);
     }
 

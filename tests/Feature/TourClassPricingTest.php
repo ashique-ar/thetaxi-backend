@@ -360,11 +360,13 @@ class TourClassPricingTest extends TestCase
     {
         $definition = $this->definition('tours');
         $definition->id = 'accepted-definition';
-        $definition->formula = 'slab_rate + journey_distance * distance_rate';
+        $definition->formula = 'slab_rate + journey_distance * distance_rate + driver_accommodation_nights * driver_accommodation_rate';
         $definition->variables = [
             ['name' => 'slab_rate', 'type' => 'slab_rate'],
             ['name' => 'journey_distance', 'type' => 'distance'],
             ['name' => 'distance_rate', 'type' => 'common_rate'],
+            ['name' => 'driver_accommodation_nights', 'type' => 'number', 'default_value' => 0],
+            ['name' => 'driver_accommodation_rate', 'type' => 'common_rate'],
         ];
         $item = new \App\Models\Booking\BookingItem();
         $item->forceFill([
@@ -377,7 +379,12 @@ class TourClassPricingTest extends TestCase
                         'id' => 'accepted-definition', 'formula' => $definition->formula,
                         'variables' => $definition->variables, 'conditions' => [],
                     ],
-                    'resolved_variables' => ['slab_rate' => 12000, 'distance_rate' => 100],
+                    'resolved_variables' => [
+                        'slab_rate' => 12000,
+                        'distance_rate' => 100,
+                        'driver_accommodation_nights' => 2,
+                        'driver_accommodation_rate' => 3500,
+                    ],
                     'slab_information' => null,
                 ]],
             ],
@@ -385,12 +392,14 @@ class TourClassPricingTest extends TestCase
         $item->exists = true;
 
         $result = $definition->calculatePrice([
-            'vehicle_class_id' => 'standard', 'duration_days' => 1, 'journey_distance' => 10,
+            'vehicle_class_id' => 'standard', 'duration_days' => 1, 'journey_distance' => 10, 'driver_accommodation_nights' => 8,
             '_trusted_tour_booking_item' => $item,
         ]);
 
-        self::assertSame(13000.0, $result['total_amount']);
+        self::assertSame(20000.0, $result['total_amount']);
         self::assertSame(100.0, $result['resolved_variables']['distance_rate']);
+        self::assertSame(2.0, $result['resolved_variables']['driver_accommodation_nights']);
+        self::assertSame(7000.0, collect($result['breakdown'])->firstWhere('component', 'driver_accommodation_rate')['amount']);
     }
 
     public function test_input_comparison_does_not_match_a_missing_input_against_zero(): void

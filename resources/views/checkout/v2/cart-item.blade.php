@@ -4,7 +4,9 @@
     $calculatedDays = $pickupDate && $returnDate ? max(1, $pickupDate->diffInDays($returnDate) + 1) : 1;
     $itemTotal = $item['total_price'] ?? (($item['price'] ?? 0) * $calculatedDays);
     $serviceType = $item['service_type'] ?? null;
-    $durationLabel = getServiceDurationLabel($serviceType, $calculatedDays);
+    $durationLabel = !empty($item['is_tour'])
+        ? $calculatedDays.' '.\Illuminate\Support\Str::plural('Day', $calculatedDays).' / '.max(0, $calculatedDays - 1).' '.\Illuminate\Support\Str::plural('Night', max(0, $calculatedDays - 1))
+        : getServiceDurationLabel($serviceType, $calculatedDays);
     $isDayService = isServiceDurationBased(data_get($item, 'service_type_data.code', $serviceType), data_get($item, 'service_type_data.pricing_mode'));
     $distanceDetails = $item['distance_details'] ?? [];
     if (empty($distanceDetails) && isset($item['service_package_info'])) {
@@ -57,7 +59,7 @@
         @if (!empty($item['is_return_trip']) && !empty($item['one_way_price']) && !empty($item['return_price']))<p class="mt-1">Outbound: {{ $currencySymbol }} {{ number_format(max(0, (float) $item['one_way_price']), $currencyDigits) }} · Return: {{ $currencySymbol }} {{ number_format(max(0, (float) $item['return_price']), $currencyDigits) }}</p>@endif
         @if (!empty($item['is_tour']))
             <div class="mt-3"><strong class="text-slate-900">Tour itinerary</strong><p>{{ $item['passenger_count'] ?? 0 }} travelers · {{ $item['luggage_count'] ?? 0 }} bags · {{ number_format((float) ($item['tour_distance_km'] ?? 0), 1) }} km estimated</p>
-                @foreach ($item['tour_days_snapshot'] ?? [] as $day)@php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day))<p class="mt-1"><strong>Day {{ $day['day_number'] }}:</strong> From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}@if (!empty($tourRoute['via']))<br><span class="text-slate-500">Via @foreach ($tourRoute['via'] as $index => $tourSegment)@if ($index > 0) → @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival'])) (~{{ $tourSegment['stop']['estimated_arrival'] }})@endif @endforeach</span>@endif</p>@endforeach
+                @foreach ($item['tour_days_snapshot'] ?? [] as $day)@php($tourRoute = \App\Support\Tours\TourRouteFormatter::summary((array) $day))<p class="mt-1"><strong>Day {{ $day['day_number'] }}@if (!empty($day['service_date'])) · {{ \Carbon\Carbon::parse($day['service_date'])->format('M j, Y') }}@endif:</strong> From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}@if (!empty($tourRoute['via']))<br><span class="text-slate-500">Via @foreach ($tourRoute['via'] as $index => $tourSegment)@if ($index > 0) → @endif{{ $tourSegment['name'] }}@if (!empty($tourSegment['stop']['estimated_arrival'])) (~{{ $tourSegment['stop']['estimated_arrival'] }})@endif @endforeach</span>@endif</p>@endforeach
                 <p class="mt-1">Arrival times are route estimates in each day’s local time zone.</p><p class="mt-1">{{ $item['activity_entry_note'] ?? '' }}</p>
             </div>
         @endif

@@ -234,7 +234,7 @@ class TourController extends Controller
                 );
         }
         $routeDaysByNumber = collect($routePricing['days'] ?? [])->keyBy('day_number');
-        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber): array {
+        $routeSummary = collect($routeSummary)->map(function (array $day) use ($routeDaysByNumber, $plan): array {
             $routeDay = $routeDaysByNumber->get($day['day_number'], []);
             $selectedRoute = $routeDay;
             $schedule = collect($selectedRoute['schedule'] ?? [])->keyBy('stop_id');
@@ -260,6 +260,7 @@ class TourController extends Controller
             }
 
             return array_merge($day, [
+                'service_date' => \Illuminate\Support\Carbon::parse($plan['start_date'])->addDays((int) $day['day_number'] - 1)->toDateString(),
                 'route' => $route,
                 'distance_km' => $selectedRoute['distance_km'] ?? null,
                 'drive_seconds' => $selectedRoute['duration_seconds'] ?? null,

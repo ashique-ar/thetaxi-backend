@@ -112,7 +112,7 @@
                                                 <h3>{{ !empty($item['is_tour']) ? 'Tour itinerary' : 'Vehicle ' . ($index + 1) . ': ' . ($item['vehicle_group'] ?? 'N/A') }}</h3>
                                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                                     <span class="service-type-badge">{{ $item['service_type'] }}</span>
-                                                    <span class="duration-badge">{{ $item['duration_days'] ?? 'N/A' }} Days</span>
+                                                    <span class="duration-badge">{{ $item['duration_days'] ?? 'N/A' }} {{ \Illuminate\Support\Str::plural('Day', (int) ($item['duration_days'] ?? 1)) }}@if (!empty($item['is_tour'])) / {{ max(0, (int) ($item['duration_days'] ?? 1) - 1) }} {{ \Illuminate\Support\Str::plural('Night', max(0, (int) ($item['duration_days'] ?? 1) - 1)) }}@endif</span>
                                                 </div>
                                                 @if (!empty($item['is_tour']) && !empty($item['vehicle_class_name']))
                                                     <p class="mb-0 mt-1 small text-muted"><strong>Purchased class:</strong> {{ $item['vehicle_class_name'] }}</p>

@@ -105,6 +105,9 @@
     $tourDays = $isTourItem && is_array($metadata['tour_days_snapshot'] ?? null)
         ? $metadata['tour_days_snapshot']
         : [];
+    $tourDurationDays = max(1, $durationDays ?: count($tourDays));
+    $tourDurationNights = max(0, $tourDurationDays - 1);
+    $tourDurationLabel = $tourDurationDays.' '.\Illuminate\Support\Str::plural('Day', $tourDurationDays).' / '.$tourDurationNights.' '.\Illuminate\Support\Str::plural('Night', $tourDurationNights);
     $tourRouteSnapshot = $isTourItem && is_array($metadata['tour_route_snapshot'] ?? null)
         ? $metadata['tour_route_snapshot']
         : [];
@@ -584,7 +587,7 @@
 
             @if ($isTourItem)
                 <tr>
-                    <td colspan="2" style="padding: 8px 10px; background: #f7f7f8; border-left: 3px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;">{{ $item->booking?->status === 'quotation_requested' ? 'Requested Tour Itinerary' : 'Accepted Tour Itinerary' }}</td>
+                    <td colspan="2" style="padding: 8px 10px; background: #f7f7f8; border-left: 3px solid {{ $t4Accent }}; border-bottom: 1px solid #e3e4e7; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;">{{ $item->booking?->status === 'quotation_requested' ? 'Requested Tour Itinerary' : 'Accepted Tour Itinerary' }} · {{ $tourDurationLabel }}</td>
                 </tr>
                 @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null) || is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))
                     <tr><td colspan="2" style="padding: 7px 10px; color: #17191d; font-size: 12px; border-bottom: 1px solid #eef0f2;">
@@ -986,7 +989,7 @@
         <tr>
             <td colspan="2"
                 style="padding: 9px 10px; background: #eef2ff; color: #312e81; font-weight: 700; border-bottom: 1px solid #c7d2fe;">
-                {{ $item->booking?->status === 'quotation_requested' ? 'Requested Tour itinerary' : 'Accepted Tour itinerary' }}</td>
+                {{ $item->booking?->status === 'quotation_requested' ? 'Requested Tour itinerary' : 'Accepted Tour itinerary' }} · {{ $tourDurationLabel }}</td>
         </tr>
         @if (is_numeric($tourRouteSnapshot['distance_km'] ?? null) || is_numeric($tourRouteSnapshot['drive_seconds'] ?? null))
         <tr><td colspan="2" style="padding: 7px 10px; color: #374151; border-bottom: 1px solid #e5e7eb;">

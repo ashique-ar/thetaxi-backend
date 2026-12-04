@@ -311,7 +311,7 @@
                                     <div><dt>Start date</dt><dd>{{ \Carbon\Carbon::parse($tourPayload['start_date'])->format('M d, Y') }}</dd></div>
                                 @endif
                                 @if (!empty($tourPayload['duration_days']))
-                                    <div><dt>Duration</dt><dd>{{ $tourPayload['duration_days'] }} {{ (int) $tourPayload['duration_days'] === 1 ? 'day' : 'days' }}</dd></div>
+                                    <div><dt>Duration</dt><dd>{{ $tourPayload['duration_days'] }} {{ \Illuminate\Support\Str::plural('Day', (int) $tourPayload['duration_days']) }} / {{ max(0, (int) $tourPayload['duration_days'] - 1) }} {{ \Illuminate\Support\Str::plural('Night', max(0, (int) $tourPayload['duration_days'] - 1)) }}</dd></div>
                                 @endif
                                 <div>
                                     <dt>Travellers</dt>
@@ -327,7 +327,7 @@
                                             $tourViaNames = array_column($tourRoute['via'], 'name');
                                         @endphp
                                         <div class="tour-confirmation-day">
-                                            <strong>Day {{ $day['day_number'] ?? $loop->iteration }}</strong>
+                                            <strong>Day {{ $day['day_number'] ?? $loop->iteration }}@if (!empty($day['service_date'] ?? $day['date'] ?? null)) · {{ \Carbon\Carbon::parse($day['service_date'] ?? $day['date'])->format('M j, Y') }}@endif</strong>
                                             <span>From {{ $tourRoute['from'] }} → To {{ $tourRoute['to'] }}</span>
                                             @if ($tourViaNames)
                                                 <small class="d-block">Via {{ implode(' → ', $tourViaNames) }}</small>

@@ -21,7 +21,7 @@ class AIContentServiceTourSuggestionTest extends TestCase
         ])]);
 
         $result = app(AIContentService::class)->suggestTourItinerary(
-            ['duration_days' => 1, 'start_date' => '2026-12-01', 'interests' => 'gardens'],
+            ['duration_days' => 1, 'start_date' => '2026-12-01', 'request' => 'Make it a relaxed garden trip.', 'preferences' => ['pace' => 'relaxed']],
             [['id' => 'published-place', 'name' => 'Kandy']]
         );
 
@@ -29,7 +29,8 @@ class AIContentServiceTourSuggestionTest extends TestCase
         Http::assertSent(function (Request $request): bool {
             $prompt = json_decode($request['messages'][1]['content'], true);
             return $request->hasHeader('Authorization', 'Bearer test-key')
-                && $prompt['trip']['interests'] === 'gardens'
+                && $prompt['trip']['request'] === 'Make it a relaxed garden trip.'
+                && $prompt['trip']['preferences']['pace'] === 'relaxed'
                 && $prompt['published_catalogue'][0]['id'] === 'published-place'
                 && !array_key_exists('customer_id', $prompt['trip']);
         });

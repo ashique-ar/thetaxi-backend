@@ -98,8 +98,8 @@ class TourRoutePlanner
                         if ($groupStart !== false && $groupStart !== $visitIndex) continue;
                         $block = array_values(array_filter($source['visits'], fn(array $candidate): bool => ($candidate['group_id'] ?? $candidate['id']) === $groupId));
                         if (collect($block)->contains(fn(array $candidate): bool => ($candidate['locked'] ?? false) || isset($candidate['arrival_time']))) continue;
-                        $targetOrder = array_values(array_filter(array_keys($bestGroups), fn(int $index): bool => $index !== $sourceIndex));
-                        $targetOrder[] = $sourceIndex;
+                        // Keep visits on their saved day so optimization cannot change the overnight plan.
+                        $targetOrder = [$sourceIndex];
                         foreach ($targetOrder as $targetIndex) {
                             $target = $bestGroups[$targetIndex];
                             if ($target['locked']) continue;
