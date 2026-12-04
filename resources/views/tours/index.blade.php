@@ -211,12 +211,13 @@
             border-bottom: 1px solid #f1f5f9;
         }
 
-        #tour-step-1 .tour-card-header { padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
+        #tour-step-1 .tour-card-header { padding-bottom: 0.5rem; margin-bottom: 0.65rem; }
         #tour-step-2 .tour-card-header { padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
-        #tour-step-1 .tour-subpanel { padding: 0.65rem 0.8rem; }
+        #tour-step-1 .tour-subpanel { padding: 0.5rem 0.65rem; }
         #tour-step-1 .tour-subpanel-title { margin-bottom: 0.4rem; }
         #tour-step-1 .form-label { margin-bottom: 0.3rem; }
         #tour-step-1 .form-control { min-height: 44px; padding: 0.45rem 0.7rem; font-size: 1rem !important; line-height: 1.4; }
+        #tour-custom-fields:empty { display: none; }
 
         .tour-step-badge {
             width: 2.125rem;
@@ -928,7 +929,7 @@
                             </div>
                         </div>
 
-                        <div class="row g-2 mb-3">
+                        <div class="row g-2 mb-2">
                             <div class="col-md-6" id="tour-package-field">
                                 <label for="tour-package" class="form-label">Ready-made tour <span class="text-lowercase fw-normal tour-muted">(optional)</span></label>
                                 <select id="tour-package" class="form-select no-nice">
@@ -950,7 +951,7 @@
                         </div>
 
                         <!-- Party Size & Baggage Sub-panel -->
-                        <fieldset class="tour-subpanel mb-3">
+                        <fieldset class="tour-subpanel mb-2">
                             <div class="row">
                                 <div class="col-6 col-md-4">
                                     <label for="tour-adults" class="form-label">Adults *</label>
