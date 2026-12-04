@@ -216,8 +216,8 @@
         #tour-step-2 .tour-card-header { padding-bottom: 0.65rem; margin-bottom: 0.85rem; }
         #tour-step-1 .tour-subpanel { padding: 0.35rem 0.55rem; }
         #tour-step-1 .tour-subpanel-title { margin-bottom: 0.4rem; }
-        #tour-step-1 .form-label { margin-bottom: 0.3rem; }
-        #tour-step-1 .form-control { min-height: 44px; padding: 0.45rem 0.7rem; font-size: 1rem !important; line-height: 1.4; }
+        #tour-step-1 .form-label { margin-bottom: 0.15rem; }
+        #tour-step-1 .form-control { min-height: 40px; padding: 0.35rem 0.65rem; font-size: 0.95rem !important; line-height: 1.35; }
         #tour-custom-fields:empty { display: none; }
 
         .tour-step-badge {
@@ -351,12 +351,12 @@
             border-radius: 0.5rem;
             background: #ffffff;
             overflow: hidden;
-            min-height: 44px;
+            min-height: 40px;
         }
 
         .tour-stepper-btn {
-            width: 42px;
-            min-height: 44px;
+            width: 38px;
+            min-height: 40px;
             border: 0;
             background: #f8fafc;
             color: var(--tour-ink);
