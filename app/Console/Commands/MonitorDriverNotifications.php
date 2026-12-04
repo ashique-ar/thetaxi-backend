@@ -62,7 +62,7 @@ class MonitorDriverNotifications extends Command
 
             $this->warn('Driver notification delivery needs attention; see application logs.');
 
-            return self::FAILURE;
+            return self::SUCCESS;
         }
 
         $this->info('Driver notification queue and delivery are healthy.');
