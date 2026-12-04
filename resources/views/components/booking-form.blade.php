@@ -440,23 +440,7 @@
             var dropoffPredefined = document.getElementById(prefix + '_dropoff_predefined');
             var sourceField = dropoffWrapper?.dataset.sourceField || 'pickup';
 
-            function clearMirroredDropoff() {
-                if (!dropoffInput || !dropoffInput.value.trim()) return;
-                var pickupControl = Array.from(form.elements).find(function(control) {
-                    return control.name === sourceField && !control.disabled
-                        && control.classList?.contains('location-search');
-                }) || Array.from(form.elements).find(function(control) {
-                    return control.name === sourceField && control.type === 'hidden' && control.value;
-                });
-                if (pickupControl && dropoffInput.value.trim().toLowerCase() === pickupControl.value.trim().toLowerCase()) {
-                    dropoffInput.value = '';
-                    if (dropoffLat) dropoffLat.value = '';
-                    if (dropoffLng) dropoffLng.value = '';
-                }
-            }
-
             function applySeparateDropoff() {
-                clearMirroredDropoff();
                 if (dropoffWrapper) dropoffWrapper.style.display = 'block';
                 if (dropoffInput) { dropoffInput.disabled = false; dropoffInput.required = true; }
                 if (dropoffLat) dropoffLat.disabled = false;
@@ -469,13 +453,13 @@
 
             function applySharedLocation() {
                 if (dropoffWrapper) dropoffWrapper.style.display = 'none';
-                if (dropoffInput) { dropoffInput.disabled = true; dropoffInput.required = false; dropoffInput.value = ''; }
+                if (dropoffInput) { dropoffInput.disabled = true; dropoffInput.required = false; }
                 if (dropoffLat) dropoffLat.disabled = true;
                 if (dropoffLng) dropoffLng.disabled = true;
-                if (dropoffHidden) { dropoffHidden.value = ''; dropoffHidden.disabled = true; }
-                if (dropoffLatHidden) { dropoffLatHidden.value = ''; dropoffLatHidden.disabled = true; }
-                if (dropoffLngHidden) { dropoffLngHidden.value = ''; dropoffLngHidden.disabled = true; }
-                if (dropoffPredefined) { dropoffPredefined.value = ''; dropoffPredefined.disabled = true; }
+                if (dropoffHidden) dropoffHidden.disabled = true;
+                if (dropoffLatHidden) dropoffLatHidden.disabled = true;
+                if (dropoffLngHidden) dropoffLngHidden.disabled = true;
+                if (dropoffPredefined) dropoffPredefined.disabled = true;
             }
 
             form.addEventListener('pls-selection', function(e) {

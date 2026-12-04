@@ -227,8 +227,14 @@ class DynamicPredefinedLocationNormalizationTest extends TestCase
         $this->assertGreaterThan($pickupField, $dropoffField);
         $this->assertLessThan($fieldLoopEnd, $dropoffField);
         $this->assertStringContainsString("\$useConfiguredLocationDefault = \$locationMode === 'predefined_or_custom'", $renderer);
-        $this->assertStringContainsString('clearMirroredDropoff();', $bookingForm);
-        $this->assertStringContainsString('dropoffInput.value.trim().toLowerCase() === pickupControl.value.trim().toLowerCase()', $bookingForm);
+        $sharedLocationHandler = substr(
+            $bookingForm,
+            strpos($bookingForm, 'function applySharedLocation()'),
+            strpos($bookingForm, "form.addEventListener('pls-selection'", strpos($bookingForm, 'function applySharedLocation()'))
+                - strpos($bookingForm, 'function applySharedLocation()')
+        );
+        $this->assertStringContainsString('dropoffInput.disabled = true', $sharedLocationHandler);
+        $this->assertStringNotContainsString('dropoffInput.value =', $sharedLocationHandler);
     }
 
     private function configuredLocationRequest(array $input): BookingSearchRequest
