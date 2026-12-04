@@ -84,6 +84,43 @@ class TourRoutePlannerTest extends TestCase
         self::assertSame('overnight-1', $result['days'][0]['suggested']['stops'][2]['id']);
     }
 
+    public function test_road_distance_skips_destination_visits_that_repeat_day_endpoints(): void
+    {
+        $maps = $this->createMock(GoogleMapsService::class);
+        $maps->expects(self::exactly(2))->method('distanceAndDuration')->willReturn([
+            'distance_km' => 100, 'duration_seconds' => 3600,
+        ]);
+        $endpoint = fn (string $id, string $placeId, string $name): array => [
+            'id' => $id, 'kind' => 'endpoint', 'place_id' => $placeId, 'name' => $name, 'visit_minutes' => 0,
+        ];
+        $destination = fn (string $id, string $placeId, string $name): array => [
+            'id' => $id, 'kind' => 'destination', 'place_id' => $placeId, 'name' => $name, 'visit_minutes' => 0,
+        ];
+
+        $days = [[
+            'day_number' => 1,
+            'start_time' => '09:00',
+            'start' => $endpoint('start', 'yala', 'Yala'),
+            'visits' => [
+                $destination('repeat-start', 'yala', 'Yala'),
+                $destination('middle', 'tissa', 'Tissamaharama'),
+                $destination('repeat-end', 'colombo', 'Colombo'),
+            ],
+            'end' => $endpoint('end', 'colombo', 'Colombo'),
+        ]];
+        $result = (new TourRoutePlanner($maps))->measureDays($days);
+
+        self::assertSame(200.0, $result['distance_km']);
+        self::assertSame(['Yala', 'Tissamaharama', 'Colombo'], array_column($result['days'][0]['schedule'], 'stop_name'));
+
+        $quoteMaps = $this->createMock(GoogleMapsService::class);
+        $quoteMaps->expects(self::exactly(2))->method('distanceAndDuration')->willReturn([
+            'distance_km' => 100, 'duration_seconds' => 3600,
+        ]);
+        $quote = (new TourRoutePlanner($quoteMaps))->suggestDays(array_map(fn (array $day): array => [...$day, 'locked' => true], $days));
+        self::assertSame(200.0, $quote['original']['distance_km']);
+    }
+
     public function test_keeps_locked_visits_in_place(): void
     {
         $maps = $this->createMock(GoogleMapsService::class);

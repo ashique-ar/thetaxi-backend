@@ -399,6 +399,14 @@ class TourCatalogueTest extends TestCase
         self::assertSame([
             ['kind' => 'activity', 'catalogue_id' => $activity['id']],
         ], $suggestion[0]['stops']);
+        $withoutEndpointRevisits = $sanitize->invoke($controller, [[
+            'day_number' => 1,
+            'stops' => [
+                ['kind' => 'destination', 'catalogue_id' => $destination['id']],
+                ['kind' => 'activity', 'catalogue_id' => $activity['id']],
+            ],
+        ]], 1, $published, $destination['id'], [$destination['id']]);
+        self::assertSame([['kind' => 'activity', 'catalogue_id' => $activity['id']]], $withoutEndpointRevisits[0]['stops']);
         $spreadAcrossDays = $sanitize->invoke($controller, [
             ['day_number' => 1, 'stops' => [['kind' => 'activity', 'catalogue_id' => $activity['id']]]],
             ['day_number' => 2, 'stops' => [['kind' => 'activity', 'catalogue_id' => $secondActivity['id']]]],

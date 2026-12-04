@@ -256,7 +256,7 @@ class TourCatalogueController extends Controller
                 return $id ?: null;
             }, range(0, $duration - 1)));
             if ($roundTrip && $startId) $overnights[$duration - 1] = $startId;
-            $days = $this->validatedAiSuggestionDays($suggestion['days'], $duration, $destinations);
+            $days = $this->validatedAiSuggestionDays($suggestion['days'], $duration, $destinations, $startId, $overnights);
         } catch (\Throwable $exception) {
             Log::warning('Tour itinerary suggestion unavailable.', ['service_type_id' => $service->id, 'error' => $exception->getMessage()]);
             return response()->json([
@@ -278,7 +278,7 @@ class TourCatalogueController extends Controller
         ]]);
     }
 
-    private function validatedAiSuggestionDays(array $rawDays, int $duration, Collection $destinations): array
+    private function validatedAiSuggestionDays(array $rawDays, int $duration, Collection $destinations, ?string $startId = null, array $overnights = []): array
     {
         $destinationIds = $destinations->pluck('id')->map(fn($id): string => (string) $id)->all();
         $activityParents = $destinations->flatMap(fn(TourDestination $destination) => $destination->activities->mapWithKeys(
@@ -299,6 +299,10 @@ class TourCatalogueController extends Controller
             }
             $stops = [];
             $seen = [];
+            $endpointIds = array_filter([
+                $number === 1 ? $startId : ($overnights[$number - 2] ?? null),
+                $overnights[$number - 1] ?? null,
+            ]);
             foreach ($day['stops'] as $stop) {
                 if (!is_array($stop)) {
                     throw new \RuntimeException('The suggestion contains an invalid stop.');
@@ -310,6 +314,7 @@ class TourCatalogueController extends Controller
                     || ($kind === 'activity' && !$activityParents->has($id))) {
                     throw new \RuntimeException('The suggestion included a place outside the published catalogue.');
                 }
+                if ($kind === 'destination' && in_array($id, $endpointIds, true)) continue;
                 $key = $kind.':'.$id;
                 if (!isset($seen[$key])) {
                     $stops[] = ['kind' => $kind, 'catalogue_id' => $id];

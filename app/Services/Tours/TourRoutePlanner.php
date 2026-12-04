@@ -19,7 +19,10 @@ class TourRoutePlanner
         $duration = 0;
 
         foreach (array_values($days) as $day) {
-            $stops = [$day['start'], ...$day['visits'], $day['end']];
+            $start = $day['start'];
+            $end = $day['end'];
+            $visits = $this->withoutEndpointDestinations($day);
+            $stops = [$start, ...$visits, $end];
             $this->validateStops($stops, $day['start_time']);
             $route = $this->measure($stops, $cache, $day['start_time']);
             $dayNumber = (int) $day['day_number'];
@@ -53,7 +56,7 @@ class TourRoutePlanner
     public function suggestDays(array $days): array
     {
         // shortcut: day-aware search caps at 256 route legs and 256 candidate plans to bound Maps costs.
-        $days = array_values($days);
+        $days = array_map(fn (array $day): array => [...$day, 'visits' => $this->withoutEndpointDestinations($day)], array_values($days));
         $cache = [];
         $protectedStops = [];
         foreach ($days as $day) {
@@ -380,6 +383,23 @@ class TourRoutePlanner
             'schedule' => $schedule,
             'timing_issues' => $timingIssues,
         ];
+    }
+
+    private function withoutEndpointDestinations(array $day): array
+    {
+        return array_values(array_filter($day['visits'], fn (array $visit): bool => ($visit['kind'] ?? null) !== 'destination'
+            || (! $this->sameLocation($visit, $day['start']) && ! $this->sameLocation($visit, $day['end']))));
+    }
+
+    private function sameLocation(array $left, array $right): bool
+    {
+        if (! empty($left['place_id']) && ! empty($right['place_id'])) {
+            return (string) $left['place_id'] === (string) $right['place_id'];
+        }
+
+        return isset($left['latitude'], $left['longitude'], $right['latitude'], $right['longitude'])
+            && (float) $left['latitude'] === (float) $right['latitude']
+            && (float) $left['longitude'] === (float) $right['longitude'];
     }
 
     private function timeMinutes(string $value, string $label): int

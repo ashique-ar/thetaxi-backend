@@ -697,10 +697,11 @@
         .tour-map-toggle { border: 0; padding: 0; background: transparent; color: var(--tour-primary); font-size: 0.78rem; font-weight: 700; line-height: 1.3; cursor: pointer; text-decoration: none; }
         .tour-map-toggle:hover { text-decoration: underline; }
         .tour-map-toggle:focus-visible { outline: 2px solid var(--tour-primary); outline-offset: 3px; border-radius: 2px; }
-        .tour-map-stop-card { min-width: 190px; max-width: 260px; padding: 0.15rem; color: #1e293b; }
-        .tour-map-stop-card h4 { margin: 0 0 0.35rem; font-size: 0.9rem; font-weight: 700; }
-        .tour-map-stop-card p { margin: 0; color: #64748b; font-size: 0.75rem; }
-        .tour-map-stop-card + .tour-map-stop-card { border-top: 1px solid #e2e8f0; margin-top: 0.6rem; padding-top: 0.6rem; }
+        .tour-map-stop-details { font-family: inherit; }
+        .tour-map-stop-card { min-width: 190px; max-width: 260px; padding: 0.05rem; color: var(--tour-ink); }
+        .tour-map-stop-card h4 { margin: 0 0 0.15rem; font-size: 0.85rem; line-height: 1.2; font-weight: 700; }
+        .tour-map-stop-card p { margin: 0; color: var(--tour-muted); font-size: 0.72rem; line-height: 1.25; }
+        .tour-map-stop-card + .tour-map-stop-card { border-top: 1px solid #e2e8f0; margin-top: 0.3rem; padding-top: 0.3rem; }
         .tour-summary-day-num { width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fef2f2; color: var(--tour-primary); font-size: 0.68rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.05rem; }
         .tour-summary-price { padding: 0.95rem 0; }
         .tour-summary-price-class { font-size: 0.78rem; color: #475569; font-weight: 500; }
@@ -1415,18 +1416,6 @@
             }
             const showError = (message) => { error.textContent = message; error.hidden = false; error.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
             const clearError = () => { error.textContent = ''; error.hidden = true; };
-            function calculateLocalTourDistanceKm() {
-                if (!catalogue || !startSelect.value) return 0;
-                const planKey = selectedTourPlanKey();
-                const selectedLiveRoute = currentLiveRouteOptions?.[currentLiveRouteChoice] || currentLiveRouteOptions;
-                const liveDistance = currentLiveRouteOptions?.planKey === planKey ? Number(selectedLiveRoute.distance_km) : NaN;
-                if (Number.isFinite(liveDistance)) return Math.round(liveDistance);
-                let totalKm = 0;
-                buildSelectedTourDayPlans().forEach(day => {
-                    totalKm += calculateFallbackDayMetrics(day.startPoint, day.stops.map(stop => stop.point).filter(Boolean), day.endPoint).km;
-                });
-                return Math.round(totalKm);
-            }
             function invalidateDisplayedQuote() {
                 results.hidden = true;
                 currentTourQuote = null;
@@ -1535,10 +1524,10 @@
                 document.getElementById('tour-summary-route-title').hidden = routeReviewIsVisible;
                 document.getElementById('tour-summary-route-stops').hidden = routeReviewIsVisible;
                 if (!currentTourQuote && !selectedRoute?.quote) {
-                    const routeKm = selectedRoute?.distance_km != null ? Number(selectedRoute.distance_km) : calculateLocalTourDistanceKm();
+                    const routeKm = selectedRoute?.distance_km == null ? 0 : Number(selectedRoute.distance_km);
                 document.getElementById('tour-summary-price-class').textContent = `${classDetails?.display_name || selectedClass} (${formatTourDuration(dayCount)})`;
                     document.getElementById('tour-total-distance').textContent = routeKm > 0
-                        ? `${selectedRoute?.distance_km == null ? '~' : ''}${routeKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`
+                        ? `${routeKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`
                         : '';
                     document.getElementById('tour-summary-price-label').textContent = 'Trip price';
                     document.getElementById('tour-summary-total-label').textContent = 'Trip price';
@@ -2044,17 +2033,6 @@
                 const h = s1 * s1 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * s2 * s2;
                 return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
             }
-            function calculateFallbackDayMetrics(startPoint, stopPoints, endPoint) {
-                const pts = [startPoint, ...stopPoints, endPoint].filter(Boolean);
-                if (pts.length < 2) return { km: 0, driveHours: 0, detourKm: 0 };
-                let straightKm = 0;
-                for (let i = 1; i < pts.length; i++) straightKm += haversineKm(pts[i - 1], pts[i]);
-                const directKm = (startPoint && endPoint) ? haversineKm(startPoint, endPoint) : straightKm;
-                const roadKm = Math.round(straightKm * 1.32);
-                const detourKm = Math.round(Math.max(0, straightKm - directKm) * 1.32);
-                const driveHours = roadKm / 45;
-                return { km: roadKm, driveHours, detourKm };
-            }
             function formatDurationHours(hours) {
                 if (!hours || hours <= 0) return '';
                 const totalMins = Math.round(hours * 60);
@@ -2184,18 +2162,15 @@
                     const metrics = liveDay ? {
                         km: Math.round(Number(liveDay.distance_km) || 0),
                         driveHours: (Number(liveDay.duration_seconds) || 0) / 3600,
-                        detourKm: 0,
-                    } : calculateFallbackDayMetrics(dayPlan.startPoint, stops.map(stop => stop.point).filter(Boolean), dayPlan.endPoint);
+                    } : null;
                     const actMins = stops.filter(stop => stop.kind === 'activity').reduce((sum, stop) => sum + Number(stop.item.visit_duration_minutes || 0), 0);
-                    const totalHours = metrics.driveHours + (actMins / 60);
+                    const totalHours = (metrics?.driveHours || 0) + (actMins / 60);
                     const metaParts = [];
-                    if (metrics.km > 0) metaParts.push(`~${metrics.km} km • ~${formatDurationHours(metrics.driveHours)} drive`);
+                    if (metrics?.km > 0) metaParts.push(`Google Maps · ${metrics.km} km · ~${formatDurationHours(metrics.driveHours)} drive`);
                     if (actMins > 0) metaParts.push(`+${formatDurationHours(actMins / 60)} activities`);
                     let warningHtml = '';
-                    if (metrics.driveHours > 6.5 || totalHours > 10) {
+                    if (metrics && (metrics.driveHours > 6.5 || totalHours > 10)) {
                         warningHtml = `<div class="tour-itinerary-warning"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span>Heavy day (~${formatDurationHours(totalHours)} total) — consider splitting or moving a stop.</span></div>`;
-                    } else if (metrics.detourKm > 85) {
-                        warningHtml = `<div class="tour-itinerary-warning"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i><span>Includes a ~${metrics.detourKm} km detour off the direct route.</span></div>`;
                     }
                     const startTrigger = day === 1
                         ? `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="start" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose tour start location">${escapeHtml(startName)} <i class="bi bi-chevron-down small" aria-hidden="true"></i></button>`
