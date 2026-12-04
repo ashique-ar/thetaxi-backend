@@ -712,10 +712,15 @@ class BookingController extends Controller
 
         $selectedRouteOption = $this->selectedRouteLocationOption($fields, $requestData);
         $selectedRouteMode = $selectedRouteOption['option']['route_mode'] ?? ($selectedRouteOption ? 'shared' : null);
+        $mappedDropoff = data_get($fieldMappings, 'locations.dropoff_location');
+        $hasSubmittedDistinctDropoff = $mappedDropoff
+            && $mappedDropoff !== ($selectedRouteOption['field_name'] ?? null)
+            && !empty($params['dropoff_location']['address']);
         if ($selectedRouteMode === 'shared') {
-            $params['dropoff_location'] = $params['pickup_location'];
+            if (!$hasSubmittedDistinctDropoff) {
+                $params['dropoff_location'] = $params['pickup_location'];
+            }
         } elseif ($selectedRouteMode === 'separate') {
-            $mappedDropoff = data_get($fieldMappings, 'locations.dropoff_location');
             if (!$mappedDropoff || $mappedDropoff === $selectedRouteOption['field_name']) {
                 $params['dropoff_location'] = $this->formatLocation($requestData, 'dropoff');
             }
