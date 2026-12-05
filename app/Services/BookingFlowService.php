@@ -11653,6 +11653,7 @@ class BookingFlowService
             'total_amount' => (float) ($item->total_price ?? 0),
             'booking_total_amount' => (float) ($booking?->total_actual ?? $booking?->total_estimated ?? 0),
             'currency' => $item->currency ?? $this->currencyService->getBookingBaseCurrency(),
+            'exchange_rate' => $item->exchange_rate !== null ? (float) $item->exchange_rate : null,
             'payment_status' => $booking?->payment_status,
             'payment_collection_status' => $booking?->payment_collection_status,
             'payment_method' => $booking?->payment_method,

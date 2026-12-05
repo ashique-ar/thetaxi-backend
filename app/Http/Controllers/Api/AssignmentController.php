@@ -311,6 +311,7 @@ class AssignmentController extends Controller
                     'total_price' => $pricingMetrics['total_amount'],
                     'booking_total_amount' => (float) ($booking->total_actual ?? $booking->total_estimated ?? 0),
                     'currency' => $pricingMetrics['currency'],
+                    'exchange_rate' => $selectedBookingItem?->exchange_rate !== null ? (float) $selectedBookingItem->exchange_rate : null,
                     'created_at' => $booking->created_at?->toIso8601String(),
                     'updated_at' => $booking->updated_at?->toIso8601String(),
                     ...($canManagePrice ? [
