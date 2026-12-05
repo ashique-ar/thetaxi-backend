@@ -118,21 +118,6 @@ class CartController extends Controller
     public function get()
     {
         try {
-            // Rate limiting - max 1 request per second per session
-            $cacheKey = 'cart_get_rate_limit_' . session()->getId();
-            if (cache()->has($cacheKey)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Too many requests. Please wait a moment.',
-                    'items' => [],
-                    'totals' => [],
-                    'count' => 0
-                ], 429);
-            }
-
-            // Set rate limit cache for 1 second
-            cache()->put($cacheKey, true, 1);
-
             $cartArray = $this->cartService->toArray($this->cartService->getOrCreateCart());
 
             return response()->json([

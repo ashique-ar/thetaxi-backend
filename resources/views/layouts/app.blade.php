@@ -345,9 +345,7 @@ $themeContentType = request()->route('contentType');
     @include(theme_partial('footer'))
 
     <script src="{{ asset('assets/js/jquery-3.7.1.min.js') }}"></script>
-    @if (request()->routeIs('point-to-point'))
-        <script src="{{ asset('assets/js/jquery-ui.js') }}"></script>
-    @endif
+    <script src="{{ asset('assets/js/jquery-ui.js') }}"></script>
     <script src="{{ asset('assets/js/moment.min.js') }}"></script>
     <script src="{{ asset('assets/js/daterangepicker.min.js') }}"></script>
 
