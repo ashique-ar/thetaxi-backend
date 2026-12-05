@@ -725,7 +725,7 @@
 
             CONFIG.googleMapsApiKey = apiKey;
             const script = document.createElement("script");
-            script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&callback=initializeGoogleMaps`;
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&loading=async&callback=initializeGoogleMaps`;
             script.async = true;
             script.defer = true;
             script.onerror = function () {
