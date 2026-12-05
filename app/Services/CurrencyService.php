@@ -203,6 +203,10 @@ class CurrencyService
     public function isValidCurrency(string $currencyCode): bool
     {
         $currencyCode = strtoupper(trim($currencyCode));
+        if (!preg_match('/\A[A-Z]{3}\z/', $currencyCode)) {
+            return false;
+        }
+
         if (!array_key_exists($currencyCode, $this->currencyValidityCache)) {
             $this->currencyValidityCache[$currencyCode] = Currency::where('code', $currencyCode)->exists();
         }

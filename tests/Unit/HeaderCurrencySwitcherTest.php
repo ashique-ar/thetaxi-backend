@@ -2,6 +2,19 @@
 
 use App\Services\CurrencyService;
 
+it('rejects malformed currency codes before querying the database', function () {
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $currencies = new CurrencyService();
+
+    expect($currencies->isValidCurrency("\xC0\xA7%2527%2522\\'\\\"")->toBeFalse()
+        ->and($currencies->isValidCurrency('US'))->toBeFalse()
+        ->and($queries)->toBeEmpty();
+});
+
 it('renders compact currency codes and symbols with the selected choice marked', function () {
     foreach ([
         App\Http\ViewComposers\CurrencyViewComposer::class,
