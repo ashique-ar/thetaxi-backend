@@ -10,7 +10,7 @@ it('rejects malformed currency codes before querying the database', function () 
 
     $currencies = new CurrencyService();
 
-    expect($currencies->isValidCurrency("\xC0\xA7%2527%2522\\'\\\"")->toBeFalse()
+    expect($currencies->isValidCurrency("\xC0\xA7%2527%2522\\'\\\""))->toBeFalse()
         ->and($currencies->isValidCurrency('US'))->toBeFalse()
         ->and($queries)->toBeEmpty();
 });
