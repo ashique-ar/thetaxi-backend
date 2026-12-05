@@ -17,6 +17,7 @@ use App\Services\Sales\CommissionPayoutService;
 use App\Services\Sales\CommissionAccountingOutboxReconciliationService;
 use App\Services\Sales\CommissionStatementService;
 use App\Services\Sales\CommissionStatementExportService;
+use App\Services\Sales\VerifiedCommissionAccountingDeliveryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -314,6 +315,37 @@ class CommissionStatementController extends Controller
         return response()->json(['status' => 'success', 'data' => [
             'status' => $delivery->status,
             'event_type' => $delivery->event_type,
+            'recorded_at' => $delivery->recorded_at->toIso8601String(),
+        ]], 201);
+    }
+
+    public function verifyQuickBooksDelivery(
+        Request $request,
+        SalesCommissionPayout $payout,
+        VerifiedCommissionAccountingDeliveryService $verifier,
+    ): JsonResponse {
+        $this->assertPayoutScope($request, (string) $payout->id);
+        $data = $request->validate([
+            'source_event_id' => ['required', 'uuid'],
+            'provider_transaction_id' => ['required', 'string', 'max:160'],
+            'provider_response_checksum' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/i'],
+            'idempotency_key' => ['required', 'string', 'max:160'],
+        ]);
+        $delivery = $verifier->recordQuickBooksAcceptance(
+            $payout,
+            $data['source_event_id'],
+            $data['provider_transaction_id'],
+            $data['provider_response_checksum'],
+            $data['idempotency_key'],
+        );
+
+        return response()->json(['status' => 'success', 'data' => [
+            'id' => $delivery->id,
+            'status' => $delivery->status,
+            'event_type' => $delivery->event_type,
+            'verification_source' => $delivery->verification_source,
+            'source_outbox_event_id' => $delivery->source_outbox_event_id,
+            'provider_transaction_id' => $delivery->provider_transaction_id,
             'recorded_at' => $delivery->recorded_at->toIso8601String(),
         ]], 201);
     }

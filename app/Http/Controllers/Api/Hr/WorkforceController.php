@@ -562,27 +562,140 @@ class WorkforceController extends Controller
     }
     public function payrollInputs(Request $r, StaffAccessService $access): JsonResponse
     {
-        $data = $r->validate(['staff_id' => ['nullable', 'uuid'], 'status' => ['nullable', Rule::in(['staged', 'approved', 'rejected'])], 'date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date', 'after_or_equal:date_from'], 'export' => ['nullable', 'boolean']]);
+        $data = $r->validate(['staff_id' => ['nullable', 'uuid'], 'status' => ['nullable', Rule::in(['staged', 'submitted', 'approved', 'rejected', 'late'])], 'date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date', 'after_or_equal:date_from'], 'export' => ['nullable', 'boolean']]);
         $staff = $access->scope(Staff::query()->select('staff.id'), $r->user());
         $q = DB::table('hr_payroll_input_facts as fact')
             ->join('staff', 'staff.id', '=', 'fact.staff_id')
             ->leftJoin('users', 'users.id', '=', 'staff.user_id')
             ->whereIn('fact.staff_id', $staff)
             ->when($data['staff_id'] ?? null, fn($query, $staffId) => $query->where('fact.staff_id', $staffId))
-            ->when($data['status'] ?? null, fn($query, $status) => $query->where('fact.status', $status))
+            ->when($data['status'] ?? null, fn($query, $status) => $status === 'late' ? $query->where('fact.is_late', true) : $query->where('fact.status', $status))
             ->when($data['date_from'] ?? null, fn($query, $date) => $query->whereDate('fact.effective_date', '>=', $date))
             ->when($data['date_to'] ?? null, fn($query, $date) => $query->whereDate('fact.effective_date', '<=', $date))
             ->latest('fact.effective_date')->select([
                 'fact.id', 'fact.staff_id', 'fact.source_type', 'fact.source_id', 'fact.fact_checksum',
                 'staff.code as staff_code', 'users.first_name as staff_first_name',
                 'users.last_name as staff_last_name', 'fact.fact_kind', 'fact.effective_date', 'fact.quantity_minutes',
-                'fact.quantity_units', 'fact.rate_category', 'fact.status', 'fact.created_at', 'fact.updated_at',
+                'fact.quantity_units', 'fact.rate_category', 'fact.status', 'fact.is_late', 'fact.outbox_id',
+                'fact.submitted_at', 'fact.external_reference', 'fact.rejection_reason', 'fact.reconciled_at',
+                'fact.created_at', 'fact.updated_at',
             ])->selectRaw("CASE WHEN fact.source_type = 'leave_extension' THEN (SELECT leave_request_id FROM hr_leave_request_events WHERE id = fact.source_id) ELSE fact.source_id END AS source_reference_id");
         if ($data['export'] ?? false) {
             abort_if((clone $q)->count() > 10000, 422, 'Narrow the export filters to 10,000 payroll inputs or fewer.');
             return response()->json(['status' => 'success', 'data' => $q->limit(10000)->get()]);
         }
         return response()->json(['status' => 'success', 'data' => $q->paginate($this->paginationSize($r, 50))]);
+    }
+
+    public function payrollInputReconciliation(Request $r, StaffAccessService $access): JsonResponse
+    {
+        $data = $r->validate(['staff_id' => ['nullable', 'uuid'], 'date_from' => ['nullable', 'date'], 'date_to' => ['nullable', 'date', 'after_or_equal:date_from']]);
+        $staff = $access->scope(Staff::query()->select('staff.id'), $r->user());
+        $base = DB::table('hr_payroll_input_facts as fact')
+            ->whereIn('fact.staff_id', $staff)
+            ->when($data['staff_id'] ?? null, fn($q, $staffId) => $q->where('fact.staff_id', $staffId))
+            ->when($data['date_from'] ?? null, fn($q, $date) => $q->whereDate('fact.effective_date', '>=', $date))
+            ->when($data['date_to'] ?? null, fn($q, $date) => $q->whereDate('fact.effective_date', '<=', $date));
+        $rows = (clone $base)->select(['status', 'is_late', 'quantity_minutes'])->get();
+        $summary = [
+            'pending_count' => $rows->where('status', 'staged')->count(),
+            'submitted_count' => $rows->where('status', 'submitted')->count(),
+            'accepted_count' => $rows->where('status', 'approved')->count(),
+            'rejected_count' => $rows->where('status', 'rejected')->count(),
+            'late_count' => $rows->where('is_late', true)->count(),
+            'total_count' => $rows->count(),
+            'accepted_minutes' => (int) $rows->where('status', 'approved')->sum('quantity_minutes'),
+            'pending_minutes' => (int) $rows->where('status', 'staged')->sum('quantity_minutes'),
+            'rejected_minutes' => (int) $rows->where('status', 'rejected')->sum('quantity_minutes'),
+        ];
+        return response()->json(['status' => 'success', 'data' => $summary]);
+    }
+
+    public function submitPayrollInputs(Request $r, StaffAccessService $access): JsonResponse
+    {
+        $data = $r->validate([
+            'fact_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'fact_ids.*' => ['required', 'uuid'],
+            'idempotency_key' => ['required', 'string', 'max:160'],
+        ]);
+        $factIds = array_values(array_unique($data['fact_ids']));
+        $staffIds = $access->scope(Staff::query()->select('staff.id'), $r->user())->pluck('id')->all();
+
+        $submitted = DB::transaction(function () use ($r, $factIds, $staffIds, $data): array {
+            $facts = DB::table('hr_payroll_input_facts')->whereIn('id', $factIds)->lockForUpdate()->get();
+            abort_unless($facts->count() === count($factIds), 404, 'One or more payroll input facts were not found.');
+            $results = [];
+            foreach ($facts as $fact) {
+                abort_unless(in_array($fact->staff_id, $staffIds, true), 403, 'Payroll input fact is outside your authorized Staff scope.');
+                if ($fact->status === 'submitted' && $fact->outbox_id) {
+                    $existingOutbox = DB::table('hr_accounting_outbox')->where('id', $fact->outbox_id)->first();
+                    $existingPayload = $existingOutbox ? json_decode($existingOutbox->payload, true) : null;
+                    if (($existingPayload['submission_key'] ?? null) === $data['idempotency_key']) {
+                        $results[] = $fact->id;
+                        continue;
+                    }
+                }
+                abort_unless(in_array($fact->status, ['staged', 'rejected'], true), 409, 'Only staged or rejected payroll inputs can be submitted.');
+                $existingOutboxRow = DB::table('hr_accounting_outbox')
+                    ->where('event_type', 'payroll_input_fact_submitted')
+                    ->where('aggregate_type', 'payroll_input_fact')
+                    ->where('aggregate_id', $fact->id)
+                    ->lockForUpdate()
+                    ->first();
+                $outboxId = $existingOutboxRow ? (string) $existingOutboxRow->id : (string) Str::uuid();
+                $payload = [
+                    'payroll_input_fact_id' => $fact->id,
+                    'staff_id' => $fact->staff_id,
+                    'fact_kind' => $fact->fact_kind,
+                    'effective_date' => $fact->effective_date,
+                    'quantity_minutes' => $fact->quantity_minutes,
+                    'quantity_units' => $fact->quantity_units,
+                    'rate_category' => $fact->rate_category,
+                    'fact_checksum' => $fact->fact_checksum,
+                    'is_late' => (bool) $fact->is_late,
+                    'submission_key' => $data['idempotency_key'],
+                ];
+                $payloadJson = json_encode($payload, JSON_THROW_ON_ERROR);
+                $payloadChecksum = hash('sha256', json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+                if ($existingOutboxRow) {
+                    DB::table('hr_accounting_outbox')->where('id', $outboxId)->update([
+                        'target_system' => 'payroll',
+                        'payload' => $payloadJson,
+                        'payload_checksum' => $payloadChecksum,
+                        'status' => 'pending',
+                        'available_at' => now(),
+                        'last_error' => null,
+                        'updated_at' => now(),
+                    ]);
+                } else {
+                    DB::table('hr_accounting_outbox')->insert([
+                        'id' => $outboxId,
+                        'event_type' => 'payroll_input_fact_submitted',
+                        'aggregate_type' => 'payroll_input_fact',
+                        'aggregate_id' => $fact->id,
+                        'target_system' => 'payroll',
+                        'payload' => $payloadJson,
+                        'payload_checksum' => $payloadChecksum,
+                        'status' => 'pending',
+                        'available_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+                DB::table('hr_payroll_input_facts')->where('id', $fact->id)->update([
+                    'status' => 'submitted',
+                    'outbox_id' => $outboxId,
+                    'submitted_by' => $r->user()->id,
+                    'submitted_at' => now(),
+                    'rejection_reason' => null,
+                    'updated_at' => now(),
+                ]);
+                $results[] = $fact->id;
+            }
+            return $results;
+        });
+
+        return response()->json(['status' => 'success', 'data' => ['submitted_ids' => $submitted, 'count' => count($submitted)]]);
     }
 
     private function approveConfig(Request $r, string $table, string $id, ?callable $validate = null): JsonResponse

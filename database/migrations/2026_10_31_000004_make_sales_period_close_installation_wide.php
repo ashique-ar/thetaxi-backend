@@ -20,7 +20,7 @@ return new class extends Migration
         if (Schema::hasTable('domain_period_locks') && Schema::hasColumn('domain_period_locks', 'company_id')) {
             foreach (Schema::getForeignKeys('domain_period_locks') as $foreignKey) {
                 if (in_array('company_id', $foreignKey['columns'], true)) {
-                    Schema::table('domain_period_locks', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                    Schema::table('domain_period_locks', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
                 }
             }
             foreach (Schema::getIndexes('domain_period_locks') as $index) {

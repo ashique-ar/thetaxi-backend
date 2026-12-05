@@ -7,6 +7,7 @@ use App\Models\Sales\SalesActivity;
 use App\Models\Sales\SalesOpportunity;
 use App\Models\Sales\SalesProfile;
 use App\Models\Sales\SalesTask;
+use App\Models\Sales\SalesTaskEvent;
 use App\Models\Booking\Booking;
 use App\Services\Sales\SalesAccessScope;
 use App\Services\Sales\SalesCrmService;

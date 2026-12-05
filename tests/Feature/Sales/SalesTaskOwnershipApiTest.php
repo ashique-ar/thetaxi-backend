@@ -42,9 +42,11 @@ it('validates task links and makes create, transition, and transfer commands rep
             'reporting_currency' => 'LKR', 'acquisition_eligible' => true, 'created_user_id' => $actor->id,
         ]);
     };
+    $customer = Customer::create(['user_id' => $actor->id]);
     $owner = $makeProfile('TASK-OWNER-A');
     $opportunity = SalesOpportunity::query()->create([
         'owner_sales_profile_id' => $owner->id,
+        'customer_id' => $customer->id,
         'opportunity_number' => 'TASK-OPP-A', 'name' => 'Task opportunity A',
         'source' => 'manual', 'created_user_id' => $actor->id,
     ]);
@@ -54,7 +56,6 @@ it('validates task links and makes create, transition, and transfer commands rep
         'opportunity_number' => 'TASK-OPP-B', 'name' => 'Task opportunity B',
         'source' => 'manual', 'created_user_id' => $actor->id,
     ]);
-    $customer = Customer::create(['user_id' => $actor->id]);
     $booking = Booking::create([
         'customer_id' => $customer->id,
         'sales_opportunity_id' => $opportunity->id,
@@ -64,7 +65,7 @@ it('validates task links and makes create, transition, and transfer commands rep
 
     $payload = [
         'owner_sales_profile_id' => $owner->id, 'opportunity_id' => $opportunity->id,
-        'booking_id' => $booking->id,
+        'customer_id' => $customer->id,
         'creation_idempotency_key' => (string) Str::uuid(), 'title' => 'Call the prospect', 'priority' => 'normal',
         'due_at' => now()->addDay()->toIso8601String(),
     ];
@@ -98,7 +99,8 @@ it('validates task links and makes create, transition, and transfer commands rep
         ...$transition, 'to_status' => 'cancelled',
     ])->assertConflict();
     expect(SalesTask::query()->count())->toBe(1)
-        ->and(SalesTaskEvent::query()->where('event_type', 'status_changed')->count())->toBe(1);
+        ->and(SalesTaskEvent::query()->where('event_type', 'status_changed')->count())->toBe(1)
+        ->and(\App\Models\Sales\SalesActivity::query()->where('source_reference', $transition['idempotency_key'])->where('activity_type', 'follow_up')->count())->toBe(1);
 
     $reschedulablePayload = [
         ...$payload,
@@ -136,8 +138,9 @@ it('validates task links and makes create, transition, and transfer commands rep
         'status' => 'active', 'effective_from' => now()->subDay(), 'staff_category_snapshot' => 'Sales',
         'reporting_currency' => 'LKR', 'acquisition_eligible' => true, 'created_user_id' => $actor->id,
     ]);
-    actingAs($scopedActor, 'api')->getJson('/api/sales/tasks?company_id=00000000-0000-0000-0000-000000000001')->assertOk()
-        ->assertJsonCount(0, 'data.data');
+    $scopedList = actingAs($scopedActor, 'api')->getJson('/api/sales/tasks?company_id=00000000-0000-0000-0000-000000000001');
+    expect($scopedList->status())->toBe(200, (string) $scopedList->getContent());
+    $scopedList->assertJsonCount(0, 'data.data');
     actingAs($scopedActor, 'api')->postJson('/api/sales/tasks', [
         ...$payload, 'owner_sales_profile_id' => $scopedOwner->id,
         'creation_idempotency_key' => (string) Str::uuid(),
@@ -155,10 +158,17 @@ it('validates task links and makes create, transition, and transfer commands rep
     actingAs($actor, 'api')->postJson('/api/sales/tasks', $payload)->assertCreated();
     expect(SalesTaskEvent::query()->where('event_type', 'reassigned')->count())->toBe(1);
 
+    $bookingTaskPayload = [
+        'owner_sales_profile_id' => $owner->id, 'booking_id' => $booking->id,
+        'creation_idempotency_key' => (string) Str::uuid(), 'title' => 'Confirm booking payment', 'priority' => 'normal',
+        'due_at' => now()->addDay()->toIso8601String(),
+    ];
+    actingAs($actor, 'api')->postJson('/api/sales/tasks', $bookingTaskPayload)->assertCreated();
+    $bookingTask = SalesTask::query()->where('title', 'Confirm booking payment')->firstOrFail();
     $booking->update(['commission_owner_staff_id' => $otherOwner->staff_id]);
     actingAs($actor, 'api')->getJson('/api/sales/tasks?company_id=00000000-0000-0000-0000-000000000001')->assertOk()->assertJsonCount(0, 'data.data');
-    actingAs($actor, 'api')->postJson('/api/sales/tasks/'.$task->id.'/transition', [
-        'to_status' => 'open', 'expected_version' => 3, 'reason' => 'Foreign booking must fail closed',
+    actingAs($actor, 'api')->postJson('/api/sales/tasks/'.$bookingTask->id.'/transition', [
+        'to_status' => 'completed', 'expected_version' => 1, 'reason' => 'Foreign booking must fail closed',
         'idempotency_key' => (string) Str::uuid(),
     ])->assertConflict();
     $booking->update(['commission_owner_staff_id' => $owner->staff_id]);

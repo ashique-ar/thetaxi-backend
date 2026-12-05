@@ -136,6 +136,7 @@ use App\Http\Controllers\Api\Sales\CommissionDecisionController;
 use App\Http\Controllers\Api\Sales\CommissionHoldController;
 use App\Http\Controllers\Api\Sales\CommissionRecoveryController;
 use App\Http\Controllers\Api\Sales\CommissionStatementController;
+use App\Http\Controllers\Api\Sales\BankStatementMatchingController;
 use App\Http\Controllers\Api\Sales\PaymentFinalityController;
 use App\Http\Controllers\Api\Sales\PaymentLedgerReconciliationController;
 use App\Http\Controllers\Api\Sales\SalesBookingAttributionController;
@@ -790,6 +791,14 @@ Route::middleware(['auth:api'])->group(function () {
             ->whereUuid('booking')->middleware('permission:sales.payment-ledger.reconcile');
         Route::post('payment-receipts/{receipt}/repair-components', [PaymentLedgerReconciliationController::class, 'repairComponents'])
             ->whereUuid('receipt')->middleware('permission:sales.payment-ledger.reconcile');
+        Route::get('bank-statements/lines', [BankStatementMatchingController::class, 'lines'])
+            ->middleware('permission:sales.payment-ledger.reconcile|payments.transactions');
+        Route::post('bank-statements/import', [BankStatementMatchingController::class, 'import'])
+            ->middleware('permission:sales.payment-ledger.reconcile');
+        Route::post('bank-statements/lines/{line}/assign', [BankStatementMatchingController::class, 'assign'])
+            ->whereUuid('line')->middleware('permission:sales.payment-ledger.reconcile');
+        Route::post('bank-statements/lines/{line}/resolve', [BankStatementMatchingController::class, 'resolve'])
+            ->whereUuid('line')->middleware('permission:sales.payment-ledger.reconcile');
         Route::get('policy-settings', [SalesPolicySettingsController::class, 'index'])
             ->middleware('permission:sales.policy-settings.view');
         Route::post('policy-settings', [SalesPolicySettingsController::class, 'store'])
@@ -901,6 +910,8 @@ Route::middleware(['auth:api'])->group(function () {
         Route::post('commission-payouts/{payout}/reverse', [CommissionStatementController::class, 'reversePayout'])
             ->whereUuid('payout')->middleware('permission:sales.commission-payouts.reverse');
         Route::post('commission-payouts/{payout}/accounting-delivery', [CommissionStatementController::class, 'recordAccountingDelivery'])
+            ->whereUuid('payout')->middleware('permission:sales.commission-accounting.acknowledge');
+        Route::post('commission-payouts/{payout}/accounting-delivery/verify-quickbooks', [CommissionStatementController::class, 'verifyQuickBooksDelivery'])
             ->whereUuid('payout')->middleware('permission:sales.commission-accounting.acknowledge');
         Route::post('commission-statements/{statement}/exports', [CommissionStatementController::class, 'export'])
             ->whereUuid('statement')->middleware('permission:sales.commission-statements.export');
@@ -1227,6 +1238,8 @@ Route::middleware(['auth:api'])->group(function () {
         Route::post('timesheets', [WorkforceController::class, 'saveTimesheet'])->middleware('permission:hr.timesheets.manage');
         Route::post('timesheets/{id}/transition', [WorkforceController::class, 'transitionTimesheet'])->whereUuid('id')->middleware('permission:hr.timesheets.view');
         Route::get('payroll-inputs', [WorkforceController::class, 'payrollInputs'])->middleware('permission:hr.payroll-inputs.view');
+        Route::get('payroll-inputs/reconciliation', [WorkforceController::class, 'payrollInputReconciliation'])->middleware('permission:hr.payroll-inputs.view');
+        Route::post('payroll-inputs/submit', [WorkforceController::class, 'submitPayrollInputs'])->middleware('permission:hr.payroll-inputs.manage');
     });
     Route::prefix('hr/payroll')->middleware(['ensure.internal', 'business.module:hr'])->group(function () {
         Route::get('epf-etf-policies', [PayrollStatutoryController::class, 'epfEtfPolicies'])->middleware('permission:hr.payroll.statutory.view');

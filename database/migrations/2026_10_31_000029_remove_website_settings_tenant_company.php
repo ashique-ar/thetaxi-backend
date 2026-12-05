@@ -34,7 +34,7 @@ return new class extends Migration
         foreach (Schema::getForeignKeys($tableName) as $foreignKey) {
             if (in_array('company_id', $foreignKey['columns'], true)) {
                 Schema::table($tableName, function (Blueprint $table) use ($foreignKey): void {
-                    $table->dropForeign($foreignKey['name']);
+                    $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']);
                 });
             }
         }

@@ -17,7 +17,7 @@ return new class extends Migration
         $foreignKey = collect(Schema::getForeignKeys('booking_extension_requests'))
             ->first(fn (array $key): bool => in_array('company_id', $key['columns'], true));
         if ($foreignKey) {
-            Schema::table('booking_extension_requests', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+            Schema::table('booking_extension_requests', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
         }
 
         foreach (Schema::getIndexes('booking_extension_requests') as $index) {

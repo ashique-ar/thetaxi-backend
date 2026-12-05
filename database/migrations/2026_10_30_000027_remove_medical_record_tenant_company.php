@@ -13,7 +13,7 @@ return new class extends Migration
         if (Schema::hasTable('medical_records') && Schema::hasColumn('medical_records', 'company_id')) {
             foreach (Schema::getForeignKeys('medical_records') as $foreignKey) {
                 if (in_array('company_id', $foreignKey['columns'], true)) {
-                    Schema::table('medical_records', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                    Schema::table('medical_records', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
                 }
             }
             foreach (Schema::getIndexes('medical_records') as $index) {
@@ -27,7 +27,7 @@ return new class extends Migration
         if (Schema::hasTable('medical_categories') && Schema::hasColumn('medical_categories', 'company_id')) {
             foreach (Schema::getForeignKeys('medical_categories') as $foreignKey) {
                 if (in_array('company_id', $foreignKey['columns'], true)) {
-                    Schema::table('medical_categories', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                    Schema::table('medical_categories', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
                 }
             }
             foreach (Schema::getIndexes('medical_categories') as $index) {

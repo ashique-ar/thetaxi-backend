@@ -24,7 +24,7 @@ return new class extends Migration
         }
         foreach (Schema::getForeignKeys('hr_approval_delegations') as $foreignKey) {
             if (in_array('company_id', $foreignKey['columns'], true)) {
-                Schema::table('hr_approval_delegations', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                Schema::table('hr_approval_delegations', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
             }
         }
         foreach (Schema::getIndexes('hr_approval_delegations') as $index) {

@@ -30,7 +30,7 @@ return new class extends Migration
 
         foreach (Schema::getForeignKeys('sales_attribution_migration_batches') as $foreignKey) {
             if (in_array('company_id', $foreignKey['columns'], true)) {
-                Schema::table('sales_attribution_migration_batches', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                Schema::table('sales_attribution_migration_batches', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
             }
         }
         foreach (Schema::getIndexes('sales_attribution_migration_batches') as $index) {

@@ -29,7 +29,7 @@ return new class extends Migration
         $foreignKey = collect(Schema::getForeignKeys('hr_attendance_periods'))
             ->first(fn (array $key): bool => in_array('company_id', $key['columns'], true));
         if ($foreignKey) {
-            Schema::table('hr_attendance_periods', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+            Schema::table('hr_attendance_periods', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
         }
 
         foreach (Schema::getIndexes('hr_attendance_periods') as $index) {

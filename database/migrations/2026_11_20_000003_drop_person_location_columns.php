@@ -13,7 +13,21 @@ return new class extends Migration
     {
         foreach ($this->columns as $table => $columns) {
             foreach ($columns as $column) {
-                if (Schema::hasColumn($table, $column)) Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn($column));
+                if (! Schema::hasColumn($table, $column)) {
+                    continue;
+                }
+                foreach (Schema::getForeignKeys($table) as $foreignKey) {
+                    if (in_array($column, $foreignKey['columns'], true)) {
+                        Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign(DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
+                    }
+                }
+                foreach (Schema::getIndexes($table) as $index) {
+                    if (in_array($column, $index['columns'], true)) {
+                        $dropMethod = ($index['unique'] ?? false) || ($index['type'] ?? null) === 'unique' ? 'dropUnique' : 'dropIndex';
+                        Schema::table($table, fn (Blueprint $blueprint) => $blueprint->{$dropMethod}($index['name']));
+                    }
+                }
+                Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropColumn($column));
             }
         }
     }

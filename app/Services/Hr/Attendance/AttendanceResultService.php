@@ -183,6 +183,13 @@ class AttendanceResultService
                         'source_id' => $correction->id,
                         'snapshot' => $payrollSnapshot,
                     ];
+                    $isLate = $current->period_id
+                        ? DB::table('hr_attendance_periods')->where('id', $current->period_id)->whereIn('status', ['locked', 'closed', 'finalized'])->exists()
+                        : DB::table('hr_attendance_periods')
+                            ->whereDate('period_start', '<=', $correction->work_date)
+                            ->whereDate('period_end', '>=', $correction->work_date)
+                            ->whereIn('status', ['locked', 'closed', 'finalized'])
+                            ->exists();
                     PayrollInputFact::create([
                         'staff_id' => $correction->staff_id,
                         'fact_kind' => 'attendance_payable_minutes_adjustment',
@@ -191,6 +198,7 @@ class AttendanceResultService
                         'source_type' => 'attendance_correction',
                         'source_id' => $correction->id,
                         'status' => 'staged',
+                        'is_late' => $isLate,
                         'source_snapshot' => $payrollSnapshot,
                         'fact_checksum' => hash('sha256', json_encode($payrollPayload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)),
                         'created_by' => $actorUserId,

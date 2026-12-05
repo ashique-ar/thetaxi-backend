@@ -29,7 +29,7 @@ return new class extends Migration
         $foreignKey = collect(Schema::getForeignKeys($tableName))
             ->first(fn (array $key): bool => in_array('company_id', $key['columns'], true));
         if ($foreignKey) {
-            Schema::table($tableName, fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+            Schema::table($tableName, fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
         }
 
         foreach (Schema::getIndexes($tableName) as $index) {

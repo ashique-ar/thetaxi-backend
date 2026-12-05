@@ -28,7 +28,7 @@ return new class extends Migration
 
         foreach (Schema::getForeignKeys('website_settings') as $foreignKey) {
             if (in_array('company_id', $foreignKey['columns'], true)) {
-                Schema::table('website_settings', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                Schema::table('website_settings', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
             }
         }
         foreach (Schema::getIndexes('website_settings') as $index) {

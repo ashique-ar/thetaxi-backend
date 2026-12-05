@@ -24,7 +24,7 @@ return new class extends Migration
         if (! Schema::hasColumn('hr_employment_assignments', 'company_id')) return;
         foreach (Schema::getForeignKeys('hr_employment_assignments') as $foreignKey) {
             if (in_array('company_id', $foreignKey['columns'], true)) {
-                Schema::table('hr_employment_assignments', fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+                Schema::table('hr_employment_assignments', fn (Blueprint $table) => $table->dropForeign(\Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? $foreignKey['columns'] : $foreignKey['name']));
             }
         }
         foreach (Schema::getIndexes('hr_employment_assignments') as $index) {
