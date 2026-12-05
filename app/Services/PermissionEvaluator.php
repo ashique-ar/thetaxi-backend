@@ -39,8 +39,13 @@ class PermissionEvaluator
             return $this->userHasAnyForInternalContext($user, $permissions);
         }
 
-        if ($contextType === 'staff' && ! $this->hasActiveStaffIdentity($user, $contextId)) {
-            return false;
+        if ($contextType === 'staff') {
+            if (! $this->hasActiveStaffIdentity($user, $contextId)) {
+                return false;
+            }
+            if ($this->userHasAnyForInternalContext($user, $permissions)) {
+                return true;
+            }
         }
 
         // Corporate permissions belong to the selected employee context. A user

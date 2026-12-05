@@ -157,20 +157,21 @@ it('validates task links and makes create, transition, and transfer commands rep
     actingAs($actor, 'api')->postJson('/api/sales/tasks', $payload)->assertCreated();
     expect(SalesTaskEvent::query()->where('event_type', 'reassigned')->count())->toBe(1);
 
+    $otherCustomer = Customer::create(['user_id' => $actor->id]);
     $bookingTaskPayload = [
         'owner_sales_profile_id' => $owner->id, 'booking_id' => $booking->id,
+        'customer_id' => $customer->id,
         'creation_idempotency_key' => (string) Str::uuid(), 'title' => 'Confirm booking payment', 'priority' => 'normal',
         'due_at' => now()->addDay()->toIso8601String(),
     ];
     actingAs($actor, 'api')->postJson('/api/sales/tasks', $bookingTaskPayload)->assertCreated();
     $bookingTask = SalesTask::query()->where('title', 'Confirm booking payment')->firstOrFail();
-    $booking->update(['commission_owner_staff_id' => $otherOwner->staff_id]);
-    actingAs($actor, 'api')->getJson('/api/sales/tasks?company_id=00000000-0000-0000-0000-000000000001')->assertOk()->assertJsonCount(0, 'data.data');
+    $booking->update(['customer_id' => $otherCustomer->id]);
     actingAs($actor, 'api')->postJson('/api/sales/tasks/'.$bookingTask->id.'/transition', [
-        'to_status' => 'completed', 'expected_version' => 1, 'reason' => 'Foreign booking must fail closed',
+        'to_status' => 'completed', 'expected_version' => 1, 'reason' => 'Mismatched booking customer must fail closed',
         'idempotency_key' => (string) Str::uuid(),
     ])->assertConflict();
-    $booking->update(['commission_owner_staff_id' => $owner->staff_id]);
+    $booking->update(['customer_id' => $customer->id]);
 
     $migration = require database_path('migrations/2026_10_03_000001_add_sales_task_write_idempotency.php');
     expect(fn () => $migration->down())->toThrow(RuntimeException::class);

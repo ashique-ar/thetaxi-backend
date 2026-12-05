@@ -236,3 +236,79 @@ it('records accounting delivery failure and verifies QuickBooks delivery via API
 
     expect($payout->fresh()->accounting_status)->toBe('delivered');
 });
+
+it('enforces role and scope boundaries across payroll inputs, bank statements, and commission delivery', function () {
+    [$admin] = hr_seed_admin_actor();
+
+    $limitedUser = User::factory()->create();
+    $limitedStaff = Staff::factory()->create(['user_id' => $limitedUser->id]);
+    \App\Models\UserContext::create([
+        'user_id' => $limitedUser->id,
+        'context_type' => 'staff',
+        'context_id' => $limitedStaff->id,
+        'is_active' => true,
+        'created_user_id' => $admin->id,
+    ]);
+    $limitedUser->givePermissionTo(Permission::findByName('hr.payroll-inputs.view', 'api'));
+    $limitedUser->givePermissionTo(Permission::findByName('sales.commission-statements.view', 'api'));
+
+    $otherStaff = Staff::factory()->create();
+    $fact = PayrollInputFact::create([
+        'staff_id' => $otherStaff->id,
+        'fact_kind' => 'attendance_payable_minutes_adjustment',
+        'effective_date' => '2026-12-02',
+        'quantity_minutes' => 30,
+        'source_type' => 'attendance_correction',
+        'source_id' => (string) Str::uuid(),
+        'status' => 'staged',
+        'is_late' => false,
+        'source_snapshot' => ['delta_minutes' => 30],
+        'fact_checksum' => hash('sha256', 'scope-fact'),
+        'created_by' => $admin->id,
+    ]);
+
+    // View-only user cannot submit payroll inputs
+    actingAs($limitedUser, 'api')->postJson('/api/hr/workforce/payroll-inputs/submit', [
+        'fact_ids' => [$fact->id],
+        'idempotency_key' => (string) Str::uuid(),
+    ])->assertForbidden();
+
+    // Even with manage permission, cannot submit another staff member's payroll input outside scope
+    $limitedUser->givePermissionTo(Permission::findByName('hr.payroll-inputs.manage', 'api'));
+    actingAs($limitedUser, 'api')->postJson('/api/hr/workforce/payroll-inputs/submit', [
+        'fact_ids' => [$fact->id],
+        'idempotency_key' => (string) Str::uuid(),
+    ])->assertForbidden();
+
+    // Cannot import bank statements or verify QuickBooks without dedicated permissions
+    actingAs($limitedUser, 'api')->postJson('/api/sales/bank-statements/import', [
+        'statement_reference' => 'UNAUTH-STMT',
+        'bank_account_label' => 'Test',
+        'currency' => 'LKR',
+        'statement_date' => '2026-12-02',
+        'idempotency_key' => (string) Str::uuid(),
+        'lines' => [['transaction_date' => '2026-12-02', 'reference' => 'X', 'amount' => 100]],
+    ])->assertForbidden();
+
+    $payout = SalesCommissionPayout::create([
+        'staff_id' => $otherStaff->id,
+        'payout_number' => 'SCP-'.Str::uuid(),
+        'amount_lkr' => 500,
+        'payment_method' => 'bank',
+        'payment_account_snapshot' => ['holder' => 'Other'],
+        'payment_reference' => 'unauth-'.Str::uuid(),
+        'paid_at' => now(),
+        'status' => 'confirmed',
+        'accounting_status' => 'pending',
+        'paid_by' => $admin->id,
+        'idempotency_key' => (string) Str::uuid(),
+        'request_payload_checksum' => str_repeat('b', 64),
+    ]);
+
+    actingAs($limitedUser, 'api')->postJson('/api/sales/commission-payouts/'.$payout->id.'/accounting-delivery/verify-quickbooks', [
+        'source_event_id' => (string) Str::uuid(),
+        'provider_transaction_id' => 'QB-1',
+        'provider_response_checksum' => hash('sha256', 'x'),
+        'idempotency_key' => (string) Str::uuid(),
+    ])->assertForbidden();
+});
