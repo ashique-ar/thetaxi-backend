@@ -1815,12 +1815,6 @@
             }
         }
 
-        // Ensure airport select handlers are setup after a delay
-        setTimeout(() => {
-            setupAirportSelectHandlers();
-            // Force another coordinate update after handlers are ready
-            ensureAirportCoordinatesAreSet();
-        }, 500);
     }
 
     /**
@@ -1987,15 +1981,6 @@
         // Setup airport select change handlers
         setupAirportSelectHandlers();
 
-        // Force coordinate update for any pre-selected airports
-        setTimeout(() => {
-            if (fromAirportSelect && fromAirportSelect.value && fromAirportWrapper && !fromAirportWrapper.classList.contains('hidden')) {
-                fromAirportSelect.dispatchEvent(new Event('change'));
-            }
-            if (toAirportSelect && toAirportSelect.value && toAirportWrapper && !toAirportWrapper.classList.contains('hidden')) {
-                toAirportSelect.dispatchEvent(new Event('change'));
-            }
-        }, 200);
     }
 
     /**
@@ -4721,16 +4706,6 @@
     } else {
         initReturnTrip();
     }
-
-    setTimeout(() => {
-        logCoordinateValues();
-
-        forceAirportCoordinateUpdate();
-
-        setTimeout(() => {
-            logCoordinateValues();
-        }, 1000);
-    }, 1500);
 
     setupCustomAutocompleteRenderer();
 
