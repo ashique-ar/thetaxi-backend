@@ -10,6 +10,7 @@ use App\Models\Booking\BookingPaymentSchedule;
 use App\Models\Booking\BookingPaymentScheduleAllocation;
 use App\Models\Staff;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
@@ -175,7 +176,16 @@ class BookingPaymentLedgerService
         $securityRefunded = $money((float) $confirmedSecurityReceipts->sum('refunded_amount'));
         $securityHeld = max(0, $money($securityReceived - $securityRefunded));
         $bookingItems = $booking->bookingItems()->with(['vehicleGroup', 'serviceType'])->get();
-        $requiredSecurity = $this->requiredSecurityDeposit($bookingItems, $currency);
+        try {
+            $requiredSecurity = $this->requiredSecurityDeposit($bookingItems, $currency);
+        } catch (\RuntimeException $e) {
+            Log::warning('Unable to convert required security deposit for booking summary', [
+                'booking_id' => $booking->id,
+                'currency' => $currency,
+                'error' => $e->getMessage(),
+            ]);
+            $requiredSecurity = 0.0;
+        }
         $requiredServiceDeposit = $this->requiredServiceDeposit($bookingItems, $money);
         $total = $money((float) ($booking->total_actual ?? $booking->total_estimated ?? $booking->amount_to_pay ?? 0));
         $ledgerPaid = $money((float) $confirmedFareReceipts->sum(fn ($receipt) => (float) $receipt->amount - (float) $receipt->refunded_amount));
@@ -429,21 +439,63 @@ class BookingPaymentLedgerService
     private function requiredSecurityDeposit(iterable $items, string $currency = 'LKR'): float
     {
         $requiredLkr = 0.0;
+        $itemDeposits = [];
         foreach ($items as $item) {
             $policy = is_array($item->workflow_config_snapshot ?? null) ? $item->workflow_config_snapshot : [];
             if (! (bool) ($policy['requires_refundable_deposit'] ?? $item->serviceType?->requires_refundable_deposit)) {
                 continue;
             }
             $metadata = is_array($item->metadata ?? null) ? $item->metadata : [];
-            $requiredLkr += (float) ($metadata['refundable_deposit_lkr'] ?? $item->vehicleGroup?->refundable_deposit ?? 0);
+            $itemLkr = max(0.0, (float) ($metadata['refundable_deposit_lkr'] ?? $item->vehicleGroup?->refundable_deposit ?? 0));
+            if ($itemLkr <= 0) {
+                continue;
+            }
+            $requiredLkr += $itemLkr;
+            $itemDeposits[] = [$itemLkr, $this->resolveItemExchangeRate($item)];
         }
 
-        $requiredLkr = max(0.0, $requiredLkr);
         if ($requiredLkr <= 0) {
             return 0.0;
         }
 
-        return app(CurrencyService::class)->convertFromLKR($requiredLkr, strtoupper(trim($currency ?: 'LKR')));
+        $targetCurrency = strtoupper(trim($currency ?: 'LKR'));
+        $currencyService = app(CurrencyService::class);
+
+        try {
+            return $currencyService->convertFromLKR($requiredLkr, $targetCurrency);
+        } catch (\RuntimeException $e) {
+            $fallbackRate = collect($itemDeposits)->pluck(1)->filter()->first();
+            if ($fallbackRate === null) {
+                throw $e;
+            }
+
+            $converted = 0.0;
+            foreach ($itemDeposits as [$itemLkr, $itemRate]) {
+                $converted += $itemLkr * ($itemRate ?? $fallbackRate);
+            }
+
+            return $currencyService->roundAmount($converted, $targetCurrency);
+        }
+    }
+
+    private function resolveItemExchangeRate(object $item): ?float
+    {
+        $candidates = [
+            $item->exchange_rate ?? null,
+            data_get($item->pricing_breakdown ?? null, 'base_pricing.exchange_rate'),
+            data_get($item->metadata ?? null, 'tour_quote_snapshot.exchange_rate'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_numeric($candidate)) {
+                $rate = (float) $candidate;
+                if (is_finite($rate) && $rate > 0) {
+                    return $rate;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
