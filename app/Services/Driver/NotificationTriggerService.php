@@ -110,22 +110,24 @@ class NotificationTriggerService
      * Builds the payload, attempts WebSocket then push delivery,
      * records success, or queues a retry job on failure.
      */
-    public function sendAssignmentNotification(DriverAssignment $assignment): string
+    public function sendAssignmentNotification(DriverAssignment $assignment, array $context = []): string
     {
         $tracking = DriverAssignmentNotification::query()->firstOrCreate(
             ['assignment_id' => $assignment->id, 'driver_id' => $assignment->driver_id],
             ['fallback_due_at' => now()->addMinutes($this->smsSettings?->getSettings()['driver_assignment_fallback_timeout_minutes'] ?? 10)]
         );
 
+        $context['notification_id'] = $tracking->id;
+
         // Send immediately on current request thread for instant mobile arrival
         try {
-            $this->processAssignmentNotificationAttempt($assignment, 1, ['notification_id' => $tracking->id]);
+            $this->processAssignmentNotificationAttempt($assignment, 1, $context);
         } catch (\Throwable $e) {
             Log::warning('Instant notification delivery failed, queueing job', [
                 'assignment_id' => $assignment->id,
                 'error' => $e->getMessage(),
             ]);
-            SendAssignmentNotificationJob::dispatch($assignment, 1, ['notification_id' => $tracking->id])
+            SendAssignmentNotificationJob::dispatch($assignment, 1, $context)
                 ->onQueue(config('services.firebase.queue', 'driver-notifications'));
         }
 
@@ -167,6 +169,7 @@ class NotificationTriggerService
                 $notification->update([
                     'acknowledged_at' => null,
                     'acknowledgement_source' => null,
+                    'database_notification_id' => null,
                     'meta' => [...$meta, 'dispatch_generation' => $dispatchGeneration],
                 ]);
                 $notification->refresh();
@@ -211,7 +214,8 @@ class NotificationTriggerService
         }
 
         // Always attempt push as well so mobile app gets a system notification.
-        $pushChannel = $this->deliverViaPush($driver, $payload);
+        $pushResult = $this->deliverViaPush($driver, $payload);
+        $pushChannel = $pushResult['success'] ? 'push' : false;
         if ($pushChannel) {
             $channels[] = $pushChannel;
         }
@@ -247,9 +251,12 @@ class NotificationTriggerService
             'assignment_id' => $assignment->id,
             'driver_id' => $assignment->driver_id,
             'attempt' => $attempt,
+            'eligible_devices' => $pushResult['eligible_devices'],
             'websocket_accepted' => (bool) $websocketChannel,
         ]);
-        $this->queueRetry($assignment, $attempt + 1, $context);
+        if ($pushResult['eligible_devices'] !== 0) {
+            $this->queueRetry($assignment, $attempt + 1, $context);
+        }
     }
 
     /**
@@ -375,7 +382,7 @@ class NotificationTriggerService
      * @return string|false 'push' on success, false on failure
      * @see Requirement 14.4
      */
-    public function deliverViaPush(Driver $driver, array $payload): string|false
+    public function deliverViaPush(Driver $driver, array $payload): array
     {
         $title = (string) ($payload['title'] ?? config('services.firebase.assignment_title', 'New Booking Assigned'));
         $body = (string) ($payload['message'] ?? $payload['body'] ?? config('services.firebase.assignment_body', 'A new booking has been assigned to you.'));
@@ -387,13 +394,13 @@ class NotificationTriggerService
             $body
         );
 
-        return $result['success'] ? 'push' : false;
+        return $result;
     }
 
     /**
      * Queue a retry job for failed notification delivery.
      *
-     * Retries up to 3 times at 30-second intervals. Logs an error
+     * Retries up to 3 times at 15-second intervals. Logs an error
      * when all retries are exhausted.
      *
      * @see Requirement 14.7
@@ -587,6 +594,15 @@ class NotificationTriggerService
                 return null;
             }
 
+            if (!empty($payload['notification_id'])) {
+                $existingId = DriverAssignmentNotification::query()
+                    ->whereKey($payload['notification_id'])
+                    ->value('database_notification_id');
+                if ($existingId && DatabaseNotification::query()->whereKey($existingId)->exists()) {
+                    return (string) $existingId;
+                }
+            }
+
             if (
                 ($payload['notification_type'] ?? $payload['event_type'] ?? null) === 'assignment_created'
                 && !empty($payload['assignment_id'])
@@ -627,15 +643,6 @@ class NotificationTriggerService
     private function pushToDriverDevices(Driver $driver, array $payload, string $title, string $body): array
     {
         try {
-            $session = $this->fcm->prepareSession();
-            if (!$session) {
-                return [
-                    'success' => false,
-                    'eligible_devices' => 0,
-                    'delivered_devices' => 0,
-                ];
-            }
-
             // Push delivery must work when the driver is offline or the app is
             // terminated. Active device registrations, not the live session,
             // determine the FCM audience.
@@ -650,6 +657,15 @@ class NotificationTriggerService
                 return [
                     'success' => false,
                     'eligible_devices' => 0,
+                    'delivered_devices' => 0,
+                ];
+            }
+
+            $session = $this->fcm->prepareSession();
+            if (!$session) {
+                return [
+                    'success' => false,
+                    'eligible_devices' => null,
                     'delivered_devices' => 0,
                 ];
             }
@@ -692,7 +708,7 @@ class NotificationTriggerService
 
             return [
                 'success' => false,
-                'eligible_devices' => 0,
+                'eligible_devices' => null,
                 'delivered_devices' => 0,
             ];
         }

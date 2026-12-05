@@ -722,7 +722,7 @@ class BookingLifecycleService
 
         foreach ($driverAssignments as $assignment) {
             try {
-                $this->notificationTriggerService->processAssignmentNotificationAttempt($assignment, 1, $notificationContext);
+                $this->notificationTriggerService->sendAssignmentNotification($assignment, $notificationContext);
             } catch (\Throwable $exception) {
                 Log::warning('Failed to send dispatch notification to driver app', [
                     'booking_id' => $bookingId,

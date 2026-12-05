@@ -29,9 +29,11 @@ use App\Services\GoogleMapsService;
 use App\Services\InvoiceService;
 use App\Services\MailDispatchService;
 use App\Services\PricingVariableService;
+use App\Jobs\SendDriverAssignmentFallbackSmsJob;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     activity()->disableLogging();
@@ -1439,7 +1441,144 @@ it('keeps cancelled bookings and trips out of every operational mobile assignmen
     ['rejected', 'item'],
 ]);
 
-it('retries dispatch push when only the websocket broadcast succeeds', function () {
+it('tracks dispatch notifications and queues the SMS fallback', function () {
+    if (!Schema::hasTable('driver_assignment_notifications')) {
+        Schema::create('driver_assignment_notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('assignment_id')->index();
+            $table->uuid('driver_id')->index();
+            $table->uuid('database_notification_id')->nullable();
+            $table->timestamp('delivered_at')->nullable();
+            $table->string('delivery_channel')->nullable();
+            $table->timestamp('acknowledged_at')->nullable();
+            $table->string('acknowledgement_source')->nullable();
+            $table->timestamp('fallback_due_at')->nullable();
+            $table->timestamp('fallback_checked_at')->nullable();
+            $table->string('fallback_result')->nullable();
+            $table->uuid('fallback_sms_message_id')->nullable();
+            $table->json('meta')->nullable();
+            $table->timestamps();
+            $table->unique(['assignment_id', 'driver_id']);
+        });
+    }
+
+    $assignment = new DriverAssignment();
+    $assignment->id = (string) \Illuminate\Support\Str::uuid();
+    $assignment->driver_id = (string) \Illuminate\Support\Str::uuid();
+    $context = ['dispatch_action' => 'dispatch', 'dispatch_id' => 'dispatch-test'];
+    Queue::fake();
+
+    $notifications = Mockery::mock(NotificationTriggerService::class, [new \App\Services\Fcm\FcmMessageService(), null, null])->makePartial();
+    $notifications->shouldReceive('processAssignmentNotificationAttempt')->once()->andReturnUsing(
+        function ($actual, $attempt, $actualContext) use ($assignment): void {
+            expect($actual->id)->toBe($assignment->id)
+                ->and($attempt)->toBe(1)
+                ->and($actualContext['dispatch_action'])->toBe('dispatch')
+                ->and($actualContext['dispatch_id'])->toBe('dispatch-test')
+                ->and($actualContext['notification_id'])->not->toBeEmpty();
+        }
+    );
+
+    $notificationId = $notifications->sendAssignmentNotification($assignment, $context);
+
+    expect(DB::table('driver_assignment_notifications')->where('id', $notificationId)->exists())->toBeTrue();
+    Queue::assertPushedOn('driver-notifications', SendDriverAssignmentFallbackSmsJob::class);
+});
+
+it('routes lifecycle dispatch notifications through the tracked sender', function () {
+    $bookingId = (string) \Illuminate\Support\Str::uuid();
+    $driverId = (string) \Illuminate\Support\Str::uuid();
+    $assignmentId = (string) \Illuminate\Support\Str::uuid();
+    DB::table('driver_assignments')->insert([
+        'id' => $assignmentId,
+        'driver_id' => $driverId,
+        'booking_id' => $bookingId,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $context = ['dispatch_action' => 'dispatch', 'dispatch_id' => 'dispatch-test'];
+    $notifications = Mockery::mock(NotificationTriggerService::class);
+    $notifications->shouldReceive('sendAssignmentNotification')->once()->with(
+        Mockery::on(fn ($assignment) => $assignment->id === $assignmentId),
+        $context
+    );
+
+    $lifecycle = (new ReflectionClass(BookingLifecycleService::class))->newInstanceWithoutConstructor();
+    $notificationService = new ReflectionProperty(BookingLifecycleService::class, 'notificationTriggerService');
+    $notificationService->setAccessible(true);
+    $notificationService->setValue($lifecycle, $notifications);
+    $trigger = new ReflectionMethod(BookingLifecycleService::class, 'triggerDriverDispatchNotification');
+    $trigger->setAccessible(true);
+    $trigger->invoke($lifecycle, $bookingId, $driverId, null, $context);
+});
+
+it('reuses the in-app notification recorded for a dispatch retry', function () {
+    if (!Schema::hasTable('driver_assignment_notifications')) {
+        Schema::create('driver_assignment_notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->uuid('assignment_id')->index();
+            $table->uuid('driver_id')->index();
+            $table->uuid('database_notification_id')->nullable();
+            $table->timestamp('delivered_at')->nullable();
+            $table->string('delivery_channel')->nullable();
+            $table->timestamp('acknowledged_at')->nullable();
+            $table->string('acknowledgement_source')->nullable();
+            $table->timestamp('fallback_due_at')->nullable();
+            $table->timestamp('fallback_checked_at')->nullable();
+            $table->string('fallback_result')->nullable();
+            $table->uuid('fallback_sms_message_id')->nullable();
+            $table->json('meta')->nullable();
+            $table->timestamps();
+        });
+    }
+    if (!Schema::hasTable('notifications')) {
+        Schema::create('notifications', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->string('notifiable_type');
+            $table->uuid('notifiable_id');
+            $table->json('data');
+            $table->timestamp('read_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    $trackingId = (string) \Illuminate\Support\Str::uuid();
+    $databaseNotificationId = (string) \Illuminate\Support\Str::uuid();
+    $driver = new Driver();
+    $driver->id = (string) \Illuminate\Support\Str::uuid();
+    $driver->setRelation('user', new \App\Models\User());
+    $driver->user->id = (string) \Illuminate\Support\Str::uuid();
+    DB::table('driver_assignment_notifications')->insert([
+        'id' => $trackingId,
+        'assignment_id' => (string) \Illuminate\Support\Str::uuid(),
+        'driver_id' => $driver->id,
+        'database_notification_id' => $databaseNotificationId,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('notifications')->insert([
+        'id' => $databaseNotificationId,
+        'type' => 'driver_mobile',
+        'notifiable_type' => $driver->user->getMorphClass(),
+        'notifiable_id' => $driver->user->id,
+        'data' => json_encode(['type' => 'booking_dispatch']),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $method = new ReflectionMethod(NotificationTriggerService::class, 'storeDriverNotification');
+    $method->setAccessible(true);
+    $result = $method->invoke(app(NotificationTriggerService::class), $driver, [
+        'notification_id' => $trackingId,
+    ], 'Dispatch', 'Booking assigned');
+
+    expect($result)->toBe($databaseNotificationId)
+        ->and(DB::table('notifications')->where('id', $databaseNotificationId)->count())->toBe(1);
+});
+
+it('retries dispatch push failures only when an eligible device exists', function (int $eligibleDevices) {
     if (!Schema::hasTable('driver_assignment_notifications')) {
         Schema::create('driver_assignment_notifications', function (Blueprint $table) {
             $table->uuid('id')->primary();
@@ -1499,12 +1638,20 @@ it('retries dispatch push when only the websocket broadcast succeeds', function 
         'notification_type' => 'booking_dispatch',
     ]);
     $notifications->shouldReceive('deliverViaWebSocket')->once()->andReturn('websocket');
-    $notifications->shouldReceive('deliverViaPush')->once()->andReturn(false);
+    $notifications->shouldReceive('deliverViaPush')->once()->andReturn([
+        'success' => false,
+        'eligible_devices' => $eligibleDevices,
+        'delivered_devices' => 0,
+    ]);
     $notifications->shouldNotReceive('recordDelivery');
-    $notifications->shouldReceive('queueRetry')->once()->with($assignment, 2, $context);
+    if ($eligibleDevices > 0) {
+        $notifications->shouldReceive('queueRetry')->once()->with($assignment, 2, $context);
+    } else {
+        $notifications->shouldNotReceive('queueRetry');
+    }
 
     $notifications->processAssignmentNotificationAttempt($assignment, 1, $context);
-});
+})->with([1, 0]);
 
 it('uses lifecycle final pricing as the single open package charge owner', function () {
     $booking = Booking::create([
