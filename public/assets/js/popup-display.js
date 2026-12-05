@@ -68,7 +68,6 @@
                 const popup = await this.fetchHighestPriorityPopup();
 
                 if (!popup) {
-                    console.debug('PopupDisplayEngine: No active popup found');
                     return;
                 }
 

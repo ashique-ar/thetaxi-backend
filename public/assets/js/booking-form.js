@@ -90,7 +90,11 @@
             setupFormAnimations();
             initializeLocationPlaceholderExamples();
             loadMapsAPI();
-            (window.requestIdleCallback || ((callback) => window.setTimeout(callback, 0)))(initializeDatePickers);
+            if (window.requestIdleCallback) {
+                window.requestIdleCallback(initializeDatePickers, { timeout: 1500 });
+            } else {
+                window.setTimeout(initializeDatePickers, 0);
+            }
             document.querySelectorAll('.filter-input[data-field-defaults]').forEach(applyConfiguredSearchDefaults);
             setDefaultDatesAndLocations();
             hideFreshDynamicFormDefaults();

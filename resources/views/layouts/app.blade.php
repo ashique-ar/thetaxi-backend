@@ -132,9 +132,9 @@
         </script>
     @endif
 
-    @if (!empty($settings['google_analytics_id']))
-        <!-- Google Analytics -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $settings['google_analytics_id'] }}"></script>
+    @if (!empty($settings['google_analytics_id']) || !empty($settings['google_ads_id']))
+        <!-- Google Analytics and Ads -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ !empty($settings['google_analytics_id']) ? $settings['google_analytics_id'] : $settings['google_ads_id'] }}"></script>
         <script>
             window.dataLayer = window.dataLayer || [];
 
@@ -142,7 +142,12 @@
                 dataLayer.push(arguments);
             }
             gtag('js', new Date());
-            gtag('config', "{{ $settings['google_analytics_id'] }}");
+            @if (!empty($settings['google_analytics_id']))
+                gtag('config', @json($settings['google_analytics_id']));
+            @endif
+            @if (!empty($settings['google_ads_id']))
+                gtag('config', @json($settings['google_ads_id']));
+            @endif
         </script>
     @endif
 
@@ -167,20 +172,6 @@
             }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '{{ $settings['facebook_pixel_id'] }}');
             fbq('track', 'PageView');
-        </script>
-    @endif
-
-    @if (!empty($settings['google_ads_id']))
-        <!-- Google Ads -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $settings['google_ads_id'] }}"></script>
-        <script>
-            window.dataLayer = window.dataLayer || [];
-
-            function gtag() {
-                dataLayer.push(arguments);
-            }
-            gtag('js', new Date());
-            gtag('config', '{{ $settings['google_ads_id'] }}');
         </script>
     @endif
 
