@@ -167,7 +167,7 @@
                                                 <h4 class="t4-sub-ledger__title">Selected Add-ons</h4>
                                                 @foreach ($addonsList as $addon)
                                                     <div>
-                                                        <span><strong>{{ $addon['name'] }}</strong> <small class="text-muted">(Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0) × {{ $currencySymbol }} {{ number_format(max(0, $addon['rate'])), $currencyDigits) }}@elseif($addon['total'] > 0 && $addon['qty'] > 0) - Avg: {{ $currencySymbol }} {{ number_format(max(0, $addon['total'] / $addon['qty'])), $currencyDigits) }}@endif)</small></span>
+                                                        <span><strong>{{ $addon['name'] }}</strong> <small class="text-muted">(Qty: {{ $addon['qty'] }}@if ($addon['rate'] > 0) × {{ $currencySymbol }} {{ number_format(max(0, $addon['rate']), $currencyDigits) }}@elseif($addon['total'] > 0 && $addon['qty'] > 0) - Avg: {{ $currencySymbol }} {{ number_format(max(0, $addon['total'] / $addon['qty'])), $currencyDigits) }}@endif)</small></span>
                                                         <strong class="t4-accent-text">{{ $currencySymbol }} {{ number_format(max(0, $addon['total'])), $currencyDigits) }}</strong>
                                                     </div>
                                                 @endforeach
