@@ -1467,7 +1467,6 @@
 
   //wow js
   jQuery(window).on("load", function () {
-    new WOW().init();
     window.wow = new WOW({
       boxClass: "wow",
       animateClass: "animated",
