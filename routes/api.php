@@ -685,7 +685,7 @@ Route::middleware(['auth:api'])->group(function () {
         Route::post('/', [\App\Http\Controllers\StaffPaymentLinkController::class, 'store'])->middleware(['permission:payments.initiate', 'throttle:20,1']);
     });
 
-    Route::prefix('sales')->middleware(['ensure.internal', 'business.module:sales'])->group(function () {
+    Route::prefix('sales')->middleware(['ensure.internal:staff', 'business.module:sales'])->group(function () {
         Route::get('me', [SalesProfileController::class, 'me'])->middleware('permission:sales.self.view');
         Route::get('profiles', [SalesProfileController::class, 'index'])->middleware('permission:sales.profiles.view');
         Route::post('profiles/exports', [SalesProfileController::class, 'export'])->middleware('permission:sales.profiles.export');
@@ -1010,7 +1010,7 @@ Route::middleware(['auth:api'])->group(function () {
         Route::get('portfolio', [SalesDashboardController::class, 'portfolio'])->middleware('permission:sales.performance.view');
     });
 
-    Route::prefix('sales-performance')->middleware(['ensure.internal', 'business.module:sales'])->group(function () {
+    Route::prefix('sales-performance')->middleware(['ensure.internal:staff', 'business.module:sales'])->group(function () {
         Route::get('kpis/facts', [SalesDashboardController::class, 'kpiFacts'])
             ->middleware('permission:sales.performance.view');
         Route::get('commission-status', [SalesDashboardController::class, 'commissionStatus'])

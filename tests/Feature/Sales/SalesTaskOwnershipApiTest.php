@@ -138,9 +138,8 @@ it('validates task links and makes create, transition, and transfer commands rep
         'status' => 'active', 'effective_from' => now()->subDay(), 'staff_category_snapshot' => 'Sales',
         'reporting_currency' => 'LKR', 'acquisition_eligible' => true, 'created_user_id' => $actor->id,
     ]);
-    $scopedList = actingAs($scopedActor, 'api')->getJson('/api/sales/tasks?company_id=00000000-0000-0000-0000-000000000001');
-    expect($scopedList->status())->toBe(200, (string) $scopedList->getContent());
-    $scopedList->assertJsonCount(0, 'data.data');
+    actingAs($scopedActor, 'api')->getJson('/api/sales/tasks?company_id=00000000-0000-0000-0000-000000000001')->assertOk()
+        ->assertJsonCount(0, 'data.data');
     actingAs($scopedActor, 'api')->postJson('/api/sales/tasks', [
         ...$payload, 'owner_sales_profile_id' => $scopedOwner->id,
         'creation_idempotency_key' => (string) Str::uuid(),
