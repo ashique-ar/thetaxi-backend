@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -338,6 +339,7 @@ class SmsService
 
     public function processQueuedMessage(SmsMessage $message): SmsMessage
     {
+        $transactionId = $message->provider_transaction_id ?: (string) hexdec(substr(hash('sha256', (string) $message->id), 0, 14));
         $claimed = SmsMessage::query()
             ->whereKey($message->id)
             ->whereIn('status', ['queued', 'pending', 'failed'])
@@ -347,6 +349,7 @@ class SmsService
                 'provider_status_at' => now(),
                 'processing_at' => now(),
                 'attempts' => (int) $message->attempts + 1,
+                'provider_transaction_id' => $transactionId,
             ]);
         if ($claimed !== 1) {
             return $message->fresh();
@@ -354,11 +357,29 @@ class SmsService
         $message = $message->fresh();
 
         try {
+            if ($message->attempts > 1) {
+                $status = $this->providerManager->active()->checkTransactionStatus($transactionId);
+                if (empty($status['not_found'])) {
+                    $providerStatus = trim((string) ($status['campaign_status'] ?? ''));
+                    $normalizedStatus = $this->tryNormalizeProviderStatus($providerStatus);
+                    $message->update([
+                        'status' => $normalizedStatus ?? 'processing',
+                        'provider_status' => $normalizedStatus ?? ($providerStatus ?: 'delivery_unknown'),
+                        'provider_status_at' => now(),
+                        'provider_response' => array_merge($message->provider_response ?? [], [
+                            'transaction_status_check' => $this->redactProviderPayload($status),
+                        ]),
+                        'processing_at' => $normalizedStatus === null ? now() : null,
+                    ]);
+                    return $message->fresh();
+                }
+            }
+
             $response = $this->providerManager->active()->sendSingle([
                 'recipient' => $message->normalized_recipient,
                 'message' => $message->message,
                 'sender_mask' => $message->sender_mask,
-                'meta' => $message->meta ?? [],
+                'meta' => array_merge($message->meta ?? [], ['transaction_id' => $transactionId]),
             ]);
 
             $message->update([
@@ -398,6 +419,22 @@ class SmsService
                 'retry_at' => $exception->retryAt->format(DATE_ATOM),
             ]);
 
+            throw $exception;
+        } catch (ConnectionException $exception) {
+            $message->update([
+                'status' => 'failed',
+                'provider_status' => 'delivery_unknown',
+                'provider_status_at' => now(),
+                'error_message' => $exception->getMessage(),
+                'failed_at' => now(),
+                'processing_at' => null,
+            ]);
+            Log::warning('SMS delivery outcome unknown; retry will check provider transaction first', [
+                'sms_message_id' => $message->id,
+                'provider_transaction_id' => $transactionId,
+                'attempt' => $message->attempts,
+                'error' => $exception->getMessage(),
+            ]);
             throw $exception;
         } catch (Throwable $exception) {
             $message->update([

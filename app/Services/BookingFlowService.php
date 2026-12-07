@@ -5836,6 +5836,7 @@ class BookingFlowService
                     'definition_id' => $failure['definition_id'] ?? null,
                     'reason' => $failure['reason'] ?? 'unknown',
                     'missing_variables' => array_values($failure['missing_variables'] ?? []),
+                    'condition_results' => $failure['condition_results'] ?? [],
                 ])
                 ->values()
                 ->all();

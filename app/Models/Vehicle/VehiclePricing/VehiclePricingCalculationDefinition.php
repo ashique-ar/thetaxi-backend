@@ -151,13 +151,15 @@ class VehiclePricingCalculationDefinition extends Model
                 }
             }
 
-            if (!$this->evaluateConditions($inputs)) {
+            $conditionEvaluations = [];
+            if (!$this->evaluateConditions($inputs, $conditionEvaluations)) {
                 $empty = $this->getEmptyCalculationResult();
                 return array_merge($empty, [
                     'definition_id' => $this->id,
                     'variables_used' => [],
                     'resolved_variables' => [],
                     'conditions_evaluated' => $metadata['conditions_evaluated'],
+                    'condition_results' => $conditionEvaluations,
                     'missing_variables' => [],
                 ]);
             }
@@ -273,6 +275,7 @@ class VehiclePricingCalculationDefinition extends Model
                 'result_without_customizations_before_adjustments' => $totalAmountWithoutCustomizations,
             ];
             $built['conditions_evaluated'] = $metadata['conditions_evaluated'];
+            $built['condition_results'] = $conditionEvaluations;
             $built['pricing_adjustments'] = $adjustmentResults['adjustments'];
             $built['distance_charge_totals'] = $adjustmentResults['distance_charge_totals'] ?? [];
             $built['distance_charge_rates'] = $adjustmentResults['distance_charge_rates'] ?? [];
@@ -1528,8 +1531,9 @@ class VehiclePricingCalculationDefinition extends Model
      * @param array $inputs Input values for condition evaluation
      * @return bool True if all conditions are met
      */
-    private function evaluateConditions(array $inputs): bool
+    private function evaluateConditions(array $inputs, ?array &$evaluations = null): bool
     {
+        $evaluations = [];
         if (empty($this->conditions)) {
             return true; // No conditions means always proceed
         }
@@ -1537,14 +1541,22 @@ class VehiclePricingCalculationDefinition extends Model
         foreach ($this->conditions as $condition) {
             $field = $condition['field'];
             $operator = $condition['operator'] ?? '=';
-            if (isset($condition['value_field'])
-                && (!isset($inputs[$condition['value_field']]) || !isset($inputs[$field]))) {
-                return false;
-            }
+            $hasValueField = isset($condition['value_field']);
             $expectedValue = isset($condition['value_field'])
-                ? $inputs[$condition['value_field']]
+                ? ($inputs[$condition['value_field']] ?? null)
                 : ($condition['value'] ?? null);
             $actualValue = $inputs[$field] ?? null;
+
+            if ($hasValueField && (!isset($inputs[$condition['value_field']]) || !isset($inputs[$field]))) {
+                $evaluations[] = [
+                    'field' => $field,
+                    'operator' => $operator,
+                    'expected' => $expectedValue,
+                    'actual' => $actualValue,
+                    'matched' => false,
+                ];
+                return false;
+            }
 
             $conditionMet = match ($operator) {
                 '=', 'equals' => $actualValue == $expectedValue,
@@ -1569,6 +1581,13 @@ class VehiclePricingCalculationDefinition extends Model
                 default => false,
             };
 
+            $evaluations[] = [
+                'field' => $field,
+                'operator' => $operator,
+                'expected' => $expectedValue,
+                'actual' => $actualValue,
+                'matched' => $conditionMet,
+            ];
             if (!$conditionMet) {
                 return false;
             }

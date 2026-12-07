@@ -88,6 +88,7 @@ class PricingDefinitionOrchestrator
                     ?? ($conditionsMet ? 'calculation_unsuccessful' : 'conditions_not_met'),
                 'message' => $result['message'] ?? null,
                 'missing_variables' => array_values($result['missing_variables'] ?? []),
+                'condition_results' => $result['condition_results'] ?? [],
             ];
         }
 

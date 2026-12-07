@@ -55,11 +55,19 @@ class PricingDefinitionOrchestratorTest extends TestCase
 
     public function test_it_returns_auditable_failures_when_no_definition_matches(): void
     {
+        $conditionResults = [[
+            'field' => 'package_id',
+            'operator' => '=',
+            'expected' => 'hourly-package-id',
+            'actual' => null,
+            'matched' => false,
+        ]];
         $resolved = (new PricingDefinitionOrchestrator())->resolve([
             $this->candidate('conditional', [
                 'calculation_success' => false,
                 'conditions_met' => false,
                 'failure_reason' => 'conditions_not_met',
+                'condition_results' => $conditionResults,
             ]),
         ], []);
 
@@ -67,6 +75,7 @@ class PricingDefinitionOrchestratorTest extends TestCase
         self::assertNull($resolved['definition']);
         self::assertNull($resolved['result']);
         self::assertSame('conditional', $resolved['candidate_failures'][0]['definition_id']);
+        self::assertSame($conditionResults, $resolved['candidate_failures'][0]['condition_results']);
     }
 
     public function test_it_rejects_an_invalid_total_and_uses_the_next_safe_candidate(): void

@@ -84,6 +84,7 @@ class MonitorDriverNotifications extends Command
             ->where(function ($query) use ($cutoff): void {
                 $query->where(function ($query) use ($cutoff): void {
                     $query->whereNull('notifications.delivered_at')
+                        ->whereNull('notifications.acknowledged_at')
                         ->where('notifications.created_at', '<=', $cutoff);
                 })->orWhere(function ($query) use ($cutoff): void {
                     $query->whereNotNull('notifications.delivered_at')

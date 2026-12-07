@@ -64,6 +64,28 @@ it('turns an HTTP blackout response into a deferred provider exception', functio
     Http::assertSentCount(1);
 });
 
+it('reports an unknown transaction as not found so a timed out send can be retried safely', function () {
+    Http::fake([
+        'https://e-sms.dialog.lk/api/v2/sms/check-transaction' => Http::response([
+            'status' => 'failed',
+            'comment' => 'Unable to find campaign',
+            'errCode' => 103,
+        ]),
+    ]);
+
+    $provider = new EsmsProvider([
+        'base_url' => 'https://e-sms.dialog.lk/api',
+        'api_key' => 'configured-api-key',
+    ]);
+
+    expect($provider->checkTransactionStatus('1234567890123456'))
+        ->toMatchArray([
+            'transaction_id' => '1234567890123456',
+            'campaign_status' => null,
+            'not_found' => true,
+        ]);
+});
+
 it('refreshes an expired configured API key through login and retries once', function () {
     $smsAttempts = 0;
 

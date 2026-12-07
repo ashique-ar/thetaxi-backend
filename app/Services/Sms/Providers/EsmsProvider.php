@@ -246,18 +246,39 @@ class EsmsProvider implements SmsProviderInterface
      */
     public function checkTransactionStatus(string $transactionId): array
     {
-        $response = $this->requestWithTokenRetry(
-            fn (string $token) => $this->http()
-                ->withToken($token)
-                ->post($this->endpointUrl('v2/sms/check-transaction'), [
+        try {
+            $response = $this->requestWithTokenRetry(
+                fn (string $token) => $this->http()
+                    ->withToken($token)
+                    ->post($this->endpointUrl('v2/sms/check-transaction'), [
+                        'transaction_id' => $transactionId,
+                    ])
+                    ->throw()
+                    ->json()
+            );
+        } catch (RuntimeException $exception) {
+            if (str_contains($exception->getMessage(), 'errCode 103:')) {
+                return [
                     'transaction_id' => $transactionId,
-                ])
-                ->throw()
-                ->json()
-        );
+                    'campaign_status' => null,
+                    'not_found' => true,
+                    'comment' => $exception->getMessage(),
+                ];
+            }
+
+            throw $exception;
+        }
 
         $status = strtolower((string) ($this->extractValue($response, ['status']) ?? ''));
         if ($status !== 'success') {
+            if ((string) ($this->extractValue($response, ['errCode']) ?? '') === '103') {
+                return [
+                    'transaction_id' => $transactionId,
+                    'campaign_status' => null,
+                    'not_found' => true,
+                    'comment' => $this->extractValue($response, ['comment']),
+                ];
+            }
             throw new RuntimeException($this->describeFailure($response, self::POST_ERROR_CODES));
         }
 
