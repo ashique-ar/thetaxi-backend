@@ -4,17 +4,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         Schema::table('pending_payment_links', function (Blueprint $table): void {
             $table->string('payment_purpose', 32)->default('booking_payment')->after('creation_source');
             $table->string('gateway_order_id')->nullable()->after('payment_purpose')->index();
-            $table->string('email_sent_to')->nullable()->after('email_status');
-            $table->timestamp('email_sent_at')->nullable()->after('email_sent_to');
-            $table->string('payment_transaction_id')->nullable()->after('email_sent_at');
-            $table->timestamp('paid_at')->nullable()->after('payment_transaction_id');
         });
     }
 
