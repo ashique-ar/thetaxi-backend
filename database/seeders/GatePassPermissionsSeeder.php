@@ -22,6 +22,7 @@ class GatePassPermissionsSeeder extends Seeder
 
         $roles = [
             'staff-operations' => ['gate-passes.view', 'gate-passes.create', 'gate-passes.cancel'],
+            'dispatcher' => ['gate-passes.view', 'gate-passes.create'],
             'manager' => $permissions,
             'security-officer' => ['gate-passes.view', 'gate-passes.release', 'gate-passes.return', 'gate-passes.exception'],
         ];

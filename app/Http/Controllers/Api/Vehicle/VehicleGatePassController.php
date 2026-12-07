@@ -17,7 +17,7 @@ class VehicleGatePassController extends Controller
     {
         abort_unless(VehicleGatePassService::enabled('feature_gate_pass_enabled'), 404);
         $query = VehicleGatePass::query()->with(['vehicle:id,title,registration_no,license_plate', 'requester:id,first_name,last_name', 'events.actor:id,first_name,last_name', 'attachments'])->latest();
-        foreach (['status', 'vehicle_id'] as $filter) {
+        foreach (['status', 'vehicle_id', 'booking_id', 'booking_item_id'] as $filter) {
             if ($request->filled($filter)) $query->where($filter, $request->input($filter));
         }
         if ($request->boolean('overdue')) $query->where('status', 'departed')->where('expected_return_at', '<', now());
