@@ -26,6 +26,8 @@ use App\Models\BaseModel;
  * @property-read \App\Models\State|null $state Location's district
  * @property-read \App\Models\User|null $createdBy User who created this record
  * @property-read \App\Models\User|null $updatedBy User who last updated this record
+ * @property float|null $latitude
+ * @property float|null $longitude
  */
 class Company extends BaseModel
 {

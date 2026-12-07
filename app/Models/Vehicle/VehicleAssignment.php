@@ -11,6 +11,18 @@ use App\Traits\RecordsBookingHistoryAtomically;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string|null $booking_item_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property string $id
+ * @property string $status
+ * @property string|null $vehicle_id
+
+ * @property mixed $actual_end
+ * @property mixed $assigned_from
+ * @property mixed $assigned_to
+ * @property mixed $requires_approval
+*/
 class VehicleAssignment extends BaseModel
 {
     use RecordsBookingHistoryAtomically;

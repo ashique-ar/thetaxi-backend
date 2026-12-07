@@ -7,6 +7,17 @@ use App\Models\Booking\Booking;
 use App\Traits\RecordsBookingHistoryAtomically;
 use Spatie\Activitylog\Support\LogOptions;
 
+/**
+ * @property string $id
+ * @property string|null $type
+ * @property string|null $payment_purpose
+ * @property string|null $creation_source
+ * @property string|null $created_user_id
+ * @property string|null $email_status
+ * @property string|null $email_sent_to
+ * @property string|null $payment_transaction_id
+ * @property \Illuminate\Support\Carbon|null $created_at
+ */
 class PendingPaymentLink extends BaseModel
 {
     use RecordsBookingHistoryAtomically;
@@ -18,6 +29,8 @@ class PendingPaymentLink extends BaseModel
         'token',
         'type',
         'creation_source',
+        'payment_purpose',
+        'gateway_order_id',
         'email_status',
         'email_sent_to',
         'email_sent_at',

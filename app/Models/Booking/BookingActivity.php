@@ -7,6 +7,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Traits\RecordsBookingHistoryAtomically;
 use App\Models\Sms\SmsMessage;
 
+/**
+ * @property string|null $booking_item_id
+ * @property string|null $detail
+
+ * @property mixed $event_at
+ * @property mixed $meta
+*/
 class BookingActivity extends BaseModel
 {
     use RecordsBookingHistoryAtomically;

@@ -2251,7 +2251,7 @@ class CheckoutController extends Controller
                 // Re-fetch with a pessimistic lock to guard against concurrent callback/notify
                 $lockedBooking = Booking::where('id', $booking->id)->lockForUpdate()->first();
 
-                if ($lockedBooking && $lockedBooking->payment_status !== 'paid') {
+                if ($lockedBooking && ($lockedBooking->payment_status !== 'paid' || $this->isSecurityDepositPaymentAttempt($lockedBooking, $verificationResult))) {
                     $workflowData = is_array($lockedBooking->workflow_data) ? $lockedBooking->workflow_data : [];
                     $verifiedOrderId = (string) ($verificationResult['order_id'] ?? '');
                     $gatewayPayment = collect((array) data_get($workflowData, 'gateway_payment_attempts', []))
@@ -2290,7 +2290,7 @@ class CheckoutController extends Controller
                     $lockedBooking->update([
                         'status' => config('booking.status.confirmed'),
                         'payment_gateway_transaction_id' => $verificationResult['transaction_id'] ?? null,
-                        'paid_at' => $verificationResult['paid_at'] ?? now(),
+                        ...(($this->isSecurityDepositPaymentAttempt($lockedBooking, $verificationResult)) ? [] : ['paid_at' => $verificationResult['paid_at'] ?? now()]),
                         'confirmed_at' => now(),
                     ]);
                     $booking = $lockedBooking;
@@ -2323,7 +2323,10 @@ class CheckoutController extends Controller
 
                 DB::commit();
 
-                \App\Services\PendingPaymentManager::invalidateLinksForBooking((string) $booking->id);
+                \App\Services\PendingPaymentManager::invalidateLinksForBooking(
+                    (string) $booking->id,
+                    $this->isSecurityDepositPaymentAttempt($booking, $verificationResult) ? 'security_deposit' : null
+                );
 
                 // Clear session
                 session()->forget('pending_booking_id');
@@ -2442,14 +2445,14 @@ class CheckoutController extends Controller
 
                         if (!$booking) return;
                         // Idempotency: if already paid, nothing to do
-                        if ($booking->payment_status === 'paid') return;
+                        if ($booking->payment_status === 'paid' && !$this->isSecurityDepositPaymentAttempt($booking, $verificationResult)) return;
 
                         $this->recordVerifiedWebXPayReceipt($booking, $verificationResult);
 
                         $booking->update([
                             'status'                           => config('booking.status.confirmed'),
                             'payment_gateway_transaction_id'   => $verificationResult['transaction_id'],
-                            'paid_at'                          => $verificationResult['paid_at'] ?? now(),
+                            ...($this->isSecurityDepositPaymentAttempt($booking, $verificationResult) ? [] : ['paid_at' => $verificationResult['paid_at'] ?? now()]),
                             'confirmed_at'                     => now(),
                         ]);
                         $emailBooking = $booking;
@@ -2457,7 +2460,10 @@ class CheckoutController extends Controller
 
                     $paidBookingId = Booking::where('booking_number', $bookingNumber)->value('id');
                     if ($paidBookingId) {
-                        \App\Services\PendingPaymentManager::invalidateLinksForBooking((string) $paidBookingId);
+                        \App\Services\PendingPaymentManager::invalidateLinksForBooking(
+                            (string) $paidBookingId,
+                            $this->isSecurityDepositPaymentAttempt($matchedBooking, $verificationResult) ? 'security_deposit' : null
+                        );
                     }
 
                     if ($emailBooking) {
@@ -2886,7 +2892,7 @@ class CheckoutController extends Controller
                 return redirect()->route('home')->with('error', 'Booking not found.');
             }
             $booking->loadMissing(['bookingItems.serviceType', 'bookingItems.vehicleGroup']);
-            if ($booking->payment_status === 'paid') {
+            if ($booking->payment_status === 'paid' && ($paymentLinkData['payment_purpose'] ?? 'booking_payment') !== 'security_deposit') {
                 return redirect()->route('checkout.success', [
                     'type' => 'payment',
                     'reference' => $booking->booking_number,
@@ -3018,7 +3024,7 @@ class CheckoutController extends Controller
             if ($booking->id !== $bookingId) {
                 return back()->with('error', 'Invalid payment request.');
             }
-            if ($booking->payment_status === 'paid') {
+            if ($booking->payment_status === 'paid' && ($paymentLinkData['payment_purpose'] ?? 'booking_payment') !== 'security_deposit') {
                 return redirect()->route('checkout.success', [
                     'type' => 'payment',
                     'reference' => $booking->booking_number,
@@ -3122,6 +3128,7 @@ class CheckoutController extends Controller
             session([
                 'resume_booking_id' => $booking->id,
                 'resume_payment_amount' => $amount,
+                'resume_payment_purpose' => $paymentLinkData['payment_purpose'] ?? 'booking_payment',
                 'resume_booking_context' => $paymentLinkData['context'],
                 'payment_link_token' => $token,
             ]);
@@ -3231,6 +3238,7 @@ class CheckoutController extends Controller
             'fx_rate_to_lkr' => $gatewayResult['fx_rate_to_lkr'] ?? null,
             'gateway_fx_rate_to_lkr' => $gatewayResult['gateway_fx_rate_to_lkr'] ?? null,
             'fx_rate_at' => $gatewayResult['fx_rate_at'] ?? null,
+            'payment_purpose' => session('resume_payment_purpose', 'booking_payment'),
         ];
         $workflowData['gateway_payment'] = $snapshot;
         $attempts = (array) ($workflowData['gateway_payment_attempts'] ?? []);
@@ -3239,6 +3247,11 @@ class CheckoutController extends Controller
         $workflowData['gateway_payment_attempts'] = array_slice($attempts, -20);
         $booking->workflow_data = $workflowData;
         $booking->save();
+        $linkToken = (string) session('payment_link_token', '');
+        if ($linkToken !== '') {
+            \App\Models\Website\PendingPaymentLink::query()->where('token', $linkToken)->where('booking_id', $booking->id)
+                ->update(['gateway_order_id' => $snapshot['order_id'], 'payment_purpose' => $snapshot['payment_purpose']]);
+        }
     }
 
     /** Record the booking-currency amount and retain the exact gateway charge evidence. */
@@ -3266,8 +3279,10 @@ class CheckoutController extends Controller
             'amount' => $bookingAmount,
             ...$this->gatewayReceiptCurrencyFacts($snapshot),
             'payment_method' => 'online',
-            'payment_stage' => ($verification['payment_type'] ?? $booking->payment_type) === 'advance' ? 'advance' : 'full',
-            'payment_purpose' => 'booking_payment',
+            'payment_stage' => ($snapshot['payment_purpose'] ?? 'booking_payment') === 'security_deposit'
+                ? 'deposit'
+                : ((($verification['payment_type'] ?? $booking->payment_type) === 'advance') ? 'advance' : 'full'),
+            'payment_purpose' => $snapshot['payment_purpose'] ?? 'booking_payment',
             'reference' => $transactionId !== '' ? $transactionId : $orderId,
             'idempotency_key' => 'webxpay:' . ($transactionId !== '' ? $transactionId : $orderId),
             'received_at' => $verification['paid_at'] ?? $verification['transaction_date'] ?? now(),
@@ -3285,14 +3300,23 @@ class CheckoutController extends Controller
                 'verification_status' => $verification['status'] ?? null,
             ],
         ], null);
-        $linkToken = (string) session('payment_link_token', '');
-        if ($linkToken !== '') {
-            \App\Models\Website\PendingPaymentLink::query()->where('token', $linkToken)
-                ->where('booking_id', $booking->id)->update([
-                    'paid_at' => $verification['paid_at'] ?? now(),
-                    'payment_transaction_id' => $transactionId !== '' ? $transactionId : $orderId,
-                ]);
-        }
+        \App\Models\Website\PendingPaymentLink::query()->where('booking_id', $booking->id)
+            ->where('gateway_order_id', $orderId)->update([
+                'paid_at' => $verification['paid_at'] ?? now(),
+                'payment_transaction_id' => $transactionId !== '' ? $transactionId : $orderId,
+            ]);
+    }
+
+    private function isSecurityDepositPaymentAttempt(Booking $booking, array $verification): bool
+    {
+        $orderId = (string) ($verification['order_id'] ?? '');
+        if ($orderId === '') return false;
+        $workflowData = is_array($booking->workflow_data) ? $booking->workflow_data : [];
+        $attempt = collect((array) data_get($workflowData, 'gateway_payment_attempts', []))
+            ->first(fn ($item) => (string) ($item['order_id'] ?? '') === $orderId);
+        $attempt ??= (array) data_get($workflowData, 'gateway_payment', []);
+        return (string) ($attempt['order_id'] ?? '') === $orderId
+            && (string) ($attempt['payment_purpose'] ?? 'booking_payment') === 'security_deposit';
     }
 
     private function gatewayReceiptCurrencyFacts(array $snapshot): array

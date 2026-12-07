@@ -4,6 +4,13 @@ namespace App\Models\Booking;
 
 use App\Models\NonSoftDeletableModel;
 
+/**
+ * @property string|null $actor_display_snapshot
+ * @property string|null $reason
+
+ * @property mixed $changes
+ * @property mixed $occurred_at
+*/
 class BookingHistoryEvent extends NonSoftDeletableModel
 {
     protected $table = 'booking_history_events';

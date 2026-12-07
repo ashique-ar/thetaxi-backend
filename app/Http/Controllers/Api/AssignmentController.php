@@ -14,6 +14,7 @@ use App\Services\Sales\SalesAccessScope;
 use App\Models\Booking\Booking;
 use App\Models\Booking\BookingApproval;
 use App\Models\Booking\BookingActivity;
+use App\Models\Booking\BookingItem;
 use App\Models\Website\PendingPaymentLink;
 use App\Models\Booking\BookingPaymentReceipt;
 use App\Enums\BookingLifecycleStatus;
@@ -31,6 +32,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -93,7 +95,7 @@ class AssignmentController extends Controller
                 $selectedBookingItem = $booking->bookingItems->firstWhere('id', $requestedBookingItemId);
 
                 if (!$selectedBookingItem) {
-                    $staleBookingItem = \App\Models\Booking\BookingItem::withTrashed()
+                    $staleBookingItem = BookingItem::withTrashed()
                         ->whereKey($requestedBookingItemId)
                         ->where('booking_id', $booking->id)
                         ->first();
@@ -252,6 +254,7 @@ class AssignmentController extends Controller
             $paymentLinkHistory = $paymentLinks->map(fn (PendingPaymentLink $link) => [
                 'id' => $link->id,
                 'type' => $link->type,
+                'payment_purpose' => $link->payment_purpose ?: 'booking_payment',
                 'creation_source' => $link->creation_source ?: ($link->created_user_id ? 'staff_booking' : 'system'),
                 'creator' => $linkCreators->get($link->created_user_id)?->full_name
                     ?? trim(($linkCreators->get($link->created_user_id)?->first_name ?? '').' '.($linkCreators->get($link->created_user_id)?->last_name ?? ''))
@@ -265,9 +268,9 @@ class AssignmentController extends Controller
                 'paid_at' => $link->paid_at?->toIso8601String(),
                 'payment_transaction_id' => $link->payment_transaction_id,
             ])->values();
-            $canManagePrice = Auth::user()?->can('bookings.price_override') === true;
-            $canUpdateBooking = Auth::user()?->can('bookings.update') === true;
-            $canDeleteBooking = Auth::user()?->can('bookings.delete') === true;
+            $canManagePrice = Gate::allows('bookings.price_override');
+            $canUpdateBooking = Gate::allows('bookings.update');
+            $canDeleteBooking = Gate::allows('bookings.delete');
             $isRecurringBooking = (bool) $booking->is_recurring || !empty($booking->recurring_series_id);
 
             $result = [
@@ -287,7 +290,7 @@ class AssignmentController extends Controller
                     'dropoff_landmark' => $selectedBookingItem?->dropoff_landmark,
                     'is_self_driven' => $selectedBookingItem?->is_self_driven,
                     'customer_email' => $booking->customer?->email ?? $customerUser?->email,
-                    'customer_phone' => $booking->customer?->phone ?? $booking->customer?->mobile ?? $customerUser?->phone,
+                    'customer_phone' => filled($customerUser?->phone) ? $customerUser->phone : ($booking->customer?->phone ?: $booking->customer?->mobile),
                     'service_type_id' => $selectedBookingItem?->service_type_id ?? $selectedServiceType?->id,
                     'service_type' => $selectedServiceType ? [
                         'id' => $selectedServiceType->id,
@@ -514,7 +517,10 @@ class AssignmentController extends Controller
 
     public function createBookingPaymentLink(Request $request, string $bookingId): JsonResponse
     {
-        $data = $request->validate(['send_email' => ['sometimes', 'boolean']]);
+        $data = $request->validate([
+            'send_email' => ['sometimes', 'boolean'],
+            'payment_purpose' => ['sometimes', 'in:booking_payment,service_deposit,security_deposit'],
+        ]);
         $booking = Booking::with(['customer.user', 'bookingItems.vehicleGroup', 'bookingItems.serviceType'])->findOrFail($bookingId);
         $sendEmail = (bool) ($data['send_email'] ?? false);
         $email = $booking->customer?->email ?: $booking->customer?->user?->email;
@@ -548,15 +554,21 @@ class AssignmentController extends Controller
         }
 
         $summary = $this->paymentLedger->summary($booking);
-        $due = (float) ($summary['due_amount'] ?? 0) + (float) ($summary['service_deposit_due'] ?? 0) + (float) ($summary['security_deposit_due'] ?? 0);
-        abort_if($due <= 0, 422, 'This booking has no outstanding payment or deposit.');
-        $url = PendingPaymentManager::generatePaymentLinkUrl($booking, 168, (string) $request->user()->id, 'staff_booking');
+        $purpose = $data['payment_purpose'] ?? 'booking_payment';
+        $due = match ($purpose) {
+            'security_deposit' => (float) ($summary['security_deposit_due'] ?? 0),
+            'service_deposit' => (float) ($summary['service_deposit_due'] ?? 0),
+            default => (float) ($summary['due_amount'] ?? 0),
+        };
+        abort_if($due <= 0, 422, 'There is no outstanding amount for this payment type.');
+        $url = PendingPaymentManager::generatePaymentLinkUrl($booking, 168, (string) $request->user()->id, 'staff_booking', $due, $purpose);
         $link = PendingPaymentLink::query()->where('booking_id', $booking->id)->where('type', 'payment_reminder')
+            ->where('payment_purpose', $purpose)
             ->whereNull('invalidated_at')->where('expires_at', '>', now())->latest('created_at')->first();
         if ($sendEmail) {
             $link?->forceFill(['email_status' => 'sending', 'email_sent_to' => $email])->save();
             try {
-                app(\App\Services\MailDispatchService::class)->sendToCustomer($email, new PaymentInitiatedMail($booking, $due));
+                app(\App\Services\MailDispatchService::class)->sendToCustomer($email, new PaymentInitiatedMail($booking, $due, $url, $purpose));
                 $link?->forceFill(['email_status' => 'sent', 'email_sent_at' => now()])->save();
             } catch (\Throwable $e) {
                 $link?->forceFill(['email_status' => 'failed'])->save();
@@ -590,7 +602,7 @@ class AssignmentController extends Controller
             $actor = $request->user();
             if ($attribution?->collection_sales_profile_id) {
                 $collectionProfile = \App\Models\Sales\SalesProfile::query()->find($attribution->collection_sales_profile_id);
-                abort_unless($collectionProfile, 409, 'The booking collection owner is unavailable.');
+                abort_unless($collectionProfile !== null, 409, 'The booking collection owner is unavailable.');
                 app(SalesAccessScope::class)->assertProfile(
                     $actor,
                     $collectionProfile,
@@ -641,7 +653,7 @@ class AssignmentController extends Controller
         ]);
         $summary = DB::transaction(function () use ($request, $bookingId, $data) {
             $booking = Booking::query()->whereKey($bookingId)->lockForUpdate()->firstOrFail();
-            $item = \App\Models\Booking\BookingItem::query()->where('booking_id', $booking->id)->whereKey($data['booking_item_id'])->lockForUpdate()->firstOrFail();
+            $item = BookingItem::query()->where('booking_id', $booking->id)->whereKey($data['booking_item_id'])->lockForUpdate()->firstOrFail();
             $existing = BookingActivity::query()->where('booking_id', $booking->id)
                 ->where('idempotency_key', 'additional-rental-charge-' . $data['idempotency_key'])->first();
             if ($existing) {
@@ -664,7 +676,7 @@ class AssignmentController extends Controller
             $collectedAmount = $booking->payment_collected_amount;
             if (
                 $collectedAmount === null
-                && !\App\Models\Booking\BookingPaymentReceipt::query()->where('booking_id', $booking->id)->exists()
+                && !BookingPaymentReceipt::query()->where('booking_id', $booking->id)->exists()
                 && in_array(strtolower((string) $booking->payment_status), ['paid', 'success', 'online_paid'], true)
             ) {
                 $collectedAmount = $oldTotal;
@@ -753,7 +765,7 @@ class AssignmentController extends Controller
         return response()->json(['status' => 'success', 'message' => 'Refundable deposit refund recorded.', 'data' => $this->paymentLedger->refundSecurityDeposit($booking, $receipt, $data, Auth::id())]);
     }
 
-    private function buildPricingMetrics($bookingItem, $assignment = null): array
+    private function buildPricingMetrics(?BookingItem $bookingItem, ?DriverAssignment $assignment = null): array
     {
         $pricingBreakdown = is_array($bookingItem?->pricing_breakdown) ? $bookingItem->pricing_breakdown : [];
         $metadata = is_array($bookingItem?->metadata) ? $bookingItem->metadata : [];
@@ -954,7 +966,7 @@ class AssignmentController extends Controller
         return null;
     }
 
-    private function resolveTrackingAssignment($driverAssignments, ?string $selectedBookingItemId)
+    private function resolveTrackingAssignment(\Illuminate\Database\Eloquent\Collection $driverAssignments, ?string $selectedBookingItemId): ?DriverAssignment
     {
         if ($driverAssignments->isEmpty()) {
             return null;
@@ -994,7 +1006,7 @@ class AssignmentController extends Controller
      * tracking session's start snapshot as a clearly identified fallback.
      * Never read the driver's current device record for historical bookings.
      */
-    private function resolveBookingDeviceSnapshot($tripAssignment, $selectedDriver): ?array
+    private function resolveBookingDeviceSnapshot(?DriverAssignment $tripAssignment, ?Driver $selectedDriver): ?array
     {
         if (!$tripAssignment || !$selectedDriver) {
             return null;
@@ -1062,11 +1074,11 @@ class AssignmentController extends Controller
     }
 
     private function buildTrackingPayload(
-        $tripAssignment,
-        $selectedDriver,
+        ?DriverAssignment $tripAssignment,
+        ?Driver $selectedDriver,
         bool $includeTracking,
         int $trackingLimit,
-        $selectedBookingItem = null,
+        ?BookingItem $selectedBookingItem = null,
         $pickupLocation = null,
         $dropoffLocation = null,
         $pickupLatitude = null,
@@ -1540,7 +1552,13 @@ class AssignmentController extends Controller
         ];
     }
 
-    private function buildActualLifecyclePoint(string $label, $latitude, $longitude, $timestamp, string $source): ?array
+    private function buildActualLifecyclePoint(
+        string $label,
+        int|float|string|null $latitude,
+        int|float|string|null $longitude,
+        \DateTimeInterface|string|null $timestamp,
+        string $source
+    ): ?array
     {
         if (!$this->isValidCoordinate($latitude, $longitude)) {
             return null;
@@ -1581,7 +1599,7 @@ class AssignmentController extends Controller
         ];
     }
 
-    private function classifyTrackingPointPhase($point, $assignment): string
+    private function classifyTrackingPointPhase(RoutePoint $point, ?DriverAssignment $assignment): string
     {
         $recordedAt = $point->recorded_at;
         if ($assignment?->confirmed_at && $recordedAt && $recordedAt->lt($assignment->confirmed_at)) {
@@ -1600,7 +1618,7 @@ class AssignmentController extends Controller
         return 'accepted_to_pickup';
     }
 
-    private function buildAssignmentEventTimeline($assignment, $bookingItem = null): array
+    private function buildAssignmentEventTimeline(?DriverAssignment $assignment, ?BookingItem $bookingItem = null): array
     {
         if (!$assignment) {
             return [];
@@ -1661,7 +1679,7 @@ class AssignmentController extends Controller
             ->all();
     }
 
-    private function bookingItemDateTime($bookingItem, string $boundary): ?string
+    private function bookingItemDateTime(?BookingItem $bookingItem, string $boundary): ?string
     {
         $dateField = $boundary === 'to' ? 'to_date' : 'from_date';
         $timeField = $boundary === 'to' ? 'to_time' : 'from_time';
@@ -1683,7 +1701,7 @@ class AssignmentController extends Controller
         return $this->toUtcIsoTimestamp($timestamp);
     }
 
-    private function toUtcIsoTimestamp($value): ?string
+    private function toUtcIsoTimestamp(\DateTimeInterface|string|null $value): ?string
     {
         if (!$value) {
             return null;
@@ -1752,7 +1770,7 @@ class AssignmentController extends Controller
         return $earthRadiusKm * 2 * atan2(sqrt($a), sqrt(1 - $a));
     }
 
-    private function extractStopPointsFromBookingItem($bookingItem): array
+    private function extractStopPointsFromBookingItem(?BookingItem $bookingItem): array
     {
         if (!$bookingItem) {
             return [];
@@ -1840,7 +1858,7 @@ class AssignmentController extends Controller
         return array_values($normalized);
     }
 
-    private function mapPersistedAssignmentStops($assignment): array
+    private function mapPersistedAssignmentStops(?DriverAssignment $assignment): array
     {
         if (!$assignment || !$assignment->relationLoaded('stops')) {
             return [];
@@ -1899,15 +1917,19 @@ class AssignmentController extends Controller
                     'completed_location_compliance' => $this->compareLifecycleLocation($plannedLocation, $completedLocation),
                     'completed_action' => $stop->completed_action,
                     'skip_reason' => $stop->skip_reason,
-                    'completed_action' => $stop->completed_action,
-                    'skip_reason' => $stop->skip_reason,
                 ];
             })
             ->values()
             ->all();
     }
 
-    private function buildMapPoint($location, $fallbackLat, $fallbackLng, ?string $fallbackLabel, string $defaultLabel): ?array
+    private function buildMapPoint(
+        array|string|null $location,
+        int|float|string|null $fallbackLat,
+        int|float|string|null $fallbackLng,
+        ?string $fallbackLabel,
+        string $defaultLabel
+    ): ?array
     {
         $decodedLocation = $location;
         if (is_string($decodedLocation)) {
@@ -1946,7 +1968,7 @@ class AssignmentController extends Controller
         ];
     }
 
-    private function normalizeArrayPayload($value): array
+    private function normalizeArrayPayload(mixed $value): array
     {
         if (is_string($value)) {
             $decoded = json_decode($value, true);
@@ -1959,7 +1981,7 @@ class AssignmentController extends Controller
         return is_array($value) ? $value : [];
     }
 
-    private function toNullableFloat($value): ?float
+    private function toNullableFloat(mixed $value): ?float
     {
         if ($value === null || $value === '') {
             return null;
@@ -1968,7 +1990,7 @@ class AssignmentController extends Controller
         return is_numeric($value) ? (float) $value : null;
     }
 
-    private function isValidCoordinate($latitude, $longitude): bool
+    private function isValidCoordinate(mixed $latitude, mixed $longitude): bool
     {
         return $latitude !== null && $longitude !== null
             && is_numeric($latitude) && is_numeric($longitude);
@@ -2081,7 +2103,8 @@ class AssignmentController extends Controller
                 $handoff = null;
                 $oldDriverAssignment = null;
                 if ($oldDriverId) {
-                    $oldDriverAssignment = $booking->driverAssignments()
+                    $oldDriverAssignment = DriverAssignment::query()
+                        ->where('booking_id', $booking->id)
                         ->where('driver_id', $oldDriverId)
                         ->where('status', 'active')
                         ->when($selectedBookingItem?->id, fn($query) => $query->where('booking_item_id', $selectedBookingItem->id))
@@ -2453,7 +2476,7 @@ class AssignmentController extends Controller
                     ],
                 ]);
             });
-        } catch (\Illuminate\Validation\ValidationException | \Illuminate\Database\Eloquent\ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        } catch (\Illuminate\Validation\ValidationException | ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
             throw $e;
         } catch (\Exception $e) {
             Log::error('Error performing swap: ' . $e->getMessage());
@@ -2696,7 +2719,7 @@ class AssignmentController extends Controller
                     ],
                 ]);
             });
-        } catch (\Illuminate\Validation\ValidationException | \Illuminate\Database\Eloquent\ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        } catch (\Illuminate\Validation\ValidationException | ModelNotFoundException | \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
             throw $e;
         } catch (\Exception $e) {
             Log::error('Error recording breakdown: ' . $e->getMessage());

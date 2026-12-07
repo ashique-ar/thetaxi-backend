@@ -13,6 +13,33 @@ use App\Traits\RecordsBookingHistoryAtomically;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property string $id
+ * @property string $status
+ * @property mixed $requires_approval
+ * @property string|null $booking_item_id
+ * @property array|null $booking_device_snapshot
+ * @property \App\Enums\TripPhase|string|null $trip_phase
+ * @property \Illuminate\Support\Carbon|null $assigned_from
+ * @property \Illuminate\Support\Carbon|null $assigned_to
+ * @property \Illuminate\Support\Carbon|null $confirmed_at
+ * @property \Illuminate\Support\Carbon|null $actual_start
+ * @property \Illuminate\Support\Carbon|null $actual_end
+ * @property \Illuminate\Support\Carbon|null $trip_started_at
+ * @property \Illuminate\Support\Carbon|null $trip_completed_at
+ * @property \Illuminate\Support\Carbon|null $pickup_arrived_at
+ * @property float|null $accept_latitude
+ * @property float|null $accept_longitude
+ * @property float|null $trip_start_latitude
+ * @property float|null $trip_start_longitude
+ * @property float|null $pickup_arrival_latitude
+ * @property float|null $pickup_arrival_longitude
+ * @property float|null $final_latitude
+ * @property float|null $final_longitude
+ * @property float|null $total_distance_km
+ * @property int|null $total_waiting_time_seconds
+ * @property \Illuminate\Support\Carbon|null $created_at
+*/
 class DriverAssignment extends BaseModel
 {
     use RecordsBookingHistoryAtomically;

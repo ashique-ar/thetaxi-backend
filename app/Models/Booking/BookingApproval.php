@@ -7,6 +7,21 @@ use App\Models\User;
 use App\Traits\RecordsBookingHistoryAtomically;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @property string $booking_id
+ * @property string $id
+ * @property string|null $justification
+ * @property string|null $manager_id
+ * @property string $priority
+ * @property string $requested_by
+ * @property string $status
+ * @property string|null $approval_type
+ * @property int $approval_level
+ * @property \Illuminate\Support\Carbon|null $requested_at
+
+ * @property mixed $conditions
+ * @property mixed $override_reasons
+*/
 class BookingApproval extends BaseModel
 {
     use RecordsBookingHistoryAtomically;

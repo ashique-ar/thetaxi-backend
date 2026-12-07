@@ -58,6 +58,13 @@ use App\Traits\RecordsBookingHistoryAtomically;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Vehicle\VehicleMaintenanceSchedule[] $schedules Maintenance schedules
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Vehicle\VehicleMaintenanceRecord[] $records Maintenance records
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Booking\Booking[] $bookings Vehicle bookings
+ * @property mixed $current_mileage
+ * @property mixed $default_driver_id
+ * @property mixed $fuel_type
+ * @property mixed $image_url
+ * @property mixed $last_service_date
+ * @property mixed $next_service_due
+ * @property mixed $seating_capacity
  */
 class Vehicle extends BaseModel
 {

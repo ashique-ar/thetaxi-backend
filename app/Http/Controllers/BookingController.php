@@ -1962,7 +1962,7 @@ class BookingController extends Controller
     private function getCartItemDetails(array $item): array
     {
         $vehicleGroupId = (string) ($item['vehicle_group_id'] ?? '');
-        $vehicleGroup = \Illuminate\Support\Str::isUuid($vehicleGroupId)
+        $vehicleGroup = Str::isUuid($vehicleGroupId)
             ? VehicleGroup::find($vehicleGroupId)
             : VehicleGroup::where('seo_slug', $vehicleGroupId)->first();
 
@@ -2427,7 +2427,7 @@ class BookingController extends Controller
             $vehicleGroup = VehicleGroup::findOrFail($request->vehicle_group_id);
             $serviceTypeModel = $this->resolveServiceType($request->service_type);
             $serviceTypeName = $serviceTypeModel?->name
-                ?? \App\Models\Service\ServiceType::publicContext()
+                ?? ServiceType::publicContext()
                     ->where('code', $request->service_type)
                     ->value('name')
                 ?? ucwords(str_replace(['_', '-'], ' ', $request->service_type));

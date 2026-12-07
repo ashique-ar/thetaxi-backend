@@ -35,6 +35,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property \Carbon\Carbon|null $dob Date of birth
  * @property string|null $remarks Additional remarks about the driver
  * @property bool $is_online Whether driver is currently online
+ * @property bool|null $location_enabled Whether driver location sharing is enabled
  * @property \Carbon\Carbon|null $last_active_at Last activity timestamp
  * @property float|null $current_latitude Current GPS latitude
  * @property float|null $current_longitude Current GPS longitude

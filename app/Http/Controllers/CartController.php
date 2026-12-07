@@ -836,7 +836,7 @@ class CartController extends Controller
                 'applied_coupon' => session()->get('applied_coupon')
             ]);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Cart getSummary error', [
+            Log::error('Cart getSummary error', [
                 'error' => $e->getMessage()
             ]);
             return response()->json([

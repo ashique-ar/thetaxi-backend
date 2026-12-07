@@ -15,14 +15,18 @@ class PaymentInitiatedMail extends Mailable
 
     public Booking $booking;
     public float $amount;
+    public ?string $paymentLink;
+    public string $paymentPurpose;
 
     /**
      * Create a new message instance.
      */
-    public function __construct(Booking $booking, float $amount)
+    public function __construct(Booking $booking, float $amount, ?string $paymentLink = null, string $paymentPurpose = 'booking_payment')
     {
         $this->booking = $booking;
         $this->amount = $amount;
+        $this->paymentLink = $paymentLink;
+        $this->paymentPurpose = $paymentPurpose;
     }
 
     /**
@@ -31,7 +35,7 @@ class PaymentInitiatedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Payment Initiated - Reference: ' . $this->booking->booking_number
+            subject: ($this->paymentPurpose === 'security_deposit' ? 'Refundable Deposit Payment' : 'Payment Initiated') . ' - Reference: ' . $this->booking->booking_number
         );
     }
 
@@ -58,6 +62,8 @@ class PaymentInitiatedMail extends Mailable
             with: [
                 'booking' => $this->booking,
                 'amount' => $this->amount,
+                'paymentLink' => $this->paymentLink,
+                'paymentPurpose' => $this->paymentPurpose,
                 'supportEmail' => $settings->get('company_email', config('mail.from.address', '')),
                 'supportPhone' => $settings->get('company_phone', ''),
             ]

@@ -52,6 +52,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -2347,6 +2348,7 @@ class BookingFlowService
         //     $query->where('is_long_term_only', false);
         // }
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Vehicle> $vehicles */
         $vehicles = $query->with([
             'maintenanceRecords' => function ($q) {
                 $q->where('status', 'scheduled')->orWhere('status', 'in_progress');
@@ -3491,7 +3493,7 @@ class BookingFlowService
             }
         }
 
-        $colomboDistrictId = \DB::table('districts')->where('name', 'Colombo')->value('id');
+        $colomboDistrictId = DB::table('districts')->where('name', 'Colombo')->value('id');
 
         if ($colomboDistrictId && $colomboDistrictId !== $districtId) {
             $colomboAdjustment = DistrictPricingAdjustment::resolveAdjustment(
@@ -3974,7 +3976,7 @@ class BookingFlowService
             return true;
         });
 
-        if ($hasPriceOverride && !Auth::user()?->can('bookings.price_override')) {
+        if ($hasPriceOverride && !Gate::allows('bookings.price_override')) {
             throw new AuthorizationException('You do not have permission to change trip prices.');
         }
     }
@@ -4190,7 +4192,7 @@ class BookingFlowService
                         $extraKm > 0
                         && empty($itemData['is_tour'])
                         && !str_contains($serviceCode, 'tour')
-                        && \App\Models\Vehicle\VehiclePricing\VehiclePricingSlabDefinition::query()
+                        && VehiclePricingSlabDefinition::query()
                             ->forServiceType((string) $itemPricingParams['service_type'])
                             ->active()
                             ->exists()
@@ -4760,7 +4762,7 @@ class BookingFlowService
         $blocking = [];
         $warnings = [];
 
-        $license = \DB::table('driving_licenses')
+        $license = DB::table('driving_licenses')
             ->where('customer_id', $customer->id)
             ->where('is_active', true)
             ->orderByDesc('expiry_date')
@@ -4878,10 +4880,12 @@ class BookingFlowService
     {
         $locationId = $location['location_id'] ?? null;
 
-        return Company::query()->where('is_active', true)
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Company> $companies */
+        $companies = Company::query()->where('is_active', true)
             ->when($locationId, fn($query) => $query->whereKey($locationId))
-            ->get(['id', 'latitude', 'longitude'])
-            ->contains(fn(Company $company): bool => $this->matchesSavedLocation($location, $company));
+            ->get(['id', 'latitude', 'longitude']);
+
+        return $companies->contains(fn(Company $company): bool => $this->matchesSavedLocation($location, $company));
     }
 
     private function isDefaultGarageLocation(array $location): bool
@@ -6642,7 +6646,8 @@ class BookingFlowService
     {
         try {
             // Look up the extra_km_rate common rate definition for this service type
-            $commonRatePricing = VehicleGroupCommonRatePricing::with('commonRateDefinition')
+            /** @var \Illuminate\Database\Eloquent\Collection<int, VehicleGroupCommonRatePricing> $commonRatePricings */
+            $commonRatePricings = VehicleGroupCommonRatePricing::with('commonRateDefinition')
                 ->whereHas('commonRateDefinition', function ($query) use ($serviceTypeId) {
                     $query->where('code', 'extra_km_rate')
                         ->where(function ($serviceQuery) use ($serviceTypeId) {
@@ -6658,8 +6663,9 @@ class BookingFlowService
                 }, fn($query) => $query->whereNull('owner_type')->whereNull('owner_id'))
                 ->tap(fn($query) => $this->applyOwnerPriorityOrder($query, $ownerType, $ownerId))
                 ->orderBy('priority', 'desc')
-                ->get()
-                ->sort(fn($left, $right) => $this->commonRatePricingRank(
+                ->get();
+
+            $commonRatePricing = $commonRatePricings->sort(fn($left, $right) => $this->commonRatePricingRank(
                     $left,
                     $serviceTypeId,
                     $ownerType,
@@ -6725,7 +6731,8 @@ class BookingFlowService
         try {
             $normalizedCode = Str::lower($code);
 
-            $commonRatePricing = VehicleGroupCommonRatePricing::with('commonRateDefinition')
+            /** @var \Illuminate\Database\Eloquent\Collection<int, VehicleGroupCommonRatePricing> $commonRatePricings */
+            $commonRatePricings = VehicleGroupCommonRatePricing::with('commonRateDefinition')
                 ->whereHas('commonRateDefinition', function ($query) use ($serviceTypeId, $normalizedCode) {
                     $query->whereRaw('LOWER(code) = ?', [$normalizedCode])
                         ->where(function ($serviceQuery) use ($serviceTypeId) {
@@ -6741,8 +6748,9 @@ class BookingFlowService
                 }, fn($query) => $query->whereNull('owner_type')->whereNull('owner_id'))
                 ->tap(fn($query) => $this->applyOwnerPriorityOrder($query, $ownerType, $ownerId))
                 ->orderBy('priority', 'desc')
-                ->get()
-                ->sort(fn($left, $right) => $this->commonRatePricingRank(
+                ->get();
+
+            $commonRatePricing = $commonRatePricings->sort(fn($left, $right) => $this->commonRatePricingRank(
                     $left,
                     $serviceTypeId,
                     $ownerType,
@@ -6994,9 +7002,9 @@ class BookingFlowService
             ));
         }
         $taxAmount = 0.0;
+        $discount = (float) data_get($pricing, 'discount_summary.total_discount_amount', 0);
         $configuredTaxEnabled = filter_var($settings->get('tax_enabled', config('booking.tax.enabled', true)), FILTER_VALIDATE_BOOL);
         if ($taxEnabled && $configuredTaxEnabled && $rate > 0) {
-            $discount = (float) data_get($pricing, 'discount_summary.total_discount_amount', 0);
             $taxableAmount = max(0, (float) data_get($pricing, 'summary.total', 0) - $discount);
             $taxAmount = round($taxableAmount * $rate, 2);
             if (isset($pricing['groups']) && is_array($pricing['groups'])) {
@@ -7290,7 +7298,7 @@ class BookingFlowService
                 $extraKm > 0
                 && empty($item['is_tour'])
                 && !str_contains($serviceCode, 'tour')
-                && \App\Models\Vehicle\VehiclePricing\VehiclePricingSlabDefinition::query()
+                && VehiclePricingSlabDefinition::query()
                     ->forServiceType((string) ($item['service_type_id'] ?? $item['service_type'] ?? ''))
                     ->active()
                     ->exists()
@@ -7741,11 +7749,13 @@ class BookingFlowService
             collect($params['booking_items'] ?? [])->pluck('service_type_id')->all()
         ))->filter(fn($id): bool => is_string($id) && Str::isUuid($id))->unique()->values();
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, ServiceType> $serviceTypes */
+        $serviceTypes = ServiceType::query()->whereIn('id', $serviceTypeIds)->get(['id', 'workflow_config']);
+
         return $serviceTypeIds->isNotEmpty()
-            && ServiceType::query()->whereIn('id', $serviceTypeIds)->get(['id', 'workflow_config'])
-                ->contains(
-                    fn(ServiceType $serviceType): bool => (bool) data_get($serviceType->workflow_config, 'booking_approval_required', false)
-                );
+            && $serviceTypes->contains(
+                fn(ServiceType $serviceType): bool => (bool) data_get($serviceType->workflow_config, 'booking_approval_required', false)
+            );
     }
 
     private function collectApprovalDiscounts(array $params = [], ?Booking $booking = null): array
@@ -8770,6 +8780,7 @@ class BookingFlowService
             ] as $assignmentQuery) {
                 $assignmentQuery->whereIn('status', ['pending', 'pending_approval'])->lockForUpdate()->get()
                     ->each(function ($assignment) use ($action, $userId): void {
+                        /** @var VehicleAssignment|DriverAssignment $assignment */
                         if ($action === 'reject') {
                             $assignment->update(['status' => 'cancelled', 'requires_approval' => false, 'updated_user_id' => $userId]);
                         } elseif (!$assignment->requires_approval || (!$assignment->overlap_type && empty($assignment->overlap_details))) {
@@ -9609,7 +9620,7 @@ class BookingFlowService
                     $creatorEmail = filter_var(
                         app(WebsiteSettingsService::class)->get('booking_confirmation_cc_creator', false),
                         FILTER_VALIDATE_BOOL
-                    ) ? ($booking->createdBy?->email ?? \App\Models\User::query()
+                    ) ? ($booking->createdBy?->email ?? User::query()
                         ->whereKey($booking->created_user_id ?? $booking->created_by_user_id)
                         ->value('email')) : null;
                     $this->mailDispatchService->sendToCustomer(
@@ -9691,7 +9702,7 @@ class BookingFlowService
         $currency = $summary['currency'] ?? $this->currencyService->getBookingBaseCurrency();
 
         // Transform booking items for multi-trip support. Price-change metadata is internal-only.
-        $canViewPriceAudit = Auth::user()?->can('bookings.price_override') === true;
+        $canViewPriceAudit = Gate::allows('bookings.price_override');
         $bookingItems = $booking->bookingItems
             ->sortBy(function ($item) {
                 return sprintf(
@@ -9943,8 +9954,8 @@ class BookingFlowService
             'service_details' => [
                 'service_type' => $booking->serviceType?->id ?? $booking->service_type_id,
                 'service_type_name' => $booking->serviceType?->name ?? null,
-                'from_date' => $booking->from_date ? (is_string($booking->from_date) ? $booking->from_date : $booking->from_date->format('Y-m-d')) : null,
-                'to_date' => $booking->to_date ? (is_string($booking->to_date) ? $booking->to_date : $booking->to_date->format('Y-m-d')) : null,
+                'from_date' => $booking->from_date,
+                'to_date' => $booking->to_date,
                 'from_time' => $booking->from_time ?? null,
                 'to_time' => $booking->to_time ?? null,
                 'pickup_location' => [
@@ -10335,10 +10346,11 @@ class BookingFlowService
      */
     private function getStatusHistory(Booking $booking): array
     {
-        $changes = BookingHistoryEvent::query()->where('booking_id', $booking->id)
+        /** @var \Illuminate\Database\Eloquent\Collection<int, BookingHistoryEvent> $historyEvents */
+        $historyEvents = BookingHistoryEvent::query()->where('booking_id', $booking->id)
             ->whereIn('event_type', ['booking_created', 'booking_status_changed'])
-            ->orderBy('occurred_at')->orderBy('id')->get()
-            ->map(fn (BookingHistoryEvent $event) => [
+            ->orderBy('occurred_at')->orderBy('id')->get();
+        $changes = $historyEvents->map(fn (BookingHistoryEvent $event) => [
                 'reason' => $event->reason,
                 'changed_by' => $event->actor_display_snapshot,
                 'changed_at' => $event->occurred_at?->toIso8601String(),
@@ -10357,7 +10369,7 @@ class BookingFlowService
      */
     private function getEditCount(Booking $booking): int
     {
-        return \App\Models\Booking\BookingHistoryEvent::query()->where('booking_id', $booking->id)
+        return BookingHistoryEvent::query()->where('booking_id', $booking->id)
             ->where('entity_type', 'Booking')->count();
     }
 
@@ -10447,9 +10459,10 @@ class BookingFlowService
      */
     private function getPricingChanges(Booking $booking): array
     {
-        return BookingActivity::query()->where('booking_id', $booking->id)
-            ->where('event_key', 'trip_price_changed')->orderBy('event_at')->get()
-            ->map(fn(BookingActivity $activity) => [
+        /** @var \Illuminate\Database\Eloquent\Collection<int, BookingActivity> $activities */
+        $activities = BookingActivity::query()->where('booking_id', $booking->id)
+            ->where('event_key', 'trip_price_changed')->orderBy('event_at')->get();
+        return $activities->map(fn(BookingActivity $activity) => [
                 'booking_item_id' => (string) $activity->booking_item_id,
                 'previous_price' => data_get($activity->meta, 'previous_price'),
                 'calculated_price' => data_get($activity->meta, 'calculated_price'),
@@ -10466,12 +10479,13 @@ class BookingFlowService
      */
     private function getVehicleChanges(Booking $booking): array
     {
-        return VehicleAssignment::query()
+        /** @var \Illuminate\Database\Eloquent\Collection<int, VehicleAssignment> $assignments */
+        $assignments = VehicleAssignment::query()
             ->with(['vehicle:id,title,license_plate', 'assignedBy:id,name'])
             ->where('booking_id', $booking->id)
             ->orderBy('created_at')
-            ->get()
-            ->map(fn(VehicleAssignment $assignment) => [
+            ->get();
+        return $assignments->map(fn(VehicleAssignment $assignment) => [
                 'id' => (string) $assignment->id,
                 'type' => 'vehicle_assignment',
                 'vehicle_id' => (string) $assignment->vehicle_id,
@@ -11519,7 +11533,9 @@ class BookingFlowService
                     $tripStartedAt->toIso8601String(),
                     $tripEndedAt?->toIso8601String() ?? 'active',
                 ]));
-                $mobileTripEvidence = Cache::store('file')->flexible($evidenceCacheKey, [3, 10], fn () =>
+                /** @var \Illuminate\Cache\Repository $fileCache */
+                $fileCache = Cache::store('file');
+                $mobileTripEvidence = $fileCache->flexible($evidenceCacheKey, [3, 10], fn () =>
                     app(\App\Services\Driver\RouteEvidenceService::class)->calculate(
                         $distanceAssignment->routePoints()
                             ->orderBy('recorded_at')
@@ -13260,6 +13276,7 @@ class BookingFlowService
     {
         // shortcut: summary counters can be 30 seconds stale; reduce only if operations needs faster counter refreshes.
         // shortcut: file cache is shared on this single host; use Redis if adding app hosts.
+        /** @var \Illuminate\Cache\Repository $cache */
         $cache = Cache::store('file');
         $flexible = fn (): array => $cache->flexible($cacheKey, [5, 30], $calculate, ['seconds' => 30]);
         if (is_array($cache->get($cacheKey))) {
@@ -13519,6 +13536,7 @@ class BookingFlowService
     {
         DB::transaction(function () use ($bookingId, $vehicleId, $userId): void {
             $booking = Booking::query()->with('customer')->whereKey($bookingId)->lockForUpdate()->firstOrFail();
+            /** @var \Illuminate\Database\Eloquent\Collection<int, BookingItem> $items */
             $items = BookingItem::query()->where('booking_id', $booking->id)->with('serviceType')->lockForUpdate()->get();
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages(['booking' => 'A vehicle cannot be assigned until the booking has a trip.']);
@@ -13529,6 +13547,7 @@ class BookingFlowService
                 }
             }
             Vehicle::query()->whereKey($vehicleId)->where('is_active', true)->where('status', 'active')->firstOrFail();
+            /** @var \Illuminate\Database\Eloquent\Collection<int, VehicleAssignment> $activeVehicleAssignments */
             $activeVehicleAssignments = VehicleAssignment::query()->where('booking_id', $booking->id)->where('vehicle_id', $vehicleId)
                 ->whereNull('actual_end')->whereNotIn('status', ['cancelled', 'completed'])->get();
             $itemsNeedingAssignment = $items->filter(function (BookingItem $item) use ($activeVehicleAssignments, $items, $vehicleId): bool {
@@ -13555,10 +13574,12 @@ class BookingFlowService
                 }
             }
 
-            VehicleAssignment::query()->where('booking_id', $booking->id)
+            /** @var \Illuminate\Database\Eloquent\Collection<int, VehicleAssignment> $previousAssignments */
+            $previousAssignments = VehicleAssignment::query()->where('booking_id', $booking->id)
                 ->where('vehicle_id', '!=', $vehicleId)->whereNull('actual_end')
                 ->whereNotIn('status', ['cancelled', 'completed'])
-                ->get()->each(fn (VehicleAssignment $assignment) => $assignment->update([
+                ->get();
+            $previousAssignments->each(fn (VehicleAssignment $assignment) => $assignment->update([
                     'actual_end' => now(), 'status' => 'completed', 'updated_user_id' => $userId,
                     'assignment_notes' => request()->input('reason'),
                 ]));
@@ -13588,6 +13609,7 @@ class BookingFlowService
     {
         DB::transaction(function () use ($bookingId, $driverId, $userId): void {
             $booking = Booking::query()->with('customer')->whereKey($bookingId)->lockForUpdate()->firstOrFail();
+            /** @var \Illuminate\Database\Eloquent\Collection<int, BookingItem> $items */
             $items = BookingItem::query()->where('booking_id', $booking->id)->with('serviceType')->lockForUpdate()->get();
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages(['booking' => 'A driver cannot be assigned until the booking has a trip.']);
@@ -13621,10 +13643,12 @@ class BookingFlowService
                 }
             }
             foreach ($itemsNeedingAssignment as $item) {
-                DriverAssignment::query()->where('booking_id', $booking->id)->where('booking_item_id', $item->id)
+                /** @var \Illuminate\Database\Eloquent\Collection<int, DriverAssignment> $previousAssignments */
+                $previousAssignments = DriverAssignment::query()->where('booking_id', $booking->id)->where('booking_item_id', $item->id)
                     ->where('driver_id', '!=', $driverId)->whereNull('actual_end')
                     ->whereNotIn('status', ['cancelled', 'completed'])
-                    ->get()->each(fn (DriverAssignment $assignment) => $assignment->update([
+                    ->get();
+                $previousAssignments->each(fn (DriverAssignment $assignment) => $assignment->update([
                         'actual_end' => now(), 'status' => 'completed', 'updated_user_id' => $userId,
                         'assignment_notes' => request()->input('reason'),
                     ]));
@@ -13677,6 +13701,7 @@ class BookingFlowService
             : [];
 
         foreach ($allVehicles as $vehicle) {
+            $enhancedAvailability = [];
             if ($isPublic) {
                 $conflicts = $vehicle->assignments
                     ->filter(fn($assignment) => !in_array($assignment->status, ['cancelled', 'completed'], true)
@@ -14649,10 +14674,12 @@ class BookingFlowService
             // End previous driver assignment
             if ($original->driver_id) {
                 $driver = Driver::find($original->driver_id);
-                DriverAssignment::where('booking_id', $booking->id)
+                /** @var \Illuminate\Database\Eloquent\Collection<int, DriverAssignment> $previousAssignments */
+                $previousAssignments = DriverAssignment::where('booking_id', $booking->id)
                     ->where('driver_id', $original->driver_id)
                     ->whereNull('actual_end')
-                    ->get()->each(function (DriverAssignment $assignment): void {
+                    ->get();
+                $previousAssignments->each(function (DriverAssignment $assignment): void {
                         $assignment->update([
                         'actual_end' => now(),
                         'status' => 'completed',
@@ -15164,7 +15191,9 @@ class BookingFlowService
                         ->where('external_conversation_id', $source->external_conversation_id)
                         ->where('status', 'received')->whereNull('linked_inquiry_id')->whereNull('linked_booking_id')
                         ->orderBy('id')->chunkById(100, function ($events) use ($booking, $actorUserId): void {
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, IntegrationWebhookEvent> $events */
                             foreach ($events as $event) {
+                                /** @var IntegrationWebhookEvent $event */
                                 $event->update([
                                     'linked_booking_id' => $booking->id,
                                     'status' => 'processed',

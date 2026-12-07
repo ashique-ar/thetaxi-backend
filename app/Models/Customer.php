@@ -28,6 +28,8 @@ use App\Traits\UUID;
  * @property-read \App\Models\User|null $updatedBy User who last updated this record
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Booking\Booking[] $bookings Customer's bookings
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\BillingAddress[] $billingAddresses Customer's billing addresses
+ * @property string|null $first_name
+ * @property string|null $last_name
  */
 class Customer extends BaseModel
 {

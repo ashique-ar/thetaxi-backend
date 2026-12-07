@@ -10,7 +10,11 @@
     Dear <strong style="color: {{ $brandColor }};">{{ $customerName }}</strong>,
 </p>
 <p style="font-size: 13.5px; color: #656970; margin: 0 0 16px; line-height: 1.55;">
-    Your payment request has been initiated. Please complete the payment process to confirm your booking.
+    @if (($paymentPurpose ?? 'booking_payment') === 'security_deposit')
+        Please pay the refundable security deposit for your booking using the secure link below.
+    @else
+        Your payment request has been initiated. Please complete the payment process to confirm your booking.
+    @endif
 </p>
 
 <!-- 2-Column At-a-Glance Summary -->
@@ -21,7 +25,7 @@
             <div style="font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: {{ $brandColor }}; letter-spacing: 0.8px; margin-bottom: 8px;">{{ $booking->booking_number }}</div>
             @if (!$isFallbackPaymentLink)
                 <a href="{{ $paymentLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 7px 14px; border-radius: 4px; text-decoration: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
-                    Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
+                    {{ ($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Pay refundable deposit' : 'Pay' }} {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
                 </a>
             @else
                 <span style="display: inline-block; background-color: #ffffff; color: #17191d; border: 1px solid #e3e4e7; padding: 4px 10px; border-radius: 4px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">

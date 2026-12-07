@@ -16,6 +16,44 @@ use App\Models\User;
 use Carbon\Carbon;
 use App\Traits\RecordsBookingHistoryAtomically;
 
+/**
+ * @property string $booking_id
+ * @property string $currency
+ * @property string|null $driver_id
+ * @property string|null $from_date
+ * @property string|null $from_time
+ * @property string $id
+ * @property string|null $item_code
+ * @property string|null $item_type
+ * @property string|null $notes
+ * @property string|null $pricing_basis
+ * @property string|null $service_type_id
+ * @property string $status
+ * @property string|null $to_date
+ * @property string|null $to_time
+ * @property string|null $vehicle_class_id
+ * @property string|null $vehicle_id
+
+ * @property mixed $approved_at
+ * @property mixed $approved_by
+ * @property mixed $dropoff_landmark
+ * @property mixed $dropoff_latitude
+ * @property mixed $dropoff_longitude
+ * @property mixed $duration_days
+ * @property mixed $duration_hours
+ * @property mixed $exchange_rate
+ * @property mixed $is_self_driven
+ * @property mixed $metadata
+ * @property mixed $pickup_landmark
+ * @property mixed $pickup_latitude
+ * @property mixed $pickup_longitude
+ * @property mixed $quantity
+ * @property mixed $requires_approval
+ * @property mixed $total_price
+ * @property mixed $unit_price
+ * @property mixed $vehicle_group_id
+ * @property mixed $workflow_config_snapshot
+*/
 class BookingItem extends BaseModel
 {
     use RecordsBookingHistoryAtomically;

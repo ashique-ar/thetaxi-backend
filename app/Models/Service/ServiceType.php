@@ -31,6 +31,9 @@ use App\Traits\UUID;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Vehicle\VehiclePricing\VehiclePricingSlabDefinition[] $pricingSlabs Service pricing slabs
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Booking\Booking[] $bookings Bookings for this service type
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Analytics\DemandForecast[] $demandForecasts Demand forecasts
+ * @property float|null $minimum_km
+ * @property string|null $pricing_basis
+ * @property array|null $workflow_config
  */
 class ServiceType extends BaseModel
 {

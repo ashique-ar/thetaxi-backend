@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
+/**
+ * @property bool $exists
+ */
 class BaseModel extends Model
 {
     use HasFactory, LogsActivity, SoftDeletes, HasIsActive, HasUuids;

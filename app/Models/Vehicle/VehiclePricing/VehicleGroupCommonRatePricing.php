@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read VehiclePricingCommonRateDefinition $commonRateDefinition Common rate definition
  * @property-read User|null $createdBy User who created this record
  * @property-read User|null $updatedBy User who last updated this record
+ * @property string|null $owner_id
+ * @property string|null $owner_type
+ * @property int $priority
  */
 class VehicleGroupCommonRatePricing extends BaseModel
 {

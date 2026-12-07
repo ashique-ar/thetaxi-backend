@@ -1,10 +1,10 @@
 @extends('emails.layouts.master')
 
-@section('title', 'Payment Initiated - ' . config('app.name'))
+@section('title', (($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Refundable Deposit Payment' : 'Payment Initiated') . ' - ' . config('app.name'))
 
-@section('header_title', 'Payment Initiated')
+@section('header_title', ($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Refundable Deposit Payment' : 'Payment Initiated')
 
-@section('header_subtitle', 'Complete your payment to confirm your booking')
+@section('header_subtitle', ($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Pay the refundable security deposit for your booking' : 'Complete your payment to confirm your booking')
 
 @section('content')
     @php
@@ -20,7 +20,7 @@
         $checkoutContact = (array) ($workflowData['checkout_contact'] ?? []);
         $customerName = trim((string) ($checkoutContact['first_name'] ?? '') . ' ' . (string) ($checkoutContact['last_name'] ?? ''))
             ?: ($booking->customer?->full_name ?: 'Valued Customer');
-        $paymentLink = \App\Helpers\BookingLinkHelper::getPaymentLink($booking);
+        $paymentLink = $paymentLink ?? \App\Helpers\BookingLinkHelper::getPaymentLink($booking);
         $isFallbackPaymentLink = $paymentLink === route('checkout');
     @endphp
 
@@ -33,7 +33,7 @@
     </p>
 
     <p class="intro-text">
-        Your payment request has been initiated. Please complete the payment process to confirm your booking.
+        {{ ($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Please pay the refundable security deposit for your booking using the secure link below.' : 'Your payment request has been initiated. Please complete the payment process to confirm your booking.' }}
     </p>
 
     <!-- Reference Box -->
@@ -152,7 +152,7 @@
         @if (!$isFallbackPaymentLink)
             <a href="{{ $paymentLink }}" class="btn"
                 style="display: inline-block; background-color: #15803d; background-image: linear-gradient(135deg, #15803d 0%, #166534 100%); box-shadow: 0 4px 12px rgba(21, 128, 61, 0.24); color: #FFFFFF; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 0; font-size: 16px;">
-                Pay {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
+                    {{ ($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Pay refundable deposit' : 'Pay' }} {{ $currencyCode }} {{ number_format(app(\App\Services\CurrencyService::class)->roundAmount(max(0, $amount), $currencyCode), $currencyDigits) }}
             </a>
             <p style="text-align: center; color: #717171; font-size: 13px; margin: 10px 0;">
                 <span style="color: #28a745;">✓ Secure SSL Encryption</span> •

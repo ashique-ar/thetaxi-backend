@@ -22,6 +22,7 @@ use App\Traits\RecordsBookingHistoryAtomically;
  * @property \Illuminate\Support\Carbon|null $booking_date
  * @property float|null $total_estimated
  * @property float|null $total_actual
+ * @property string|null $amount_to_pay
  * @property string|null $created_from
  * @property bool $confirmed
  * @property string|null $third_party_ref
@@ -125,7 +126,21 @@ use App\Traits\RecordsBookingHistoryAtomically;
  * @property-read \App\Models\Vehicle\VehicleGroup|null $vehicleGroup
  * @property-read \App\Models\User|null $createdBy
  *
- *
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property string|null $booking_channel_id
+ * @property string|null $booking_origin
+ * @property string|null $corporate_department_id
+ * @property string|null $corporate_division_id
+ * @property string|null $driver_id
+ * @property string|null $from_date
+ * @property array|null $pickup_location
+ * @property string|null $recurring_occurrence_date
+ * @property int|null $recurring_sequence
+ * @property string|null $recurring_series_id
+ * @property string|null $responsible_user_id
+ * @property string|null $status
+ * @property string|null $to_date
+ * @property string|null $vehicle_id
  */
 class Booking extends BaseModel
 {
@@ -1363,13 +1378,13 @@ class Booking extends BaseModel
     public function getPickupLocationAttribute(): ?array
     {
         $location = $this->primaryItem()?->pickup_location;
-        
+
         // Handle if it's a JSON string
         if (is_string($location)) {
             $decoded = json_decode($location, true);
             return is_array($decoded) ? $decoded : null;
         }
-        
+
         return is_array($location) ? $location : null;
     }
 
@@ -1379,13 +1394,13 @@ class Booking extends BaseModel
     public function getDropoffLocationAttribute(): ?array
     {
         $location = $this->primaryItem()?->dropoff_location;
-        
+
         // Handle if it's a JSON string
         if (is_string($location)) {
             $decoded = json_decode($location, true);
             return is_array($decoded) ? $decoded : null;
         }
-        
+
         return is_array($location) ? $location : null;
     }
 

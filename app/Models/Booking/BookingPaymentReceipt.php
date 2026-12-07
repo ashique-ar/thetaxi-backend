@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\Driver\Driver;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property string $booking_id */
 class BookingPaymentReceipt extends BaseModel
 {
     use RecordsBookingHistoryAtomically;
