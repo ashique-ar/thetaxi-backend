@@ -38,7 +38,7 @@ class BookingObservabilityService
     private function historyEntityIdComparison(string $historyId, string $sourceId): string
     {
         if (DB::connection()->getDriverName() === 'pgsql') {
-            return "$historyId = $sourceId::text";
+            return $historyId . ' = ' . $sourceId . '::text';
         }
 
         return "CAST($historyId AS CHAR(100)) = CAST($sourceId AS CHAR(100))";

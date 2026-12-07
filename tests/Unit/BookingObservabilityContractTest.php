@@ -16,7 +16,7 @@ it('compares string history entity ids to UUID source ids as strings', function 
 
     expect($service)
         ->toContain('historyEntityIdComparison')
-        ->toContain('$sourceId::text')
+        ->toContain("'::text'")
         ->toContain('CAST($sourceId AS CHAR(100))');
 });
 
