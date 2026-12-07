@@ -9,6 +9,7 @@ use App\Models\Driver\Driver;
 use App\Enums\DispatchStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use App\Traits\RecordsBookingHistoryAtomically;
 
 /**
@@ -21,24 +22,6 @@ class BookingDispatch extends BaseModel
 {
     use RecordsBookingHistoryAtomically;
     protected $table = 'booking_dispatches';
-
-    protected static function boot()
-    {
-        parent::boot();
-        static::saving(function (self $dispatch): void {
-            if (
-                $dispatch->dispatch_status === DispatchStatus::DISPATCHED
-                && ($dispatch->isDirty('dispatch_status') || $dispatch->isDirty('dispatched_at'))
-                && $dispatch->booking_id && $dispatch->vehicle_id
-            ) {
-                \App\Services\VehicleGatePassService::assertBookingDispatchAllowed(
-                    (string) $dispatch->booking_id,
-                    (string) $dispatch->vehicle_id,
-                    $dispatch->booking_item_id ? (string) $dispatch->booking_item_id : null,
-                );
-            }
-        });
-    }
 
     protected $fillable = [
         'booking_id',
@@ -165,25 +148,29 @@ class BookingDispatch extends BaseModel
      */
     public function markDispatched(string $userId, array $dispatchData = []): void
     {
-        $this->update([
-            'dispatch_status' => DispatchStatus::DISPATCHED,
-            'dispatched_at' => Carbon::now('UTC'),
-            'dispatched_by' => $userId,
-            'actual_return_at' => null,
-            'returned_by' => null,
-            'dispatch_notes' => $dispatchData['notes'] ?? null,
-            'return_notes' => null,
-            'fuel_level_out' => $dispatchData['fuel_level'] ?? null,
-            'fuel_level_in' => null,
-            'mileage_out' => $dispatchData['mileage'] ?? null,
-            'mileage_in' => null,
-            'vehicle_condition_out' => $dispatchData['condition'] ?? null,
-            'vehicle_condition_in' => null,
-            'damages_reported' => null,
-            'additional_charges' => null,
-            'late_return_fee' => 0.0,
-            'agreements_signed' => $dispatchData['agreements_signed'] ?? false,
-        ]);
+        DB::transaction(function () use ($userId, $dispatchData): void {
+            $this->update([
+                'dispatch_status' => DispatchStatus::DISPATCHED,
+                'dispatched_at' => Carbon::now('UTC'),
+                'dispatched_by' => $userId,
+                'actual_return_at' => null,
+                'returned_by' => null,
+                'dispatch_notes' => $dispatchData['notes'] ?? null,
+                'return_notes' => null,
+                'fuel_level_out' => $dispatchData['fuel_level'] ?? null,
+                'fuel_level_in' => null,
+                'mileage_out' => $dispatchData['mileage'] ?? null,
+                'mileage_in' => null,
+                'vehicle_condition_out' => $dispatchData['condition'] ?? null,
+                'vehicle_condition_in' => null,
+                'damages_reported' => null,
+                'additional_charges' => null,
+                'late_return_fee' => 0.0,
+                'agreements_signed' => $dispatchData['agreements_signed'] ?? false,
+            ]);
+
+            app(\App\Services\VehicleGatePassService::class)->createForBookingDispatch($this, $userId);
+        });
     }
 
     /**

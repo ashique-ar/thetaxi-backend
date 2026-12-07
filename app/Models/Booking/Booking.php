@@ -1207,15 +1207,14 @@ class Booking extends BaseModel
 
             case BookingLifecycleStatus::DISPATCH_OUT:
                 if (!$this->dispatch) {
-                    $this->dispatch()->create([
+                    $dispatch = $this->dispatch()->create([
                         'vehicle_id' => $this->vehicle_id,
                         'driver_id' => $this->driver_id,
-                        'dispatch_status' => DispatchStatus::DISPATCHED,
-                        'dispatched_at' => now(),
-                        'dispatched_by' => $userId,
+                        'dispatch_status' => DispatchStatus::NOT_DISPATCHED,
                         'expected_return_at' => $this->to_date,
                         'is_self_driven' => $this->is_self_driven,
                     ]);
+                    $dispatch->markDispatched($userId, $data);
                 } else {
                     $this->dispatch->markDispatched($userId, $data);
                 }

@@ -7,31 +7,77 @@ use App\Models\Vehicle\Vehicle;
 use App\Models\Vehicle\VehicleGatePass;
 use App\Models\Vehicle\VehicleGatePassEvent;
 use App\Models\Booking\BookingItem;
+use App\Models\Booking\BookingDispatch;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Carbon;
 
 class VehicleGatePassService
 {
-    public static function assertBookingDispatchAllowed(string $bookingId, string $vehicleId, ?string $bookingItemId): void
+    public function createForBookingDispatch(BookingDispatch $dispatch, string $actorId): ?VehicleGatePass
     {
-        if (!self::enabled('feature_gate_pass_enabled')) {
-            return;
+        if (!self::enabled('feature_gate_pass_enabled')) return null;
+
+        $dispatch->loadMissing(['booking.customer', 'bookingItem', 'driver.user']);
+        $booking = $dispatch->booking;
+        $item = $dispatch->bookingItem;
+        if (!$item && $booking) {
+            $item = BookingItem::query()->where('booking_id', $booking->id)
+                ->where('vehicle_id', $dispatch->vehicle_id)->first();
+        }
+        if (!$booking || !$item) {
+            throw ValidationException::withMessages(['gate_pass' => 'Assign this vehicle to a booking trip before dispatching it.']);
         }
 
-        $query = VehicleGatePass::query()
-            ->where('vehicle_id', $vehicleId)
-            ->where('booking_id', $bookingId)
-            ->where('status', 'departed');
-        if ($bookingItemId) {
-            $query->where(function ($q) use ($bookingItemId): void {
-                $q->whereNull('booking_item_id')->orWhere('booking_item_id', $bookingItemId);
-            });
+        $existing = VehicleGatePass::query()->where('vehicle_id', $dispatch->vehicle_id)
+            ->where('booking_id', $booking->id)
+            ->whereIn('status', VehicleGatePass::ACTIVE_STATUSES)
+            ->where(function ($query) use ($item): void {
+                $query->whereNull('booking_item_id')->orWhere('booking_item_id', $item->id);
+            })->latest()->first();
+        if ($existing) {
+            if ($existing->status === 'exception_review') {
+                throw ValidationException::withMessages(['gate_pass' => 'Resolve the open gate pass exception before dispatching this trip.']);
+            }
+            return $existing;
         }
-        if (!$query->exists()) {
-            throw ValidationException::withMessages([
-                'gate_pass' => 'Security must record an approved gate pass departure for this vehicle and booking before dispatch.',
-            ]);
+
+        $now = now();
+        $departure = $this->scheduledAt($item->from_date ?: $booking->from_date, $item->from_time ?: $booking->from_time, $now);
+        if ($departure->lt($now)) $departure = $now->copy();
+        $expectedReturn = $this->scheduledAt($item->to_date ?: $booking->to_date, $item->to_time ?: $booking->to_time, $departure->copy()->addDay());
+        if ($expectedReturn->lte($departure)) $expectedReturn = $departure->copy()->addHour();
+
+        $driver = $dispatch->driver;
+        $driverName = trim((string) ($driver?->name ?: trim(($driver?->user?->first_name ?? '') . ' ' . ($driver?->user?->last_name ?? ''))));
+        $driverName = $driverName ?: (string) ($booking->customer_name ?: 'Assigned driver');
+        $dropoff = $item->dropoff_landmark ?: data_get($item->dropoff_location, 'name')
+            ?: $booking->dropoff_landmark ?: data_get($booking->dropoff_location, 'name');
+        if (!is_string($dropoff) || trim($dropoff) === '') $dropoff = 'Booking ' . ($booking->booking_number ?: $booking->id);
+        $purpose = $item->notes ?: $booking->trip_notes ?: 'Vehicle dispatch for booking ' . ($booking->booking_number ?: $booking->id);
+
+        return $this->create([
+            'vehicle_id' => (string) $dispatch->vehicle_id,
+            'booking_id' => (string) $booking->id,
+            'booking_item_id' => (string) $item->id,
+            'reason_type' => 'booking',
+            'destination' => $dropoff,
+            'purpose' => $purpose,
+            'driver_name' => $driverName,
+            'driver_contact' => $driver?->phone ?: $driver?->user?->phone ?: $booking->customer_phone,
+            'expected_departure_at' => $departure,
+            'expected_return_at' => $expectedReturn,
+        ], $actorId);
+    }
+
+    private function scheduledAt(mixed $date, mixed $time, Carbon $fallback): Carbon
+    {
+        if (!$date) return $fallback->copy();
+        try {
+            return Carbon::parse(trim((string) $date . ' ' . (string) ($time ?: '00:00:00')));
+        } catch (\Throwable) {
+            return $fallback->copy();
         }
     }
 
