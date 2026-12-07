@@ -13044,18 +13044,25 @@ class BookingFlowService
         fputcsv($stream, ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date/time', 'Drop-off date/time']);
         $result = $this->getFilteredBookings($params, false);
         foreach ($result['bookings'] as $booking) {
+            $pickupDate = $booking['list_from_date'] ?? $booking['from_date'] ?? '';
+            $pickupTime = $booking['list_from_time'] ?? $booking['from_time'] ?? '';
+            $dropoffDate = $booking['list_to_date'] ?? $booking['to_date'] ?? '';
+            $dropoffTime = $booking['list_to_time'] ?? $booking['to_time'] ?? '';
+            $pickupDate = $pickupDate ? Carbon::parse($pickupDate)->setTimezone($timezone)->format('Y-m-d') : '';
+            $dropoffDate = $dropoffDate ? Carbon::parse($dropoffDate)->setTimezone($timezone)->format('Y-m-d') : '';
+            $phone = (string) ($booking['customer']['phone'] ?? '');
             fputcsv($stream, [
                 $booking['booking_number'] ?? '',
                 $booking['customer']['name'] ?? '',
-                $booking['customer']['phone'] ?? '',
+                $phone === '' ? '' : '="' . str_replace('"', '""', $phone) . '"',
                 $booking['service_type']['name'] ?? '',
                 $booking['booking_status'] ?? '',
                 $booking['payment_status'] ?? $booking['payment_collection_status'] ?? '',
                 $booking['payment_collected_amount'] ?? '',
                 $booking['booking_total_amount'] ?? $booking['total_amount'] ?? '',
                 $booking['currency'] ?? '',
-                !empty($booking['list_from_date'] ?? $booking['from_date']) ? Carbon::parse($booking['list_from_date'] ?? $booking['from_date'], 'UTC')->setTimezone($timezone)->format('Y-m-d H:i:s') : '',
-                !empty($booking['list_to_date'] ?? $booking['to_date']) ? Carbon::parse($booking['list_to_date'] ?? $booking['to_date'], 'UTC')->setTimezone($timezone)->format('Y-m-d H:i:s') : '',
+                $pickupDate ? $pickupDate . ($pickupTime ? ' ' . substr((string) $pickupTime, 0, 8) : '') : '',
+                $dropoffDate ? $dropoffDate . ($dropoffTime ? ' ' . substr((string) $dropoffTime, 0, 8) : '') : '',
             ]);
         }
         rewind($stream);
