@@ -8,6 +8,7 @@ use App\Services\CartService;
 use App\Services\BookingFlowService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -44,7 +45,7 @@ class CartController extends Controller
      * Enrich cart items with distance_details if missing
      * This handles legacy cart items that were added before distance_details was stored
      */
-    private function enrichCartItemsWithDistanceDetails($cartItems): array
+    private function enrichCartItemsWithDistanceDetails(array $cartItems): array
     {
         $enrichedItems = [];
 
@@ -920,7 +921,7 @@ class CartController extends Controller
             return redirect()->route('home')->with('error', 'Your cart is empty.');
         }
 
-        $paymentType = $request->get('type', 'full'); // full, advance, quotation
+        $paymentType = $request->input('type', 'full'); // full, advance, quotation
 
         return redirect()->route('checkout', ['type' => $paymentType]);
     }
@@ -931,8 +932,8 @@ class CartController extends Controller
     public function getAvailableAddons(Request $request)
     {
         try {
-            $serviceType = $request->get('service_type');
-            $cartKey = $request->get('cart_key');
+            $serviceType = $request->input('service_type');
+            $cartKey = $request->input('cart_key');
             $serviceTypeId = null;
 
             // Prefer the persisted cart item. It contains the exact service type
@@ -1455,8 +1456,8 @@ class CartController extends Controller
 
             // Get customer ID if authenticated
             $customerId = null;
-            if (auth()->check()) {
-                $user = auth()->user();
+            if (Auth::check()) {
+                $user = Auth::user();
                 // Check if user has a customer profile
                 $customer = \App\Models\Customer::where('user_id', $user->id)->first();
                 $customerId = $customer?->id;
@@ -1553,7 +1554,7 @@ class CartController extends Controller
         }
     }
 
-    private function normalizeDateInput($value): ?string
+    private function normalizeDateInput(mixed $value): ?string
     {
         if (is_array($value)) {
             $value = $value['date'] ?? $value['value'] ?? reset($value);
@@ -1580,7 +1581,7 @@ class CartController extends Controller
         return $value;
     }
 
-    private function normalizeTimeInput($value): ?string
+    private function normalizeTimeInput(mixed $value): ?string
     {
         if (is_array($value)) {
             $value = $value['time'] ?? $value['value'] ?? reset($value);
