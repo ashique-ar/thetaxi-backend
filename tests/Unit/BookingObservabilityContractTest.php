@@ -11,6 +11,15 @@ it('exposes item-scoped trace and tracking summary behind booking view permissio
         ->toContain("->middleware('permission:bookings.view')");
 });
 
+it('compares string history entity ids to UUID source ids as strings', function () {
+    $service = file_get_contents(app_path('Services/BookingObservabilityService.php'));
+
+    expect($service)
+        ->toContain('historyEntityIdComparison')
+        ->toContain('$sourceId::text')
+        ->toContain('CAST($sourceId AS CHAR(100))');
+});
+
 it('protects raw replay coordinates with a dedicated permission', function () {
     $routes = file_get_contents(base_path('routes/api.php'));
     $seeder = file_get_contents(database_path('seeders/AllPermissionsSeeder.php'));

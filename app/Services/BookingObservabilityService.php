@@ -35,6 +35,15 @@ class BookingObservabilityService
         private readonly SalesAccessScope $salesAccessScope,
     ) {}
 
+    private function historyEntityIdComparison(string $historyId, string $sourceId): string
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            return "$historyId = $sourceId::text";
+        }
+
+        return "CAST($historyId AS CHAR(100)) = CAST($sourceId AS CHAR(100))";
+    }
+
     public function trace(Booking $booking, ?string $bookingItemId, ?string $cursor = null, int $limit = 50, string $filter = 'all', array $filters = []): array
     {
         $decodedCursor = $cursor ? $this->decodeCursor($cursor) : null;
@@ -97,7 +106,7 @@ class BookingObservabilityService
                     $scope->where('entity_type', '!=', $entityType)
                         ->orWhereExists(function ($record) use ($table, $profileColumns, $profileIds): void {
                             $record->selectRaw('1')->from($table . ' as sales_record')
-                                ->whereColumn('sales_record.id', 'booking_history_events.entity_id')
+                                ->whereRaw($this->historyEntityIdComparison('sales_record.id', 'booking_history_events.entity_id'))
                                 ->where(function ($owners) use ($profileColumns, $profileIds): void {
                                     foreach ($profileColumns as $column) {
                                         $owners->orWhereIn('sales_record.' . $column, $profileIds);
@@ -114,7 +123,7 @@ class BookingObservabilityService
                 $scope->where('entity_type', '!=', 'SalesAttributionException')
                     ->orWhereExists(function ($exception) use ($salesAttributionProfileIds): void {
                         $exception->selectRaw('1')->from('sales_attribution_exceptions as sales_exception')
-                            ->whereColumn('sales_exception.id', 'booking_history_events.entity_id')
+                            ->whereRaw($this->historyEntityIdComparison('sales_exception.id', 'booking_history_events.entity_id'))
                             ->whereExists(function ($attribution) use ($salesAttributionProfileIds): void {
                                 $attribution->selectRaw('1')->from('sales_booking_attributions as sales_attribution')
                                     ->whereColumn('sales_attribution.booking_id', 'sales_exception.booking_id')
@@ -141,7 +150,7 @@ class BookingObservabilityService
             ->where('booking_id', $booking->id)
             ->whereNotExists(fn ($query) => $query->selectRaw('1')
                 ->from('booking_history_events as status_history')
-                ->whereColumn('status_history.entity_id', 'booking_statuses.id')
+                ->whereRaw($this->historyEntityIdComparison('status_history.entity_id', 'booking_statuses.id'))
                 ->where('status_history.entity_type', 'BookingStatus')
                 ->where('status_history.event_type', 'booking_status_changed')
                 ->where('status_history.booking_id', $booking->id))
@@ -207,7 +216,7 @@ class BookingObservabilityService
             ->when($bookingItemId, fn ($query, $value) => $query->where('booking_item_id', $value))
             ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('booking_history_events as history')
                 ->whereColumn('history.booking_id', 'vehicle_assignments.booking_id')
-                ->whereColumn('history.entity_id', 'vehicle_assignments.id')
+                ->whereRaw($this->historyEntityIdComparison('history.entity_id', 'vehicle_assignments.id'))
                 ->where('history.entity_type', 'VehicleAssignment')
                 ->where('history.event_type', 'vehicleassignment_created'))
             ->when($filters['actor_id'] ?? null, fn ($query, $value) => $query->where('assigned_by', $value))
