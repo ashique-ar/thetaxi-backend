@@ -9,7 +9,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('pending_payment_links', function (Blueprint $table): void {
-            $table->string('creation_source', 32)->default('system')->after('type');
             $table->string('payment_purpose', 32)->default('booking_payment')->after('creation_source');
             $table->string('gateway_order_id')->nullable()->after('payment_purpose')->index();
             $table->string('email_status', 24)->nullable()->after('access_count');
