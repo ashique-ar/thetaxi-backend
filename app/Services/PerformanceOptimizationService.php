@@ -341,8 +341,20 @@ class PerformanceOptimizationService
     {
         $urls = collect();
 
-        // Include the public, named landing pages that have indexable content.
-        foreach (['home', 'contact', 'faq', 'point-to-point', 'rate-chart'] as $routeName) {
+        // Include only service pages the current customer has configured.
+        $serviceTypes = \App\Models\Service\ServiceType::publicContext()->active();
+        $enabledLandingPages = ['home', 'contact', 'faq'];
+        if ((clone $serviceTypes)->where('code', 'point_to_point')->exists()) {
+            $enabledLandingPages[] = 'point-to-point';
+        }
+        if ((clone $serviceTypes)->where('code', 'day_rental')->exists()) {
+            $enabledLandingPages[] = 'rate-chart';
+        }
+        if (app(\App\Services\WebsiteSettingsService::class)->getTourService(true)) {
+            $enabledLandingPages[] = 'tours.index';
+        }
+
+        foreach ($enabledLandingPages as $routeName) {
             if (!\Illuminate\Support\Facades\Route::has($routeName)) {
                 continue;
             }

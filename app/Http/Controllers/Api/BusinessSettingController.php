@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class BusinessSettingController extends Controller
 {
@@ -402,6 +403,7 @@ class BusinessSettingController extends Controller
                 BusinessSetting::updateOrCreate(['type' => 'tours_enabled'], ['value' => WebsiteSetting::normalizeValue($enabled), 'updated_user_id' => $userId]);
                 BusinessSetting::updateOrCreate(['type' => 'tour_service_type_id'], ['value' => WebsiteSetting::normalizeValue($serviceId), 'updated_user_id' => $userId]);
             });
+            Cache::forget('sitemap');
         }
 
         if ($category === 'driverMobile' && array_key_exists('driver_mobile_latest_version', $settings)) {
