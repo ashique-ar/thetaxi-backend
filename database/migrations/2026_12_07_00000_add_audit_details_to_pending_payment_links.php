@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::table('pending_payment_links', function (Blueprint $table): void {
             $table->string('payment_purpose', 32)->default('booking_payment')->after('creation_source');
             $table->string('gateway_order_id')->nullable()->after('payment_purpose')->index();
-            $table->string('email_status', 24)->nullable()->after('access_count');
             $table->string('email_sent_to')->nullable()->after('email_status');
             $table->timestamp('email_sent_at')->nullable()->after('email_sent_to');
             $table->string('payment_transaction_id')->nullable()->after('email_sent_at');
