@@ -29,7 +29,7 @@ class PendingPaymentManager
      * @param int $expiryHours Default: 7 days (168 hours)
      * @return PendingPaymentLink
      */
-    public static function createPaymentLink(Booking $booking, int $expiryHours = 168): PendingPaymentLink
+    public static function createPaymentLink(Booking $booking, int $expiryHours = 168, ?string $createdBy = null, string $creationSource = 'system'): PendingPaymentLink
     {
         // Generate unique secure token
         $token = Str::random(64);
@@ -78,6 +78,8 @@ class PendingPaymentManager
             'booking_id' => $booking->id,
             'token' => $token,
             'type' => 'payment_reminder',
+            'created_user_id' => $createdBy,
+            'creation_source' => $creationSource,
             'booking_context' => $bookingContext,
             'amount_due' => $amountDue,
             'expires_at' => Carbon::now()->addHours($expiryHours),
@@ -361,11 +363,11 @@ class PendingPaymentManager
      * @param int $expiryHours
      * @return string
      */
-    public static function generatePaymentLinkUrl(Booking $booking, int $expiryHours = 168): string
+    public static function generatePaymentLinkUrl(Booking $booking, int $expiryHours = 168, ?string $createdBy = null, string $creationSource = 'system'): string
     {
         try {
 
-            $paymentLink = self::createPaymentLink($booking, $expiryHours);
+            $paymentLink = self::createPaymentLink($booking, $expiryHours, $createdBy, $creationSource);
 
             $originalUrl = route('checkout.payment-resume', [
                 'token' => $paymentLink->token

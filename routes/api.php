@@ -682,6 +682,7 @@ Route::middleware(['auth:api'])->group(function () {
         ->middleware('permission:staff-sensitive-payment-methods.approve');
 
     Route::middleware('ensure.internal:staff')->prefix('staff-payment-links')->group(function () {
+        Route::get('/', [\App\Http\Controllers\StaffPaymentLinkController::class, 'index'])->middleware('permission:payments.initiate');
         Route::post('/', [\App\Http\Controllers\StaffPaymentLinkController::class, 'store'])->middleware(['permission:payments.initiate', 'throttle:20,1']);
     });
 
@@ -2697,6 +2698,8 @@ Route::middleware(['auth:api'])->group(function () {
             Route::get('{bookingId}/details', [AssignmentController::class, 'getAssignmentDetails'])
                 ->whereUuid('bookingId')
                 ->middleware('permission:bookings.view');
+            Route::post('{bookingId}/payment-link', [AssignmentController::class, 'createBookingPaymentLink'])
+                ->whereUuid('bookingId')->middleware('permission:payments.initiate');
             Route::post('{bookingId}/payments/receive', [AssignmentController::class, 'receivePayment'])
                 ->whereUuid('bookingId')
                 ->middleware('permission:bookings.update');

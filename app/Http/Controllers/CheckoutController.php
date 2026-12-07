@@ -3285,6 +3285,14 @@ class CheckoutController extends Controller
                 'verification_status' => $verification['status'] ?? null,
             ],
         ], null);
+        $linkToken = (string) session('payment_link_token', '');
+        if ($linkToken !== '') {
+            \App\Models\Website\PendingPaymentLink::query()->where('token', $linkToken)
+                ->where('booking_id', $booking->id)->update([
+                    'paid_at' => $verification['paid_at'] ?? now(),
+                    'payment_transaction_id' => $transactionId !== '' ? $transactionId : $orderId,
+                ]);
+        }
     }
 
     private function gatewayReceiptCurrencyFacts(array $snapshot): array

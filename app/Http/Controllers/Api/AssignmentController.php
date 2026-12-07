@@ -7,6 +7,9 @@ use App\Services\AssignmentService;
 use App\Services\BookingFlowService;
 use App\Services\ContractualDistanceSnapshotProjector;
 use App\Services\BookingPaymentLedgerService;
+use App\Services\PendingPaymentManager;
+use App\Mail\PaymentInitiatedMail;
+use App\Mail\QuotationRequestMail;
 use App\Services\Sales\SalesAccessScope;
 use App\Models\Booking\Booking;
 use App\Models\Booking\BookingApproval;
@@ -240,6 +243,28 @@ class AssignmentController extends Controller
             $quotationLink = $activeQuotation
                 ? \App\Helpers\BookingLinkHelper::getQuotationCheckoutLink($activeQuotation)
                 : null;
+            $paymentLinks = PendingPaymentLink::query()->where('booking_id', $booking->id)
+                ->whereIn('type', ['payment_reminder', 'quotation_conversion', 'retry'])
+                ->with('booking')
+                ->orderByDesc('created_at')->limit(30)->get();
+            $linkCreators = \App\Models\User::query()->whereIn('id', $paymentLinks->pluck('created_user_id')->filter()->unique())
+                ->get(['id', 'first_name', 'last_name'])->keyBy('id');
+            $paymentLinkHistory = $paymentLinks->map(fn (PendingPaymentLink $link) => [
+                'id' => $link->id,
+                'type' => $link->type,
+                'creation_source' => $link->creation_source ?: ($link->created_user_id ? 'staff_booking' : 'system'),
+                'creator' => $linkCreators->get($link->created_user_id)?->full_name
+                    ?? trim(($linkCreators->get($link->created_user_id)?->first_name ?? '').' '.($linkCreators->get($link->created_user_id)?->last_name ?? ''))
+                    ?: null,
+                'created_at' => $link->created_at?->toIso8601String(),
+                'amount_due' => (float) ($link->revision_amount_due ?? $link->amount_due ?? 0),
+                'email_status' => $link->email_status,
+                'email_sent_to' => $link->email_sent_to,
+                'email_sent_at' => $link->email_sent_at?->toIso8601String(),
+                'status' => $link->paid_at ? 'paid' : ($link->invalidated_at ? 'invalidated' : ($link->expires_at?->isPast() ? 'expired' : 'active')),
+                'paid_at' => $link->paid_at?->toIso8601String(),
+                'payment_transaction_id' => $link->payment_transaction_id,
+            ])->values();
             $canManagePrice = Auth::user()?->can('bookings.price_override') === true;
             $canUpdateBooking = Auth::user()?->can('bookings.update') === true;
             $canDeleteBooking = Auth::user()?->can('bookings.delete') === true;
@@ -364,6 +389,7 @@ class AssignmentController extends Controller
                     'justification' => $booking->approval_justification,
                 ],
                 'payment_summary' => $this->paymentLedger->summary($booking),
+                'payment_links' => $paymentLinkHistory,
                 'payment_account_summary' => $includeAccountSummary
                     ? $this->paymentLedger->accountSummary($booking)
                     : null,
@@ -484,6 +510,60 @@ class AssignmentController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    public function createBookingPaymentLink(Request $request, string $bookingId): JsonResponse
+    {
+        $data = $request->validate(['send_email' => ['sometimes', 'boolean']]);
+        $booking = Booking::with(['customer.user', 'bookingItems.vehicleGroup', 'bookingItems.serviceType'])->findOrFail($bookingId);
+        $sendEmail = (bool) ($data['send_email'] ?? false);
+        $email = $booking->customer?->email ?: $booking->customer?->user?->email;
+        if ($sendEmail) abort_unless($email, 422, 'This booking has no customer email address.');
+
+        if ((string) $booking->status === (string) config('booking.status.quotation_requested')) {
+            $quote = PendingPaymentLink::query()->where('booking_id', $booking->id)->where('type', 'quotation_conversion')
+                ->whereNull('invalidated_at')->where('expires_at', '>', now())->orderByDesc('revision_number')->first();
+            $quote ??= PendingPaymentManager::createQuotationLink($booking);
+            if (!$quote->created_user_id) $quote->forceFill(['created_user_id' => $request->user()->id, 'creation_source' => 'staff_booking'])->save();
+            $url = \App\Helpers\BookingLinkHelper::getQuotationCheckoutLink($quote);
+            if ($sendEmail) {
+                $quote->forceFill(['email_status' => 'sending', 'email_sent_to' => $email])->save();
+                try {
+                    app(\App\Services\MailDispatchService::class)->sendToCustomer($email, new QuotationRequestMail(
+                        $booking, staffRequested: true, checkoutLink: $url, terms: $quote->booking_context['quotation']['terms'] ?? null
+                    ));
+                    $quote->forceFill(['email_status' => 'sent', 'email_sent_at' => now()])->save();
+                } catch (\Throwable $e) {
+                    $quote->forceFill(['email_status' => 'failed'])->save();
+                    throw $e;
+                }
+                BookingActivity::query()->create([
+                    'booking_id' => $booking->id, 'event_key' => 'quotation_email_sent', 'channel' => 'email',
+                    'result_status' => 'sent', 'source' => 'staff', 'title' => 'Quotation email sent',
+                    'detail' => 'Email handed to the configured mail service.',
+                    'idempotency_key' => 'quotation-email-sent-'.\Illuminate\Support\Str::uuid(), 'event_at' => now(),
+                ]);
+            }
+            return response()->json(['data' => ['url' => $url, 'type' => 'quotation', 'email_sent' => $sendEmail]]);
+        }
+
+        $summary = $this->paymentLedger->summary($booking);
+        $due = (float) ($summary['due_amount'] ?? 0) + (float) ($summary['service_deposit_due'] ?? 0) + (float) ($summary['security_deposit_due'] ?? 0);
+        abort_if($due <= 0, 422, 'This booking has no outstanding payment or deposit.');
+        $url = PendingPaymentManager::generatePaymentLinkUrl($booking, 168, (string) $request->user()->id, 'staff_booking');
+        $link = PendingPaymentLink::query()->where('booking_id', $booking->id)->where('type', 'payment_reminder')
+            ->whereNull('invalidated_at')->where('expires_at', '>', now())->latest('created_at')->first();
+        if ($sendEmail) {
+            $link?->forceFill(['email_status' => 'sending', 'email_sent_to' => $email])->save();
+            try {
+                app(\App\Services\MailDispatchService::class)->sendToCustomer($email, new PaymentInitiatedMail($booking, $due));
+                $link?->forceFill(['email_status' => 'sent', 'email_sent_at' => now()])->save();
+            } catch (\Throwable $e) {
+                $link?->forceFill(['email_status' => 'failed'])->save();
+                throw $e;
+            }
+        }
+        return response()->json(['data' => ['url' => $url, 'type' => 'payment', 'amount_due' => $due, 'currency' => $booking->currency, 'email_sent' => $sendEmail]]);
     }
 
     public function receivePayment(Request $request, string $bookingId): JsonResponse

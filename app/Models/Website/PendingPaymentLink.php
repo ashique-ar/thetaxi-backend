@@ -17,6 +17,12 @@ class PendingPaymentLink extends BaseModel
         'booking_id',
         'token',
         'type',
+        'creation_source',
+        'email_status',
+        'email_sent_to',
+        'email_sent_at',
+        'payment_transaction_id',
+        'paid_at',
         'booking_context',
         'revision_item_ids',
         'revision_amount_due',
@@ -45,6 +51,8 @@ class PendingPaymentLink extends BaseModel
         'revision_total' => 'decimal:2',
         'revision_history' => 'array',
         'amount_due' => 'decimal:2',
+        'email_sent_at' => 'datetime',
+        'paid_at' => 'datetime',
     ];
 
     public function getActivitylogOptions(): LogOptions
