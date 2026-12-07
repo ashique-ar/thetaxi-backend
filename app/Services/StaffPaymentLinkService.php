@@ -19,9 +19,7 @@ class StaffPaymentLinkService
         $currencyService = app(CurrencyService::class);
         $amount = $currencyService->roundAmount($amount, 'LKR');
         abort_unless(is_finite($amount) && $amount >= 1 && floor($amount) === $amount, 422, 'Enter a positive whole-number LKR amount.');
-        $currency = 'LKR';
-
-        return DB::transaction(function () use ($userId, $amount, $currency): array {
+        return DB::transaction(function () use ($userId, $amount): array {
             $id = (string) Str::uuid();
             $orderId = 'PL'.str_replace('-', '', $id);
             $redirect = URL::temporarySignedRoute('checkout.staff-payment-link.redirect', now()->addDays(30), ['link' => $id]);
@@ -33,7 +31,7 @@ class StaffPaymentLinkService
             );
             StaffPaymentLink::query()->create([
                 'id' => $id, 'created_user_id' => $userId, 'order_id' => $orderId,
-                'amount' => $amount, 'currency' => $currency,
+                'amount' => $amount, 'currency' => 'LKR',
                 'gateway_amount' => $gateway['amount'], 'gateway_currency' => $gateway['currency'],
                 'fx_rate_to_lkr' => $gateway['fx_rate_to_lkr'],
                 'gateway_fx_rate_to_lkr' => $gateway['gateway_fx_rate_to_lkr'],
@@ -42,7 +40,7 @@ class StaffPaymentLinkService
                 'status' => 'initiated',
             ]);
 
-            return ['url' => $redirect, 'amount' => $amount, 'currency' => $currency,
+            return ['url' => $redirect, 'amount' => $amount, 'currency' => 'LKR',
                 'gateway_amount' => $gateway['amount'], 'gateway_currency' => $gateway['currency']];
         });
     }

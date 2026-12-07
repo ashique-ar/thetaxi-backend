@@ -1943,7 +1943,6 @@ class BookingController extends Controller
             'from_date' => $search->from_date?->format('Y-m-d'),
             'to_date' => $search->to_date?->format('Y-m-d'),
             'quantity' => $data['quantity'] ?? 1,
-            'quantity' => $data['quantity'] ?? 1,
             'selected_addons' => $data['selected_addons'] ?? [],
             'transfer_type' => $search->search_params['transfer_type'] ?? null,
             'is_return_trip' => $search->search_params['is_return_trip'] ?? false,
