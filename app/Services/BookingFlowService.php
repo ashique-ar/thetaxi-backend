@@ -13041,26 +13041,22 @@ class BookingFlowService
         $stream = fopen('php://temp', 'r+');
         fwrite($stream, "\xEF\xBB\xBF");
         fputcsv($stream, ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date', 'Drop-off date']);
-        $page = 1;
-        do {
-            $result = $this->getFilteredBookings(array_merge($params, ['page' => $page, 'per_page' => 100]), false);
-            foreach ($result['bookings'] as $booking) {
-                fputcsv($stream, [
-                    $booking['booking_number'] ?? '',
-                    $booking['customer']['name'] ?? '',
-                    $booking['customer']['phone'] ?? '',
-                    $booking['service_type']['name'] ?? '',
-                    $booking['booking_status'] ?? '',
-                    $booking['payment_status'] ?? $booking['payment_collection_status'] ?? '',
-                    $booking['payment_collected_amount'] ?? '',
-                    $booking['booking_total_amount'] ?? $booking['total_amount'] ?? '',
-                    $booking['currency'] ?? '',
-                    $booking['list_from_date'] ?? $booking['from_date'] ?? '',
-                    $booking['list_to_date'] ?? $booking['to_date'] ?? '',
-                ]);
-            }
-            $page++;
-        } while ($page <= ($result['pagination']['last_page'] ?? 0));
+        $result = $this->getFilteredBookings($params, false);
+        foreach ($result['bookings'] as $booking) {
+            fputcsv($stream, [
+                $booking['booking_number'] ?? '',
+                $booking['customer']['name'] ?? '',
+                $booking['customer']['phone'] ?? '',
+                $booking['service_type']['name'] ?? '',
+                $booking['booking_status'] ?? '',
+                $booking['payment_status'] ?? $booking['payment_collection_status'] ?? '',
+                $booking['payment_collected_amount'] ?? '',
+                $booking['booking_total_amount'] ?? $booking['total_amount'] ?? '',
+                $booking['currency'] ?? '',
+                $booking['list_from_date'] ?? $booking['from_date'] ?? '',
+                $booking['list_to_date'] ?? $booking['to_date'] ?? '',
+            ]);
+        }
         rewind($stream);
         $csv = stream_get_contents($stream);
         fclose($stream);
