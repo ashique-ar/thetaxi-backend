@@ -22,6 +22,24 @@ class BookingDispatch extends BaseModel
     use RecordsBookingHistoryAtomically;
     protected $table = 'booking_dispatches';
 
+    protected static function boot()
+    {
+        parent::boot();
+        static::saving(function (self $dispatch): void {
+            if (
+                $dispatch->dispatch_status === DispatchStatus::DISPATCHED
+                && ($dispatch->isDirty('dispatch_status') || $dispatch->isDirty('dispatched_at'))
+                && $dispatch->booking_id && $dispatch->vehicle_id
+            ) {
+                \App\Services\VehicleGatePassService::assertBookingDispatchAllowed(
+                    (string) $dispatch->booking_id,
+                    (string) $dispatch->vehicle_id,
+                    $dispatch->booking_item_id ? (string) $dispatch->booking_item_id : null,
+                );
+            }
+        });
+    }
+
     protected $fillable = [
         'booking_id',
         'booking_item_id',

@@ -6,6 +6,7 @@ it('exposes item-scoped trace and tracking summary behind booking view permissio
 
     expect($routes)
         ->toContain("Route::get('trace'")
+        ->toContain("['ensure.internal:staff', 'permission:bookings.view|bookings.view-assigned']")
         ->toContain("Route::get('tracking-summary'")
         ->toContain("->middleware('permission:bookings.view')");
 });

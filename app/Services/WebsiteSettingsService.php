@@ -1170,6 +1170,7 @@ class WebsiteSettingsService
             'booking_signed_agreement_required',
             'feature_corporate_management_enabled',
             'feature_vehicle_return_management_enabled',
+            'feature_gate_pass_enabled',
             'feature_hr_management_enabled',
             'feature_hr_attendance_ingestion_enabled',
             'feature_sales_management_enabled',
@@ -1279,6 +1280,7 @@ class WebsiteSettingsService
         return $this->getMultiple([
             'feature_corporate_management_enabled',
             'feature_vehicle_return_management_enabled',
+            'feature_gate_pass_enabled',
             'feature_hr_management_enabled',
             'feature_hr_attendance_ingestion_enabled',
             'feature_sales_management_enabled',

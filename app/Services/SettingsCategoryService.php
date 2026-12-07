@@ -895,6 +895,11 @@ class SettingsCategoryService
                     'type' => 'toggle',
                     'description' => 'Enable rental return processing and post-return workflows. Leave disabled for taxi or trip-based businesses that complete directly after service. Disabled by default.'
                 ],
+                'feature_gate_pass_enabled' => ['label' => 'Gate Pass Control', 'type' => 'toggle', 'description' => 'Require an approved gate pass before a controlled vehicle departure. Disabled by default.'],
+                'gate_pass_approval_required' => ['label' => 'Gate Pass Approval Required', 'type' => 'toggle', 'description' => 'Require manager approval before security may release a vehicle.'],
+                'gate_pass_return_inspection_required' => ['label' => 'Gate Pass Return Inspection', 'type' => 'toggle', 'description' => 'Require security to record a return condition check before closing a pass.'],
+                'gate_pass_odometer_required' => ['label' => 'Gate Pass Odometer Required', 'type' => 'toggle', 'description' => 'Require odometer readings at vehicle exit and return.'],
+                'gate_pass_photo_required_for_exceptions' => ['label' => 'Require Photos for Gate Pass Exceptions', 'type' => 'toggle', 'description' => 'Require a photo attachment before a damage or return exception can be submitted.'],
                 'feature_hr_management_enabled' => [
                     'label' => 'HR Management',
                     'type' => 'toggle',

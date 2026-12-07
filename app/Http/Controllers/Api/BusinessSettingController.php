@@ -87,6 +87,11 @@ class BusinessSettingController extends Controller
             'late_return_fee_per_minute',
             'feature_corporate_management_enabled',
             'feature_vehicle_return_management_enabled',
+            'feature_gate_pass_enabled',
+            'gate_pass_approval_required',
+            'gate_pass_return_inspection_required',
+            'gate_pass_odometer_required',
+            'gate_pass_photo_required_for_exceptions',
             'feature_hr_management_enabled',
             'feature_hr_attendance_ingestion_enabled',
             'feature_sales_management_enabled',
@@ -176,6 +181,11 @@ class BusinessSettingController extends Controller
                     : ($legacyValues[$key] ?? $businessValues[$key] ?? null);
             }
         }
+        $categories['booking']['feature_gate_pass_enabled'] ??= false;
+        $categories['booking']['gate_pass_approval_required'] ??= true;
+        $categories['booking']['gate_pass_return_inspection_required'] ??= true;
+        $categories['booking']['gate_pass_odometer_required'] ??= false;
+        $categories['booking']['gate_pass_photo_required_for_exceptions'] ??= false;
         $categories['booking']['customer_portal_booking_advance_hours'] ??= $categories['booking']['booking_advance_hours'];
         $categories['booking']['corporate_portal_booking_advance_hours'] ??= $categories['booking']['booking_advance_hours'];
         $categories['booking']['feature_hr_attendance_ingestion_enabled'] =
@@ -226,6 +236,11 @@ class BusinessSettingController extends Controller
                 'customer_portal_booking_advance_hours' => ['sometimes', 'nullable', 'integer'],
                 'corporate_portal_booking_advance_hours' => ['sometimes', 'nullable', 'numeric'],
                 'feature_vehicle_return_management_enabled' => ['sometimes', 'boolean'],
+                'feature_gate_pass_enabled' => ['sometimes', 'boolean'],
+                'gate_pass_approval_required' => ['sometimes', 'boolean'],
+                'gate_pass_return_inspection_required' => ['sometimes', 'boolean'],
+                'gate_pass_odometer_required' => ['sometimes', 'boolean'],
+                'gate_pass_photo_required_for_exceptions' => ['sometimes', 'boolean'],
                 'assignment_enable_qc_stage' => ['sometimes', 'boolean'],
                 'assignment_enable_maintenance_stage' => ['sometimes', 'boolean'],
                 'booking_signed_agreement_required' => ['sometimes', 'boolean'],

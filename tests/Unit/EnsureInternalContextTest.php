@@ -41,3 +41,22 @@ it('allows a resolved internal context to continue', function () {
     expect($response->getStatusCode())->toBe(200)
         ->and($response->getContent())->toBe('allowed');
 });
+
+it('allows staff context when a route explicitly permits it', function () {
+    $user = new App\Models\User;
+    $contexts = Mockery::mock(UserContextService::class);
+    $contexts->shouldReceive('resolveActiveContextFromRequest')
+        ->once()
+        ->andReturn(['context_type' => 'staff', 'id' => 'staff-context']);
+    $request = Request::create('/api/fleet-tracking/settings');
+    $request->setUserResolver(fn () => $user);
+
+    $response = (new EnsureInternalContext($contexts))->handle(
+        $request,
+        fn () => new Response('allowed', 200),
+        'staff',
+    );
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($response->getContent())->toBe('allowed');
+});

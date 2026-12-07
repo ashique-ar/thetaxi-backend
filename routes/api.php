@@ -167,6 +167,7 @@ use App\Http\Controllers\Api\Vehicle\VehicleClassController;
 use App\Http\Controllers\Api\Vehicle\VehicleCommissionController;
 use App\Http\Controllers\Api\Vehicle\VehicleContractTypeController;
 use App\Http\Controllers\Api\Vehicle\VehicleController;
+use App\Http\Controllers\Api\Vehicle\VehicleGatePassController;
 use App\Http\Controllers\Api\Vehicle\FleetTrackingController;
 use App\Http\Controllers\Api\Vehicle\VehicleDiscountController;
 use App\Http\Controllers\Api\Vehicle\VehicleDistanceMultiplierController;
@@ -358,6 +359,14 @@ Route::post('observability/frontend-log', [ObservabilityController::class, 'fron
     ->middleware('throttle:30,1');
 
 Route::middleware(['auth:api'])->group(function () {
+
+    Route::get('vehicle-gate-passes', [VehicleGatePassController::class, 'index'])->middleware('permission:gate-passes.view');
+    Route::post('vehicle-gate-passes', [VehicleGatePassController::class, 'store'])->middleware('permission:gate-passes.create');
+    Route::get('vehicle-gate-passes/{gatePass}', [VehicleGatePassController::class, 'show'])->middleware('permission:gate-passes.view');
+    Route::post('vehicle-gate-passes/{gatePass}/attachments', [VehicleGatePassController::class, 'uploadAttachment'])->middleware('permission:gate-passes.create|gate-passes.release|gate-passes.return');
+    foreach (['approve' => 'gate-passes.approve', 'reject' => 'gate-passes.approve', 'depart' => 'gate-passes.release', 'return' => 'gate-passes.return', 'exception' => 'gate-passes.exception', 'resolve' => 'gate-passes.resolve', 'cancel' => 'gate-passes.cancel'] as $gatePassAction => $permission) {
+        Route::post("vehicle-gate-passes/{gatePass}/{$gatePassAction}", [VehicleGatePassController::class, 'action'])->middleware("permission:{$permission}");
+    }
 
     Route::get('website-settings/driver-mobile/settings', [WebsiteSettingController::class, 'driverMobile']);
 
@@ -1848,12 +1857,12 @@ Route::middleware(['auth:api'])->group(function () {
 
     Route::get('fleet-tracking/units', [FleetTrackingController::class, 'units'])
         ->middleware('permission:vehicles.view|vehicles.create|vehicles.edit');
-    Route::get('fleet-tracking/settings', [FleetTrackingController::class, 'settings'])->middleware('permission:vehicles.edit');
-    Route::get('fleet-tracking/catalog', [FleetTrackingController::class, 'catalog'])->middleware('permission:vehicles.edit');
-    Route::post('fleet-tracking/catalog', [FleetTrackingController::class, 'catalog'])->middleware('permission:vehicles.edit')->middleware('throttle:10,1');
-    Route::post('fleet-tracking/groups/{groupId}/units', [FleetTrackingController::class, 'addUnitToGroup'])->whereNumber('groupId')->middleware('permission:vehicles.edit')->middleware('throttle:10,1');
-    Route::delete('fleet-tracking/groups/{groupId}/units/{unitId}', [FleetTrackingController::class, 'removeUnitFromGroup'])->whereNumber('groupId')->whereNumber('unitId')->middleware('permission:vehicles.edit')->middleware('throttle:10,1');
-    Route::put('fleet-tracking/settings', [FleetTrackingController::class, 'saveSettings'])->middleware('permission:vehicles.edit')->middleware('throttle:6,1');
+    Route::get('fleet-tracking/settings', [FleetTrackingController::class, 'settings'])->middleware(['ensure.internal:staff', 'permission:vehicles.edit']);
+    Route::get('fleet-tracking/catalog', [FleetTrackingController::class, 'catalog'])->middleware(['ensure.internal:staff', 'permission:vehicles.edit']);
+    Route::post('fleet-tracking/catalog', [FleetTrackingController::class, 'catalog'])->middleware(['ensure.internal:staff', 'permission:vehicles.edit', 'throttle:10,1']);
+    Route::post('fleet-tracking/groups/{groupId}/units', [FleetTrackingController::class, 'addUnitToGroup'])->whereNumber('groupId')->middleware(['ensure.internal:staff', 'permission:vehicles.edit', 'throttle:10,1']);
+    Route::delete('fleet-tracking/groups/{groupId}/units/{unitId}', [FleetTrackingController::class, 'removeUnitFromGroup'])->whereNumber('groupId')->whereNumber('unitId')->middleware(['ensure.internal:staff', 'permission:vehicles.edit', 'throttle:10,1']);
+    Route::put('fleet-tracking/settings', [FleetTrackingController::class, 'saveSettings'])->middleware(['ensure.internal:staff', 'permission:vehicles.edit', 'throttle:6,1']);
     Route::post('fleet-tracking/sync', [FleetTrackingController::class, 'sync'])
         ->middleware('permission:vehicles.create|vehicles.edit')->middleware('throttle:6,1');
     Route::put('fleet-tracking/vehicles/{vehicle}/link', [FleetTrackingController::class, 'link'])
@@ -2737,7 +2746,7 @@ Route::middleware(['auth:api'])->group(function () {
 
         Route::prefix('bookings/{booking}')->middleware('booking.operations.telemetry')->group(function () {
             Route::get('trace', [BookingObservabilityController::class, 'trace'])
-                ->middleware(['ensure.internal', 'permission:bookings.view|bookings.view-assigned']);
+                ->middleware(['ensure.internal:staff', 'permission:bookings.view|bookings.view-assigned']);
             Route::get('tracking-summary', [BookingObservabilityController::class, 'trackingSummary'])
                 ->middleware('permission:bookings.view');
             Route::get('route-replay', [BookingObservabilityController::class, 'routeReplay'])
