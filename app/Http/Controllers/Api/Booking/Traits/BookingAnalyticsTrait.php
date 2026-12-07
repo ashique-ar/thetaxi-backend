@@ -154,24 +154,15 @@ trait BookingAnalyticsTrait
         }
     }
 
-    public function exportBookings(Request $request): JsonResponse
+    public function exportBookings(Request $request)
     {
-        $request->validate([
-            'format' => 'required|string|in:excel,csv,pdf',
-            'filters' => 'nullable|array',
-            'columns' => 'nullable|array',
-            'include_relations' => 'nullable|boolean'
-        ]);
-
         try {
-            $params = $request->all();
-            $export = $this->bookingFlowService->exportBookings($params);
-
-            return response()->json([
-                'status' => 'success',
-                'data' => $export,
-                'message' => 'Bookings exported successfully'
-            ]);
+            $csv = $this->bookingFlowService->exportBookings($request->all());
+            return response()->streamDownload(
+                static function () use ($csv): void { echo $csv; },
+                'bookings-export-' . now()->format('Y-m-d') . '.csv',
+                ['Content-Type' => 'text/csv; charset=UTF-8']
+            );
         } catch (\Exception $e) {
             Log::error('Error exporting bookings: ' . $e->getMessage());
             return response()->json([

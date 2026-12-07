@@ -10685,6 +10685,17 @@ class BookingFlowService
             });
         }
 
+        $paymentStatuses = $this->normalizeFilterValues(
+            $filters['payment_status'] ?? null,
+            ['pending', 'partially_paid', 'paid', 'overdue', 'disputed', 'not_required']
+        );
+        if ($paymentStatuses !== []) {
+            $query->whereHas('booking', function ($bookingQuery) use ($paymentStatuses) {
+                $bookingQuery->whereIn('payment_status', $paymentStatuses)
+                    ->orWhereIn('payment_collection_status', $paymentStatuses);
+            });
+        }
+
         if (!empty($filters['booking_source'])) {
             $bookingSource = strtolower((string) $filters['booking_source']);
             $publicSources = ['public', 'website', 'web', 'online', 'customer', 'customer_portal', 'guest'];
@@ -13025,43 +13036,35 @@ class BookingFlowService
     /**
      * Export bookings data
      */
-    public function exportBookings(array $params): array
+    public function exportBookings(array $params): string
     {
-        $format = $params['format'];
-        $filters = $params['filters'] ?? [];
-        $columns = $params['columns'] ?? null;
-        $includeRelations = $params['include_relations'] ?? false;
-
-        $query = Booking::query();
-
-        // Apply filters (reuse filtering logic)
-        if (!empty($filters)) {
-            $bookingsData = $this->getFilteredBookings($filters, false);
-            $bookings = collect($bookingsData['bookings']);
-        } else {
-            if ($includeRelations) {
-                $query->with(['customer', 'vehicle.vehicleGroup', 'driver', 'createdBy']);
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "\xEF\xBB\xBF");
+        fputcsv($stream, ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date', 'Drop-off date']);
+        $page = 1;
+        do {
+            $result = $this->getFilteredBookings(array_merge($params, ['page' => $page, 'per_page' => 100]), false);
+            foreach ($result['bookings'] as $booking) {
+                fputcsv($stream, [
+                    $booking['booking_number'] ?? '',
+                    $booking['customer']['name'] ?? '',
+                    $booking['customer']['phone'] ?? '',
+                    $booking['service_type']['name'] ?? '',
+                    $booking['booking_status'] ?? '',
+                    $booking['payment_status'] ?? $booking['payment_collection_status'] ?? '',
+                    $booking['payment_collected_amount'] ?? '',
+                    $booking['booking_total_amount'] ?? $booking['total_amount'] ?? '',
+                    $booking['currency'] ?? '',
+                    $booking['list_from_date'] ?? $booking['from_date'] ?? '',
+                    $booking['list_to_date'] ?? $booking['to_date'] ?? '',
+                ]);
             }
-            $bookings = $query->get();
-        }
-
-        // Select specific columns if provided
-        if ($columns) {
-            $bookings = $bookings->map(function ($booking) use ($columns) {
-                return collect($booking)->only($columns);
-            });
-        }
-
-        // Generate export file
-        $fileName = $this->generateExportFile($bookings, $format);
-
-        return [
-            'file_path' => $fileName,
-            'format' => $format,
-            'record_count' => $bookings->count(),
-            'exported_at' => now(),
-            'download_url' => url("storage/exports/{$fileName}"),
-        ];
+            $page++;
+        } while ($page <= ($result['pagination']['last_page'] ?? 0));
+        rewind($stream);
+        $csv = stream_get_contents($stream);
+        fclose($stream);
+        return $csv;
     }
 
     // ========================

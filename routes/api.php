@@ -2685,7 +2685,7 @@ Route::middleware(['auth:api'])->group(function () {
             Route::post('reports/generate', [ReportsController::class, 'storeGeneratedReport'])
                 ->middleware('permission:reports.generate');
             Route::post('exports/bookings', [BookingFlowController::class, 'exportBookings'])
-                ->middleware('permission:exports.create');
+                ->middleware('permission:bookings.export|exports.create|reports.generate');
 
             // Individual booking analytics
             Route::get('bookings/{bookingId}/analytics', [BookingFlowController::class, 'getBookingAnalytics'])
