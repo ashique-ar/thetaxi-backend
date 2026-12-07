@@ -12,6 +12,7 @@ use App\Services\Driver\RouteProviderGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingObservabilityController extends Controller
@@ -25,7 +26,7 @@ class BookingObservabilityController extends Controller
 
     public function trace(Request $request, Booking $booking): JsonResponse
     {
-        $this->authorize('view', $booking);
+        Gate::authorize('view', $booking);
         $itemId = $this->validatedItemId($request, $booking, false);
         $validated = $request->validate([
             'filter' => ['nullable', 'in:all,operations,journey,recovery,finance,communications,documents,administration,exceptions'],
