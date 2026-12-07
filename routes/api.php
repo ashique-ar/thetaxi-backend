@@ -681,7 +681,7 @@ Route::middleware(['auth:api'])->group(function () {
         ->whereUuid('change')
         ->middleware('permission:staff-sensitive-payment-methods.approve');
 
-    Route::middleware('ensure.internal')->prefix('staff-payment-links')->group(function () {
+    Route::middleware('ensure.internal:staff')->prefix('staff-payment-links')->group(function () {
         Route::post('/', [\App\Http\Controllers\StaffPaymentLinkController::class, 'store'])->middleware(['permission:payments.initiate', 'throttle:20,1']);
     });
 

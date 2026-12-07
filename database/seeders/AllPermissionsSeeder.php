@@ -655,7 +655,7 @@ class AllPermissionsSeeder extends Seeder
                     'bookings.view-all',
                     'view_all_bookings', 'create_bookings', 'create_bookings_for_others', 'approve_bookings',
                     'dashboard.view', 'customers.view', 'customers.create', 'customers.edit',
-                    'service-types.view', 'service-packages.view', 'addons.view',
+                    'service-types.view', 'service-packages.view', 'addons.view', 'payments.initiate',
                 ]
             ))),
             'manager' => $this->permissionsForTemplate('manager', $allPermissions),

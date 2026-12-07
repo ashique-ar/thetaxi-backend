@@ -13038,10 +13038,9 @@ class BookingFlowService
      */
     public function exportBookings(array $params): string
     {
-        $stream = fopen('php://temp', 'r+');
         $timezone = new \DateTimeZone($params['timezone']);
-        fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date/time', 'Drop-off date/time']);
+        $columns = ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date/time', 'Drop-off date/time'];
+        $rows = [];
         $result = $this->getFilteredBookings($params, false);
         foreach ($result['bookings'] as $booking) {
             $pickupDate = $booking['list_from_date'] ?? $booking['from_date'] ?? '';
@@ -13050,11 +13049,10 @@ class BookingFlowService
             $dropoffTime = $booking['list_to_time'] ?? $booking['to_time'] ?? '';
             $pickupDate = $pickupDate ? Carbon::parse($pickupDate)->setTimezone($timezone)->format('Y-m-d') : '';
             $dropoffDate = $dropoffDate ? Carbon::parse($dropoffDate)->setTimezone($timezone)->format('Y-m-d') : '';
-            $phone = (string) ($booking['customer']['phone'] ?? '');
-            fputcsv($stream, [
+            $rows[] = [
                 $booking['booking_number'] ?? '',
                 $booking['customer']['name'] ?? '',
-                $phone === '' ? '' : '="' . str_replace('"', '""', $phone) . '"',
+                (string) ($booking['customer']['phone'] ?? ''),
                 $booking['service_type']['name'] ?? '',
                 $booking['booking_status'] ?? '',
                 $booking['payment_status'] ?? $booking['payment_collection_status'] ?? '',
@@ -13063,12 +13061,99 @@ class BookingFlowService
                 $booking['currency'] ?? '',
                 $pickupDate ? $pickupDate . ($pickupTime ? ' ' . substr((string) $pickupTime, 0, 8) : '') : '',
                 $dropoffDate ? $dropoffDate . ($dropoffTime ? ' ' . substr((string) $dropoffTime, 0, 8) : '') : '',
-            ]);
+            ];
+        }
+        return ($params['format'] ?? 'xlsx') === 'csv'
+            ? $this->bookingExportCsv($columns, $rows)
+            : $this->bookingExportXlsx($columns, $rows);
+    }
+
+    private function bookingExportCsv(array $columns, array $rows): string
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "\xEF\xBB\xBF");
+        fputcsv($stream, $columns);
+        foreach ($rows as $row) {
+            foreach ([0, 1, 3, 4, 5, 8, 9, 10] as $index) {
+                $row[$index] = $this->bookingExportCsvText($row[$index] ?? '');
+            }
+            $phone = (string) ($row[2] ?? '');
+            $row[2] = $phone === '' ? '' : '="' . str_replace('"', '""', $phone) . '"';
+            fputcsv($stream, $row);
         }
         rewind($stream);
-        $csv = stream_get_contents($stream);
+        $content = stream_get_contents($stream);
         fclose($stream);
-        return $csv;
+        return $content;
+    }
+
+    private function bookingExportCsvText(mixed $value): string
+    {
+        $value = (string) ($value ?? '');
+        return preg_match('/^[\s\x{FEFF}]*[=+\-@]/u', $value) === 1 ? "'".$value : $value;
+    }
+
+    private function bookingExportXlsx(array $columns, array $rows): string
+    {
+        if (!class_exists(\ZipArchive::class)) {
+            throw new \RuntimeException('The PHP ZIP extension is required for Excel export.');
+        }
+
+        $widths = [22, 30, 22, 24, 20, 22, 20, 18, 12, 24, 24];
+        $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>';
+        foreach ($widths as $index => $width) {
+            $column = $index + 1;
+            $xml .= '<col min="'.$column.'" max="'.$column.'" width="'.$width.'" customWidth="1"/>';
+        }
+        $xml .= '</cols><sheetData>';
+        foreach (array_merge([$columns], $rows) as $rowIndex => $row) {
+            $excelRow = $rowIndex + 1;
+            $xml .= '<row r="'.$excelRow.'">';
+            foreach (array_values($row) as $columnIndex => $value) {
+                $column = chr(65 + $columnIndex);
+                $cell = $column.$excelRow;
+                if (in_array($columnIndex, [6, 7], true) && is_numeric($value)) {
+                    $xml .= '<c r="'.$cell.'"><v>'.(string) $value.'</v></c>';
+                } else {
+                    $safeValue = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $value) ?? '';
+                    $xml .= '<c r="'.$cell.'" t="inlineStr"><is><t xml:space="preserve">'.htmlspecialchars($safeValue, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</t></is></c>';
+                }
+            }
+            $xml .= '</row>';
+        }
+        $xml .= '</sheetData></worksheet>';
+
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'booking-export-');
+        if ($temporaryFile === false) {
+            throw new \RuntimeException('Could not allocate temporary Excel file.');
+        }
+        $archive = new \ZipArchive();
+        $opened = false;
+        try {
+            if ($archive->open($temporaryFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+                throw new \RuntimeException('Could not create Excel workbook.');
+            }
+            $opened = true;
+            $archive->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+            $archive->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+            $archive->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Bookings" sheetId="1" r:id="rId1"/></sheets></workbook>');
+            $archive->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+            $archive->addFromString('xl/worksheets/sheet1.xml', $xml);
+            $archive->close();
+            $opened = false;
+            $content = file_get_contents($temporaryFile);
+            if ($content === false) {
+                throw new \RuntimeException('Could not read generated Excel workbook.');
+            }
+            return $content;
+        } finally {
+            if ($opened) {
+                $archive->close();
+            }
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
     }
 
     // ========================

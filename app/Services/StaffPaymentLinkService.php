@@ -21,7 +21,7 @@ class StaffPaymentLinkService
         abort_unless(is_finite($amount) && $amount >= 1 && floor($amount) === $amount, 422, 'Enter a positive whole-number LKR amount.');
         $currency = 'LKR';
 
-        return DB::transaction(function () use ($userId, $amount): array {
+        return DB::transaction(function () use ($userId, $amount, $currency): array {
             $id = (string) Str::uuid();
             $orderId = 'PL'.str_replace('-', '', $id);
             $redirect = URL::temporarySignedRoute('checkout.staff-payment-link.redirect', now()->addDays(30), ['link' => $id]);

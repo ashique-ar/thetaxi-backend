@@ -156,14 +156,18 @@ trait BookingAnalyticsTrait
 
     public function exportBookings(Request $request)
     {
-        $request->validate(['timezone' => 'required|string|timezone']);
+        $request->validate([
+            'timezone' => 'required|string|timezone',
+            'format' => 'nullable|string|in:xlsx,csv',
+        ]);
 
         try {
-            $csv = $this->bookingFlowService->exportBookings($request->all());
+            $format = $request->input('format') === 'csv' ? 'csv' : 'xlsx';
+            $file = $this->bookingFlowService->exportBookings($request->all());
             return response()->streamDownload(
-                static function () use ($csv): void { echo $csv; },
-                'bookings-export-' . now()->format('Y-m-d') . '.csv',
-                ['Content-Type' => 'text/csv; charset=UTF-8']
+                static function () use ($file): void { echo $file; },
+                'bookings-export-' . now()->format('Y-m-d') . '.' . $format,
+                ['Content-Type' => $format === 'csv' ? 'text/csv; charset=UTF-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
             );
         } catch (\Exception $e) {
             Log::error('Error exporting bookings: ' . $e->getMessage());
