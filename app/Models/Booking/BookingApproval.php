@@ -5,6 +5,7 @@ namespace App\Models\Booking;
 use App\Models\BaseModel;
 use App\Models\User;
 use App\Traits\RecordsBookingHistoryAtomically;
+use Illuminate\Database\Eloquent\Builder;
 
 class BookingApproval extends BaseModel
 {
@@ -85,7 +86,7 @@ class BookingApproval extends BaseModel
     /**
      * Scope to get pending approvals.
      */
-    public function scopePending($query)
+    public function scopePending(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PENDING);
     }
@@ -93,7 +94,7 @@ class BookingApproval extends BaseModel
     /**
      * Scope to get approved items.
      */
-    public function scopeApproved($query)
+    public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_APPROVED);
     }
@@ -101,7 +102,7 @@ class BookingApproval extends BaseModel
     /**
      * Scope to get rejected items.
      */
-    public function scopeRejected($query)
+    public function scopeRejected(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_REJECTED);
     }
@@ -109,7 +110,7 @@ class BookingApproval extends BaseModel
     /**
      * Scope to get high priority approvals.
      */
-    public function scopeHighPriority($query)
+    public function scopeHighPriority(Builder $query): Builder
     {
         return $query->whereIn('priority', [self::PRIORITY_HIGH, self::PRIORITY_URGENT]);
     }
@@ -141,7 +142,7 @@ class BookingApproval extends BaseModel
     /**
      * Mark as approved.
      */
-    public function approve(string $approverId, string $comments = null): void
+    public function approve(string $approverId, ?string $comments = null): void
     {
         $this->update([
             'status' => self::STATUS_APPROVED,

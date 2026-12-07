@@ -2353,7 +2353,7 @@ class BookingFlowService
             },
         ])->get();
 
-        return $vehicles->map(function ($vehicle) use ($serviceType, $fromDate, $toDate, $excludeBookingId) {
+        return $vehicles->map(function (Vehicle $vehicle) use ($serviceType, $fromDate, $toDate, $excludeBookingId) {
             // Get enhanced assignment information
             $enhancedAvailability = $this->assignmentService->getEnhancedVehicleAvailability(
                 $vehicle->id,
@@ -8811,7 +8811,7 @@ class BookingFlowService
                 ->where('type', BookingApprovalRequested::class)
                 ->lockForUpdate()
                 ->first();
-            abort_unless($notification, 404, 'Pending booking approval notification not found.');
+            abort_unless($notification !== null, 404, 'Pending booking approval notification not found.');
 
             $data = is_array($notification->data) ? $notification->data : json_decode((string) $notification->data, true);
             abort_unless(is_array($data) && empty($data['resolved']), 409, 'This booking approval has already been decided.');
@@ -12031,7 +12031,7 @@ class BookingFlowService
         $reviewNotes = (array) ($booking->review_notes ?? []);
 
         // NEW: Transform booking items for multi-vehicle bookings
-        $bookingItems = $booking->bookingItems->map(function ($item) {
+        $bookingItems = $booking->bookingItems->map(function (BookingItem $item) use ($booking) {
             return [
                 'id' => (string) $item->id,
                 'booking_id' => (string) $item->booking_id,
@@ -15533,7 +15533,7 @@ class BookingFlowService
                 ->whereKey($params['booking_channel_id'])
                 ->where('is_active', true)
                 ->first();
-            abort_unless($channel, 422, 'Select an active booking channel.');
+            abort_unless($channel !== null, 422, 'Select an active booking channel.');
             $booking->booking_channel_id = $channel->id;
         } elseif (!$booking->booking_channel_id) {
             $booking->booking_channel_id = BookingChannel::query()
