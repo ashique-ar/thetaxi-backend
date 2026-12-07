@@ -156,6 +156,8 @@ trait BookingAnalyticsTrait
 
     public function exportBookings(Request $request)
     {
+        $request->validate(['timezone' => 'required|string|timezone']);
+
         try {
             $csv = $this->bookingFlowService->exportBookings($request->all());
             return response()->streamDownload(

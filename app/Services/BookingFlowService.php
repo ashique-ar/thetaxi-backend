@@ -13039,8 +13039,9 @@ class BookingFlowService
     public function exportBookings(array $params): string
     {
         $stream = fopen('php://temp', 'r+');
+        $timezone = new \DateTimeZone($params['timezone']);
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date', 'Drop-off date']);
+        fputcsv($stream, ['Booking number', 'Customer', 'Phone', 'Service', 'Booking status', 'Payment status', 'Payment collected', 'Total', 'Currency', 'Pickup date/time', 'Drop-off date/time']);
         $result = $this->getFilteredBookings($params, false);
         foreach ($result['bookings'] as $booking) {
             fputcsv($stream, [
@@ -13053,8 +13054,8 @@ class BookingFlowService
                 $booking['payment_collected_amount'] ?? '',
                 $booking['booking_total_amount'] ?? $booking['total_amount'] ?? '',
                 $booking['currency'] ?? '',
-                $booking['list_from_date'] ?? $booking['from_date'] ?? '',
-                $booking['list_to_date'] ?? $booking['to_date'] ?? '',
+                !empty($booking['list_from_date'] ?? $booking['from_date']) ? Carbon::parse($booking['list_from_date'] ?? $booking['from_date'], 'UTC')->setTimezone($timezone)->format('Y-m-d H:i:s') : '',
+                !empty($booking['list_to_date'] ?? $booking['to_date']) ? Carbon::parse($booking['list_to_date'] ?? $booking['to_date'], 'UTC')->setTimezone($timezone)->format('Y-m-d H:i:s') : '',
             ]);
         }
         rewind($stream);
