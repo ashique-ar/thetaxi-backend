@@ -130,7 +130,7 @@ class BookingLifecycleController extends Controller
             DB::rollBack();
             return response()->json([
                 'status' => 'error',
-                'message' => 'Dispatch request is not valid for the current trip state.',
+                'message' => collect($e->errors())->flatten()->first() ?: 'Dispatch request is not valid for the current trip state.',
                 'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
