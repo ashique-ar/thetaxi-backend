@@ -5,6 +5,8 @@ $firstPartyOrigins = [
     'https://thetaxi.lk',
     'https://www.thetaxi.lk',
     'https://portal.thetaxi.lk',
+    'https://casons.lk',
+    'https://www.casons.lk',
     'https://dev.casons.lk',
     'http://localhost:4200',
     'http://localhost:4300',
