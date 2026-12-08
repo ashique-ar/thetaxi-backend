@@ -103,9 +103,11 @@
         transition: all 0.16s ease;
     }
 
-    body .fleet-filter-btn:focus:not(:focus-visible) {
-        outline: none;
-        box-shadow: none;
+    body .fleet-filter-btn:focus:not(:focus-visible),
+    body.theme-theme-04 .t4-fleet-stage .fleet-filter-btn:focus:not(:focus-visible),
+    body.theme-theme-04 .t4-fleet-stage .t4-view-btn:focus:not(:focus-visible) {
+        outline: none !important;
+        box-shadow: none !important;
     }
 
     body .fleet-filter-btn:hover {

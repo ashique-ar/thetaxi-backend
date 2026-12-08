@@ -766,9 +766,9 @@ class SettingsCategoryService
                     'description' => 'Shown below the public booking form. Supports basic formatting and tel: links.'
                 ],
                 'booking_confirmation_cc_creator' => [
-                    'label' => 'CC Booking Creator on Customer Emails',
+                    'label' => 'CC Creator on Booking and Quotation Emails',
                     'type' => 'toggle',
-                    'description' => 'Copy the staff member who created the booking on customer booking confirmation emails.'
+                    'description' => 'Copy the user who created the booking or quotation when a customer email is sent.'
                 ],
                 'booking_create_default_send_sms' => [
                     'label' => 'Default SMS on Create Booking',
