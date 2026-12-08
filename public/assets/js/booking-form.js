@@ -1738,6 +1738,11 @@
 
         serviceItems.forEach((item) => {
             item.addEventListener("click", function () {
+                const redirectUrl = this.getAttribute("data-redirect-url");
+                if (redirectUrl) {
+                    window.location.assign(redirectUrl);
+                    return;
+                }
                 const serviceType = this.getAttribute("data-service");
                 const formServiceType =
                     this.getAttribute("data-form-service") || serviceType;

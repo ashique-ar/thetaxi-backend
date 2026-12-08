@@ -4,6 +4,7 @@
     $bookingTabs = Cache::remember('booking_form_tabs', 3600, function () {
         return \App\Models\BookingFormTab::getOrderedTabs();
     });
+    $tourServiceCode = app(\App\Services\WebsiteSettingsService::class)->getTourService(true)?->code;
     $bookingTabsByCode = $bookingTabs->keyBy('code');
     $defaultTabCode = $bookingTabs->first(fn ($tab) => (bool) data_get($tab->metadata, 'is_default', false))?->code
         ?? $bookingTabs->first()?->code
@@ -349,7 +350,8 @@
         @foreach ($bookingTabs as $tab)
             <li class="single-item {{ $currentTabCode === $tab->code ? 'active' : '' }}"
                 data-service="{{ $tab->code }}"
-                data-form-service="{{ $getFormServiceCodeForTab($tab) }}">
+                data-form-service="{{ $getFormServiceCodeForTab($tab) }}"
+                @if ($tourServiceCode && $getFormServiceCodeForTab($tab) === $tourServiceCode) data-redirect-url="{{ route('tours.index') }}" @endif>
                 <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     {!! $tab->icon_data !!}
                 </svg>
