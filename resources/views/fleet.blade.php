@@ -43,28 +43,30 @@
 
     .fleet-search-box {
         position: relative;
-        flex: 1 1 280px;
-        max-width: 420px;
+        flex: 1 1 260px;
+        max-width: 360px;
     }
 
     .fleet-search-box i {
         position: absolute;
-        left: 14px;
+        left: 12px;
         top: 50%;
         transform: translateY(-50%);
         color: #6b7280;
+        font-size: 0.85rem;
         pointer-events: none;
     }
 
     .fleet-search-input {
         width: 100%;
-        height: 44px;
-        padding: 0 14px 0 40px;
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
+        height: 38px;
+        padding: 0 12px 0 36px;
+        border: 1px solid #d7dbe2;
+        border-radius: 8px;
         background: #f9fafb;
         color: #111827;
-        font-size: 0.94rem;
+        font-size: 0.84rem;
+        font-weight: 400;
         transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
 
@@ -87,16 +89,17 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        border: 1px solid #d1d5db;
+        height: 32px;
+        border: 1px solid #dde1e7;
         background: #ffffff;
-        color: #1f2937;
+        color: #374151;
         border-radius: 999px;
-        padding: 8px 16px;
-        font-size: 0.85rem;
+        padding: 0 13px;
+        font-size: 0.78rem;
         font-weight: 600;
-        line-height: 1.2;
+        line-height: 1;
         cursor: pointer;
-        transition: all 0.18s ease;
+        transition: all 0.16s ease;
     }
 
     body .fleet-filter-btn:hover {
@@ -112,9 +115,10 @@
     }
 
     .fleet-count-meta {
-        font-size: 0.88rem;
-        color: #5b6472;
-        font-weight: 600;
+        font-size: 0.8rem;
+        color: #6b7280;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
     }
 
     /* =====================================================================
@@ -209,11 +213,12 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 5px 11px;
-        border-radius: 999px;
-        font-size: 0.74rem;
-        font-weight: 700;
-        background: rgba(17, 24, 39, 0.78);
+        padding: 4px 9px;
+        border-radius: 6px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        background: rgba(17, 24, 39, 0.74);
         color: #ffffff;
         backdrop-filter: blur(6px);
     }
@@ -232,63 +237,65 @@
 
     .fleet-card__plate {
         display: none;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.12em;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
         color: var(--fl-accent);
     }
 
     .fleet-card__title {
         margin: 0;
-        font-size: 1.08rem;
+        font-size: 1rem;
         font-weight: 700;
         color: var(--fl-ink, #111827);
-        line-height: 1.28;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
     }
 
     .fleet-card__subtitle {
         margin: 2px 0 0;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
+        font-weight: 400;
         color: var(--fl-muted, #6b7280);
     }
 
     .fleet-card__desc {
         margin: 0;
-        font-size: 0.84rem;
+        font-size: 0.8125rem;
         color: var(--fl-muted, #4b5563);
-        line-height: 1.45;
+        line-height: 1.48;
     }
 
     .fleet-card__specs {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 6px 14px;
         margin-top: auto;
-        padding-top: 4px;
+        padding-top: 6px;
     }
 
     .fleet-spec {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 4px 8px;
-        border-radius: 6px;
-        background: #f3f4f6;
-        border: 1px solid #e5e7eb;
-        color: #374151;
-        font-size: 0.75rem;
-        font-weight: 600;
+        padding: 2px 0;
+        background: transparent;
+        border: 0;
+        color: #4b5563;
+        font-size: 0.77rem;
+        font-weight: 500;
         white-space: nowrap;
     }
 
     .fleet-spec i {
-        color: var(--fl-accent, #e31b23);
-        font-size: 0.82rem;
+        color: #6b7280;
+        font-size: 0.85rem;
         flex-shrink: 0;
     }
 
     .fleet-card__footer {
         padding-top: 10px;
+        margin-top: 2px;
         border-top: 1px solid var(--fl-line, #eef0f3);
         display: flex;
         align-items: center;
@@ -301,12 +308,14 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 8px 14px;
+        width: 100%;
+        height: 36px;
+        padding: 0 14px;
         border-radius: 8px;
         background: var(--fl-accent, #e31b23);
         color: #ffffff;
-        font-weight: 700;
-        font-size: 0.81rem;
+        font-weight: 600;
+        font-size: 0.8125rem;
         text-decoration: none;
         transition: opacity 0.18s ease, transform 0.18s ease;
     }
@@ -413,17 +422,17 @@
 
     .t4-fleet-hero h1 {
         color: #ffffff !important;
-        font-size: clamp(1.75rem, 3vw, 2.5rem);
-        font-weight: 800;
-        letter-spacing: -0.025em;
-        line-height: 1.1;
-        margin: 0 0 10px;
+        font-size: clamp(1.625rem, 2.5vw, 2.125rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin: 0 0 8px;
     }
 
     .t4-fleet-hero p {
         color: rgba(255, 255, 255, 0.74);
-        font-size: 0.94rem;
-        max-width: 540px;
+        font-size: 0.9rem;
+        max-width: 520px;
         margin: 0;
         line-height: 1.5;
     }
@@ -438,14 +447,15 @@
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 10px;
-        padding: 12px;
+        padding: 11px 12px;
         backdrop-filter: blur(8px);
     }
 
     .t4-fleet-stat strong {
         display: block;
-        font-size: 1.3rem;
-        font-weight: 800;
+        font-size: 1.25rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
         color: #ffffff;
         line-height: 1.1;
     }
@@ -453,9 +463,9 @@
     .t4-fleet-stat span {
         display: block;
         margin-top: 3px;
-        font-size: 0.7rem;
+        font-size: 0.6875rem;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
         color: rgba(255, 255, 255, 0.62);
     }
 
@@ -535,12 +545,12 @@
     .t4-showroom-card {
         position: relative;
         background: #ffffff;
-        border: 1px solid #e3e4e7;
-        border-radius: 16px;
+        border: 1px solid #e6e8ec;
+        border-radius: 12px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .t4-showroom-card::before {
@@ -588,14 +598,15 @@
 
     .t4-showroom-card__num {
         position: absolute;
-        bottom: 12px;
-        right: 12px;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        padding: 4px 9px;
-        border-radius: 6px;
-        background: rgba(17, 19, 24, 0.82);
+        bottom: 10px;
+        right: 10px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.08em;
+        padding: 3px 8px;
+        border-radius: 5px;
+        background: rgba(17, 19, 24, 0.78);
         color: #ffffff;
         backdrop-filter: blur(4px);
     }
@@ -610,11 +621,11 @@
 
     .t4-showroom-card__title {
         margin: 0;
-        font-size: 1.08rem;
-        font-weight: 800;
+        font-size: 1rem;
+        font-weight: 700;
         letter-spacing: -0.01em;
         color: #17191d;
-        line-height: 1.25;
+        line-height: 1.3;
     }
 
     .t4-cta-btn {
@@ -622,21 +633,27 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 8px 14px;
-        border-radius: 7px;
+        width: 100%;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
         background: var(--t4-accent, #e31b23);
         color: #ffffff !important;
-        font-size: 0.81rem;
-        font-weight: 700;
+        font-size: 0.8125rem;
+        font-weight: 600;
         text-decoration: none;
         border: 0;
-        transition: background-color 0.18s ease, transform 0.18s ease;
+        transition: background-color 0.18s ease;
     }
 
     .t4-cta-btn:hover {
         background: var(--t4-accent-strong, #c81018);
         color: #ffffff !important;
-        transform: translateX(2px);
+    }
+
+    .t4-showroom-grid.is-list .t4-cta-btn {
+        width: auto;
+        padding: 0 18px;
     }
 
     /* List View Layout */
