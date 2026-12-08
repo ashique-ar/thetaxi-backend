@@ -95,10 +95,8 @@ Route::get('/search/vehicles/page', [BookingController::class, 'loadMoreSearchRe
 Route::get('/search/{id?}', [BookingController::class, 'showResults'])->name('search');
 
 
-// Keep the legacy fleet URL, but route it to the canonical CMS-backed vehicle
-// catalogue instead of the removed resources/views/vehicles.blade.php view.
-Route::get('/vehicles', fn () => redirect()->route('cms.index', ['contentType' => 'ride_now']))
-    ->name('vehicles');
+
+Route::get('/vehicles', [FleetController::class, 'index'])->name('vehicles');
 Route::get('/fleet', [FleetController::class, 'index'])->name('fleet');
 
 // Vehicle routes
