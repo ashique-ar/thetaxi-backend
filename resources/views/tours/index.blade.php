@@ -40,7 +40,7 @@
         .tour-hero {
             background: linear-gradient(135deg, var(--tour-primary) 0%, var(--tour-primary-dark) 58%, var(--tour-primary-darker) 100%);
             color: #ffffff;
-            padding: clamp(2.5rem, 5vw, 4rem) 0;
+            padding: 1.75rem 0;
             position: relative;
             overflow: hidden;
         }
@@ -56,58 +56,63 @@
         .tour-hero-inner {
             position: relative;
             z-index: 1;
-            max-width: 52rem;
+            max-width: 72rem;
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.65fr);
+            align-items: center;
+            gap: 2.5rem;
+        }
+
+        .tour-hero-copy {
+            max-width: 44rem;
         }
 
         .tour-hero-eyebrow {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.375rem 0.875rem;
+            padding: 0.3rem 0.7rem;
             border-radius: 9999px;
             background: rgba(255, 255, 255, 0.12);
             border: 1px solid rgba(255, 255, 255, 0.2);
             color: #ffffff;
-            font-size: 0.75rem;
+            font-size: 0.68rem;
             font-weight: 700;
             letter-spacing: 0.06em;
             text-transform: uppercase;
-            margin-bottom: 1rem;
+            margin-bottom: 0.625rem;
         }
 
         .tour-hero h1 {
             color: #ffffff;
-            font-weight: 800;
-            letter-spacing: -0.025em;
-            line-height: 1.15;
-            font-size: clamp(1.85rem, 3.8vw, 2.85rem);
-            margin-bottom: 0.875rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.12;
+            font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+            margin-bottom: 0.625rem;
         }
 
         .tour-hero-lead {
             color: rgba(255, 255, 255, 0.88);
-            font-size: clamp(0.95rem, 1.5vw, 1.125rem);
-            line-height: 1.6;
-            margin-bottom: 1.5rem;
+            max-width: 42rem;
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-bottom: 0;
         }
 
         .tour-trust-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.75rem 1.25rem;
-        }
-
-        @media (min-width: 640px) {
-            .tour-trust-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-            }
+            gap: 0.75rem 1rem;
+            padding-left: 1.5rem;
+            border-left: 1px solid rgba(255, 255, 255, 0.24);
         }
 
         .tour-trust-item {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             font-weight: 500;
             color: rgba(255, 255, 255, 0.92);
         }
@@ -119,79 +124,17 @@
             flex-shrink: 0;
         }
 
-        /* Sticky Quick-Nav & Status Strip */
-        .tour-status-bar {
-            background: var(--tour-surface);
-            border-bottom: 1px solid var(--tour-border);
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-            position: sticky;
-            top: 0;
-            z-index: 1020;
-        }
-
         .tour-page #tour-step-1,
         .tour-page #tour-step-2 { scroll-margin-top: 5.5rem; }
 
-        .tour-nav-pills {
-            display: flex;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            gap: 0.25rem;
-            padding: 0.25rem;
-            background: #f1f5f9;
-            border: 1px solid var(--tour-border);
-            border-radius: 0.625rem;
-            max-width: 100%;
+        @media (max-width: 767.98px) {
+            .tour-hero { padding: 1.5rem 0; }
+            .tour-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+            .tour-trust-grid { padding: 0.9rem 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.24); }
         }
 
-        .tour-nav-pills::-webkit-scrollbar {
-            display: none;
-        }
-
-        .tour-nav-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.375rem;
-            padding: 0.45rem 0.85rem;
-            border-radius: 0.45rem;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--tour-muted);
-            text-decoration: none;
-            white-space: nowrap;
-            flex-shrink: 0;
-            transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .tour-nav-pill:hover,
-        .tour-nav-pill:focus-visible {
-            color: var(--tour-primary);
-            background: rgba(255, 255, 255, 0.8);
-        }
-
-        .tour-nav-pill.is-active {
-            background: var(--tour-surface);
-            color: var(--tour-primary);
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-        }
-
-        .tour-live-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.78rem;
-            font-weight: 500;
-            color: var(--tour-muted);
-        }
-
-        .tour-live-dot {
-            width: 0.5rem;
-            height: 0.5rem;
-            border-radius: 9999px;
-            background: var(--tour-emerald);
-            flex-shrink: 0;
+        @media (max-width: 479.98px) {
+            .tour-trust-grid { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
         }
 
         /* Cards & Step Headers */
@@ -888,13 +831,15 @@
         <section class="tour-hero">
             <div class="container">
                 <div class="tour-hero-inner">
-                    <div class="tour-hero-eyebrow">
-                        <span>Private Tours with a Driver</span>
+                    <div class="tour-hero-copy">
+                        <div class="tour-hero-eyebrow">
+                            <span>Private Tours with a Driver</span>
+                        </div>
+                        <h1>Private Tours, Planned Around You</h1>
+                        <p class="tour-hero-lead">
+                            Choose a ready-made itinerary or build your own. Pick your dates, places, and activities—we’ll suggest a practical route and show pricing when available.
+                        </p>
                     </div>
-                    <h1>Custom Multi-Day Tour &amp; Private Driver Hire</h1>
-                    <p class="tour-hero-lead">
-                        Plan a trip that suits you, or choose one of our ready-made tours. Pick the places and activities you want to visit. We’ll suggest a practical plan and show the price when it is available.
-                    </p>
                     <div class="tour-trust-grid">
                         <div class="tour-trust-item">
                             <svg class="tour-trust-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -925,23 +870,7 @@
             </div>
         </section>
 
-        <!-- Section Navigation & Live Status Strip -->
-        <div class="tour-status-bar">
-            <div class="container py-2">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-                    <nav class="tour-nav-pills" aria-label="Tour planner sections">
-                        <a class="tour-nav-pill is-active" href="#tour-step-1">1. Trip &amp; Vehicle</a>
-                        <a class="tour-nav-pill" href="#tour-step-2">2. Vehicle &amp; Route</a>
-                    </nav>
-                    <div class="tour-live-indicator d-none d-md-inline-flex">
-                        <span class="tour-live-dot" aria-hidden="true"></span>
-                        <span>Plan your trip and see the price</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <main class="container py-4 py-lg-5">
+        <main class="container py-4">
             <div id="tour-error" class="alert alert-danger mb-4" role="alert" hidden></div>
             <div id="tour-restore-banner" class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 shadow-sm" hidden>
                 <div class="small">
@@ -1372,33 +1301,6 @@
             const customTourLocations = new Map();
             let googleLocationSearchSequence = 0;
             let googleLocationSearchTimer = null;
-
-            const tourSectionLinks = [...document.querySelectorAll('.tour-nav-pill')];
-            tourSectionLinks.forEach(link => link.addEventListener('click', event => {
-                const target = document.querySelector(link.getAttribute('href'));
-                if (!target) return;
-                event.preventDefault();
-                history.replaceState(null, '', link.getAttribute('href'));
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }));
-            if ('IntersectionObserver' in window) {
-                const tourSectionObserver = new IntersectionObserver(entries => {
-                    const visibleSection = entries
-                        .filter(entry => entry.isIntersecting)
-                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]?.target;
-                    if (!visibleSection) return;
-                    tourSectionLinks.forEach(link => {
-                        const active = link.hash === `#${visibleSection.id}`;
-                        link.classList.toggle('is-active', active);
-                        if (active) link.setAttribute('aria-current', 'location');
-                        else link.removeAttribute('aria-current');
-                    });
-                }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.1, 0.5] });
-                ['tour-step-1', 'tour-step-2'].forEach(id => {
-                    const section = document.getElementById(id);
-                    if (section) tourSectionObserver.observe(section);
-                });
-            }
 
             const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
             function trackTourEvent(eventName, params = {}) {
