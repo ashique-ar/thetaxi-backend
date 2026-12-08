@@ -416,6 +416,16 @@
         .tour-class-rates { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin-top: 0.45rem; padding: 0.3rem 0.45rem; border-radius: 0.4rem; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.68rem; color: var(--tour-ink-soft); }
         .tour-class-rates strong { color: var(--tour-ink); font-weight: 700; }
         .tour-class-option .tour-class-meta { padding-top: 0.2rem; gap: 0.85rem !important; }
+        .tour-sidebar-vehicle { border-bottom: 1px solid #f1f5f9 !important; }
+        .tour-sidebar-vehicle #tour-class-cards > .col-md-6 { flex: 0 0 100%; width: 100%; }
+        .tour-sidebar-vehicle .tour-class-option { min-height: 0; padding: 0.35rem 0.5rem; border-radius: 0.6rem; gap: 0.1rem; }
+        .tour-sidebar-vehicle .tour-class-option strong { font-size: 0.78rem; line-height: 1.2; }
+        .tour-sidebar-vehicle .tour-class-choice { margin: 0.3rem !important; }
+        .tour-sidebar-vehicle .tour-class-option .tour-class-meta { padding-top: 0.1rem; gap: 0.65rem !important; font-size: 0.68rem !important; }
+        .tour-sidebar-vehicle .tour-class-capacity i { font-size: 0.72rem; }
+        .tour-sidebar-vehicle .tour-class-price { max-width: 48%; }
+        .tour-sidebar-vehicle .tour-class-price strong { font-size: 0.76rem; }
+        .tour-sidebar-vehicle .tour-class-price small { font-size: 0.58rem; }
         .tour-class-capacity { display: inline-flex; align-items: center; gap: 0.3rem; }
         .tour-class-capacity i { color: var(--tour-muted); font-size: 0.85rem; }
         .tour-class-price { max-width: 48%; text-align: right; line-height: 1.2; }
@@ -921,7 +931,7 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                     <nav class="tour-nav-pills" aria-label="Tour planner sections">
                         <a class="tour-nav-pill is-active" href="#tour-step-1">1. Trip &amp; Vehicle</a>
-                        <a class="tour-nav-pill" href="#tour-step-2">2. Route &amp; Stops</a>
+                        <a class="tour-nav-pill" href="#tour-step-2">2. Vehicle &amp; Route</a>
                     </nav>
                     <div class="tour-live-indicator d-none d-md-inline-flex">
                         <span class="tour-live-dot" aria-hidden="true"></span>
@@ -1099,6 +1109,11 @@
                     <section id="tour-step-2" class="tour-planner-controls">
                         <div id="tour-day-settings" hidden></div>
                         <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
+                        <fieldset class="tour-sidebar-vehicle border-0 p-0 mb-3 pb-3">
+                            <legend class="tour-summary-route-label mb-2">Choose your private vehicle *</legend>
+                            <div id="tour-class-cards" class="tour-sidebar-vehicles row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
+                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
+                        </fieldset>
                         <section class="tour-summary-route" aria-labelledby="tour-summary-route-title">
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <h3 id="tour-summary-route-title" class="tour-summary-route-label mb-0">Planned Stops &amp; Route</h3>
@@ -1121,11 +1136,6 @@
                             </div>
                             <div id="tour-results" class="tour-results mt-3" hidden></div>
                         </section>
-                        <fieldset class="border-0 p-0 m-0">
-                            <legend class="tour-label mb-2">Choose your private vehicle *</legend>
-                            <div id="tour-class-cards" class="row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
-                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
-                        </fieldset>
                     </section>
 
                             <section class="tour-subpanel tour-summary-map mt-3" aria-labelledby="tour-map-title">
