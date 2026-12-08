@@ -44,34 +44,6 @@
     </tr>
 </table>
 
-<!-- Action / Next Steps Card -->
-<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
-    <tr><td style="{{ $t4SectionHead }}">{{ $staffRequested ? 'Accept & Proceed to Payment' : 'What Happens Now?' }}</td></tr>
-    <tr>
-        <td style="padding: 14px 16px; font-size: 13px; color: #17191d; line-height: 1.55;">
-            @if ($staffRequested && $checkoutLink)
-                <p style="margin: 0 0 12px; color: #656970;">Open your quotation to review the booking details and terms before accepting and continuing to payment.</p>
-                <div style="text-align: center; margin: 10px 0 12px;">
-                    <a href="{{ $checkoutLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 11px 28px; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.7px;">
-                        Review Your Quotation
-                    </a>
-                </div>
-                <p style="margin: 0 0 10px; padding: 8px 12px; background-color: #f7f7f8; border-left: 3px solid {{ $brandColor }}; font-size: 12px; color: #656970;">
-                    The prices in this quotation are valid for 7 days. This secure checkout link expires 7 days after it is issued.
-                </p>
-                <p style="text-align: center; color: #656970; font-size: 12px; margin: 0;">
-                    If the button doesn't work, paste this link:<br>
-                    <a href="{{ $checkoutLink }}" style="color: {{ $brandColor }}; word-break: break-all;">{{ $checkoutLink }}</a>
-                </p>
-            @elseif ($staffRequested)
-                <p style="margin: 0; color: #656970;">Our team will contact you with an updated offer. This email does not contain an active checkout link.</p>
-            @else
-                <p style="margin: 0; color: #656970;">We’ve received your trip details and will contact you with pricing and available options.</p>
-            @endif
-        </td>
-    </tr>
-</table>
-
 @if ($staffRequested && count($quotationOptions) > 1)
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
         <tr><td style="{{ $t4SectionHead }}">Vehicle Choices for Each Trip</td></tr>
@@ -180,6 +152,34 @@
         </tr>
     </table>
 @endif
+
+<!-- Action / Next Steps Card -->
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
+    <tr><td style="{{ $t4SectionHead }}">{{ $staffRequested ? 'Accept & Proceed to Payment' : 'What Happens Now?' }}</td></tr>
+    <tr>
+        <td style="padding: 14px 16px; font-size: 13px; color: #17191d; line-height: 1.55;">
+            @if ($staffRequested && $checkoutLink)
+                <p style="margin: 0 0 12px; color: #656970;">Open your quotation to review the booking details and terms before accepting and continuing to payment.</p>
+                <div style="text-align: right; margin: 10px 0 12px;">
+                    <a href="{{ $checkoutLink }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 11px 28px; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.7px;">
+                        Review Your Quotation
+                    </a>
+                </div>
+                <p style="margin: 0 0 10px; padding: 8px 12px; background-color: #f7f7f8; border-left: 3px solid {{ $brandColor }}; font-size: 12px; color: #656970;">
+                    The prices in this quotation are valid for 7 days. This secure checkout link expires 7 days after it is issued.
+                </p>
+                <p style="text-align: center; color: #656970; font-size: 12px; margin: 0;">
+                    If the button doesn't work, paste this link:<br>
+                    <a href="{{ $checkoutLink }}" style="color: {{ $brandColor }}; word-break: break-all;">{{ $checkoutLink }}</a>
+                </p>
+            @elseif ($staffRequested)
+                <p style="margin: 0; color: #656970;">Our team will contact you with an updated offer. This email does not contain an active checkout link.</p>
+            @else
+                <p style="margin: 0; color: #656970;">We’ve received your trip details and will contact you with pricing and available options.</p>
+            @endif
+        </td>
+    </tr>
+</table>
 
 @if(!empty($supportPhoneTel))
     <div style="text-align: center; margin: 18px 0 8px;">
