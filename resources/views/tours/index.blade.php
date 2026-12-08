@@ -540,9 +540,12 @@
             border-radius: 0.85rem;
             padding: 0.75rem 0.875rem;
         }
-        #tour-ai-helper .form-label { margin-bottom: 0.2rem; }
-        #tour-ai-helper textarea { min-height: 52px; overflow-y: hidden; padding: 0.4rem 0.65rem; }
-        #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+        .tour-ai-prompt-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border: 1px solid var(--tour-primary-border); border-radius: 0.75rem; background: #fff; }
+        .tour-ai-prompt-row > i { flex: 0 0 auto; color: var(--tour-primary); }
+        #tour-prompt { min-height: 42px; padding: 0.55rem 0.15rem; border: 0; background: transparent; box-shadow: none; resize: none; overflow-y: hidden; }
+        #tour-prompt:focus { outline: 0; box-shadow: none; }
+        #tour-ai-suggest { flex: 0 0 auto; min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+        @media (max-width: 575.98px) { .tour-ai-box { padding: 0.55rem; } .tour-ai-prompt-row { gap: 0.3rem; padding-left: 0.55rem; } #tour-ai-suggest { padding-inline: 0.55rem; font-size: 0.82rem; } }
 
         #tour-form { position: relative; }
         .tour-ai-overlay {
@@ -955,11 +958,13 @@
                 <div class="col-lg-8 d-flex flex-column gap-4">
 
                     <div id="tour-ai-helper" class="tour-ai-box">
-                        <h3 class="h6 fw-bold mb-1">Plan with AI</h3>
-                        <p class="small tour-muted mb-1">Your description comes first. Trip settings and your current plan fill in details only when your description leaves them out.</p>
-                        <label for="tour-prompt" class="form-label">What should your trip include?</label>
-                        <textarea id="tour-prompt" class="form-control" rows="2" maxlength="2000"
-                            placeholder="Example: We have five days, travelling with children. Start in Colombo, include a safari and quiet beaches, and keep driving days relaxed. Our dates are 12–16 April."></textarea>
+                        <label for="tour-prompt" class="visually-hidden">Describe your trip</label>
+                        <div class="tour-ai-prompt-row">
+                            <i class="bi bi-stars" aria-hidden="true"></i>
+                            <textarea id="tour-prompt" class="form-control" rows="1" maxlength="2000"
+                                placeholder="Or describe your trip in plain words (e.g. 5 days from Colombo, safari &amp; quiet beaches)"></textarea>
+                            <button id="tour-ai-suggest" class="btn tour-btn-primary" type="button"><span id="tour-ai-button-label">Plan My Trip</span></button>
+                        </div>
                         @if (config('services.turnstile.enabled'))
                             <div id="tour-ai-turnstile" class="mt-2">
                                 <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto"></div>
@@ -969,7 +974,6 @@
                             @endonce
                         @endif
                         <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                            <button id="tour-ai-suggest" class="btn tour-btn-outline" type="button"><i class="bi bi-stars me-1" aria-hidden="true"></i><span id="tour-ai-button-label">Create my trip plan</span></button>
                             <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
                         </div>
                     </div>
@@ -1111,11 +1115,10 @@
                             <div id="tour-quick-templates" class="mb-3" hidden></div>
                             <div id="tour-itinerary-days" aria-live="polite"></div>
                             <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Choose a place</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
-                                <label for="tour-location-search" class="visually-hidden">Search tour places</label>
-                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search Google or listed places…" autocomplete="off">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Search for a location</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
+                                <label for="tour-location-search" class="visually-hidden">Search locations</label>
+                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search Google locations…" autocomplete="off">
                                 <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
-                                <div id="tour-location-options" class="tour-location-picker-options" role="listbox" aria-label="Available tour places"></div>
                             </div>
                         </div>
 
@@ -1320,7 +1323,6 @@
             const dayEditor = document.getElementById('tour-day-editor');
             const locationPicker = document.getElementById('tour-location-picker');
             const locationSearch = document.getElementById('tour-location-search');
-            const locationOptions = document.getElementById('tour-location-options');
             const googleLocationOptions = document.getElementById('tour-location-google-options');
             const homeTourParams = new URLSearchParams(window.location.search);
             const requestedTourDays = Number(homeTourParams.get('tour_days'));
@@ -2221,16 +2223,6 @@
                     return `<div class="tour-itinerary-day"><div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-day-badge">Day ${day}</span><div><div class="tour-itinerary-route"><span class="tour-itinerary-route-label">${day === 1 ? 'Tour starts at *' : 'From'}</span>${startTrigger}<span aria-hidden="true">→</span><span class="tour-itinerary-route-label">To</span>${endTrigger}<small class="tour-itinerary-end-note">${day === totalDays ? '(finish)' : '(overnight)'}</small></div>${metaParts.length ? `<div class="tour-itinerary-meta"><i class="bi bi-clock" aria-hidden="true"></i><span>${escapeHtml(metaParts.join(' · '))}</span></div>` : ''}</div></div><div class="d-flex flex-wrap align-items-center gap-3 ms-auto"><button type="button" class="tour-itinerary-actions" data-edit-day="${day}"><i class="bi bi-pencil-square" aria-hidden="true"></i> ${stops.length ? `Edit Day ${day}` : `Add places`}</button><button type="button" class="tour-itinerary-actions text-danger" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></div></div>${warningHtml}${stops.length ? `<div class="d-flex flex-wrap gap-2 mt-2">${stops.map(stop => `<button type="button" class="tour-stop-chip" data-remove-stop="${stop.kind}" data-stop-id="${escapeHtml(stop.id)}" aria-label="Remove ${escapeHtml(stop.name)} from day ${day}">${escapeHtml(stop.name)} ×</button>`).join('')}</div>` : ''}</div>`;
                 }).join('');
             }
-            function renderTourLocationOptions() {
-                const currentId = activeLocationTarget?.kind === 'start'
-                    ? startSelect.value
-                    : daySettings.querySelector(`.tour-day-end[data-day="${activeLocationTarget?.day}"]`)?.value;
-                const query = locationSearch.value.trim().toLowerCase();
-                const matches = (catalogue?.destinations || []).filter(item => [item.name, item.category, item.location?.city].some(value => String(value || '').toLowerCase().includes(query)));
-                locationOptions.innerHTML = matches.length
-                    ? matches.map(item => `<button type="button" class="tour-location-option" role="option" aria-selected="${String(item.id) === String(currentId)}" data-location-id="${escapeHtml(item.id)}"><span class="fw-semibold">${escapeHtml(item.name)}</span><small>${escapeHtml(item.category || item.location?.city || 'Tour destination')}</small></button>`).join('')
-                    : '<p class="small tour-muted text-center my-3">No places match your search.</p>';
-            }
             function searchGoogleTourLocations() {
                 const query = locationSearch.value.trim();
                 const sequence = ++googleLocationSearchSequence;
@@ -2243,9 +2235,11 @@
                         const data = await response.json();
                         if (sequence !== googleLocationSearchSequence) return;
                         const matches = data.status === 'success' && Array.isArray(data.data) ? data.data : [];
-                        googleLocationOptions.innerHTML = matches.map(item => `<button type="button" class="tour-location-option" role="option" data-google-place-id="${escapeHtml(item.place_id)}"><span class="fw-semibold">${escapeHtml(item.main_text || item.description)}</span><small>${escapeHtml(item.secondary_text || item.description || 'Google location')}</small></button>`).join('');
+                        googleLocationOptions.innerHTML = matches.length
+                            ? matches.map(item => `<button type="button" class="tour-location-option" role="option" data-google-place-id="${escapeHtml(item.place_id)}"><span class="fw-semibold">${escapeHtml(item.main_text || item.description)}</span><small>${escapeHtml(item.secondary_text || item.description || 'Google location')}</small></button>`).join('')
+                            : '<p class="small tour-muted text-center my-2">No Google locations found. Try another search.</p>';
                     } catch (_) {
-                        if (sequence === googleLocationSearchSequence) googleLocationOptions.innerHTML = '<p class="small tour-muted text-center my-2">Google location search is unavailable. You can still choose a listed place.</p>';
+                        if (sequence === googleLocationSearchSequence) googleLocationOptions.innerHTML = '<p class="small tour-muted text-center my-2">Google location search is unavailable. Try again later.</p>';
                     }
                 }, 250);
             }
@@ -2278,15 +2272,13 @@
                 activeLocationTarget = { kind: trigger.dataset.locationTarget, day: Number(trigger.dataset.day) || null };
                 locationSearch.value = '';
                 googleLocationOptions.innerHTML = '';
-                renderTourLocationOptions();
                 locationPicker.hidden = false;
                 trigger.setAttribute('aria-expanded', 'true');
                 const rect = trigger.getBoundingClientRect();
-                const longestPlaceLabel = (catalogue?.destinations || []).reduce((longest, item) => Math.max(longest, `${item.name} ${item.category || item.location?.city || ''}`.length), 0);
-                const contentWidth = Math.min(336, Math.max(224, longestPlaceLabel * 6.1 + 52));
+                const contentWidth = 300;
                 const width = Math.min(Math.max(rect.width, contentWidth), window.innerWidth - 24);
                 const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
-                const estimatedHeight = Math.min(320, locationOptions.childElementCount * 39 + 90);
+                const estimatedHeight = 230;
                 const top = rect.bottom + estimatedHeight + 12 > window.innerHeight ? Math.max(12, rect.top - estimatedHeight - 8) : rect.bottom + 8;
                 locationPicker.style.width = `${width}px`;
                 locationPicker.style.left = `${left}px`;
@@ -2311,25 +2303,8 @@
                 if (event.target.closest('#tour-location-picker-close')) { closeTourLocationPicker(); return; }
                 const googlePlace = event.target.closest('[data-google-place-id]');
                 if (googlePlace) { selectGoogleTourLocation(googlePlace.dataset.googlePlaceId).catch(() => showError('We could not load that Google location. Search again and choose another result.')); return; }
-                const option = event.target.closest('[data-location-id]');
-                if (!option || !activeLocationTarget) return;
-                const target = activeLocationTarget;
-                if (target.kind === 'start') {
-                    window.jQuery(startSelect).val(option.dataset.locationId).trigger('change');
-                } else {
-                    const endSelect = daySettings.querySelector(`.tour-day-end[data-day="${target.day}"]`);
-                    if (endSelect) {
-                        endSelect.value = option.dataset.locationId;
-                        endSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                }
-                closeTourLocationPicker();
-                const focusTarget = target.kind === 'start'
-                    ? itineraryDaysSummary.querySelector('[data-location-target="start"]')
-                    : itineraryDaysSummary.querySelector(`[data-location-target="day"][data-day="${target.day}"]`);
-                focusTarget?.focus();
             });
-            locationSearch.addEventListener('input', () => { renderTourLocationOptions(); searchGoogleTourLocations(); });
+            locationSearch.addEventListener('input', searchGoogleTourLocations);
             document.addEventListener('click', event => {
                 if (!locationPicker.hidden && !locationPicker.contains(event.target) && !event.target.closest('[data-location-trigger]')) closeTourLocationPicker();
             });
