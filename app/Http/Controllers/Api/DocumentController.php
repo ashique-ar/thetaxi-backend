@@ -383,10 +383,11 @@ class DocumentController extends Controller
         }
 
         $this->assertDocumentAccess($request, $document, 'view');
-        abort_unless(Storage::disk($document->disk)->exists($document->path), Response::HTTP_NOT_FOUND);
+        $path = trim((string) $document->path);
+        abort_unless($path !== '' && $path !== '.' && Storage::disk($document->disk)->exists($path), Response::HTTP_NOT_FOUND);
         $this->audit($request, $document, 'document_downloaded');
 
-        return Storage::disk($document->disk)->download($document->path, $document->file_name);
+        return Storage::disk($document->disk)->download($path, $document->file_name);
     }
 
     public function verify(Request $request, Document $document): JsonResponse
