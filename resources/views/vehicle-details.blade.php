@@ -870,6 +870,7 @@
             const serviceTypeNames = @json($serviceTypes->pluck('name', 'code'));
             const originalSearchParams = @json($searchPricingParams ?? []);
             const originalSearchService = @json($initialServiceTypeCode);
+            const initialHasBookablePrice = @json($hasBookablePrice);
             const priceHeader = document.getElementById('vehiclePriceHeader');
             const priceHeaderValue = document.getElementById('vehicleHeaderPriceValue');
             const summaryPrice = document.getElementById('vehicleSummaryPrice');
@@ -1262,6 +1263,18 @@
                         requestPriceUpdate(450);
                     });
                 });
+
+                setTimeout(function() {
+                    if (bookingFormTouched) return;
+                    try {
+                        const activeValues = getActiveFormValues();
+                        if (!initialHasBookablePrice || activeValues.serviceType !== originalSearchService) {
+                            requestPriceUpdate(50);
+                        }
+                    } catch (e) {
+                        // Ignore if no active booking form is present
+                    }
+                }, 100);
 
                 const addBtn = document.getElementById('vehicleAddToCartBtn');
                 const bookBtn = document.getElementById('vehicleBookNowBtn');
