@@ -544,6 +544,31 @@
         #tour-ai-helper textarea { min-height: 52px; overflow-y: hidden; padding: 0.4rem 0.65rem; }
         #tour-ai-suggest { min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
 
+        #tour-form { position: relative; }
+        .tour-ai-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            display: grid;
+            place-items: center;
+            border-radius: 1rem;
+            background: rgba(248, 250, 252, 0.78);
+            backdrop-filter: blur(3px);
+        }
+        .tour-ai-overlay[hidden] { display: none; }
+        .tour-ai-overlay-card {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            max-width: min(25rem, calc(100% - 2rem));
+            padding: 1.1rem 1.4rem;
+            border: 1px solid var(--tour-primary-border);
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
+        }
+        .tour-ai-overlay .spinner-border { width: 2rem; height: 2rem; color: var(--tour-primary); flex: 0 0 auto; }
+
         /* Theme Buttons */
         .tour-btn-primary {
             background-color: var(--tour-primary);
@@ -919,6 +944,12 @@
             <form id="tour-form" class="row g-4 align-items-start" hidden>
                 <button id="tour-plan" type="submit" hidden aria-hidden="true" tabindex="-1"></button>
                 <span id="tour-working" hidden aria-hidden="true"></span>
+                <div id="tour-ai-overlay" class="tour-ai-overlay" role="status" aria-live="polite" hidden>
+                    <div class="tour-ai-overlay-card">
+                        <span class="spinner-border" aria-hidden="true"></span>
+                        <span><strong class="d-block">Crafting your trip plan</strong><span class="small tour-muted">Reviewing your details and shaping a route…</span></span>
+                    </div>
+                </div>
                 <!-- LEFT COLUMN: Step-by-Step Interactive Planner (8 Cols) -->
                 <div class="col-lg-8 d-flex flex-column gap-4">
 
@@ -3202,6 +3233,8 @@
                 }
                 const requestKey = JSON.stringify([...form.querySelectorAll('input,select,textarea')].map(input => [input.id || input.name, input.type === 'checkbox' || input.type === 'radio' ? input.checked : input.value]));
                 button.disabled = true;
+                document.getElementById('tour-ai-overlay').hidden = false;
+                form.setAttribute('aria-busy', 'true');
                 status.textContent = 'Building your plan around the trip details…';
                 try {
                     const response = await request('/api/public/tours/suggestions', { method: 'POST', body: JSON.stringify(requestData) });
@@ -3218,6 +3251,8 @@
                         window.turnstile.reset();
                     }
                     button.disabled = false;
+                    document.getElementById('tour-ai-overlay').hidden = true;
+                    form.removeAttribute('aria-busy');
                 }
             });
             document.getElementById('tour-summary-terms').addEventListener('change', () => {
