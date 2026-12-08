@@ -348,10 +348,16 @@
 <div class="filter-wrapper booking-form-context--{{ $bookingContext ?? 'search' }} {{ is_theme('theme-02') ? 't2-filter-wrapper' : theme_class('filter-wrapper') }}">
     <ul class="filter-item-list">
         @foreach ($bookingTabs as $tab)
-            @php $tabTourUrl = $tourServiceCode && $getFormServiceCodeForTab($tab) === $tourServiceCode ? route('tours.index') : null; @endphp
+            @php
+                $isToursTab = strtolower((string) $tab->code) === 'tours'
+                    || strtolower((string) $getFormServiceCodeForTab($tab)) === 'tours'
+                    || ($tourServiceCode && $getFormServiceCodeForTab($tab) === $tourServiceCode);
+                $tabTourUrl = $isToursTab ? route('tours.index') : null;
+            @endphp
             <li class="single-item {{ $currentTabCode === $tab->code ? 'active' : '' }}"
                 data-service="{{ $tab->code }}"
-                data-form-service="{{ $getFormServiceCodeForTab($tab) }}">
+                data-form-service="{{ $getFormServiceCodeForTab($tab) }}"
+                @if ($tabTourUrl) data-redirect-url="{{ $tabTourUrl }}" @endif>
                 @if ($tabTourUrl)<a href="{{ $tabTourUrl }}" style="display:contents;color:inherit;text-decoration:none">@endif
                 <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     {!! $tab->icon_data !!}
