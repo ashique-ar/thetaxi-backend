@@ -538,12 +538,9 @@ class AssignmentController extends Controller
                     $creatorEmails = filter_var(
                         app(\App\Services\WebsiteSettingsService::class)->get('booking_confirmation_cc_creator', false),
                         FILTER_VALIDATE_BOOL
-                    ) ? array_filter([
-                        $booking->createdBy?->email ?? \App\Models\User::query()
-                            ->whereKey($booking->created_user_id ?? $booking->created_by_user_id)
-                            ->value('email'),
-                        $request->user()?->email,
-                    ]) : [];
+                    ) ? array_filter([\App\Models\User::query()
+                        ->whereKey($booking->created_user_id ?: $booking->created_by_user_id ?: $request->user()?->id)
+                        ->value('email')]) : [];
                     app(\App\Services\MailDispatchService::class)->sendToCustomer($email, new QuotationRequestMail(
                         $booking, staffRequested: true, checkoutLink: $url, terms: $quote->booking_context['quotation']['terms'] ?? null
                     ), true, $creatorEmails);

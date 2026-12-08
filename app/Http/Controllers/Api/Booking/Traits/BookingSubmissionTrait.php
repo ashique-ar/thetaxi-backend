@@ -688,8 +688,8 @@ trait BookingSubmissionTrait
                             ),
                             true,
                             filter_var(app(\App\Services\WebsiteSettingsService::class)->get('booking_confirmation_cc_creator', false), FILTER_VALIDATE_BOOL)
-                                ? array_filter([$booking->createdBy?->email ?? \App\Models\User::query()
-                                    ->whereKey($booking->created_user_id ?? $booking->created_by_user_id)
+                                ? array_filter([\App\Models\User::query()
+                                    ->whereKey($booking->created_user_id ?: $booking->created_by_user_id ?: $request->user()?->id)
                                     ->value('email')])
                                 : []
                         );

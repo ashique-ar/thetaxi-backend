@@ -9620,9 +9620,9 @@ class BookingFlowService
                     $creatorEmail = filter_var(
                         app(WebsiteSettingsService::class)->get('booking_confirmation_cc_creator', false),
                         FILTER_VALIDATE_BOOL
-                    ) ? ($booking->createdBy?->email ?? User::query()
-                        ->whereKey($booking->created_user_id ?? $booking->created_by_user_id)
-                        ->value('email')) : null;
+                    ) ? User::query()
+                        ->whereKey($booking->created_user_id ?: $booking->created_by_user_id ?: Auth::id())
+                        ->value('email') : null;
                     $this->mailDispatchService->sendToCustomer(
                         $customerEmail,
                         new GeneralMail([

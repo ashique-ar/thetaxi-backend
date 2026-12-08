@@ -674,6 +674,8 @@
             overflow: hidden;
         }
 
+        .tour-planner-controls { margin: 0 0 0.9rem; padding: 0 0 0.9rem; border-bottom: 1px solid #f1f5f9; }
+        .tour-planner-controls > .tour-subpanel { margin-bottom: 0.75rem !important; }
         .tour-summary-head { background: #0f172a; color: #fff; padding: 0.9rem 1rem; }
         .tour-summary-head h2 { color: #fff; font-size: 1.05rem; font-weight: 800; margin: 0.4rem 0 0.1rem; letter-spacing: -0.015em; }
         .tour-summary-head .tour-summary-vehicle-sub { color: #cbd5e1; font-size: 0.78rem; display: block; }
@@ -1039,90 +1041,6 @@
 
                     </section>
 
-                    <!-- STEP 2: Day-by-Day Route & Stop Customizer -->
-                    <section id="tour-step-2" class="tour-card p-3 p-md-4">
-                        <div class="tour-card-header">
-                            <span class="tour-step-badge">2</span>
-                            <div>
-                                <h2 class="tour-card-title">Plan Your Trip</h2>
-                                <p class="tour-card-subtitle">Add destinations to your days. No rigid schedules, stop whenever you like!</p>
-                            </div>
-                            <span id="tour-stop-count" class="badge rounded-pill text-bg-light border">0 stops added</span>
-                        </div>
-
-                        <div id="tour-day-settings" hidden></div>
-
-                        <div class="tour-subpanel mb-4">
-                            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
-                                <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-3" hidden>
-                                    <button type="button" id="tour-optimize-route" class="tour-text-action">
-                                        <i class="bi bi-arrow-down-up" aria-hidden="true"></i> Optimize stop order
-                                    </button>
-                                    <button type="button" id="tour-optimize-plan" class="tour-text-action">
-                                        <i class="bi bi-stars" aria-hidden="true"></i> Optimize entire plan
-                                    </button>
-                                    <button type="button" id="tour-undo-optimize" class="tour-text-action text-secondary" hidden>
-                                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revert
-                                    </button>
-                                </div>
-                            </div>
-                            <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
-                            <div id="tour-quick-templates" class="mb-3" hidden></div>
-                            <div id="tour-itinerary-days" aria-live="polite"></div>
-                            <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Choose a place</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
-                                <label for="tour-location-search" class="visually-hidden">Search tour places</label>
-                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search Google or listed places…" autocomplete="off">
-                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
-                                <div id="tour-location-options" class="tour-location-picker-options" role="listbox" aria-label="Available tour places"></div>
-                            </div>
-                        </div>
-
-                        <fieldset class="border-0 p-0 m-0">
-                            <legend class="tour-label mb-2">Choose your private vehicle *</legend>
-                            <div id="tour-class-cards" class="row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
-                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
-                        </fieldset>
-
-                        <div class="modal fade" id="tour-day-editor" tabindex="-1" aria-labelledby="tour-day-editor-title" aria-hidden="true">
-                            <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <div>
-                                            <h2 class="modal-title fs-5 fw-bold" id="tour-day-editor-title">Edit Day 1</h2>
-                                            <p class="small tour-muted mb-0">Add places and activities to visit on this day.</p>
-                                        </div>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div class="tour-editor-top-panel mb-2">
-                                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-1">
-                                                <div class="input-group flex-grow-1">
-                                                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted" aria-hidden="true"></i></span>
-                                                    <input id="tour-stop-text-search" type="search" class="form-control border-start-0" placeholder="Search places or activities (e.g. Ella, Safari, Sigiriya)..." aria-label="Search places or activities">
-                                                </div>
-                                                <span id="tour-highlight-count" class="small tour-muted text-nowrap"></span>
-                                            </div>
-                                            <div id="tour-day-selected-strip" class="d-flex flex-wrap align-items-center gap-2 mb-1" hidden></div>
-                                            <div id="tour-category-filters" class="tour-category-scroll" role="group" aria-label="Filter highlights by category"></div>
-                                            <select id="tour-destination-search" class="d-none" multiple aria-hidden="true" tabindex="-1"></select>
-                                        </div>
-
-                                        <div id="tour-destinations" class="row g-2"></div>
-                                        <p id="tour-destination-empty" class="small tour-muted mt-1 mb-0" hidden></p>
-                                    </div>
-                                    <div class="modal-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                        <div class="small">
-                                            <strong id="tour-day-editor-summary" class="d-block text-dark">Day 1: 0 places</strong>
-                                            <span class="tour-muted" style="font-size: 0.72rem;">Entry tickets &amp; activity reservations are not included.</span>
-                                        </div>
-                                        <button type="button" id="tour-day-editor-done" class="btn tour-btn-primary" data-bs-dismiss="modal">Save Day 1</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
                     <!-- Transparency & Planning Guarantee Callout -->
                     <div class="tour-guarantee-box">
                         <div class="d-flex align-items-start gap-3">
@@ -1169,6 +1087,47 @@
                                     <dd>Fluent English</dd>
                                 </div>
                             </dl>
+
+                    <!-- Route and vehicle controls live with the summary on all screen sizes. -->
+                    <section id="tour-step-2" class="tour-planner-controls">
+                        <div class="d-flex justify-content-end mb-2"><span id="tour-stop-count" class="badge rounded-pill text-bg-light border">0 stops added</span></div>
+
+                        <div id="tour-day-settings" hidden></div>
+
+                        <div class="tour-subpanel mb-4">
+                            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+                                <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-3" hidden>
+                                    <button type="button" id="tour-optimize-route" class="tour-text-action">
+                                        <i class="bi bi-arrow-down-up" aria-hidden="true"></i> Optimize stop order
+                                    </button>
+                                    <button type="button" id="tour-optimize-plan" class="tour-text-action">
+                                        <i class="bi bi-stars" aria-hidden="true"></i> Optimize entire plan
+                                    </button>
+                                    <button type="button" id="tour-undo-optimize" class="tour-text-action text-secondary" hidden>
+                                        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revert
+                                    </button>
+                                </div>
+                            </div>
+                            <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
+                            <div id="tour-quick-templates" class="mb-3" hidden></div>
+                            <div id="tour-itinerary-days" aria-live="polite"></div>
+                            <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Choose a place</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
+                                <label for="tour-location-search" class="visually-hidden">Search tour places</label>
+                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search Google or listed places…" autocomplete="off">
+                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
+                                <div id="tour-location-options" class="tour-location-picker-options" role="listbox" aria-label="Available tour places"></div>
+                            </div>
+                        </div>
+
+                        <fieldset class="border-0 p-0 m-0">
+                            <legend class="tour-label mb-2">Choose your private vehicle *</legend>
+                            <div id="tour-class-cards" class="row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
+                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
+                        </fieldset>
+
+                    </section>
+
 
                             <section class="tour-summary-route" aria-labelledby="tour-summary-route-title">
                                 <h3 id="tour-summary-route-title" class="tour-summary-route-label">Planned Stops &amp; Route</h3>
@@ -1255,6 +1214,43 @@
                         </a>
                     @endif
                 </aside>
+                        <div class="modal fade" id="tour-day-editor" tabindex="-1" aria-labelledby="tour-day-editor-title" aria-hidden="true">
+                            <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <div>
+                                            <h2 class="modal-title fs-5 fw-bold" id="tour-day-editor-title">Edit Day 1</h2>
+                                            <p class="small tour-muted mb-0">Add places and activities to visit on this day.</p>
+                                        </div>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="tour-editor-top-panel mb-2">
+                                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-1">
+                                                <div class="input-group flex-grow-1">
+                                                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted" aria-hidden="true"></i></span>
+                                                    <input id="tour-stop-text-search" type="search" class="form-control border-start-0" placeholder="Search places or activities (e.g. Ella, Safari, Sigiriya)..." aria-label="Search places or activities">
+                                                </div>
+                                                <span id="tour-highlight-count" class="small tour-muted text-nowrap"></span>
+                                            </div>
+                                            <div id="tour-day-selected-strip" class="d-flex flex-wrap align-items-center gap-2 mb-1" hidden></div>
+                                            <div id="tour-category-filters" class="tour-category-scroll" role="group" aria-label="Filter highlights by category"></div>
+                                            <select id="tour-destination-search" class="d-none" multiple aria-hidden="true" tabindex="-1"></select>
+                                        </div>
+
+                                        <div id="tour-destinations" class="row g-2"></div>
+                                        <p id="tour-destination-empty" class="small tour-muted mt-1 mb-0" hidden></p>
+                                    </div>
+                                    <div class="modal-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <div class="small">
+                                            <strong id="tour-day-editor-summary" class="d-block text-dark">Day 1: 0 places</strong>
+                                            <span class="tour-muted" style="font-size: 0.72rem;">Entry tickets &amp; activity reservations are not included.</span>
+                                        </div>
+                                        <button type="button" id="tour-day-editor-done" class="btn tour-btn-primary" data-bs-dismiss="modal">Save Day 1</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
             </form>
         </main>
 
