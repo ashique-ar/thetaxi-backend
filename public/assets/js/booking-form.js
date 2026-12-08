@@ -1737,10 +1737,11 @@
         const forms = document.querySelectorAll(".filter-input");
 
         serviceItems.forEach((item) => {
-            item.addEventListener("click", function () {
+            item.addEventListener("click", function (event) {
                 const redirectUrl = this.getAttribute("data-redirect-url");
                 if (redirectUrl) {
-                    window.location.assign(redirectUrl);
+                    event.preventDefault();
+                    window.location.replace(redirectUrl);
                     return;
                 }
                 const serviceType = this.getAttribute("data-service");

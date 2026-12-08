@@ -1860,6 +1860,7 @@
   $(document).ready(function () {
     $(".filter-item-list .single-item").on("click", function () {
       var $clickedItem = $(this);
+        if ($clickedItem.attr("data-redirect-url")) return;
       var formService =
         $clickedItem.attr("data-form-service") ||
         $clickedItem.attr("data-service");
