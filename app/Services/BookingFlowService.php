@@ -10536,6 +10536,7 @@ class BookingFlowService
                 'booking.employeeUser' => fn($q) => $q->withTrashed()
                     ->select(['id', 'first_name', 'last_name', 'email', 'phone']),
                 'booking.createdBy:id,first_name,last_name',
+                'booking.legacyCreator:id,first_name,last_name',
                 'booking.responsibleUser:id,first_name,last_name',
                 'booking.bookingChannel:id,name',
                 'booking.vehicleAssignments' => function ($q) {
@@ -11356,6 +11357,7 @@ class BookingFlowService
         $booking = $item->booking;
         $customer = $booking?->customer;
         $customerUser = $customer?->user;
+        $creator = $booking?->createdBy ?: $booking?->legacyCreator;
         $employeeUser = $booking?->employeeUser ?: $booking?->employee?->user;
         $bookingSource = $this->resolveBookingListSource($booking);
         $corporateContact = $bookingSource === 'corporate'
@@ -11566,13 +11568,14 @@ class BookingFlowService
             'dispatch_status' => $dispatchStatus,
             'booking_source' => $bookingSource,
             'booking_origin' => $booking?->booking_origin,
+            'created_user_id' => $booking?->created_user_id,
             'responsible_user' => $booking?->responsibleUser ? [
                 'id' => (string) $booking->responsibleUser->id,
                 'name' => trim($booking->responsibleUser->first_name . ' ' . $booking->responsibleUser->last_name),
             ] : null,
-            'created_by' => $booking?->createdBy ? [
-                'id' => (string) $booking->createdBy->id,
-                'name' => trim($booking->createdBy->first_name . ' ' . $booking->createdBy->last_name),
+            'created_by' => $creator ? [
+                'id' => (string) $creator->id,
+                'name' => trim($creator->first_name . ' ' . $creator->last_name),
             ] : null,
             'booking_origin_label' => match ($booking?->booking_origin) {
                 'corporate_portal' => 'Corporate portal',

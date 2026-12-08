@@ -16,6 +16,8 @@ class BookingFlowResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'created_user_id' => $this->created_user_id,
+            'created_by_user_id' => $this->created_by_user_id,
             'booking_number' => $this->booking_number,
             'confirmation_number' => $this->confirmation_number,
             'status' => $this->status,
