@@ -91,6 +91,7 @@
         gap: 6px;
         height: 32px;
         border: 1px solid #dde1e7;
+        outline: none;
         background: #ffffff;
         color: #374151;
         border-radius: 999px;
@@ -100,6 +101,11 @@
         line-height: 1;
         cursor: pointer;
         transition: all 0.16s ease;
+    }
+
+    body .fleet-filter-btn:focus:not(:focus-visible) {
+        outline: none;
+        box-shadow: none;
     }
 
     body .fleet-filter-btn:hover {
@@ -477,13 +483,13 @@
     .t4-command-bar {
         position: relative;
         z-index: 5;
-        margin-top: -38px;
-        margin-bottom: 24px;
+        margin-top: -36px;
+        margin-bottom: 22px;
         background: #ffffff;
         border: 1px solid #e3e4e7;
-        border-radius: 14px;
-        padding: 14px 18px;
-        box-shadow: 0 16px 36px rgba(15, 20, 30, 0.08);
+        border-radius: 12px;
+        padding: 12px 16px;
+        box-shadow: 0 14px 32px rgba(15, 20, 30, 0.08);
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -494,7 +500,45 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
+    }
+
+    .t4-command-bar__row + .t4-command-bar__row {
+        padding-top: 10px;
+        border-top: 1px solid #eef0f3;
+    }
+
+    .t4-segmented {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #dde1e7;
+        border-radius: 8px;
+        padding: 2px;
+        background: #f5f6f8;
+        gap: 2px;
+    }
+
+    body .t4-segmented .fleet-filter-btn {
+        height: 30px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #4b5563;
+        padding: 0 11px;
+        font-size: 0.77rem;
+        font-weight: 600;
+    }
+
+    body .t4-segmented .fleet-filter-btn:hover {
+        background: rgba(255, 255, 255, 0.7);
+        color: #17191d;
+    }
+
+    body .t4-fleet-stage .t4-segmented .fleet-filter-btn.is-active {
+        background: #ffffff;
+        color: #17191d;
+        border-color: transparent;
+        box-shadow: 0 1px 3px rgba(17, 24, 39, 0.1);
     }
 
     .t4-view-toggle {
@@ -586,7 +630,8 @@
     .t4-showroom-card__media {
         position: relative;
         aspect-ratio: 16 / 9;
-        background: radial-gradient(circle at 50% 45%, #232834 0%, #12151c 100%);
+        background: #ffffff;
+        border-bottom: 1px solid #eef0f3;
         overflow: hidden;
     }
 
@@ -673,6 +718,8 @@
         aspect-ratio: auto;
         min-height: 132px;
         height: 100%;
+        border-bottom: 0;
+        border-right: 1px solid #eef0f3;
     }
 
     .t4-showroom-grid.is-list .t4-showroom-card__body {
@@ -769,7 +816,7 @@
                             <input type="search" class="fleet-search-input" placeholder="Search model, make, or class..." data-fleet-search aria-label="Search vehicle fleet">
                         </div>
 
-                        <div class="fleet-capacity-pills" role="group" aria-label="Filter by seating capacity">
+                        <div class="t4-segmented" role="group" aria-label="Filter by seating capacity">
                             <button type="button" class="fleet-filter-btn is-active" data-fleet-seats="all" aria-pressed="true">Any Seats</button>
                             <button type="button" class="fleet-filter-btn" data-fleet-seats="1-4" aria-pressed="false">1–4 Seats</button>
                             <button type="button" class="fleet-filter-btn" data-fleet-seats="5-7" aria-pressed="false">5–7 Seats</button>
