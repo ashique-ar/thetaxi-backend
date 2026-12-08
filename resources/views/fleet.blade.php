@@ -507,6 +507,7 @@
 
     body .t4-view-btn {
         border: 0;
+        outline: none;
         background: transparent;
         color: #4b5563;
         padding: 7px 13px;
@@ -518,6 +519,11 @@
         align-items: center;
         gap: 6px;
         transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    body .t4-view-btn:focus:not(:focus-visible) {
+        outline: none;
+        box-shadow: none;
     }
 
     body .t4-view-btn.is-active {
@@ -659,19 +665,47 @@
     /* List View Layout */
     .t4-showroom-grid.is-list .t4-showroom-card {
         display: grid;
-        grid-template-columns: 260px minmax(0, 1fr);
+        grid-template-columns: 220px minmax(0, 1fr);
         align-items: stretch;
     }
 
     .t4-showroom-grid.is-list .t4-showroom-card__media {
         aspect-ratio: auto;
-        min-height: 165px;
+        min-height: 132px;
         height: 100%;
     }
 
     .t4-showroom-grid.is-list .t4-showroom-card__body {
-        padding: 16px 20px;
-        justify-content: space-between;
+        padding: 16px 22px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        align-items: center;
+        column-gap: 24px;
+        row-gap: 10px;
+    }
+
+    .t4-showroom-grid.is-list .t4-showroom-card__body > div:first-child {
+        grid-column: 1;
+    }
+
+    .t4-showroom-grid.is-list .fleet-card__desc {
+        grid-column: 1;
+    }
+
+    .t4-showroom-grid.is-list .fleet-card__specs {
+        grid-column: 1;
+        margin-top: 0;
+        padding-top: 0;
+    }
+
+    .t4-showroom-grid.is-list .fleet-card__footer {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        border-top: 0;
+        padding-top: 0;
+        margin-top: 0;
+        align-self: center;
     }
 
     @media (max-width: 991px) {
