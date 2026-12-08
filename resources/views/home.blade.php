@@ -27,7 +27,8 @@
     </div>
 @endif
 <!-- End Booking Form Section -->
-@if ($tourBookingEnabled ?? false)
+@if (false)
+{{-- @if ($tourBookingEnabled ?? false) --}}
     <section class="homepage-tour-banner-section my-4" aria-labelledby="homepage-tour-title">
         <div class="container">
             <div class="homepage-tour-banner" id="homepage-tour-builder">
