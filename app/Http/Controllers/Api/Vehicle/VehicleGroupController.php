@@ -144,7 +144,14 @@ class VehicleGroupController extends Controller
         $perPage = (int) $request->get('per_page', 15);
 
         $results = $q->paginate($perPage);
-        return VehicleGroupResource::collection($results);
+        return VehicleGroupResource::collection($results)->additional([
+            'meta' => [
+                'fleet_page_enabled' => filter_var(
+                    app(\App\Services\WebsiteSettingsService::class)->get('fleet_page_enabled', false),
+                    FILTER_VALIDATE_BOOLEAN
+                ),
+            ],
+        ]);
     }
 
     public function vehicleLookup(): JsonResponse
