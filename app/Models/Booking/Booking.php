@@ -537,6 +537,11 @@ class Booking extends BaseModel
         return $this->belongsTo(\App\Models\User::class, 'created_user_id');
     }
 
+    public function legacyCreator()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'created_by_user_id');
+    }
+
     public function responsibleUser()
     {
         return $this->belongsTo(\App\Models\User::class, 'responsible_user_id')->withTrashed();
@@ -1571,6 +1576,12 @@ class Booking extends BaseModel
         parent::boot();
 
         static::creating(function ($booking) {
+            $creatorUserId = $booking->created_user_id ?: $booking->created_by_user_id ?: \Illuminate\Support\Facades\Auth::id();
+            if ($creatorUserId) {
+                $booking->created_user_id = $booking->created_user_id ?: $creatorUserId;
+                $booking->created_by_user_id = $booking->created_by_user_id ?: $creatorUserId;
+            }
+
             $referenceNumbers = app(\App\Services\CorporateReferenceNumberService::class);
             $corporateId = $booking->is_corporate_booking ? $booking->corporate_account_id : null;
             if (empty($booking->booking_number)) {

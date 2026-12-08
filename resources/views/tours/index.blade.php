@@ -546,14 +546,13 @@
 
         #tour-form { position: relative; }
         .tour-ai-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 20;
-            display: grid;
-            place-items: center;
-            border-radius: 1rem;
-            background: rgba(248, 250, 252, 0.78);
-            backdrop-filter: blur(3px);
+            position: fixed;
+            inset: auto 0 1rem;
+            z-index: 1080;
+            display: flex;
+            justify-content: center;
+            padding: 0 1rem;
+            pointer-events: none;
         }
         .tour-ai-overlay[hidden] { display: none; }
         .tour-ai-overlay-card {
