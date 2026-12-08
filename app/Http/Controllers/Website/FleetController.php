@@ -23,7 +23,6 @@ class FleetController extends Controller
 
         $vehicleGroups = VehicleGroup::query()
             ->with(['category', 'class', 'make', 'model', 'transmission', 'fuelType', 'grade'])
-            ->withCount('vehicles')
             ->where('is_active', true)
             ->where('show_on_fleet_page', true)
             ->orderByDesc('is_featured')

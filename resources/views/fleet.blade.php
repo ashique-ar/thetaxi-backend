@@ -154,8 +154,8 @@
 
     .fleet-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-        gap: 24px;
+        grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+        gap: 18px;
     }
 
     .fleet-card {
@@ -177,7 +177,7 @@
 
     .fleet-card__media {
         position: relative;
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 16 / 9;
         background: #eef1f5;
         overflow: hidden;
     }
@@ -223,16 +223,16 @@
     }
 
     .fleet-card__body {
-        padding: 20px 22px 22px;
+        padding: 14px 16px 16px;
         display: flex;
         flex-direction: column;
         flex: 1;
-        gap: 12px;
+        gap: 8px;
     }
 
     .fleet-card__plate {
         display: none;
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.12em;
         color: var(--fl-accent);
@@ -240,60 +240,60 @@
 
     .fleet-card__title {
         margin: 0;
-        font-size: 1.22rem;
+        font-size: 1.08rem;
         font-weight: 700;
         color: var(--fl-ink, #111827);
-        line-height: 1.3;
+        line-height: 1.28;
     }
 
     .fleet-card__subtitle {
-        margin: 4px 0 0;
-        font-size: 0.86rem;
+        margin: 2px 0 0;
+        font-size: 0.8rem;
         color: var(--fl-muted, #6b7280);
     }
 
     .fleet-card__desc {
         margin: 0;
-        font-size: 0.91rem;
+        font-size: 0.84rem;
         color: var(--fl-muted, #4b5563);
-        line-height: 1.55;
+        line-height: 1.45;
     }
 
     .fleet-card__specs {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
         margin-top: auto;
-        padding-top: 6px;
+        padding-top: 4px;
     }
 
     .fleet-spec {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 6px 11px;
-        border-radius: 8px;
+        gap: 5px;
+        padding: 4px 8px;
+        border-radius: 6px;
         background: #f3f4f6;
         border: 1px solid #e5e7eb;
         color: #374151;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         font-weight: 600;
         white-space: nowrap;
     }
 
     .fleet-spec i {
         color: var(--fl-accent, #e31b23);
-        font-size: 0.9rem;
+        font-size: 0.82rem;
         flex-shrink: 0;
     }
 
     .fleet-card__footer {
-        padding-top: 14px;
+        padding-top: 10px;
         border-top: 1px solid var(--fl-line, #eef0f3);
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+        justify-content: flex-end;
+        gap: 10px;
     }
 
     .fleet-card__cta {
@@ -301,12 +301,12 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 10px 18px;
-        border-radius: 10px;
+        padding: 8px 14px;
+        border-radius: 8px;
         background: var(--fl-accent, #e31b23);
         color: #ffffff;
         font-weight: 700;
-        font-size: 0.86rem;
+        font-size: 0.81rem;
         text-decoration: none;
         transition: opacity 0.18s ease, transform 0.18s ease;
     }
@@ -371,7 +371,7 @@
         background: radial-gradient(circle at 82% 20%, rgba(227, 27, 35, 0.25), transparent 48%),
                     linear-gradient(135deg, #0d0f13 0%, #171b22 55%, #111318 100%);
         color: #ffffff;
-        padding: 68px 0 104px;
+        padding: 44px 0 76px;
         overflow: hidden;
     }
 
@@ -413,38 +413,38 @@
 
     .t4-fleet-hero h1 {
         color: #ffffff !important;
-        font-size: clamp(2.1rem, 4vw, 3.25rem);
+        font-size: clamp(1.75rem, 3vw, 2.5rem);
         font-weight: 800;
-        letter-spacing: -0.03em;
-        line-height: 1.08;
-        margin: 0 0 14px;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+        margin: 0 0 10px;
     }
 
     .t4-fleet-hero p {
         color: rgba(255, 255, 255, 0.74);
-        font-size: 1rem;
-        max-width: 580px;
+        font-size: 0.94rem;
+        max-width: 540px;
         margin: 0;
-        line-height: 1.6;
+        line-height: 1.5;
     }
 
     .t4-fleet-stats {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        gap: 10px;
     }
 
     .t4-fleet-stat {
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 12px;
-        padding: 16px 14px;
+        border-radius: 10px;
+        padding: 12px;
         backdrop-filter: blur(8px);
     }
 
     .t4-fleet-stat strong {
         display: block;
-        font-size: 1.55rem;
+        font-size: 1.3rem;
         font-weight: 800;
         color: #ffffff;
         line-height: 1.1;
@@ -452,8 +452,8 @@
 
     .t4-fleet-stat span {
         display: block;
-        margin-top: 4px;
-        font-size: 0.73rem;
+        margin-top: 3px;
+        font-size: 0.7rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: rgba(255, 255, 255, 0.62);
@@ -461,22 +461,22 @@
 
     .t4-fleet-stage {
         background: #f4f5f7;
-        padding: 0 0 92px;
+        padding: 0 0 64px;
     }
 
     .t4-command-bar {
         position: relative;
         z-index: 5;
-        margin-top: -50px;
-        margin-bottom: 32px;
+        margin-top: -38px;
+        margin-bottom: 24px;
         background: #ffffff;
         border: 1px solid #e3e4e7;
-        border-radius: 16px;
-        padding: 18px 22px;
-        box-shadow: 0 20px 44px rgba(15, 20, 30, 0.09);
+        border-radius: 14px;
+        padding: 14px 18px;
+        box-shadow: 0 16px 36px rgba(15, 20, 30, 0.08);
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 10px;
     }
 
     .t4-command-bar__row {
@@ -523,13 +523,13 @@
 
     .t4-showroom-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-        gap: 24px;
+        grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+        gap: 18px;
     }
 
     .t4-showroom-grid.is-list {
         grid-template-columns: 1fr;
-        gap: 18px;
+        gap: 14px;
     }
 
     .t4-showroom-card {
@@ -569,7 +569,7 @@
 
     .t4-showroom-card__media {
         position: relative;
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 16 / 9;
         background: radial-gradient(circle at 50% 45%, #232834 0%, #12151c 100%);
         overflow: hidden;
     }
@@ -601,39 +601,32 @@
     }
 
     .t4-showroom-card__body {
-        padding: 20px 22px 22px;
+        padding: 14px 16px 16px;
         display: flex;
         flex-direction: column;
         flex: 1;
-        gap: 12px;
-    }
-
-    .t4-showroom-card__kicker {
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--t4-accent, #e31b23);
+        gap: 8px;
     }
 
     .t4-showroom-card__title {
-        margin: 2px 0 0;
-        font-size: 1.28rem;
+        margin: 0;
+        font-size: 1.08rem;
         font-weight: 800;
-        letter-spacing: -0.015em;
+        letter-spacing: -0.01em;
         color: #17191d;
+        line-height: 1.25;
     }
 
     .t4-cta-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        padding: 10px 18px;
-        border-radius: 8px;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 7px;
         background: var(--t4-accent, #e31b23);
         color: #ffffff !important;
-        font-size: 0.85rem;
+        font-size: 0.81rem;
         font-weight: 700;
         text-decoration: none;
         border: 0;
@@ -649,18 +642,18 @@
     /* List View Layout */
     .t4-showroom-grid.is-list .t4-showroom-card {
         display: grid;
-        grid-template-columns: 320px minmax(0, 1fr);
+        grid-template-columns: 260px minmax(0, 1fr);
         align-items: stretch;
     }
 
     .t4-showroom-grid.is-list .t4-showroom-card__media {
         aspect-ratio: auto;
-        min-height: 210px;
+        min-height: 165px;
         height: 100%;
     }
 
     .t4-showroom-grid.is-list .t4-showroom-card__body {
-        padding: 22px 26px;
+        padding: 16px 20px;
         justify-content: space-between;
     }
 
@@ -814,7 +807,6 @@
 
                                 <div class="t4-showroom-card__body">
                                     <div>
-                                        <span class="t4-showroom-card__kicker">{{ $plateNo }} · {{ $categoryName ?: 'Executive Model' }}</span>
                                         <h3 class="t4-showroom-card__title">{{ $group->name }}</h3>
                                         @if ($group->make?->name || $group->model?->name || $group->class?->name)
                                             <p class="fleet-card__subtitle">{{ collect([$group->make?->name, $group->model?->name, $group->class?->name])->filter()->implode(' · ') }}</p>
@@ -844,11 +836,6 @@
                                     </div>
 
                                     <div class="fleet-card__footer">
-                                        <span class="fleet-card__subtitle">
-                                            @if (($group->vehicles_count ?? 0) > 0)
-                                                {{ $group->vehicles_count }} {{ \Illuminate\Support\Str::plural('vehicle', $group->vehicles_count) }} in fleet
-                                            @endif
-                                        </span>
                                         <a href="{{ $detailUrl }}" class="t4-cta-btn">Explore Model <i class="bi bi-arrow-right"></i></a>
                                     </div>
                                 </div>
@@ -1015,11 +1002,6 @@
                                     </div>
 
                                     <div class="fleet-card__footer">
-                                        <span class="fleet-card__subtitle">
-                                            @if (($group->vehicles_count ?? 0) > 0)
-                                                {{ $group->vehicles_count }} {{ \Illuminate\Support\Str::plural('vehicle', $group->vehicles_count) }}
-                                            @endif
-                                        </span>
                                         <a href="{{ $detailUrl }}" class="fleet-card__cta">View Details <i class="bi bi-arrow-right"></i></a>
                                     </div>
                                 </div>
