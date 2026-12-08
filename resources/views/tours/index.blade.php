@@ -929,7 +929,7 @@
                             <span class="tour-step-badge">1</span>
                             <div>
                                 <h2 class="tour-card-title">Trip Details</h2>
-                                <p class="tour-card-subtitle">Choose your dates and group size.</p>
+                                <p class="tour-card-subtitle">Set your locations, dates and group size.</p>
                             </div>
                         </div>
 
@@ -1550,11 +1550,16 @@
             function syncTourEndpointInputs() {
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const endSelect = daySettings.querySelector(`.tour-day-end[data-day="${days}"]`);
-                if (document.activeElement !== startLocationInput) startLocationInput.value = endpointLocation(startSelect)?.name || '';
-                if (document.activeElement !== endLocationInput) endLocationInput.value = roundTripRequired
+                const startName = endpointLocation(startSelect)?.name || '';
+                const endName = roundTripRequired
                     ? endpointLocation(startSelect)?.name || ''
                     : endpointLocation(endSelect)?.name || '';
+                if (document.activeElement !== startLocationInput) startLocationInput.value = startName;
+                if (document.activeElement !== endLocationInput) endLocationInput.value = endName;
+                startLocationInput.setCustomValidity(startName && startLocationInput.value === startName ? '' : 'Choose a starting location from the suggestions.');
                 endLocationInput.disabled = roundTripRequired;
+                endLocationInput.setCustomValidity(roundTripRequired || (endName && endLocationInput.value === endName) ? '' : 'Choose an ending location from the suggestions.');
+                endLocationInput.placeholder = roundTripRequired ? 'Returns to the starting location' : 'Type a town, airport or address';
                 endLocationHint.hidden = roundTripRequired;
                 endLocationNote.hidden = !roundTripRequired;
             }
@@ -2201,6 +2206,7 @@
             [startLocationInput, endLocationInput].forEach(input => {
                 input.addEventListener('focus', () => { if (!input.disabled) openTourLocationPicker(input); });
                 input.addEventListener('input', () => {
+                    syncTourEndpointInputs();
                     if (activeLocationTrigger !== input || locationPicker.hidden) openTourLocationPicker(input);
                     else searchGoogleTourLocations();
                 });
@@ -2354,6 +2360,7 @@
             }
             async function startTourCheckout(intent = 'booking', button = null, routeChoice = preferredRouteChoice) {
                 const action = button || document.getElementById('tour-summary-goto-contact');
+                if (!startLocationInput.reportValidity() || (!endLocationInput.disabled && !endLocationInput.reportValidity())) return;
                 if (!classSelect.value) {
                     showError('Choose a vehicle before continuing.');
                     return;
