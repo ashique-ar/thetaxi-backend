@@ -486,6 +486,9 @@ class PerformanceOptimizationService
             . (isset($appUrl['port']) ? ':' . $appUrl['port'] : '');
         $urls = $urls->map(function ($item) use ($canonicalOrigin) {
             $item['loc'] = preg_replace('#^https?://[^/]+#', $canonicalOrigin, $item['loc']);
+            if ($item['loc'] === $canonicalOrigin) {
+                $item['loc'] .= '/';
+            }
 
             return $item;
         });
