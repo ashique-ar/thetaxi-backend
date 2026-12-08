@@ -10,6 +10,7 @@ use App\Models\Driver\Driver;
 use App\Models\Driver\DriverOnboardingApplication;
 use App\Models\MedicalRecord;
 use App\Models\Staff;
+use App\Models\UserMedia;
 use App\Models\Vehicle\Vehicle;
 use App\Models\Vehicle\VehicleLease;
 use App\Models\Vehicle\VehicleOwner;
@@ -383,11 +384,25 @@ class DocumentController extends Controller
         }
 
         $this->assertDocumentAccess($request, $document, 'view');
+        $disk = $document->disk;
         $path = trim((string) $document->path);
-        abort_unless($path !== '' && $path !== '.' && Storage::disk($document->disk)->exists($path), Response::HTTP_NOT_FOUND, 'Document file is unavailable.');
+        if ($document->document_type === 'vehicle_revenue_license' && ($path === '' || $path === '.' || ! Storage::disk($disk)->exists($path))) {
+            $file = $document->metadata['document_files'][0] ?? null;
+            $media = is_array($file) && ! empty($file['id'])
+                ? UserMedia::query()->whereKey($file['id'])->where('category', 'documents')
+                    ->when($document->created_user_id, fn ($query) => $query->where('user_id', $document->created_user_id))
+                    ->first()
+                : null;
+
+            if ($media && $media->full_path === ($file['path'] ?? null)) {
+                $disk = $media->storage_type;
+                $path = $media->full_path;
+            }
+        }
+        abort_unless($path !== '' && $path !== '.' && Storage::disk($disk)->exists($path), Response::HTTP_NOT_FOUND, 'Document file is unavailable.');
         $this->audit($request, $document, 'document_downloaded');
 
-        return Storage::disk($document->disk)->download($path, $document->file_name);
+        return Storage::disk($disk)->download($path, $document->file_name);
     }
 
     public function verify(Request $request, Document $document): JsonResponse

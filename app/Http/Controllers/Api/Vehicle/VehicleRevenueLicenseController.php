@@ -7,6 +7,7 @@ use App\Http\Requests\Vehicle\VehicleRevenueLicense\CreateVehicleRevenueLicenseR
 use App\Http\Requests\Vehicle\VehicleRevenueLicense\UpdateVehicleRevenueLicenseRequest;
 use App\Http\Resources\Vehicle\VehicleRevenueLicenseResource;
 use App\Models\Document;
+use App\Models\UserMedia;
 use App\Models\Vehicle\Vehicle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -87,12 +88,15 @@ class VehicleRevenueLicenseController extends Controller
     {
         $files = $payload['document_files'] ?? [];
         $first = $files[0] ?? [];
+        $media = ! empty($first['id'])
+            ? UserMedia::query()->whereKey($first['id'])->where('user_id', $userId)->where('category', 'documents')->first()
+            : null;
         return array_filter([
             'document_type' => 'vehicle_revenue_license',
             'document_number' => $payload['license_number'] ?: (string) Str::uuid(),
             'expiry_date' => $payload['expiry_date'] ?? null,
-            'disk' => 'public', 'path' => $first['path'] ?? '',
-            'file_name' => $first['name'] ?? basename($first['path'] ?? ''),
+            'disk' => $media?->storage_type ?? 'public', 'path' => $media?->full_path ?? ($first['path'] ?? ''),
+            'file_name' => $media?->file_name ?? ($first['name'] ?? basename($first['path'] ?? '')),
             'file_size' => 0, 'status' => $payload['status'] ?? 'active',
             'reminder_days' => 30,
             'metadata' => [
