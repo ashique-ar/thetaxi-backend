@@ -927,7 +927,18 @@
                             <span class="tour-step-badge">1</span>
                             <div>
                                 <h2 class="tour-card-title">Trip Details</h2>
-                                <p class="tour-card-subtitle">Choose your dates and group size.</p>
+                                <p class="tour-card-subtitle">Set your pickup, drop-off, dates and group size.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label for="tour-start-location" class="form-label">Pickup location *</label>
+                                <input id="tour-start-location" class="form-control tour-endpoint-input" type="text" autocomplete="off" placeholder="Type a town, airport or address" data-location-target="start" role="combobox" aria-autocomplete="list" aria-haspopup="dialog" aria-controls="tour-location-picker" aria-expanded="false" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="tour-end-location" class="form-label">Drop-off location *</label>
+                                <input id="tour-end-location" class="form-control tour-endpoint-input" type="text" autocomplete="off" placeholder="Type a town, airport or address" data-location-target="finish" role="combobox" aria-autocomplete="list" aria-haspopup="dialog" aria-controls="tour-location-picker" aria-expanded="false" required>
                             </div>
                         </div>
 
@@ -1240,6 +1251,8 @@
             const classSelect = document.getElementById('tour-class');
             const packageSelect = document.getElementById('tour-package');
             const startSelect = document.getElementById('tour-start');
+            const startLocationInput = document.getElementById('tour-start-location');
+            const endLocationInput = document.getElementById('tour-end-location');
             const daySettings = document.getElementById('tour-day-settings');
             const destinationList = document.getElementById('tour-destinations');
             const itineraryDaysSummary = document.getElementById('tour-summary-route-stops');
@@ -1526,6 +1539,16 @@
                 if (custom) return { id: null, location: custom, name: custom.name };
                 const destination = (catalogue?.destinations || []).find(item => String(item.id) === String(select?.value || ''));
                 return destination ? { id: String(destination.id), location: destination.location, name: destination.name, destination } : null;
+            }
+            function syncTourEndpointInputs() {
+                const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
+                const endSelect = daySettings.querySelector(`.tour-day-end[data-day="${days}"]`);
+                const startName = endpointLocation(startSelect)?.name || '';
+                const endName = endpointLocation(roundTripRequired ? startSelect : endSelect)?.name || '';
+                if (document.activeElement !== startLocationInput) startLocationInput.value = startName;
+                if (document.activeElement !== endLocationInput) endLocationInput.value = endName;
+                endLocationInput.disabled = roundTripRequired;
+                endLocationInput.placeholder = roundTripRequired ? 'Returns to the pickup location' : 'Type a town, airport or address';
             }
             function setCustomEndpoint(select, location) {
                 const key = `google:${location.place_id || ++googleLocationSearchSequence}`;
@@ -2058,6 +2081,7 @@
             }
             function renderTourItinerarySummary() {
                 if (!catalogue || !itineraryDaysSummary) return;
+                syncTourEndpointInputs();
                 const totalDays = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const selectedPlans = buildSelectedTourDayPlans();
                 const stopCount = destinationList.querySelectorAll('.tour-destination:checked, .tour-activity:checked').length;
@@ -2081,11 +2105,14 @@
                     const stops = selectedPlans[index]?.stops || [];
                     const stopNames = stops.map(stop => stop.name).filter(Boolean);
                     const endTrigger = `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="day" data-day="${day}" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose ${day === totalDays ? 'finish' : 'overnight'} location" ${endControl?.disabled ? 'disabled title="Locked by tour settings"' : ''}>${escapeHtml(endName)} <i class="bi ${endControl?.disabled ? 'bi-lock-fill' : 'bi-chevron-down'} small" aria-hidden="true"></i></button>`;
-                    return `<li><span class="tour-summary-day-num">${day}</span><span class="tour-summary-route-day-text"><strong>Day ${day}:</strong> ${escapeHtml(stopNames.join(' → ') || 'Choose places or activities')}<small class="tour-summary-route-locations d-block">From ${escapeHtml(startName)} → ${endTrigger}</small></span><button type="button" class="tour-summary-route-edit" data-edit-day="${day}">${stopNames.length ? 'Edit' : 'Add places'}</button><button type="button" class="tour-summary-route-delete" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></li>`;
+                    const startTarget = day === 1 ? 'start' : 'day';
+                    const startTargetDay = day === 1 ? '' : `data-day="${day - 1}"`;
+                    const startTrigger = `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="${startTarget}" ${startTargetDay} aria-haspopup="dialog" aria-expanded="false" aria-label="Change Day ${day} starting location">${escapeHtml(startName)} <i class="bi bi-chevron-down small" aria-hidden="true"></i></button>`;
+                    return `<li><span class="tour-summary-day-num">${day}</span><span class="tour-summary-route-day-text"><strong>Day ${day}:</strong> ${escapeHtml(stopNames.join(' → ') || 'Choose places or activities')}<small class="tour-summary-route-locations d-block">From ${startTrigger} → ${endTrigger}</small></span><button type="button" class="tour-summary-route-edit" data-edit-day="${day}">${stopNames.length ? 'Edit' : 'Add places'}</button><button type="button" class="tour-summary-route-delete" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></li>`;
                 }).join('');
             }
             function searchGoogleTourLocations() {
-                const query = locationSearch.value.trim();
+                const query = (activeLocationTrigger?.matches('.tour-endpoint-input') ? activeLocationTrigger.value : locationSearch.value).trim();
                 const sequence = ++googleLocationSearchSequence;
                 clearTimeout(googleLocationSearchTimer);
                 googleLocationOptions.innerHTML = '';
@@ -2114,9 +2141,14 @@
                     showError('We could not load that Google location. Search again and choose another result.');
                     return;
                 }
-                const select = daySettings.querySelector(`.tour-day-end[data-day="${target.day}"]`);
+                const select = target.kind === 'start'
+                    ? startSelect
+                    : target.kind === 'finish'
+                        ? daySettings.querySelector(`.tour-day-end[data-day="${document.getElementById('tour-days').value}"]`)
+                        : daySettings.querySelector(`.tour-day-end[data-day="${target.day}"]`);
                 if (!select) return;
                 setCustomEndpoint(select, place);
+                if (target.kind === 'start') syncRoundTripEnd();
                 closeTourLocationPicker();
                 invalidateDisplayedQuote();
                 renderSelectedTourMap();
@@ -2131,7 +2163,10 @@
                 activeLocationTrigger?.setAttribute('aria-expanded', 'false');
                 activeLocationTrigger = trigger;
                 activeLocationTarget = { kind: trigger.dataset.locationTarget, day: Number(trigger.dataset.day) || null };
-                locationSearch.value = '';
+                const isInlineSearch = trigger.matches('.tour-endpoint-input');
+                locationPicker.dataset.inlineSearch = String(isInlineSearch);
+                locationSearch.hidden = isInlineSearch;
+                locationSearch.value = isInlineSearch ? trigger.value : '';
                 googleLocationOptions.innerHTML = '';
                 locationPicker.hidden = false;
                 trigger.setAttribute('aria-expanded', 'true');
@@ -2144,15 +2179,29 @@
                 locationPicker.style.width = `${width}px`;
                 locationPicker.style.left = `${left}px`;
                 locationPicker.style.top = `${top}px`;
-                locationSearch.focus();
+                if (isInlineSearch) searchGoogleTourLocations();
+                else locationSearch.focus();
             }
             function closeTourLocationPicker() {
                 locationPicker.hidden = true;
                 activeLocationTrigger?.setAttribute('aria-expanded', 'false');
                 activeLocationTrigger = null;
                 activeLocationTarget = null;
+                delete locationPicker.dataset.inlineSearch;
+                locationSearch.hidden = false;
                 locationSearch.value = '';
             }
+            [startLocationInput, endLocationInput].forEach(input => {
+                input.addEventListener('focus', () => { if (!input.disabled) openTourLocationPicker(input); });
+                input.addEventListener('input', () => {
+                    if (activeLocationTrigger !== input || locationPicker.hidden) openTourLocationPicker(input);
+                    else searchGoogleTourLocations();
+                });
+                input.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') { event.preventDefault(); googleLocationOptions.querySelector('[data-google-place-id]')?.click(); }
+                    if (event.key === 'Escape' && !locationPicker.hidden) { closeTourLocationPicker(); input.focus(); }
+                });
+            });
             document.getElementById('tour-step-2').addEventListener('click', event => {
                 const trigger = event.target.closest('[data-location-trigger]');
                 if (trigger) {
@@ -2167,7 +2216,7 @@
             });
             locationSearch.addEventListener('input', searchGoogleTourLocations);
             document.addEventListener('click', event => {
-                if (!locationPicker.hidden && !locationPicker.contains(event.target) && !event.target.closest('[data-location-trigger]')) closeTourLocationPicker();
+                if (!locationPicker.hidden && !locationPicker.contains(event.target) && !event.target.closest('[data-location-trigger], .tour-endpoint-input')) closeTourLocationPicker();
             });
             document.addEventListener('keydown', event => {
                 if (event.key !== 'Escape' || locationPicker.hidden) return;
@@ -2530,6 +2579,7 @@
                         ? 'AI trip planning is not configured yet. You can still build your route below.'
                         : '';
                 roundTripRequired = service?.round_trip_required !== false;
+                syncTourEndpointInputs();
                 limitPackageClasses();
                 renderCustomFields();
             }
