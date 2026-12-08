@@ -17,6 +17,8 @@ class CreateCmsContentTypeRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'icon' => ['nullable', 'string', 'max:255'],
             'template_config' => ['nullable', 'array'],
+            'inquiry_form_id' => ['nullable', 'uuid', 'exists:inquiry_forms,id'],
+            'inquiry_enabled' => ['boolean'],
             'is_active' => ['boolean'],
             'display_order' => ['nullable', 'integer'],
             'url_prefix' => ['nullable', 'string', 'max:255'],

@@ -356,6 +356,16 @@
                 <span>{{ $tab->label }}</span>
             </li>
         @endforeach
+        @if (\Illuminate\Support\Facades\Route::has('booking.enquiry') && !$bookingTabsByCode->has('tour_inquiry'))
+            <li class="single-item {{ $currentTabCode === 'tour_inquiry' ? 'active' : '' }}"
+                data-service="tour_inquiry"
+                data-form-service="tour_inquiry">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" fill="currentColor"/>
+                </svg>
+                <span>Tour Inquiry</span>
+            </li>
+        @endif
     </ul>
 
     <div class="filter-input-wrap">
@@ -401,6 +411,51 @@
                 ])
             @endif
         @endforeach
+
+        @if (\Illuminate\Support\Facades\Route::has('booking.enquiry') && !$bookingTabsByCode->has('tour_inquiry'))
+            @php
+                $tourVehicleClasses = \App\Models\Vehicle\VehicleClass::query()->orderBy('name')->get(['id', 'name']);
+            @endphp
+            <form id="tour_inquiry-form"
+                  class="filter-input {{ $currentTabCode === 'tour_inquiry' ? 'show' : '' }}"
+                  action="{{ route('booking.enquiry') }}"
+                  method="POST">
+                @csrf
+                <input type="hidden" name="inquiry_type" value="tour_quotation">
+                <input type="hidden" name="service_type" value="tour_inquiry">
+                <div class="inquiry-field-wrap">
+                    <label class="inquiry-field-label" for="tour-inq-name">Full Name</label>
+                    <input id="tour-inq-name" type="text" name="name" value="{{ old('name') }}" placeholder="Your name" required>
+                </div>
+                <div class="inquiry-field-wrap">
+                    <label class="inquiry-field-label" for="tour-inq-email">Email</label>
+                    <input id="tour-inq-email" type="email" name="email" value="{{ old('email') }}" placeholder="you@example.com" required>
+                </div>
+                <div class="inquiry-field-wrap">
+                    <label class="inquiry-field-label" for="tour-inq-phone">Phone / WhatsApp</label>
+                    <input id="tour-inq-phone" type="tel" name="phone" value="{{ old('phone') }}" placeholder="+94 7X XXX XXXX" required>
+                </div>
+                <div class="inquiry-field-wrap">
+                    <label class="inquiry-field-label" for="tour-inq-vehicle">Preferred Vehicle</label>
+                    <select id="tour-inq-vehicle" name="vehicle_class" class="form-select">
+                        <option value="">Any Vehicle Class</option>
+                        @foreach ($tourVehicleClasses as $vc)
+                            <option value="{{ $vc->name }}" @selected(old('vehicle_class') === $vc->name)>{{ $vc->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="inquiry-field-wrap inquiry-full-width">
+                    <label class="inquiry-field-label" for="tour-inq-message">Custom Tour Itinerary / Requirements</label>
+                    <textarea id="tour-inq-message" name="message" rows="2" placeholder="Destinations, travel dates, passengers, and preferences..." required>{{ old('message') }}</textarea>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                    <button type="submit" class="primary-btn1">Request Tour Quote</button>
+                    @if (\Illuminate\Support\Facades\Route::has('tours.index'))
+                        <a href="{{ route('tours.index') }}" class="btn btn-outline-secondary btn-sm">Open Full Tour Builder</a>
+                    @endif
+                </div>
+            </form>
+        @endif
 
         @if ($bookingNoticeHtml !== '')
             <div class="booking-advance-note alert alert-warning d-flex align-items-center mt-3" role="note" style="margin-bottom:12px;">

@@ -43,12 +43,26 @@ class CustomerMobileActivityController extends Controller
             ], 401);
         }
 
-        // Scope both lookups through customer ownership to avoid exposing the
-        // existence of another customer's booking or item.
+        // Scope lookup through personal customer ownership OR active corporate employee ownership.
+        $corporateIds = \App\Models\Corporate\CorporateEmployee::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->pluck('corporate_id');
+
         $booking = Booking::query()
             ->with('customer')
             ->whereKey($bookingId)
-            ->whereHas('customer', fn ($query) => $query->where('user_id', $user->id))
+            ->where(function ($query) use ($user, $corporateIds): void {
+                $query->whereHas('customer', fn ($q) => $q->where('user_id', $user->id))
+                    ->orWhere(function ($corp) use ($user, $corporateIds): void {
+                        if ($corporateIds->isNotEmpty()) {
+                            $corp->whereIn('corporate_id', $corporateIds)
+                                ->where('created_user_id', $user->id);
+                        } else {
+                            $corp->whereRaw('1 = 0');
+                        }
+                    });
+            })
             ->first();
         if (!$booking) {
             throw (new ModelNotFoundException())->setModel(Booking::class, [$bookingId]);

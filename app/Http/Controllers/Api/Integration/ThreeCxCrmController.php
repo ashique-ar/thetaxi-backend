@@ -7,11 +7,14 @@ use App\Models\Customer;
 use App\Models\Booking\Booking;
 use App\Enums\BookingLifecycleStatus;
 use App\Models\IntegrationConnection;
+use App\Models\Inquiry;
 use App\Models\PhoneCall;
 use App\Models\PhoneCallAssignment;
 use App\Notifications\PhoneCallNeedsOwnerNotification;
 use App\Models\Sales\SalesProfile;
 use App\Models\User;
+use App\Services\InquiryAssignmentNotificationService;
+use App\Services\InquiryAssignmentService;
 use App\Services\Sales\SalesCrmService;
 use App\Services\Sales\SalesPolicySettingsService;
 use App\Support\PhoneNumberMatch;
@@ -192,10 +195,10 @@ class ThreeCxCrmController extends Controller
 
         $existing = PhoneCall::query()->where('external_provider', '3cx')
             ->whereIn('external_call_key', $keys)->first();
-        if ($existing) return response()->json(['status' => 'success', 'duplicate' => true, 'call_id' => $existing->id]);
+        if ($existing) return response()->json(['status' => 'success', 'duplicate' => true, 'call_id' => $existing->id, 'inquiry_id' => $existing->inquiry_id]);
 
         try {
-            $call = DB::transaction(function () use ($data, $customer, $agent, $startedAt, $endedAt, $seconds, $key, $connection, $crm): PhoneCall {
+            [$call, $autoInquiry] = DB::transaction(function () use ($data, $customer, $agent, $startedAt, $endedAt, $seconds, $key, $connection, $crm, $salesPolicy): array {
                 $call = PhoneCall::create([
                 'phone' => $data['number'] ?? null, 'client_name' => $customer?->user?->full_name ?? ($data['name'] ?? null),
                 'customer_id' => $customer?->id, 'summary' => trim(implode("\n", array_filter([
@@ -214,8 +217,11 @@ class ThreeCxCrmController extends Controller
                     'reason' => 'Mapped from the 3CX agent email.', 'event_at' => now(),
                 ]);
 
+                $autoInquiry = null;
+                $isMissedInbound = $data['direction'] === 'Inbound' && in_array($data['call_type'], ['Missed', 'Notanswered'], true);
+
                 // shortcut: only exact CRM matches with an active owner get callback tasks; supervisors route other calls after review.
-                if ($customer && $data['direction'] === 'Inbound' && in_array($data['call_type'], ['Missed', 'Notanswered'], true)) {
+                if ($customer && $isMissedInbound) {
                     $assignment = DB::table('customer_relationship_owner_assignments')
                         ->where('customer_id', $customer->id)
                         ->whereNull('ended_at')->whereNotNull('owner_sales_profile_id')->latest('effective_from')->first();
@@ -249,15 +255,67 @@ class ThreeCxCrmController extends Controller
                     // shortcut: with Sales CRM disabled, the call remains in the call log without a SalesTask callback reminder.
                 }
 
-                return $call;
+                if ($isMissedInbound) {
+                    $assigneeId = $agent && in_array((string) $agent->id, app(InquiryAssignmentService::class)->eligibleAssigneeIds(), true)
+                        ? (string) $agent->id
+                        : null;
+                    $callerName = $customer?->user?->full_name
+                        ?? ($data['name'] ?? (! empty($data['number']) ? 'Hotline Caller '.$data['number'] : 'Hotline Caller'));
+                    $queueLabel = ! empty($data['queue_extension']) ? ' (Queue '.$data['queue_extension'].')' : '';
+
+                    $autoInquiry = Inquiry::createWithUniqueNumber([
+                        'customer_id' => $customer?->id,
+                        'assigned_to' => $assigneeId,
+                        'name' => trim($callerName),
+                        'phone' => $data['number'] ?? null,
+                        'inquiry_type' => 'general',
+                        'subject' => 'Missed Hotline Call'.$queueLabel,
+                        'message' => $call->summary,
+                        'status' => 'open',
+                        'priority' => 'high',
+                        'source' => 'hotline',
+                        'created_user_id' => $agent?->id,
+                        'payload' => ['origin' => [
+                            'kind' => 'hotline_3cx',
+                            'phone_call_id' => $call->id,
+                            'queue_extension' => $data['queue_extension'] ?? null,
+                            'call_type' => $data['call_type'],
+                            'external_provider' => '3cx',
+                            'external_call_key' => $key,
+                        ]],
+                    ]);
+
+                    if ($assigneeId) {
+                        DB::table('inquiry_assignment_events')->insertOrIgnore([
+                            'id' => (string) Str::uuid(),
+                            'inquiry_id' => $autoInquiry->id,
+                            'from_user_id' => null,
+                            'to_user_id' => $assigneeId,
+                            'actor_user_id' => $agent?->id,
+                            'event_type' => 'assigned',
+                            'reason' => 'Auto-created from missed 3CX hotline call.',
+                            'idempotency_key' => 'hotline-3cx-inquiry-assignment:'.$call->id,
+                            'occurred_at' => now(),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+
+                    $call->update(['inquiry_id' => $autoInquiry->id]);
+                }
+
+                return [$call, $autoInquiry];
             });
+            if ($autoInquiry && $autoInquiry->assigned_to) {
+                app(InquiryAssignmentNotificationService::class)->notifyAssigned($autoInquiry);
+            }
             if (! $call->assigned_user_id) $this->notifyCallManagers($call);
-            return response()->json(['status' => 'success', 'duplicate' => false, 'call_id' => $call->id], 201);
+            return response()->json(['status' => 'success', 'duplicate' => false, 'call_id' => $call->id, 'inquiry_id' => $call->inquiry_id], 201);
         } catch (QueryException $error) {
             $existing = PhoneCall::query()->where('external_provider', '3cx')
                 ->whereIn('external_call_key', $keys)->first();
             if (! $existing) throw $error;
-            return response()->json(['status' => 'success', 'duplicate' => true, 'call_id' => $existing->id]);
+            return response()->json(['status' => 'success', 'duplicate' => true, 'call_id' => $existing->id, 'inquiry_id' => $existing->inquiry_id]);
         }
     }
 

@@ -46,6 +46,7 @@ class AppSettingsController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
+                'driver_mobile_app_enabled' => $this->settingsService->isDriverMobileAppEnabled(),
                 'current_version' => $currentVersion,
                 'latest_version' => $latestVersion,
                 'update_required' => $updateRequired,

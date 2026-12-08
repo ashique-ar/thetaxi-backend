@@ -42,18 +42,32 @@ class LeaveWorkflowService
                     $spell = DB::table('hr_employment_spells')->where('staff_id', $data['staff_id'])->where('status', 'active')->latest('joined_at')->first();
                     abort_if($spell && $spell->confirmation_date && CarbonImmutable::parse($data['start_date'])->lt(CarbonImmutable::parse($spell->confirmation_date)), 422, 'This leave type is not available before confirmation.');
                 }
+                $leaveType = DB::table('hr_leave_types')->where('id', $policy->leave_type_id)->first();
+                $isSpecialRequest = (bool) ($data['is_special_request'] ?? false);
+                $deductFromBalance = $isSpecialRequest
+                    ? false
+                    : (bool) ($leaveType->deduct_from_balance ?? ($rules['deduct_from_balance'] ?? true));
+                $requiresDirector = $isSpecialRequest
+                    || (bool) ($leaveType->requires_director_approval ?? ($rules['requires_director_approval'] ?? false));
+
                 $account = $this->account($data['staff_id'], $policy->leave_type_id, $data['unit']);
                 $balance = $this->balance($account->id, $data['start_date']);
-                $negative = (int) ($rules['negative_balance_limit_minutes'] ?? 0);
-                abort_if($balance - $minutes < -$negative, 409, 'Insufficient available leave balance.');
+                if ($deductFromBalance) {
+                    $negative = (int) ($rules['negative_balance_limit_minutes'] ?? 0);
+                    abort_if($balance - $minutes < -$negative, 409, 'Insufficient available leave balance.');
+                }
                 $overlap = DB::table('hr_leave_requests')->where('staff_id', $data['staff_id'])->whereIn('status', ['pending_approval', 'approved'])->whereDate('start_date', '<=', $data['end_date'])->whereDate('end_date', '>=', $data['start_date'])->exists();
                 abort_if($overlap, 409, 'An active leave request overlaps this interval.');
+                $approverStaffId = $data['approver_staff_id'] ?? ($requiresDirector ? $this->resolveDirectorStaffId($staff->id) : null);
                 $id = (string) Str::uuid();
-                $snapshot = ['policy_id' => $policy->id, 'policy_version' => $policy->version, 'rules' => $rules, 'balance_before_minutes' => $balance, 'calculated_days' => $days];
-                DB::table('hr_leave_requests')->insert(['id' => $id, 'staff_id' => $data['staff_id'], 'leave_type_id' => $policy->leave_type_id, 'policy_id' => $policy->id, 'start_date' => $data['start_date'], 'end_date' => $data['end_date'], 'unit' => $data['unit'], 'requested_minutes' => $minutes, 'reserved_minutes' => $minutes, 'status' => 'pending_approval', 'reason' => $data['reason'], 'calculation_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'coverage_snapshot' => json_encode($data['coverage_snapshot'] ?? null, JSON_THROW_ON_ERROR), 'private_evidence' => isset($data['private_evidence']) ? encrypt($data['private_evidence']) : null, 'request_checksum' => $checksum, 'idempotency_key' => $data['idempotency_key'], 'requested_by' => $actorUserId, 'current_approver_staff_id' => $data['approver_staff_id'] ?? null, 'approval_level' => 1, 'created_at' => now(), 'updated_at' => now()]);
+                $snapshot = ['policy_id' => $policy->id, 'policy_version' => $policy->version, 'rules' => $rules, 'balance_before_minutes' => $balance, 'calculated_days' => $days, 'is_special_request' => $isSpecialRequest, 'deduct_from_balance' => $deductFromBalance, 'requires_director_approval' => $requiresDirector];
+                $reservedMinutes = $deductFromBalance ? $minutes : 0;
+                DB::table('hr_leave_requests')->insert(['id' => $id, 'staff_id' => $data['staff_id'], 'leave_type_id' => $policy->leave_type_id, 'policy_id' => $policy->id, 'start_date' => $data['start_date'], 'end_date' => $data['end_date'], 'unit' => $data['unit'], 'is_special_request' => $isSpecialRequest, 'deduct_from_balance' => $deductFromBalance, 'requested_minutes' => $minutes, 'reserved_minutes' => $reservedMinutes, 'status' => 'pending_approval', 'reason' => $data['reason'], 'calculation_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'coverage_snapshot' => json_encode($data['coverage_snapshot'] ?? null, JSON_THROW_ON_ERROR), 'private_evidence' => isset($data['private_evidence']) ? encrypt($data['private_evidence']) : null, 'request_checksum' => $checksum, 'idempotency_key' => $data['idempotency_key'], 'requested_by' => $actorUserId, 'current_approver_staff_id' => $approverStaffId, 'approval_level' => 1, 'created_at' => now(), 'updated_at' => now()]);
                 foreach ($days as $day)
                     DB::table('hr_leave_request_days')->insert(['id' => (string) Str::uuid(), 'leave_request_id' => $id, 'leave_date' => $day['date'], 'minutes' => $day['minutes'], 'day_kind' => $day['kind'], 'rule_evidence' => json_encode($day, JSON_THROW_ON_ERROR), 'created_at' => now(), 'updated_at' => now()]);
-                $this->entry($account->id, $id, 'reservation', -$minutes, $data['start_date'], 'leave_request', $id, 'Leave request reservation', $snapshot, $actorUserId);
+                if ($deductFromBalance) {
+                    $this->entry($account->id, $id, 'reservation', -$minutes, $data['start_date'], 'leave_request', $id, 'Leave request reservation', $snapshot, $actorUserId);
+                }
                 $this->event($id, 'submitted', null, 'pending_approval', $data['reason'], $snapshot, $actorUserId);
                 return DB::table('hr_leave_requests')->find($id);
             });
@@ -122,10 +136,15 @@ class LeaveWorkflowService
             }$locked = DB::table('hr_attendance_periods')->where('status', 'locked')->whereDate('period_start', '<=', $row->end_date)->whereDate('period_end', '>=', $row->start_date)->exists();
             abort_if($locked && $action === 'approve', 409, 'Reopen the overlapping locked attendance period before approving leave.');
             $account = $this->account($row->staff_id, $row->leave_type_id, $row->unit);
-            $this->entry($account->id, $row->id, 'reservation_release', $row->reserved_minutes, $row->start_date, 'leave_request', $row->id, 'Release pending reservation', $snapshot, $actorUserId);
+            $deductFromBalance = (bool) ($row->deduct_from_balance ?? ($snapshot['deduct_from_balance'] ?? true));
+            if ($deductFromBalance && (int) $row->reserved_minutes > 0) {
+                $this->entry($account->id, $row->id, 'reservation_release', $row->reserved_minutes, $row->start_date, 'leave_request', $row->id, 'Release pending reservation', $snapshot, $actorUserId);
+            }
             $next = $action === 'approve' ? 'approved' : 'rejected';
             if ($next === 'approved') {
-                $this->entry($account->id, $row->id, 'consumption', -$row->requested_minutes, $row->start_date, 'leave_approval', $row->id, 'Approved leave consumption', $snapshot, $actorUserId);
+                if ($deductFromBalance) {
+                    $this->entry($account->id, $row->id, 'consumption', -$row->requested_minutes, $row->start_date, 'leave_approval', $row->id, 'Approved leave consumption', $snapshot, $actorUserId);
+                }
                 $type = DB::table('hr_leave_types')->find($row->leave_type_id);
                 if (!$type->paid)
                     $this->payrollFact($row->staff_id, 'unpaid_leave', $row->start_date, $row->requested_minutes, 'leave_request', $row->id, ['request' => $row, 'leave_type' => $type], $actorUserId);
@@ -148,10 +167,15 @@ class LeaveWorkflowService
             abort_if($locked && $row->status === 'approved', 409, 'Reopen the overlapping locked attendance period before cancelling approved leave.');
             $account = $this->account($row->staff_id, $row->leave_type_id, $row->unit);
             $snapshot = json_decode($row->calculation_snapshot, true, 512, JSON_THROW_ON_ERROR);
-            if ($row->status === 'pending_approval')
-                $this->entry($account->id, $row->id, 'reservation_release', $row->reserved_minutes, $row->start_date, 'leave_cancel', $row->id, 'Cancelled reservation', $snapshot, $actorUserId);
-            else {
-                $this->entry($account->id, $row->id, 'consumption_reversal', $row->requested_minutes, $row->start_date, 'leave_cancel', $row->id, 'Cancelled approved leave', $snapshot, $actorUserId);
+            $deductFromBalance = (bool) ($row->deduct_from_balance ?? ($snapshot['deduct_from_balance'] ?? true));
+            if ($row->status === 'pending_approval') {
+                if ($deductFromBalance && (int) $row->reserved_minutes > 0) {
+                    $this->entry($account->id, $row->id, 'reservation_release', $row->reserved_minutes, $row->start_date, 'leave_cancel', $row->id, 'Cancelled reservation', $snapshot, $actorUserId);
+                }
+            } else {
+                if ($deductFromBalance) {
+                    $this->entry($account->id, $row->id, 'consumption_reversal', $row->requested_minutes, $row->start_date, 'leave_cancel', $row->id, 'Cancelled approved leave', $snapshot, $actorUserId);
+                }
                 $fact = DB::table('hr_payroll_input_facts')->where('source_type', 'leave_request')->where('source_id', $row->id)->where('status', 'staged')->first();
                 if ($fact)
                     $this->payrollFact($row->staff_id, 'unpaid_leave_reversal', $row->start_date, -$row->requested_minutes, 'leave_cancel', $row->id, ['reverses_fact_id' => $fact->id, 'reason' => $reason], $actorUserId);
@@ -421,6 +445,11 @@ class LeaveWorkflowService
         $payload = compact('staff', 'kind', 'date', 'minutes', 'sourceType', 'sourceId', 'sourceRequestId', 'snapshot');
         return PayrollInputFact::create(['staff_id' => $staff, 'fact_kind' => $kind, 'effective_date' => $date, 'quantity_minutes' => $minutes, 'source_type' => $sourceType, 'source_id' => $sourceId, 'status' => 'staged', 'source_snapshot' => $snapshot, 'fact_checksum' => hash('sha256', json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 'created_by' => $actor]);
     }
+    private function resolveDirectorStaffId(?string $excludeStaffId = null): ?string
+    {
+        return \App\Services\Hr\HrDirectorResolver::resolve($excludeStaffId);
+    }
+
     private function assertRequestReferences(object $row): void
     {
         abort_unless(DB::table('staff')->where('id', $row->staff_id)->exists(), 422, 'Leave request Staff does not exist.');

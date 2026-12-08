@@ -16,6 +16,8 @@ class CmsContentTypeResource extends JsonResource
             'description' => $this->description,
             'icon' => $this->icon,
             'template_config' => $this->template_config,
+            'inquiry_form_id' => $this->inquiry_form_id,
+            'inquiry_enabled' => (bool) $this->inquiry_enabled,
             'is_active' => $this->is_active,
             'display_order' => $this->display_order,
             'url_prefix' => $this->url_prefix,

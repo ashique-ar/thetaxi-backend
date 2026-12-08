@@ -6,8 +6,9 @@
 @php
     $quotationCountries = $countries ?? \App\Models\Country::orderBy('name')->get(['id', 'name', 'code', 'callcode']);
     $hasContentBookingLocations = !empty($content->pickup_location) || !empty($content->dropoff_location);
-    $serviceInquiryForm = $contentType->slug === 'services' && $content->inquiryForm?->is_active
-        ? $content->inquiryForm : null;
+    $serviceInquiryForm = $content->inquiryForm?->is_active
+        ? $content->inquiryForm
+        : ($contentType->inquiry_enabled && $contentType->inquiryForm?->is_active ? $contentType->inquiryForm : null);
     $inquiryCta = $content->custom_fields['inquiry_cta'] ?? [];
     $pdfPath = cms_pdf_path($content->custom_fields['pdf_file'] ?? null);
     $pdfUrl = $pdfPath ? s3_asset($pdfPath) : null;

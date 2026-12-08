@@ -457,8 +457,12 @@ Route::middleware(['auth:api'])->group(function () {
         [CustomerMobileActivityController::class, 'store']
     )->middleware('throttle:120,1');
 
-    // Rider device/push-token registration, so booking events (e.g. driver
-    // assigned) can be delivered to the rider's mobile app via FCM.
+    // Rider device/push-token registration & corporate/employee profile switching.
+    Route::prefix('customer-mobile/profiles')->group(function () {
+        Route::get('', [\App\Http\Controllers\Api\Customer\Mobile\ProfileController::class, 'index']);
+        Route::post('switch', [\App\Http\Controllers\Api\Customer\Mobile\ProfileController::class, 'switchProfile']);
+    });
+
     Route::prefix('customer-mobile/devices')->group(function () {
         Route::get('', [CustomerMobileDeviceController::class, 'index']);
         Route::put('', [CustomerMobileDeviceController::class, 'update']);
@@ -2133,6 +2137,12 @@ Route::middleware(['auth:api'])->group(function () {
         Route::get('/vehicles/check-plate-availability', [VehicleController::class, 'checkPlateAvailability'])
             ->middleware('permission:vehicles.create|vehicles.edit')->withoutMiddleware('permission:vehicles.view');
         Route::put('/vehicles/{vehicle}/handover', [VehicleController::class, 'recordHandover'])
+            ->middleware('permission:vehicles.edit')->withoutMiddleware('permission:vehicles.view');
+        Route::get('/vehicles/{vehicle}/ntr', [VehicleController::class, 'ntrHistory'])
+            ->middleware('permission:vehicles.view');
+        Route::post('/vehicles/{vehicle}/ntr/start', [VehicleController::class, 'startNtr'])
+            ->middleware('permission:vehicles.edit')->withoutMiddleware('permission:vehicles.view');
+        Route::post('/vehicles/{vehicle}/ntr/end', [VehicleController::class, 'endNtr'])
             ->middleware('permission:vehicles.edit')->withoutMiddleware('permission:vehicles.view');
         Route::post('/vehicles/{vehicle}/share-links', [VehicleController::class, 'createShareLink']);
         Route::get('/vehicles/{vehicle}/share-links', [VehicleController::class, 'getShareLinks']);

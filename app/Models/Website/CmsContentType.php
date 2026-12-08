@@ -46,6 +46,8 @@ class CmsContentType extends BaseModel
         'description',
         'icon',
         'template_config',
+        'inquiry_form_id',
+        'inquiry_enabled',
         'is_active',
         'display_order',
         'url_prefix',
@@ -60,6 +62,7 @@ class CmsContentType extends BaseModel
      */
     protected $casts = [
         'template_config' => 'array',
+        'inquiry_enabled' => 'boolean',
         'is_active' => 'boolean',
         'display_order' => 'integer',
         'created_at' => 'datetime',
@@ -99,5 +102,10 @@ class CmsContentType extends BaseModel
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    public function inquiryForm(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\InquiryForm::class, 'inquiry_form_id');
     }
 }

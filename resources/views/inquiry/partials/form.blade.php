@@ -57,9 +57,31 @@
     @foreach ($form->fields as $field)
         @php
             $isTextarea = $field->type === 'textarea';
-            $isSelect = $field->type === 'select';
+            $isSelect = in_array($field->type, ['select', 'service_type', 'vehicle_class', 'vehicle_group'], true);
             $isRadio = $field->type === 'radio';
             $isTelephone = in_array($field->type, ['tel', 'phone'], true);
+            $fieldOptions = $field->options ?? [];
+            if ($field->type === 'service_type' && empty($fieldOptions)) {
+                $fieldOptions = \App\Models\Service\ServiceType::query()
+                    ->where('is_active', true)
+                    ->where('is_internal', false)
+                    ->orderBy('name')
+                    ->get(['code', 'name'])
+                    ->map(fn ($s) => ['value' => $s->code, 'label' => $s->name])
+                    ->all();
+            } elseif ($field->type === 'vehicle_class' && empty($fieldOptions)) {
+                $fieldOptions = \App\Models\Vehicle\VehicleClass::query()
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->map(fn ($v) => ['value' => $v->name, 'label' => $v->name])
+                    ->all();
+            } elseif ($field->type === 'vehicle_group' && empty($fieldOptions)) {
+                $fieldOptions = \App\Models\Vehicle\VehicleGroup::query()
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->map(fn ($g) => ['value' => $g->id, 'label' => $g->name])
+                    ->all();
+            }
             $wrapperClasses = 'inquiry-field-wrap';
             if ($isTextarea) {
                 $wrapperClasses .= ' inquiry-textarea-wrap';
@@ -146,7 +168,7 @@
                         data-required="{{ $isConditionalRequired ? 'true' : 'false' }}"
                         @if ($field->is_required && $shouldShow) required @endif>
                         <option value="">Select {{ $field->label }}</option>
-                        @foreach ($field->options ?? [] as $option)
+                        @foreach ($fieldOptions as $option)
                             @php
                                 $optionValue = is_array($option) ? ($option['value'] ?? '') : $option;
                                 $optionLabel = is_array($option) ? ($option['label'] ?? $optionValue) : $option;

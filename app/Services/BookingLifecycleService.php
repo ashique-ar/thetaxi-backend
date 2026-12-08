@@ -2377,7 +2377,7 @@ class BookingLifecycleService
         $driverMobileEnabled = $this->websiteSettingsService->isDriverMobileAppEnabled();
         $acceptedToPickupDistanceKm = null;
 
-        $hasDriverTelemetry = $assignment && (
+        $hasDriverTelemetry = $driverMobileEnabled && $assignment && (
             $assignment->trip_started_at
             || $assignment->trip_completed_at
             || $assignment->total_distance_km !== null

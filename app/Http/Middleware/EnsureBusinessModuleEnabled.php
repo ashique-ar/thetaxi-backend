@@ -20,6 +20,7 @@ class EnsureBusinessModuleEnabled
             'hr-attendance-ingestion' => 'feature_hr_attendance_ingestion_enabled',
             'sales' => 'feature_sales_management_enabled',
             'driver' => 'feature_driver_management_enabled',
+            'driver-mobile' => 'driver_mobile_app_enabled',
             'respond-io' => 'feature_respond_io_enabled',
             '3cx' => 'feature_3cx_enabled',
             default => null,
@@ -34,9 +35,11 @@ class EnsureBusinessModuleEnabled
         $enabled = filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? $default;
 
         if (!$enabled) {
+            $label = $module === 'driver-mobile' ? 'Driver mobile app' : ucfirst($module) . ' module';
+
             return response()->json([
                 'status' => 'error',
-                'message' => ucfirst($module) . ' module is disabled by an administrator.',
+                'message' => $label . ' is disabled by an administrator.',
             ], Response::HTTP_FORBIDDEN);
         }
 

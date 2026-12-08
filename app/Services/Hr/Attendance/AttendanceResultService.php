@@ -68,10 +68,24 @@ class AttendanceResultService
                 $late = 0;
                 $early = 0;
             }
+            $remoteWork = (!$leave && $isWorking) ? DB::table('hr_work_requests')
+                ->where('staff_id', $staffId)
+                ->where('request_kind', 'remote_work')
+                ->where('status', 'approved')
+                ->where('starts_at', '<=', $date->endOfDay()->utc())
+                ->where('ends_at', '>=', $date->startOfDay()->utc())
+                ->first(['id', 'starts_at', 'ends_at', 'requested_minutes']) : null;
+            if ($remoteWork) {
+                $wfhMinutes = min((int) $remoteWork->requested_minutes, (int) $shift->minimum_full_day_minutes);
+                $payable = min((int) $shift->minimum_full_day_minutes, max($payable, $wfhMinutes));
+                $status = 'present';
+                $late = 0;
+                $early = 0;
+            }
             // Configuration values belong to the calculation input. Using only
             // record IDs made an edited shift look unchanged and returned the
             // previous result version.
-            $input = ['staff_id' => $staffId, 'date' => $date->toDateString(), 'roster' => (array) $roster, 'calendar' => (array) $calendar, 'shift' => (array) $shift, 'policy' => (array) $policy, 'day_override' => $dayOverride ? (array) $dayOverride : null, 'leave' => $leave, 'events' => $events->map(fn($event) => [$event->id, $event->payload_checksum])->values()->all()];
+            $input = ['staff_id' => $staffId, 'date' => $date->toDateString(), 'roster' => (array) $roster, 'calendar' => (array) $calendar, 'shift' => (array) $shift, 'policy' => (array) $policy, 'day_override' => $dayOverride ? (array) $dayOverride : null, 'leave' => $leave, 'remote_work' => $remoteWork, 'events' => $events->map(fn($event) => [$event->id, $event->payload_checksum])->values()->all()];
             $inputChecksum = hash('sha256', json_encode($input, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
             $latest = AttendanceDailyResult::query()->where('staff_id', $staffId)->whereDate('work_date', $date)->latest('result_version')->lockForUpdate()->first();
             if ($latest && $latest->source_kind === 'calculated' && hash_equals($latest->input_checksum, $inputChecksum))
@@ -80,7 +94,7 @@ class AttendanceResultService
                 && hash_equals((string) ($latest->rule_snapshot['approved_correction']['source_input_checksum'] ?? ''), $inputChecksum))
                 return $latest;
             $resultData = ['day_status' => $status, 'scheduled_start_at' => $scheduledStart->utc()->toIso8601String(), 'scheduled_end_at' => $scheduledEnd->utc()->toIso8601String(), 'first_in_at' => $firstIn?->toIso8601String(), 'last_out_at' => $lastOut?->toIso8601String(), 'worked_minutes' => $worked, 'late_minutes' => $late, 'early_leave_minutes' => $early, 'payable_minutes' => $payable];
-            $result = AttendanceDailyResult::create(['staff_id' => $staffId, 'work_date' => $date, 'result_version' => ($latest?->result_version ?? 0) + 1, 'supersedes_id' => $latest?->id, 'roster_assignment_id' => $roster->id, 'period_id' => $period?->id] + $resultData + ['source_kind' => 'calculated', 'calculated_at' => now(), 'calculated_by' => $actorUserId, 'input_checksum' => $inputChecksum, 'result_checksum' => hash('sha256', json_encode($resultData, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 'rule_snapshot' => ['calendar' => $calendar, 'shift' => $shift, 'policy' => $policy, 'day_override' => $dayOverride, 'approved_leave' => $leave]]);
+            $result = AttendanceDailyResult::create(['staff_id' => $staffId, 'work_date' => $date, 'result_version' => ($latest?->result_version ?? 0) + 1, 'supersedes_id' => $latest?->id, 'roster_assignment_id' => $roster->id, 'period_id' => $period?->id] + $resultData + ['source_kind' => 'calculated', 'calculated_at' => now(), 'calculated_by' => $actorUserId, 'input_checksum' => $inputChecksum, 'result_checksum' => hash('sha256', json_encode($resultData, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 'rule_snapshot' => ['calendar' => $calendar, 'shift' => $shift, 'policy' => $policy, 'day_override' => $dayOverride, 'approved_leave' => $leave, 'approved_remote_work' => $remoteWork]]);
             if ($latest) {
                 DB::table('hr_attendance_exceptions')->where('daily_result_id', $latest->id)->where('status', 'open')->update(['status' => 'superseded', 'resolved_at' => now(), 'resolved_by' => $actorUserId, 'resolution_note' => 'Superseded by recalculated attendance result ' . $result->id, 'updated_at' => now()]);
             }

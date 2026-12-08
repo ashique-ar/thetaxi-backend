@@ -33,7 +33,8 @@ Route::middleware('business.module:driver')->group(function () {
     Route::get('version-check', [AppSettingsController::class, 'versionCheck']);
     Route::post('version-check', [AppSettingsController::class, 'versionCheck']);
 
-    Route::prefix('auth')->group(function () {
+    Route::middleware('business.module:driver-mobile')->group(function () {
+        Route::prefix('auth')->group(function () {
         Route::post('login', [AuthController::class, 'login']);
         Route::post('request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:5,1');
         Route::post('request-onboarding-otp', [AuthController::class, 'requestOnboardingOtp'])->middleware('throttle:5,1');
@@ -146,5 +147,6 @@ Route::middleware('business.module:driver')->group(function () {
             Route::get('daily', [EarningsController::class, 'daily']);
             Route::get('range', [EarningsController::class, 'range']);
         });
+    });
     });
 });

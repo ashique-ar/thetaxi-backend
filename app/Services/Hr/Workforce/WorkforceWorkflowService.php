@@ -36,8 +36,10 @@ class WorkforceWorkflowService
                 $overlap = DB::table('hr_work_requests')->where('staff_id', $data['staff_id'])->whereIn('status', ['pending_approval', 'approved'])->where('starts_at', '<', $data['ends_at'])->where('ends_at', '>', $data['starts_at'])->exists();
                 abort_if($overlap, 409, 'An active work request overlaps this interval.');
 
+                $requiresDirector = (bool) ($data['requires_director_approval'] ?? ($rules['requires_director_approval'] ?? false));
+                $approverStaffId = $data['approver_staff_id'] ?? ($requiresDirector ? $this->resolveDirectorStaffId($staff->id) : null);
                 $id = (string) Str::uuid();
-                $snapshot = ['policy_id' => $policy->id, 'policy_version' => $policy->version, 'rules' => $rules, 'requested' => $data];
+                $snapshot = ['policy_id' => $policy->id, 'policy_version' => $policy->version, 'rules' => $rules, 'requested' => $data, 'requires_director_approval' => $requiresDirector];
                 DB::table('hr_work_requests')->insert([
                     'id' => $id, 'staff_id' => $data['staff_id'], 'policy_id' => $policy->id,
                     'request_kind' => $data['request_kind'], 'starts_at' => $data['starts_at'], 'ends_at' => $data['ends_at'],
@@ -45,6 +47,7 @@ class WorkforceWorkflowService
                     'settlement_kind' => $data['settlement_kind'] ?? ($rules['default_settlement_kind'] ?? null), 'status' => 'pending_approval',
                     'reason' => $data['reason'], 'request_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
                     'request_checksum' => $checksum, 'idempotency_key' => $data['idempotency_key'], 'requested_by' => $actor,
+                    'current_approver_staff_id' => $approverStaffId, 'approval_level' => 1, 'requires_director_approval' => $requiresDirector,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
                 $this->event($id, 'submitted', null, 'pending_approval', $data['reason'], $snapshot, $actor);
@@ -83,6 +86,11 @@ class WorkforceWorkflowService
                 ];
                 if ($row->settlement_kind === 'pay') $this->fact($row, 'approved_overtime', $row->requested_minutes, $snapshot, $actor);
                 if ($row->settlement_kind === 'time_off') $this->creditTimeOff($row, $snapshot, $actor);
+            } elseif ($next === 'approved' && $row->request_kind === 'remote_work') {
+                $snapshot['attendance_reconciliation'] = [
+                    'remote_work_approved' => true,
+                    'requested_minutes' => $row->requested_minutes,
+                ];
             }
             $this->event($id, $action, $row->status, $next, $note, $snapshot, $actor);
             DB::table('hr_work_requests')->where('id', $id)->update([
@@ -251,6 +259,11 @@ class WorkforceWorkflowService
                 409, 'The approved time-off credit no longer matches its work request.');
         }
         return true;
+    }
+
+    private function resolveDirectorStaffId(?string $excludeStaffId = null): ?string
+    {
+        return \App\Services\Hr\HrDirectorResolver::resolve($excludeStaffId);
     }
 
     private function event(string$id,string$type,?string$from,string$to,string$reason,array$snapshot,string$actor):void{DB::table('hr_work_request_events')->insert(['id'=>(string)Str::uuid(),'work_request_id'=>$id,'event_type'=>$type,'from_status'=>$from,'to_status'=>$to,'reason'=>$reason,'snapshot'=>json_encode($snapshot,JSON_THROW_ON_ERROR),'actor_user_id'=>$actor,'occurred_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);}

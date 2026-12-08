@@ -10,9 +10,11 @@ use App\Models\Booking\BookingItem;
 use App\Models\Booking\BookingActivity;
 use App\Models\DriverAssignment;
 use App\Models\Service\ServiceType;
+use App\Enums\VehicleAvailabilityStatus;
 use App\Models\Vehicle\Vehicle;
 use App\Models\Vehicle\VehicleCategory;
 use App\Models\Vehicle\VehicleMake;
+use App\Models\Vehicle\VehicleNtrPeriod;
 use App\Services\WialonService;
 use App\Models\Vehicle\VehicleLease;
 use App\Models\Vehicle\VehicleMaintenanceRecord;
@@ -279,6 +281,15 @@ class VehicleController extends Controller
             : ['by_currency' => [], 'per_vehicle' => []];
         $leaseAccountingByVehicle = $leaseAccounting['per_vehicle'];
 
+        $ntrPeriodsByVehicle = Schema::hasTable('vehicle_ntr_periods')
+            ? VehicleNtrPeriod::query()
+                ->whereIn('vehicle_id', $vehicleIds)
+                ->where('started_at', '<=', $end)
+                ->where(fn ($q) => $q->whereNull('ended_at')->orWhere('ended_at', '>=', $start))
+                ->get()
+                ->groupBy('vehicle_id')
+            : collect();
+
         $activeVehicleIds = DriverAssignment::query()
             ->join('booking_items', 'driver_assignments.booking_item_id', '=', 'booking_items.id')
             ->whereIn('booking_items.vehicle_id', $vehicleIds)
@@ -330,7 +341,10 @@ class VehicleController extends Controller
             $activeVehicleIds,
             $activeHireMovements,
             $leaseAccountingByVehicle,
-            $canViewLeaseAccounting
+            $canViewLeaseAccounting,
+            $ntrPeriodsByVehicle,
+            $start,
+            $end
         ) {
             $row = $performance->get($vehicle->id);
             $hireCount = (int) ($row->hire_count ?? 0);
@@ -342,9 +356,13 @@ class VehicleController extends Controller
                 ['fixed_monthly', 'commission_plus_fixed'],
                 true
             );
-            $ownerMonthlyCommitment = $usesOwnerFixedPayment
-                ? round((float) ($vehicle->monthly_payment_commitment ?? 0), 2)
-                : 0;
+            $ntrProration = VehicleNtrPeriod::calculateProratedCommitment(
+                $vehicle,
+                $start,
+                $end,
+                $ntrPeriodsByVehicle->get($vehicle->id, collect())
+            );
+            $ownerMonthlyCommitment = $ntrProration['payable_commitment'];
             $leaseMetrics = $leaseAccountingByVehicle[$vehicle->id] ?? [];
             $leaseMonthlyCommitment = round((float) ($leaseMetrics['monthly_run_rate'] ?? 0), 2);
             $leaseCurrency = $leaseMetrics['currency'] ?? null;
@@ -391,6 +409,10 @@ class VehicleController extends Controller
                     ? $ownerMonthlyCommitment
                     : null,
                 'owner_monthly_commitment' => $ownerMonthlyCommitment,
+                'base_owner_monthly_commitment' => $ntrProration['base_commitment'],
+                'ntr_days' => $ntrProration['ntr_days'],
+                'ntr_deduction' => $ntrProration['ntr_deduction'],
+                'is_ntr_active' => $ntrProration['is_ntr_active'],
                 'total_monthly_commitment' => $totalMonthlyCommitment,
                 ...($canViewLeaseAccounting ? [
                     'lease_monthly_commitment' => $leaseMonthlyCommitment,
@@ -1269,6 +1291,123 @@ class VehicleController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => $data,
+        ]);
+    }
+
+    public function ntrHistory(Request $request, Vehicle $vehicle): JsonResponse
+    {
+        $start = $request->filled('start_date')
+            ? Carbon::parse($request->input('start_date'))->startOfDay()
+            : now()->startOfMonth();
+        $end = $request->filled('end_date')
+            ? Carbon::parse($request->input('end_date'))->endOfDay()
+            : now()->endOfMonth();
+
+        $periods = $vehicle->ntrPeriods()->get();
+        $proration = VehicleNtrPeriod::calculateProratedCommitment($vehicle, $start, $end, $periods);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'vehicle_id' => $vehicle->id,
+                'availability_status' => $vehicle->availability_status,
+                'proration' => $proration,
+                'periods' => $periods,
+            ],
+        ]);
+    }
+
+    public function startNtr(Request $request, Vehicle $vehicle): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'started_at' => ['nullable', 'date'],
+        ]);
+
+        if ($vehicle->activeNtrPeriod()->exists()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'This vehicle already has an active NTR period.',
+            ], 422);
+        }
+
+        $period = DB::transaction(function () use ($request, $vehicle, $data): VehicleNtrPeriod {
+            $previousStatus = $vehicle->availability_status;
+            $period = VehicleNtrPeriod::create([
+                'vehicle_id' => $vehicle->id,
+                'vehicle_owner_id' => $vehicle->owner_id,
+                'started_at' => isset($data['started_at']) ? Carbon::parse($data['started_at']) : now(),
+                'reason' => $data['reason'] ?? 'Owner repair / service (NTR)',
+                'notes' => $data['notes'] ?? null,
+                'previous_availability_status' => $previousStatus,
+                'started_by_user_id' => $request->user()?->id,
+            ]);
+
+            $vehicle->update([
+                'availability_status' => VehicleAvailabilityStatus::UNAVAILABLE_REPAIR->value,
+                'updated_user_id' => $request->user()?->id,
+            ]);
+
+            return $period;
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'NTR period started; vehicle marked unavailable for repair and owner commitment paused.',
+            'data' => $period,
+        ], 201);
+    }
+
+    public function endNtr(Request $request, Vehicle $vehicle): JsonResponse
+    {
+        $data = $request->validate([
+            'ended_at' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $active = $vehicle->activeNtrPeriod()->first();
+        if (! $active) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'This vehicle does not have an active NTR period.',
+            ], 422);
+        }
+
+        $endedAt = isset($data['ended_at']) ? Carbon::parse($data['ended_at']) : now();
+        if ($endedAt->lt($active->started_at)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'NTR end time cannot be before its start time.',
+            ], 422);
+        }
+
+        $period = DB::transaction(function () use ($request, $vehicle, $active, $endedAt, $data): VehicleNtrPeriod {
+            $active->update([
+                'ended_at' => $endedAt,
+                'ended_by_user_id' => $request->user()?->id,
+                'notes' => $data['notes'] ?? $active->notes,
+            ]);
+
+            if ($vehicle->availability_status === VehicleAvailabilityStatus::UNAVAILABLE_REPAIR->value) {
+                $restoreStatus = $active->previous_availability_status
+                    && $active->previous_availability_status !== VehicleAvailabilityStatus::UNAVAILABLE_REPAIR->value
+                    ? $active->previous_availability_status
+                    : VehicleAvailabilityStatus::AVAILABLE->value;
+
+                $vehicle->update([
+                    'availability_status' => $restoreStatus,
+                    'updated_user_id' => $request->user()?->id,
+                ]);
+            }
+
+            return $active->fresh();
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'NTR period ended.',
+            'data' => $period,
         ]);
     }
 }

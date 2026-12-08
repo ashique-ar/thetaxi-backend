@@ -326,15 +326,25 @@ class InquiryController extends Controller
         }
 
         $service = CmsContent::published()
-            ->byType('services')
             ->whereHas('contentType', fn ($query) => $query->where('is_active', true))
-            ->with('inquiryForm.fields')
+            ->with(['inquiryForm.fields', 'contentType.inquiryForm.fields'])
             ->find($contentId);
 
-        if (! $service || ! $service->inquiryForm?->is_active
-            || ! hash_equals((string) ($context['form_id'] ?? ''), (string) $service->inquiry_form_id)) {
+        if (! $service) {
             return null;
         }
+
+        $activeForm = $service->inquiryForm?->is_active
+            ? $service->inquiryForm
+            : ($service->contentType?->inquiry_enabled && $service->contentType?->inquiryForm?->is_active
+                ? $service->contentType->inquiryForm
+                : null);
+
+        if (! $activeForm || ! hash_equals((string) ($context['form_id'] ?? ''), (string) $activeForm->id)) {
+            return null;
+        }
+
+        $service->setRelation('inquiryForm', $activeForm);
 
         return $service;
     }

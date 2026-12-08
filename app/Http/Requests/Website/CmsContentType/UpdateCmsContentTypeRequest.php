@@ -20,6 +20,8 @@ class UpdateCmsContentTypeRequest extends FormRequest
             'description' => ['sometimes', 'nullable', 'string'],
             'icon' => ['sometimes', 'nullable', 'string', 'max:255'],
             'template_config' => ['sometimes', 'nullable', 'array'],
+            'inquiry_form_id' => ['sometimes', 'nullable', 'uuid', 'exists:inquiry_forms,id'],
+            'inquiry_enabled' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'display_order' => ['sometimes', 'nullable', 'integer'],
             'url_prefix' => ['sometimes', 'nullable', 'string', 'max:255'],

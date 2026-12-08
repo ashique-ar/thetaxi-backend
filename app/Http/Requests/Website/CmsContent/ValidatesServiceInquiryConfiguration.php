@@ -26,20 +26,9 @@ trait ValidatesServiceInquiryConfiguration
         return [function (Validator $validator): void {
             $existing = $this->route('cms_content');
             $existing = $existing instanceof CmsContent ? $existing : null;
-            $typeId = $this->input('cms_content_type_id', $existing?->cms_content_type_id);
-            $isService = CmsContentType::withInactive()->whereKey($typeId)->where('slug', 'services')->exists();
             $hasInquiryPayload = $this->exists('inquiry_form_id') || $this->has('custom_fields.inquiry_cta');
 
-            if (! $isService && $hasInquiryPayload) {
-                $validator->errors()->add(
-                    'inquiry_form_id',
-                    'Inquiry forms and managed inquiry CTAs are only available for services content.'
-                );
-
-                return;
-            }
-
-            if (! $isService) {
+            if (! $hasInquiryPayload && ! $existing?->inquiry_form_id) {
                 return;
             }
 

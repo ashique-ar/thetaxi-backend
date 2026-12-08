@@ -127,6 +127,11 @@ class DeviceController extends Controller
     protected function getAuthenticatedCustomer(Request $request): Customer
     {
         $user = $request->user('api') ?: $request->user();
+        $existing = Customer::query()->where('user_id', $user->id)->first();
+        if ($existing) {
+            return $existing;
+        }
+
         $context = $user->switchToCustomerContext();
 
         return $context->context;

@@ -183,6 +183,16 @@ class Vehicle extends BaseModel
         return $this->belongsTo(\App\Models\PaymentMethod::class, 'owner_payment_method_id');
     }
 
+    public function ntrPeriods()
+    {
+        return $this->hasMany(VehicleNtrPeriod::class, 'vehicle_id')->orderByDesc('started_at');
+    }
+
+    public function activeNtrPeriod()
+    {
+        return $this->hasOne(VehicleNtrPeriod::class, 'vehicle_id')->whereNull('ended_at')->latestOfMany('started_at');
+    }
+
     public function documents()
     {
         return $this->morphMany(Document::class, 'documentable');
