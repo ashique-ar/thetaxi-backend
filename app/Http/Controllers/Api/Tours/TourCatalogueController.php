@@ -584,8 +584,18 @@ class TourCatalogueController extends Controller
             'luggage_count' => 'required|integer|min:0|max:100',
             'days' => 'required|array|min:1|max:60',
             'days.*.day_number' => 'required|integer|min:1|max:60|distinct',
-            'days.*.start_destination_id' => 'required|uuid',
-            'days.*.end_destination_id' => 'required|uuid',
+            'days.*.start_destination_id' => 'nullable|uuid',
+            'days.*.end_destination_id' => 'nullable|uuid',
+            'days.*.start_location' => 'nullable|array:name,place_id,latitude,longitude',
+            'days.*.start_location.name' => 'required_with:days.*.start_location|string|max:255',
+            'days.*.start_location.place_id' => 'nullable|string|max:255',
+            'days.*.start_location.latitude' => 'required_with:days.*.start_location|numeric|between:-90,90',
+            'days.*.start_location.longitude' => 'required_with:days.*.start_location|numeric|between:-180,180',
+            'days.*.end_location' => 'nullable|array:name,place_id,latitude,longitude',
+            'days.*.end_location.name' => 'required_with:days.*.end_location|string|max:255',
+            'days.*.end_location.place_id' => 'nullable|string|max:255',
+            'days.*.end_location.latitude' => 'required_with:days.*.end_location|numeric|between:-90,90',
+            'days.*.end_location.longitude' => 'required_with:days.*.end_location|numeric|between:-180,180',
             'days.*.start_time' => 'required|date_format:H:i',
             'days.*.stops' => 'present|array|max:38',
             'days.*.stops.*.visit_id' => 'required|string|max:100|distinct',
@@ -597,10 +607,22 @@ class TourCatalogueController extends Controller
         $service = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($service, 404);
         abort_unless((int) $data['duration_days'] === count($data['days']), 422, 'Add one route plan for every trip day.');
+        foreach ($data['days'] as $day) {
+            abort_unless(($day['start_destination_id'] ?? null) || ($day['start_location'] ?? null), 422, 'Choose a start location for each day.');
+            abort_unless(($day['end_destination_id'] ?? null) || ($day['end_location'] ?? null), 422, 'Choose an end location for each day.');
+        }
         if (filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL)) {
             $orderedDays = collect($data['days'])->sortBy('day_number')->values();
+            $start = $orderedDays->first();
+            $finish = $orderedDays->last();
+            $sameEndpoint = !empty($start['start_destination_id']) && !empty($finish['end_destination_id'])
+                ? (string) $start['start_destination_id'] === (string) $finish['end_destination_id']
+                : !empty($start['start_location']) && !empty($finish['end_location'])
+                    && ((!empty($start['start_location']['place_id']) && $start['start_location']['place_id'] === ($finish['end_location']['place_id'] ?? null))
+                        || ((float) $start['start_location']['latitude'] === (float) $finish['end_location']['latitude']
+                            && (float) $start['start_location']['longitude'] === (float) $finish['end_location']['longitude']));
             abort_unless(
-                (string) $orderedDays->last()['end_destination_id'] === (string) $orderedDays->first()['start_destination_id'],
+                $sameEndpoint,
                 422,
                 'The final day must end where the tour starts.'
             );
@@ -640,6 +662,20 @@ class TourCatalogueController extends Controller
             ];
         };
 
+        $routeEndpoint = function (array $day, string $prefix, string $visitId) use ($destinationStop): array {
+            $id = $day[$prefix.'_destination_id'] ?? null;
+            if ($id) return $destinationStop((string) $id, $visitId);
+            $location = $day[$prefix.'_location'];
+            return [
+                'id' => $visitId,
+                'kind' => 'endpoint',
+                'name' => $location['name'],
+                ...(!empty($location['place_id']) ? ['place_id' => $location['place_id']] : [
+                    'latitude' => (float) $location['latitude'], 'longitude' => (float) $location['longitude'],
+                ]),
+                'locked' => true,
+            ];
+        };
         $routeDays = [];
         foreach ($data['days'] as $day) {
             $visits = [];
@@ -684,9 +720,9 @@ class TourCatalogueController extends Controller
                 'day_number' => (int) $day['day_number'],
                 'start_time' => $day['start_time'],
                 'locked' => false,
-                'start' => $destinationStop($day['start_destination_id'], 'day-'.$day['day_number'].'-start'),
+                'start' => $routeEndpoint($day, 'start', 'day-'.$day['day_number'].'-start'),
                 'visits' => $visits,
-                'end' => $destinationStop($day['end_destination_id'], 'day-'.$day['day_number'].'-end'),
+                'end' => $routeEndpoint($day, 'end', 'day-'.$day['day_number'].'-end'),
             ];
         }
 

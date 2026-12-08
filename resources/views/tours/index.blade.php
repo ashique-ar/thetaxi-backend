@@ -1041,7 +1041,8 @@
                             <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Choose a place</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
                                 <label for="tour-location-search" class="visually-hidden">Search tour places</label>
-                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search destinations…" autocomplete="off">
+                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search Google or listed places…" autocomplete="off">
+                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
                                 <div id="tour-location-options" class="tour-location-picker-options" role="listbox" aria-label="Available tour places"></div>
                             </div>
                         </div>
@@ -1294,6 +1295,7 @@
             const locationPicker = document.getElementById('tour-location-picker');
             const locationSearch = document.getElementById('tour-location-search');
             const locationOptions = document.getElementById('tour-location-options');
+            const googleLocationOptions = document.getElementById('tour-location-google-options');
             const homeTourParams = new URLSearchParams(window.location.search);
             const requestedTourDays = Number(homeTourParams.get('tour_days'));
             const requestedTourAdults = Number(homeTourParams.get('tour_adults'));
@@ -1340,6 +1342,9 @@
             let roundTripRequired = true;
             let activeLocationTarget = null;
             let activeLocationTrigger = null;
+            const customTourLocations = new Map();
+            let googleLocationSearchSequence = 0;
+            let googleLocationSearchTimer = null;
 
             const tourSectionLinks = [...document.querySelectorAll('.tour-nav-pill')];
             tourSectionLinks.forEach(link => link.addEventListener('click', event => {
@@ -1465,8 +1470,7 @@
                 const adults = Number(document.getElementById('tour-adults').value || 0);
                 const children = Number(document.getElementById('tour-children').value || 0);
                 const luggage = Number(document.getElementById('tour-luggage').value || 0);
-                const places = new Map((catalogue?.destinations || []).map(item => [String(item.id), item]));
-                const start = places.get(String(startSelect.value));
+                const start = endpointLocation(startSelect);
                 const selectedClass = classSelect.selectedOptions[0]?.textContent?.trim() || 'Choose your vehicle';
                 const classDetails = (currentService()?.classes || []).find(item => String(item.id) === String(classSelect.value));
                 document.getElementById('tour-summary-duration').textContent = formatTourDuration(dayCount);
@@ -1546,7 +1550,7 @@
             function missingTourPriceRequirements() {
                 const missing = [];
                 if (!startSelect.value) missing.push('a starting location');
-                else if (buildSelectedTourDayPlans().some(day => !day.startId || !day.endId)) missing.push('an end location for each day');
+                else if (buildSelectedTourDayPlans().some(day => !day.start || !day.end)) missing.push('an end location for each day');
                 if (!classSelect.value) missing.push('a vehicle');
                 if (!missing.length) return '';
                 const requirements = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
@@ -1605,6 +1609,32 @@
                     ? [latitude, longitude]
                     : null;
             }
+            function endpointLocation(select) {
+                const custom = customTourLocations.get(String(select?.value || ''));
+                if (custom) return { id: null, location: custom, name: custom.name };
+                const destination = (catalogue?.destinations || []).find(item => String(item.id) === String(select?.value || ''));
+                return destination ? { id: String(destination.id), location: destination.location, name: destination.name, destination } : null;
+            }
+            function setCustomEndpoint(select, location) {
+                const key = `google:${location.place_id || ++googleLocationSearchSequence}`;
+                const custom = { name: location.name, latitude: Number(location.latitude), longitude: Number(location.longitude), place_id: location.place_id || null };
+                customTourLocations.set(key, custom);
+                let option = [...select.options].find(candidate => candidate.value === key);
+                if (!option) {
+                    option = new Option(custom.name, key);
+                    select.add(option);
+                } else option.textContent = custom.name;
+                select.value = key;
+                window.jQuery(select).trigger('change');
+            }
+            function endpointRequestFields(endpoint, prefix) {
+                return endpoint?.id
+                    ? { [`${prefix}_destination_id`]: endpoint.id }
+                    : endpoint?.location ? { [`${prefix}_location`]: endpoint.location } : {};
+            }
+            function customEndpointOptions(excludeId = '') {
+                return [...customTourLocations.entries()].filter(([id]) => id !== String(excludeId)).map(([id, item]) => `<option value="${escapeHtml(id)}">${escapeHtml(item.name)}</option>`).join('');
+            }
             function buildSelectedTourDayPlans() {
                 if (!catalogue) return [];
                 const destinations = new Map((catalogue.destinations || []).map(item => [String(item.id), item]));
@@ -1612,8 +1642,6 @@
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 return Array.from({ length: days }, (_, index) => {
                     const day = index + 1;
-                    const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
-                    const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
                     const templateDay = selectedTemplateDays.find(item => Number(item.day_number) === day);
                     const templateStop = (kind, id) => templateDay?.stops?.find(item => item.kind === kind && String(item.catalogue_id) === String(id)) || {};
                     const stops = [];
@@ -1635,17 +1663,19 @@
                             }
                         });
                     });
-                    const start = destinations.get(String(startId));
-                    const end = destinations.get(String(endId));
+                    const startSelectForDay = day === 1 ? startSelect : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`);
+                    const endSelectForDay = document.querySelector(`.tour-day-end[data-day="${day}"]`);
+                    const start = endpointLocation(startSelectForDay);
+                    const end = endpointLocation(endSelectForDay);
                     return {
-                        day, startId: String(startId || ''), endId: String(endId || ''), start, end, stops,
+                        day, startId: String(start?.id || ''), endId: String(end?.id || ''), start, end, stops,
                         startTime: templateDay?.start_time || document.getElementById('tour-time').value || '09:00',
                         startPoint: tourLocationPoint(start?.location), endPoint: tourLocationPoint(end?.location),
                     };
                 });
             }
             function selectedTourPlanKey() {
-                return JSON.stringify(buildSelectedTourDayPlans().map(day => [day.day, day.startId, day.endId, day.startTime, day.stops.map(stop => `${stop.kind}:${stop.id}`)]));
+                return JSON.stringify(buildSelectedTourDayPlans().map(day => [day.day, day.startId, day.start?.location, day.endId, day.end?.location, day.startTime, day.stops.map(stop => `${stop.kind}:${stop.id}`)]));
             }
             function selectedTourPricingKey() {
                 return JSON.stringify([
@@ -1850,9 +1880,9 @@
                 const days = Number(document.getElementById('tour-days').value) || 1;
                 const endpoints = [];
                 for (let day = 1; day <= days; day++) {
-                    const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
-                    const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
-                    endpoints.push({ day, start: destinations.get(String(startId)), end: destinations.get(String(endId)) });
+                    const startSelectForDay = day === 1 ? startSelect : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`);
+                    const endSelectForDay = document.querySelector(`.tour-day-end[data-day="${day}"]`);
+                    endpoints.push({ day, start: endpointLocation(startSelectForDay), end: endpointLocation(endSelectForDay) });
                 }
                 const routeDays = Array.from({ length: days }, (_, index) => ({ day: index + 1, points: [], roadPaths: [] }));
                 (route.stops || []).forEach(stop => {
@@ -1973,8 +2003,9 @@
             function destinationsNearSelectedRoute() {
                 const destinations = catalogue?.destinations || [];
                 const byId = new Map(destinations.map(item => [String(item.id), item]));
-                const routeIds = [startSelect.value, ...[...daySettings.querySelectorAll('.tour-day-end')].map(select => select.value)].filter(Boolean).map(String);
-                const anchors = routeIds.map(id => tourLocationPoint(byId.get(id)?.location)).filter(Boolean);
+                const endpointSelects = [startSelect, ...daySettings.querySelectorAll('.tour-day-end')];
+                const routeIds = endpointSelects.map(select => endpointLocation(select)?.id).filter(Boolean).map(String);
+                const anchors = endpointSelects.map(select => tourLocationPoint(endpointLocation(select)?.location)).filter(Boolean);
                 const nearby = new Set(routeIds);
                 const corridorKm = 55;
                 const distanceToSegmentKm = (point, start, end) => {
@@ -2134,11 +2165,11 @@
                 if (optActions) optActions.hidden = optimizeRouteButton?.hidden && optimizePlanButton?.hidden;
                 itineraryDaysSummary.innerHTML = Array.from({ length: totalDays }, (_, index) => {
                     const day = index + 1;
-                    const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
-                    const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
+                    const startSelectForDay = day === 1 ? startSelect : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`);
+                    const endSelectForDay = document.querySelector(`.tour-day-end[data-day="${day}"]`);
                     const endControl = daySettings.querySelector(`.tour-day-end[data-day="${day}"]`);
-                    const startItem = destinations.get(String(startId));
-                    const endItem = destinations.get(String(endId));
+                    const startItem = endpointLocation(startSelectForDay);
+                    const endItem = endpointLocation(endSelectForDay);
                     const startName = startItem?.name || 'Choose a start place';
                     const endName = endItem?.name || (day === totalDays ? 'Choose a finish place' : 'Choose an overnight place');
                     const dayPlan = selectedPlans[index];
@@ -2174,12 +2205,53 @@
                     ? matches.map(item => `<button type="button" class="tour-location-option" role="option" aria-selected="${String(item.id) === String(currentId)}" data-location-id="${escapeHtml(item.id)}"><span class="fw-semibold">${escapeHtml(item.name)}</span><small>${escapeHtml(item.category || item.location?.city || 'Tour destination')}</small></button>`).join('')
                     : '<p class="small tour-muted text-center my-3">No places match your search.</p>';
             }
+            function searchGoogleTourLocations() {
+                const query = locationSearch.value.trim();
+                const sequence = ++googleLocationSearchSequence;
+                clearTimeout(googleLocationSearchTimer);
+                googleLocationOptions.innerHTML = '';
+                if (query.length < 2) return;
+                googleLocationSearchTimer = setTimeout(async () => {
+                    try {
+                        const response = await fetch(`/api/places/search?query=${encodeURIComponent(query)}&country_code=LK&limit=5`);
+                        const data = await response.json();
+                        if (sequence !== googleLocationSearchSequence) return;
+                        const matches = data.status === 'success' && Array.isArray(data.data) ? data.data : [];
+                        googleLocationOptions.innerHTML = matches.map(item => `<button type="button" class="tour-location-option" role="option" data-google-place-id="${escapeHtml(item.place_id)}"><span class="fw-semibold">${escapeHtml(item.main_text || item.description)}</span><small>${escapeHtml(item.secondary_text || item.description || 'Google location')}</small></button>`).join('');
+                    } catch (_) {
+                        if (sequence === googleLocationSearchSequence) googleLocationOptions.innerHTML = '<p class="small tour-muted text-center my-2">Google location search is unavailable. You can still choose a listed place.</p>';
+                    }
+                }, 250);
+            }
+            async function selectGoogleTourLocation(placeId) {
+                const target = activeLocationTarget;
+                if (!target) return;
+                const response = await fetch(`/api/places/details?place_id=${encodeURIComponent(placeId)}`);
+                const result = await response.json();
+                const place = result.data;
+                if (result.status !== 'success' || !place?.name || !Number.isFinite(Number(place.latitude)) || !Number.isFinite(Number(place.longitude))) {
+                    showError('We could not load that Google location. Search again and choose another result.');
+                    return;
+                }
+                const select = target.kind === 'start' ? startSelect : daySettings.querySelector(`.tour-day-end[data-day="${target.day}"]`);
+                if (!select) return;
+                setCustomEndpoint(select, place);
+                closeTourLocationPicker();
+                invalidateDisplayedQuote();
+                renderSelectedTourMap();
+                renderTourItinerarySummary();
+                renderTourSummaryDetails();
+                saveLocalDraft();
+                scheduleLiveRoutePreview(true);
+                scheduleAutomaticPriceRefresh();
+            }
             function openTourLocationPicker(trigger) {
                 if (trigger.disabled) return;
                 activeLocationTrigger?.setAttribute('aria-expanded', 'false');
                 activeLocationTrigger = trigger;
                 activeLocationTarget = { kind: trigger.dataset.locationTarget, day: Number(trigger.dataset.day) || null };
                 locationSearch.value = '';
+                googleLocationOptions.innerHTML = '';
                 renderTourLocationOptions();
                 locationPicker.hidden = false;
                 trigger.setAttribute('aria-expanded', 'true');
@@ -2211,6 +2283,8 @@
                     return;
                 }
                 if (event.target.closest('#tour-location-picker-close')) { closeTourLocationPicker(); return; }
+                const googlePlace = event.target.closest('[data-google-place-id]');
+                if (googlePlace) { selectGoogleTourLocation(googlePlace.dataset.googlePlaceId).catch(() => showError('We could not load that Google location. Search again and choose another result.')); return; }
                 const option = event.target.closest('[data-location-id]');
                 if (!option || !activeLocationTarget) return;
                 const target = activeLocationTarget;
@@ -2229,7 +2303,7 @@
                     : itineraryDaysSummary.querySelector(`[data-location-target="day"][data-day="${target.day}"]`);
                 focusTarget?.focus();
             });
-            locationSearch.addEventListener('input', renderTourLocationOptions);
+            locationSearch.addEventListener('input', () => { renderTourLocationOptions(); searchGoogleTourLocations(); });
             document.addEventListener('click', event => {
                 if (!locationPicker.hidden && !locationPicker.contains(event.target) && !event.target.closest('[data-location-trigger]')) closeTourLocationPicker();
             });
@@ -2444,7 +2518,7 @@
                 const planKey = selectedTourPlanKey();
                 const pricingKey = selectedTourPricingKey();
                 const pricingClassId = tourPricingVehicleClassId();
-                if (!startSelect.value || !pricingClassId || !plans.length || plans.some(day => !day.startId || !day.endId)) {
+                if (!startSelect.value || !pricingClassId || !plans.length || plans.some(day => !day.start || !day.end)) {
                     currentLiveRouteOptions = null;
                     classPricesLoading = true;
                     classRoutePrices.clear();
@@ -2532,8 +2606,8 @@
                                 luggage_count: Number(document.getElementById('tour-luggage').value) || 0,
                                 days: plans.map(day => ({
                                     day_number: day.day,
-                                    start_destination_id: day.startId,
-                                    end_destination_id: day.endId,
+                                    ...endpointRequestFields(day.start, 'start'),
+                                    ...endpointRequestFields(day.end, 'end'),
                                     start_time: day.startTime,
                                     stops: day.stops.map((stop, index) => ({
                                         visit_id: `day-${day.day}-stop-${index + 1}`,
@@ -2724,7 +2798,8 @@
                     const final = day === days;
                     const label = final ? (roundTripRequired ? 'Finish location (returns to start)' : 'Finish location') : `Day ${day} overnight location`;
                     const disabled = final && roundTripRequired;
-                    return `<div class="col-md-6"><label for="tour-day-end-${day}" class="form-label mb-1">${label}${!final ? ' *' : ''}</label><select id="tour-day-end-${day}" class="form-select no-nice tour-day-end tour-location-select" data-day="${day}" ${!final ? 'required' : ''} ${disabled ? 'disabled' : ''}><option value="${escapeHtml(startSelect.value)}">${escapeHtml(destinations.find(item => String(item.id) === String(startSelect.value))?.name || 'Return to start')}</option>${destinations.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')}</select></div>`;
+                    const startEndpoint = endpointLocation(startSelect);
+                    return `<div class="col-md-6"><label for="tour-day-end-${day}" class="form-label mb-1">${label}${!final ? ' *' : ''}</label><select id="tour-day-end-${day}" class="form-select no-nice tour-day-end tour-location-select" data-day="${day}" ${!final ? 'required' : ''} ${disabled ? 'disabled' : ''}><option value="${escapeHtml(startSelect.value)}">${escapeHtml(startEndpoint?.name || 'Return to start')}</option>${customEndpointOptions(startSelect.value)}${destinations.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')}</select></div>`;
                 }).join('');
                 daySettings.querySelectorAll('.tour-day-end').forEach(destroyTourSearch);
                 daySettings.innerHTML = settingsMarkup;
@@ -2835,6 +2910,8 @@
                 renderQuickTemplates();
             }
             function applyAiSuggestion(suggestion) {
+                const customStartLocation = customTourLocations.get(String(startSelect.value || '')) || null;
+                const customOvernightLocations = [...daySettings.querySelectorAll('.tour-day-end')].map(select => customTourLocations.get(String(select.value || '')) || null);
                 document.getElementById('tour-days').value = String(suggestion.duration_days);
                 document.getElementById('tour-date').value = suggestion.start_date || '';
                 document.getElementById('tour-time').value = suggestion.start_time;
@@ -2842,11 +2919,19 @@
                 document.getElementById('tour-children').value = String(suggestion.children);
                 document.getElementById('tour-luggage').value = String(suggestion.luggage);
                 document.getElementById('tour-days').dispatchEvent(new Event('change', { bubbles: true }));
-                if (suggestion.start_destination_id) {
+                if (customStartLocation) {
+                    setCustomEndpoint(startSelect, customStartLocation);
+                } else if (suggestion.start_destination_id) {
                     lastTourStart = suggestion.start_destination_id;
                     window.jQuery(startSelect).val(suggestion.start_destination_id).trigger('change');
                 }
                 renderDaySettings(new Map(suggestion.overnight_destination_ids.map((id, index) => [index + 1, id])));
+                customOvernightLocations.forEach((location, index) => {
+                    const day = index + 1;
+                    if (!location || (roundTripRequired && day === suggestion.duration_days)) return;
+                    const select = document.getElementById(`tour-day-end-${day}`);
+                    if (select) setCustomEndpoint(select, location);
+                });
                 document.querySelectorAll('.tour-destination,.tour-activity').forEach(input => { input.checked = false; });
                 for (const day of suggestion.days) {
                     for (const stop of day.stops) {
@@ -2887,8 +2972,7 @@
                 scheduleAutomaticPriceRefresh();
             }
             function itineraryDays() {
-                const destinations = new Map((catalogue?.destinations || []).map(item => [item.id, item]));
-                const start = destinations.get(startSelect.value);
+                const start = endpointLocation(startSelect);
                 if (!start) throw new Error('Choose a start and finish location.');
                 const count = Number(document.getElementById('tour-days').value);
                 if (!Number.isInteger(count) || count < 1 || count > 60) throw new Error('Choose between 1 and 60 trip days.');
@@ -2898,22 +2982,21 @@
                     || selectedActivities.some(input => !Number(document.querySelector(`.tour-activity-day[data-activity="${CSS.escape(input.value)}"]`)?.value))) {
                     throw new Error('Choose a day for every selected place and activity.');
                 }
-                const endByDay = new Map();
-                document.querySelectorAll('.tour-day-end').forEach(select => endByDay.set(Number(select.dataset.day), select.value));
                 return Array.from({ length: count }, (_, index) => {
                     const day = index + 1;
                     const templateDay = selectedTemplateDays.find(item => Number(item.day_number) === day);
-                    const startId = day === 1 ? start.id : endByDay.get(day - 1);
-                    const endId = endByDay.get(day);
-                    if (!startId || !endId) throw new Error('Choose an overnight location for each day.');
+                    const startSelectForDay = day === 1 ? startSelect : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`);
+                    const endSelectForDay = document.querySelector(`.tour-day-end[data-day="${day}"]`);
+                    const startEndpoint = endpointLocation(startSelectForDay);
+                    const endEndpoint = endpointLocation(endSelectForDay);
+                    if (!startEndpoint || !endEndpoint) throw new Error('Choose an overnight location for each day.');
                     const stops = [];
                     const templateStop = (kind, id) => templateDay?.stops?.find(item => item.kind === kind && item.catalogue_id === id) || {};
                     buildSelectedTourDayPlans()[index].stops.forEach(stop => {
                         const preset = templateStop(stop.kind, stop.id);
                         stops.push({ kind: stop.kind, catalogue_id: stop.id, is_locked: !!preset.is_locked, arrival_time: tourArrivalTime(preset.arrival_time) });
                     });
-                    const startPlace = destinations.get(startId);
-                    return { day_number: day, timezone: templateDay?.timezone || startPlace?.timezone || 'Asia/Colombo', start_time: templateDay?.start_time || document.getElementById('tour-time').value, start_destination_id: startId, end_destination_id: endId, overnight_destination_id: day < count ? endId : null, is_locked: !!templateDay?.is_locked, stops };
+                    return { day_number: day, timezone: templateDay?.timezone || startEndpoint.destination?.timezone || 'Asia/Colombo', start_time: templateDay?.start_time || document.getElementById('tour-time').value, ...endpointRequestFields(startEndpoint, 'start'), ...endpointRequestFields(endEndpoint, 'end'), overnight_destination_id: day < count ? endEndpoint.id : null, is_locked: !!templateDay?.is_locked, stops };
                 });
             }
             function renderRoute(data) {
@@ -3094,9 +3177,9 @@
                     adults: Number(document.getElementById('tour-adults').value) || 0,
                     children: Number(document.getElementById('tour-children').value) || 0,
                     luggage: Number(document.getElementById('tour-luggage').value) || 0,
-                    start_destination_id: startSelect.value || null,
+                    start_destination_id: endpointLocation(startSelect)?.id || null,
                     round_trip: roundTripRequired,
-                    overnight_destination_ids: [...daySettings.querySelectorAll('.tour-day-end')].map(select => select.value),
+                    overnight_destination_ids: [...daySettings.querySelectorAll('.tour-day-end')].map(select => endpointLocation(select)?.id || null),
                     preferences: [...document.querySelectorAll('#tour-custom-fields [data-custom-name]')].reduce((values, input) => {
                         if (input.type === 'radio' && !input.checked) return values;
                         const value = input.type === 'checkbox' ? (input.checked ? 'Yes' : 'No') : input.value.trim();
@@ -3240,8 +3323,10 @@
                     luggage: Number(document.getElementById('tour-luggage').value || 0),
                     vehicleClass: classSelect.value,
                     roundTrip: roundTripRequired,
-                    start: startSelect.value,
-                    ends,
+                    start: endpointLocation(startSelect)?.id || '',
+                    startLocation: customTourLocations.get(String(startSelect.value || '')) || null,
+                    ends: ends.map((id, index) => customTourLocations.has(String(id)) ? '' : id),
+                    endLocations: ends.map(id => customTourLocations.get(String(id)) || null),
                     destinations,
                     activities,
                     savedAt: Date.now(),
@@ -3255,11 +3340,13 @@
                 if (plan.adults != null) document.getElementById('tour-adults').value = plan.adults;
                 if (plan.children != null) document.getElementById('tour-children').value = plan.children;
                 if (plan.luggage != null) document.getElementById('tour-luggage').value = plan.luggage;
-                if (plan.start) window.jQuery(startSelect).val(plan.start).trigger('change');
+                if (plan.startLocation) setCustomEndpoint(startSelect, plan.startLocation);
+                else if (plan.start) window.jQuery(startSelect).val(plan.start).trigger('change');
                 renderDaySettings();
                 (plan.ends || []).forEach((endId, idx) => {
                     const sel = document.getElementById(`tour-day-end-${idx + 1}`);
-                    if (sel && endId) sel.value = endId;
+                    if (sel && plan.endLocations?.[idx]) setCustomEndpoint(sel, plan.endLocations[idx]);
+                    else if (sel && endId) sel.value = endId;
                 });
                 syncRoundTripEnd();
                 destinationList.querySelectorAll('.tour-destination, .tour-activity').forEach(i => { i.checked = false; });
@@ -3430,12 +3517,12 @@
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
                 const dayAnchors = Array.from({ length: days }, (_, idx) => {
                     const day = idx + 1;
-                    const startId = day === 1 ? startSelect.value : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`)?.value;
-                    const endId = document.querySelector(`.tour-day-end[data-day="${day}"]`)?.value;
+                    const startEndpoint = endpointLocation(day === 1 ? startSelect : document.querySelector(`.tour-day-end[data-day="${day - 1}"]`));
+                    const endEndpoint = endpointLocation(document.querySelector(`.tour-day-end[data-day="${day}"]`));
                     return {
                         day,
-                        startPt: tourLocationPoint(destinations.get(String(startId))?.location),
-                        endPt: tourLocationPoint(destinations.get(String(endId))?.location),
+                        startPt: tourLocationPoint(startEndpoint?.location),
+                        endPt: tourLocationPoint(endEndpoint?.location),
                     };
                 });
                 destinationList.querySelectorAll('.tour-destination:checked').forEach(input => {
@@ -3467,7 +3554,7 @@
                 if (!catalogue) return;
                 const destinations = new Map((catalogue.destinations || []).map(item => [String(item.id), item]));
                 const days = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
-                const startPt = tourLocationPoint(destinations.get(String(startSelect.value))?.location);
+                const startPt = tourLocationPoint(endpointLocation(startSelect)?.location);
                 const checked = [...destinationList.querySelectorAll('.tour-destination:checked')];
                 const overnightIds = [...daySettings.querySelectorAll('.tour-day-end')].slice(0, -1)
                     .map(select => select.value).filter((id, index, ids) => id && id !== startSelect.value && ids.indexOf(id) === index);

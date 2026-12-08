@@ -444,6 +444,16 @@ class TourItineraryController extends Controller
             'days.*.start_time' => 'sometimes|date_format:H:i',
             'days.*.start_destination_id' => 'nullable|uuid',
             'days.*.end_destination_id' => 'nullable|uuid',
+            'days.*.start_location' => 'nullable|array:name,place_id,latitude,longitude',
+            'days.*.start_location.name' => 'required_with:days.*.start_location|string|max:255',
+            'days.*.start_location.place_id' => 'nullable|string|max:255',
+            'days.*.start_location.latitude' => 'required_with:days.*.start_location|numeric|between:-90,90',
+            'days.*.start_location.longitude' => 'required_with:days.*.start_location|numeric|between:-180,180',
+            'days.*.end_location' => 'nullable|array:name,place_id,latitude,longitude',
+            'days.*.end_location.name' => 'required_with:days.*.end_location|string|max:255',
+            'days.*.end_location.place_id' => 'nullable|string|max:255',
+            'days.*.end_location.latitude' => 'required_with:days.*.end_location|numeric|between:-90,90',
+            'days.*.end_location.longitude' => 'required_with:days.*.end_location|numeric|between:-180,180',
             'days.*.is_locked' => 'sometimes|boolean',
             'days.*.overnight_destination_id' => 'nullable|uuid',
             'days.*.stops' => 'sometimes|array|max:40',
@@ -544,22 +554,40 @@ class TourItineraryController extends Controller
         if (count($data['days']) !== (int) $itinerary->duration_days) {
             throw ValidationException::withMessages(['days' => 'Add one itinerary day for each trip day.']);
         }
+        foreach ($data['days'] as $day) {
+            if (empty($day['start_destination_id']) && empty($day['start_location'])) {
+                throw ValidationException::withMessages(['days' => 'Choose a start location for each day.']);
+            }
+            if (empty($day['end_destination_id']) && empty($day['end_location'])) {
+                throw ValidationException::withMessages(['days' => 'Choose an end location for each day.']);
+            }
+        }
         $dayNumbers = collect($data['days'])->pluck('day_number')->map(fn($number) => (int) $number)->sort()->values()->all();
         if ($dayNumbers !== range(1, (int) $itinerary->duration_days)) {
             throw ValidationException::withMessages(['days' => 'Each trip day must appear exactly once.']);
         }
         $daysByNumber = collect($data['days'])->keyBy(fn(array $day) => (int) $day['day_number']);
+        $endpointKey = static function (array $day, string $prefix): string {
+            $id = $day[$prefix.'_destination_id'] ?? null;
+            if ($id) return 'destination:'.$id;
+            $location = $day[$prefix.'_location'] ?? [];
+            return 'coordinates:'.sprintf('%.7F:%.7F', (float) ($location['latitude'] ?? 0), (float) ($location['longitude'] ?? 0));
+        };
         for ($number = 1; $number < (int) $itinerary->duration_days; $number++) {
-            $endId = $daysByNumber[$number]['end_destination_id'] ?? null;
-            $nextStartId = $daysByNumber[$number + 1]['start_destination_id'] ?? null;
-            if ($endId && $nextStartId && $endId !== $nextStartId) {
+            if ($endpointKey($daysByNumber[$number], 'end') !== $endpointKey($daysByNumber[$number + 1], 'start')) {
                 throw ValidationException::withMessages(['days' => 'Each day must continue from the previous day’s overnight destination.']);
             }
+        }
+        if (filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL)
+            && $endpointKey($daysByNumber[1], 'start') !== $endpointKey($daysByNumber[(int) $itinerary->duration_days], 'end')) {
+            throw ValidationException::withMessages(['days' => 'The final day must end where the tour starts.']);
         }
 
         foreach ($data['days'] as $dayData) {
             $start = $this->mappedDestination($dayData['start_destination_id'] ?? null, $itinerary->service_type_id);
             $end = $this->mappedDestination($dayData['end_destination_id'] ?? null, $itinerary->service_type_id);
+            $startLocation = $start ? $this->locationSnapshot($start) : $this->customLocationSnapshot($dayData['start_location']);
+            $endLocation = $end ? $this->locationSnapshot($end) : $this->customLocationSnapshot($dayData['end_location']);
             $overnight = null;
             if (!empty($dayData['overnight_destination_id'])) {
                 $overnight = TourDestination::query()
@@ -578,8 +606,8 @@ class TourItineraryController extends Controller
                 'start_time' => $dayData['start_time'] ?? '09:00',
                 'start_destination_id' => $start?->id,
                 'end_destination_id' => $end?->id,
-                'start_location_snapshot' => $start ? $this->locationSnapshot($start) : null,
-                'end_location_snapshot' => $end ? $this->locationSnapshot($end) : null,
+                'start_location_snapshot' => $startLocation,
+                'end_location_snapshot' => $endLocation,
                 'overnight_destination_id' => $overnight?->id,
                 'is_locked' => $dayData['is_locked'] ?? false,
             ]);
@@ -650,6 +678,16 @@ class TourItineraryController extends Controller
             'destination_id' => $destination->id,
             'name' => $destination->location->name,
             'google_place_id' => $destination->location->google_place_id,
+        ];
+    }
+
+    private function customLocationSnapshot(array $location): array
+    {
+        return [
+            'name' => trim($location['name']),
+            ...(!empty($location['place_id']) ? ['google_place_id' => $location['place_id']] : []),
+            'latitude' => (float) $location['latitude'],
+            'longitude' => (float) $location['longitude'],
         ];
     }
 
