@@ -35,6 +35,8 @@ class WebsiteLegacyRedirects
             return $response;
         }
 
-        return redirect()->to($target, 301);
+        $query = $request->getQueryString();
+
+        return redirect()->to($target . ($query ? '?' . $query : ''), 301);
     }
 }
