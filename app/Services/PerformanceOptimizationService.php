@@ -371,7 +371,7 @@ class PerformanceOptimizationService
         }
 
         // CMS type indexes are public landing pages when the type has published content.
-        $reservedCmsPaths = ['about', 'contact', 'inquiry', 'faq', 'point-to-point', 'corporate-transfers', 'rate-chart', 'fleet', 'checkout', 'search', 'vehicle', 'vehicles', 'content'];
+        $reservedCmsPaths = ['about', 'contact', 'inquiry', 'faq', 'point-to-point', 'corporate-transfers', 'rate-chart', 'fleet', 'checkout', 'search', 'vehicle', 'vehicles', 'content', 'tours'];
         $contentTypes = \App\Models\Website\CmsContentType::query()
             ->where('is_active', true)
             ->whereDoesntHave('parent', fn ($query) => $query->where('is_active', false))
