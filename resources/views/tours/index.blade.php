@@ -387,6 +387,8 @@
         .tour-location-trigger:focus-visible { outline: 3px solid var(--tour-primary-ring); outline-offset: 3px; border-radius: 2px; }
         .tour-location-trigger:disabled { border-bottom-color: transparent; color: #14213d; cursor: default; }
         .tour-location-picker { position: fixed; z-index: 1100; width: max-content; min-width: min(14rem, calc(100vw - 1.5rem)); max-width: min(21rem, calc(100vw - 1.5rem)); padding: 0.45rem; border: 1px solid #dbe3ed; border-radius: 0.75rem; background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); }
+        .tour-location-picker[data-inline-search="true"] > div:first-child,
+        .tour-location-picker[data-inline-search="true"] #tour-location-search { display: none; }
         .tour-location-picker > div:first-child { margin-bottom: 0.35rem !important; }
         .tour-location-picker > div:first-child strong { font-size: 0.76rem; }
         .tour-location-picker > div:first-child .btn-close { width: 0.6rem; height: 0.6rem; padding: 0.2rem; }
@@ -1547,8 +1549,10 @@
                 const endName = endpointLocation(roundTripRequired ? startSelect : endSelect)?.name || '';
                 if (document.activeElement !== startLocationInput) startLocationInput.value = startName;
                 if (document.activeElement !== endLocationInput) endLocationInput.value = endName;
+                startLocationInput.setCustomValidity(startName && startLocationInput.value === startName ? '' : 'Choose a pickup location from the suggestions.');
                 endLocationInput.disabled = roundTripRequired;
                 endLocationInput.placeholder = roundTripRequired ? 'Returns to the pickup location' : 'Type a town, airport or address';
+                endLocationInput.setCustomValidity(roundTripRequired || (endName && endLocationInput.value === endName) ? '' : 'Choose a drop-off location from the suggestions.');
             }
             function setCustomEndpoint(select, location) {
                 const key = `google:${location.place_id || ++googleLocationSearchSequence}`;
@@ -2194,6 +2198,7 @@
             [startLocationInput, endLocationInput].forEach(input => {
                 input.addEventListener('focus', () => { if (!input.disabled) openTourLocationPicker(input); });
                 input.addEventListener('input', () => {
+                    input.setCustomValidity('Choose a location from the suggestions.');
                     if (activeLocationTrigger !== input || locationPicker.hidden) openTourLocationPicker(input);
                     else searchGoogleTourLocations();
                 });
@@ -2339,6 +2344,7 @@
             }
             async function startTourCheckout(intent = 'booking', button = null, routeChoice = preferredRouteChoice) {
                 const action = button || document.getElementById('tour-summary-goto-contact');
+                if (!startLocationInput.reportValidity() || (!endLocationInput.disabled && !endLocationInput.reportValidity())) return;
                 if (!classSelect.value) {
                     showError('Choose a vehicle before continuing.');
                     return;
@@ -2981,6 +2987,7 @@
             }
             function handleTripFormChange(event) {
                 const input = event.target;
+                if (input.matches('.tour-endpoint-input')) return;
                 if (event.type === 'change') saveLocalDraft();
                 if (input.matches('.tour-class-choice') && event.type === 'input') return;
                 if (results.contains(input) || input.closest('#tour-ai-helper') || input.type === 'search') return;
