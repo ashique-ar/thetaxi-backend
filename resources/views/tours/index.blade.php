@@ -542,7 +542,7 @@
         }
         .tour-ai-prompt-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border: 1px solid var(--tour-primary-border); border-radius: 0.75rem; background: #fff; }
         .tour-ai-prompt-row > i { flex: 0 0 auto; color: var(--tour-primary); }
-        #tour-prompt { min-height: 42px; padding: 0.55rem 0.15rem; border: 0; background: transparent; box-shadow: none; resize: none; overflow-y: hidden; }
+        #tour-prompt { flex: 1 1 auto; width: 0; min-width: 0; min-height: 42px; padding: 0.55rem 0.15rem; border: 0; background: transparent; box-shadow: none; resize: none; overflow-y: hidden; }
         #tour-prompt:focus { outline: 0; box-shadow: none; }
         #tour-ai-suggest { flex: 0 0 auto; min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.9rem; }
         @media (max-width: 575.98px) { .tour-ai-box { padding: 0.55rem; } .tour-ai-prompt-row { gap: 0.3rem; padding-left: 0.55rem; } #tour-ai-suggest { padding-inline: 0.55rem; font-size: 0.82rem; } }
@@ -2181,7 +2181,6 @@
                 const liveRoute = currentLiveRouteOptions?.planKey === selectedTourPlanKey() ? currentLiveRouteOptions : null;
                 const stopCount = destinationList.querySelectorAll('.tour-destination:checked, .tour-activity:checked').length;
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
-                document.getElementById('tour-ai-button-label').textContent = stopCount ? 'Improve my trip plan' : 'Create my trip plan';
                 const optActions = document.getElementById('tour-optimize-actions');
                 const selectedDestinationCount = destinationList.querySelectorAll('.tour-destination:checked').length;
                 const movableOvernights = [...daySettings.querySelectorAll('.tour-day-end')].slice(0, -1)
