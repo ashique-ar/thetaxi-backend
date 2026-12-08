@@ -173,7 +173,7 @@ class VehicleGroupController extends Controller
     public function store(CreateVehicleGroupRequest $request): JsonResponse
     {
         $vg = VehicleGroup::create($request->validated() + ['created_user_id' => $request->user()->id]);
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json(['status' => 'success', 'message' => 'Group created', 'data' => ['group' => new VehicleGroupResource($vg)]], 201);
     }
 
@@ -234,7 +234,7 @@ class VehicleGroupController extends Controller
         }
 
         $vehicleGroup->update($data);
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json([
             'status' => 'success',
             'message' => 'Group updated',
@@ -268,7 +268,7 @@ class VehicleGroupController extends Controller
                 'updated_user_id' => $request->user()->id,
                 'updated_at' => now(),
             ]));
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
         return response()->json([
             'status' => 'success',
@@ -280,7 +280,7 @@ class VehicleGroupController extends Controller
     public function destroy(VehicleGroup $vehicleGroup): JsonResponse
     {
         $vehicleGroup->delete();
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json(['status' => 'success', 'message' => 'Group deleted']);
     }
 }

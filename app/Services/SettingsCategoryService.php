@@ -197,13 +197,13 @@ class SettingsCategoryService
                     'label' => 'Google Analytics ID',
                     'type' => 'text',
                     'placeholder' => 'G-XXXXXXXXXX',
-                    'description' => 'Google Analytics measurement ID'
+                    'description' => 'Google Analytics measurement ID. If this is also configured in Google Tag Manager, avoid loading it twice.'
                 ],
                 'google_tag_manager_id' => [
                     'label' => 'Google Tag Manager ID',
                     'type' => 'text',
                     'placeholder' => 'GTM-XXXXXXX',
-                    'description' => 'Google Tag Manager container ID'
+                    'description' => 'Google Tag Manager container ID. Configure Google Analytics here or directly, but avoid configuring the same measurement ID in both.'
                 ],
                 'facebook_pixel_id' => [
                     'label' => 'Facebook Pixel ID',

@@ -74,6 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->appendToGroup('web', \App\Http\Middleware\WebsiteSettingsSecurity::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\WebsiteLegacyRedirects::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\SeoIndexableMiddleware::class);
         $middleware->prependToGroup('api', \App\Http\Middleware\ObservabilityContext::class);
 

@@ -282,7 +282,7 @@ class CmsContentController extends Controller
     private function clearPublicCmsCaches(): void
     {
         Cache::forget('header_services');
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
         Cache::forget('service_pages');
     }
 

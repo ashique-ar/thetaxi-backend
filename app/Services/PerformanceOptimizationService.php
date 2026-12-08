@@ -480,6 +480,16 @@ class PerformanceOptimizationService
             }
         }
 
+        // Sitemaps must use the configured site host even when the first request uses an alias.
+        $appUrl = parse_url((string) config('app.url'));
+        $canonicalOrigin = ($appUrl['scheme'] ?? 'https') . '://' . ($appUrl['host'] ?? 'localhost')
+            . (isset($appUrl['port']) ? ':' . $appUrl['port'] : '');
+        $urls = $urls->map(function ($item) use ($canonicalOrigin) {
+            $item['loc'] = preg_replace('#^https?://[^/]+#', $canonicalOrigin, $item['loc']);
+
+            return $item;
+        });
+
         // Deduplicate by loc
         $urls = $urls->unique(function ($item) {
             return $item['loc'];
@@ -503,7 +513,7 @@ class PerformanceOptimizationService
         $xml .= '</urlset>';
 
         // Cache the sitemap
-        Cache::put('sitemap', $xml, 86400); // 24 hours
+        Cache::put('sitemap:' . sha1((string) config('app.url')), $xml, 86400); // 24 hours
 
         return $xml;
     }

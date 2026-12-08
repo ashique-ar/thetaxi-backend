@@ -1423,7 +1423,7 @@ class WebsiteSettingsService
 
         $this->clearCache('tours_enabled');
         $this->clearCache('tour_service_type_id');
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
     }
 
     /**

@@ -122,7 +122,7 @@ class ServiceTypeController extends Controller
         });
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
         Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
         return response()->json([
             'status'=>'success',
@@ -195,7 +195,7 @@ class ServiceTypeController extends Controller
         });
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
         Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json([
             'status'=>'success',
             'message'=>'Service type updated',
@@ -254,7 +254,7 @@ class ServiceTypeController extends Controller
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $serviceType->delete();
         Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json([
             'status'=>'success',
             'message'=>'Service type deleted'
@@ -293,7 +293,7 @@ class ServiceTypeController extends Controller
 
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
         Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
-        Cache::forget('sitemap');
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
         return response()->json([
             'status' => 'success',

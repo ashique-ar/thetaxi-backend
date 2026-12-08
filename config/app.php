@@ -58,6 +58,7 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
     'portal_url' => env('PORTAL_URL', env('APP_URL', 'http://localhost')),
+    'legacy_redirects' => json_decode(env('WEBSITE_LEGACY_REDIRECTS', '{}'), true) ?: [],
 
     /*
     |--------------------------------------------------------------------------

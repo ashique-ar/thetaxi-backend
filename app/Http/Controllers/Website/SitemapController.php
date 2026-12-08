@@ -18,8 +18,10 @@ class SitemapController extends Controller
 
     public function index(Request $request)
     {
+        $cacheKey = 'sitemap:' . sha1((string) config('app.url'));
+
         // Return cached sitemap if available
-        $xml = Cache::remember('sitemap', 86400, function () {
+        $xml = Cache::remember($cacheKey, 86400, function () {
             return $this->perf->generateSitemap();
         });
 
