@@ -15,6 +15,7 @@ use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\Website\TourController;
 use App\Http\Controllers\Website\CmsController;
 use App\Http\Controllers\Website\FaviconController;
+use App\Http\Controllers\Website\FleetController;
 use App\Http\Controllers\Website\HomeController;
 use App\Http\Controllers\Website\PageController;
 use App\Http\Controllers\Website\InquiryServicePageController;
@@ -98,6 +99,7 @@ Route::get('/search/{id?}', [BookingController::class, 'showResults'])->name('se
 // catalogue instead of the removed resources/views/vehicles.blade.php view.
 Route::get('/vehicles', fn () => redirect()->route('cms.index', ['contentType' => 'ride_now']))
     ->name('vehicles');
+Route::get('/fleet', [FleetController::class, 'index'])->name('fleet');
 
 // Vehicle routes
 Route::get('/vehicle/{vehicleSlug}/{id}/{serviceSlug?}', [VehicleController::class, 'showSeo'])

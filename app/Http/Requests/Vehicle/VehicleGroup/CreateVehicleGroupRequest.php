@@ -39,6 +39,7 @@ class CreateVehicleGroupRequest extends FormRequest
             'images' => ['nullable', 'array'],
             'is_active' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
+            'show_on_fleet_page' => ['nullable', 'boolean'],
             'is_inquiry_only' => ['nullable', 'boolean'],
             'force_quotation_request' => ['nullable', 'boolean'],
             'passengers_count' => ['nullable', 'integer', 'min:1'],

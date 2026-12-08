@@ -39,6 +39,7 @@ class UpdateVehicleGroupRequest extends FormRequest
             'images' => ['sometimes', 'nullable', 'array'],
             'is_active' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
+            'show_on_fleet_page' => ['sometimes', 'boolean'],
             'is_inquiry_only' => ['sometimes', 'boolean'],
             'force_quotation_request' => ['sometimes', 'boolean'],
             'passengers_count' => ['sometimes', 'nullable', 'integer', 'min:1'],

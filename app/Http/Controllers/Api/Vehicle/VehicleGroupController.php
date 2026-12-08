@@ -69,7 +69,7 @@ class VehicleGroupController extends Controller
                 'fuel_type_id', 'category_id', 'class_id', 'name', 'description',
                 'seo_slug', 'seo_title', 'seo_description', 'seo_target_terms',
                 'seo_og_image', 'service_seo', 'specs', 'images', 'thumbnail',
-                'is_active', 'is_featured', 'passengers_count', 'hand_luggages',
+                'is_active', 'is_featured', 'show_on_fleet_page', 'passengers_count', 'hand_luggages',
                 'air_conditioning', 'no_of_doors', 'refundable_deposit',
                 'created_at', 'updated_at',
             ]);

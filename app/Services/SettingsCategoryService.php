@@ -791,6 +791,11 @@ class SettingsCategoryService
                     'type' => 'toggle',
                     'description' => 'Show Drop & Pickup search form on public booking widget'
                 ],
+                'fleet_page_enabled' => [
+                    'label' => 'Enable Vehicle Fleet Page',
+                    'type' => 'toggle',
+                    'description' => 'Show the public Vehicle Fleet page (/fleet) listing opted-in vehicle groups'
+                ],
                 'enable_day_rental' => [
                     'label' => 'Enable Day Rental',
                     'type' => 'toggle',

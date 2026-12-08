@@ -1158,6 +1158,7 @@ class WebsiteSettingsService
             'enable_with_drive',
             'enable_wedding',
             'enable_corporate',
+            'fleet_page_enabled',
             'tour_ai_itinerary_enabled',
             'tour_round_trip_default',
             'show_return_trip_toggle',
@@ -1190,6 +1191,7 @@ class WebsiteSettingsService
             ? $resendSeconds
             : 60;
         $settings['enable_whatsapp_quote_requests'] = filter_var($settings['enable_whatsapp_quote_requests'] ?? false, FILTER_VALIDATE_BOOL);
+        $settings['fleet_page_enabled'] = filter_var($settings['fleet_page_enabled'] ?? false, FILTER_VALIDATE_BOOL);
         $availabilitySetting = $settings['public_booking_enforce_vehicle_availability'] ?? null;
         $settings['public_booking_enforce_vehicle_availability'] = $availabilitySetting === null || $availabilitySetting === ''
             ? true
