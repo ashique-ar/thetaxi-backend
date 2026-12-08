@@ -93,7 +93,8 @@ class VehicleFleetPageTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Executive Fleet Showroom');
-        $response->assertSee('t4-spotlight');
+        $response->assertSee('t4-showroom-card');
+        $response->assertSee('data-t4-grid');
         $response->assertSee('Mercedes S-Class Executive');
     }
 }

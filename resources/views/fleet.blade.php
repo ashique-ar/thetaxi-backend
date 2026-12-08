@@ -23,8 +23,7 @@
        Shared Fleet Controls & Interactive States
        ===================================================================== */
     .fleet-card.is-hidden,
-    .t4-showroom-card.is-hidden,
-    .t4-spotlight.is-hidden {
+    .t4-showroom-card.is-hidden {
         display: none !important;
     }
 
@@ -40,6 +39,82 @@
 
     .fleet-filter-empty.is-visible {
         display: block;
+    }
+
+    .fleet-search-box {
+        position: relative;
+        flex: 1 1 280px;
+        max-width: 420px;
+    }
+
+    .fleet-search-box i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6b7280;
+        pointer-events: none;
+    }
+
+    .fleet-search-input {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px 0 40px;
+        border: 1px solid #d1d5db;
+        border-radius: 10px;
+        background: #f9fafb;
+        color: #111827;
+        font-size: 0.94rem;
+        transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .fleet-search-input:focus {
+        outline: none;
+        background: #ffffff;
+        border-color: var(--primary-color1, var(--primary-color, #e31b23));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color1, #e31b23) 14%, transparent);
+    }
+
+    .fleet-capacity-pills,
+    .fleet-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    body .fleet-filter-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid #d1d5db;
+        background: #ffffff;
+        color: #1f2937;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+
+    body .fleet-filter-btn:hover {
+        border-color: var(--primary-color1, var(--primary-color, #e31b23));
+        color: var(--primary-color1, var(--primary-color, #e31b23));
+        background: #fff8f8;
+    }
+
+    body .fleet-filter-btn.is-active {
+        background: var(--primary-color1, var(--primary-color, #e31b23));
+        border-color: var(--primary-color1, var(--primary-color, #e31b23));
+        color: #ffffff;
+    }
+
+    .fleet-count-meta {
+        font-size: 0.88rem;
+        color: #5b6472;
+        font-weight: 600;
     }
 
     /* =====================================================================
@@ -75,80 +150,6 @@
         align-items: center;
         justify-content: space-between;
         gap: 14px;
-    }
-
-    .fleet-search-box {
-        position: relative;
-        flex: 1 1 280px;
-        max-width: 420px;
-    }
-
-    .fleet-search-box i {
-        position: absolute;
-        left: 14px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--fl-muted);
-        pointer-events: none;
-    }
-
-    .fleet-search-input {
-        width: 100%;
-        height: 44px;
-        padding: 0 14px 0 40px;
-        border: 1px solid var(--fl-line);
-        border-radius: 10px;
-        background: #f9fafb;
-        color: var(--fl-ink);
-        font-size: 0.94rem;
-        transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .fleet-search-input:focus {
-        outline: none;
-        background: #ffffff;
-        border-color: var(--fl-accent);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--fl-accent) 14%, transparent);
-    }
-
-    .fleet-capacity-pills,
-    .fleet-filters {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .fleet-filter-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        border: 1px solid var(--fl-line);
-        background: var(--fl-surface);
-        color: var(--fl-ink);
-        border-radius: 999px;
-        padding: 8px 16px;
-        font-size: 0.875rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.18s ease;
-    }
-
-    .fleet-filter-btn:hover {
-        border-color: var(--fl-accent);
-        color: var(--fl-accent);
-    }
-
-    .fleet-filter-btn.is-active {
-        background: var(--fl-accent);
-        border-color: var(--fl-accent);
-        color: #ffffff;
-    }
-
-    .fleet-count-meta {
-        font-size: 0.88rem;
-        color: var(--fl-muted);
-        font-weight: 500;
     }
 
     .fleet-grid {
@@ -211,18 +212,18 @@
         padding: 5px 11px;
         border-radius: 999px;
         font-size: 0.74rem;
-        font-weight: 600;
-        background: rgba(17, 24, 39, 0.76);
+        font-weight: 700;
+        background: rgba(17, 24, 39, 0.78);
         color: #ffffff;
         backdrop-filter: blur(6px);
     }
 
     .fleet-card__badge--featured {
-        background: var(--fl-accent);
+        background: var(--fl-accent, #e31b23);
     }
 
     .fleet-card__body {
-        padding: 22px;
+        padding: 20px 22px 22px;
         display: flex;
         flex-direction: column;
         flex: 1;
@@ -241,55 +242,54 @@
         margin: 0;
         font-size: 1.22rem;
         font-weight: 700;
-        color: var(--fl-ink);
+        color: var(--fl-ink, #111827);
         line-height: 1.3;
     }
 
     .fleet-card__subtitle {
         margin: 4px 0 0;
         font-size: 0.86rem;
-        color: var(--fl-muted);
+        color: var(--fl-muted, #6b7280);
     }
 
     .fleet-card__desc {
         margin: 0;
-        font-size: 0.92rem;
-        color: var(--fl-muted);
+        font-size: 0.91rem;
+        color: var(--fl-muted, #4b5563);
         line-height: 1.55;
     }
 
     .fleet-card__specs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         margin-top: auto;
-        padding-top: 8px;
+        padding-top: 6px;
     }
 
     .fleet-spec {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        padding: 7px 10px;
+        gap: 6px;
+        padding: 6px 11px;
         border-radius: 8px;
         background: #f3f4f6;
+        border: 1px solid #e5e7eb;
         color: #374151;
-        font-size: 0.81rem;
-        font-weight: 500;
+        font-size: 0.8rem;
+        font-weight: 600;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .fleet-spec i {
-        color: var(--fl-accent);
-        font-size: 0.92rem;
+        color: var(--fl-accent, #e31b23);
+        font-size: 0.9rem;
         flex-shrink: 0;
     }
 
     .fleet-card__footer {
         padding-top: 14px;
-        border-top: 1px solid var(--fl-line);
+        border-top: 1px solid var(--fl-line, #eef0f3);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -303,10 +303,10 @@
         gap: 6px;
         padding: 10px 18px;
         border-radius: 10px;
-        background: var(--fl-accent);
+        background: var(--fl-accent, #e31b23);
         color: #ffffff;
-        font-weight: 600;
-        font-size: 0.88rem;
+        font-weight: 700;
+        font-size: 0.86rem;
         text-decoration: none;
         transition: opacity 0.18s ease, transform 0.18s ease;
     }
@@ -341,6 +341,12 @@
         border-radius: 2px;
     }
 
+    body.theme-theme-03 .fleet-filter-btn.is-active {
+        background: var(--t3-accent, #8c3f32);
+        border-color: var(--t3-accent, #8c3f32);
+        color: #ffffff;
+    }
+
     body.theme-theme-03 .fleet-card__plate {
         display: block;
     }
@@ -353,18 +359,19 @@
 
     body.theme-theme-03 .fleet-spec {
         background: var(--t3-stone, #e8e0d3);
+        border-color: transparent;
         border-radius: 2px;
     }
 
     /* =====================================================================
-       Theme 04 (Executive Redline): Completely Different Creative Showroom
+       Theme 04 (Executive Redline): Creative Executive Showroom
        ===================================================================== */
     .t4-fleet-hero {
         position: relative;
-        background: radial-gradient(circle at 82% 20%, rgba(227, 27, 35, 0.24), transparent 46%),
+        background: radial-gradient(circle at 82% 20%, rgba(227, 27, 35, 0.25), transparent 48%),
                     linear-gradient(135deg, #0d0f13 0%, #171b22 55%, #111318 100%);
         color: #ffffff;
-        padding: 72px 0 112px;
+        padding: 68px 0 104px;
         overflow: hidden;
     }
 
@@ -406,16 +413,16 @@
 
     .t4-fleet-hero h1 {
         color: #ffffff !important;
-        font-size: clamp(2.1rem, 4vw, 3.35rem);
+        font-size: clamp(2.1rem, 4vw, 3.25rem);
         font-weight: 800;
         letter-spacing: -0.03em;
         line-height: 1.08;
-        margin: 0 0 16px;
+        margin: 0 0 14px;
     }
 
     .t4-fleet-hero p {
         color: rgba(255, 255, 255, 0.74);
-        font-size: 1.02rem;
+        font-size: 1rem;
         max-width: 580px;
         margin: 0;
         line-height: 1.6;
@@ -429,7 +436,7 @@
 
     .t4-fleet-stat {
         background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.11);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 12px;
         padding: 16px 14px;
         backdrop-filter: blur(8px);
@@ -446,27 +453,27 @@
     .t4-fleet-stat span {
         display: block;
         margin-top: 4px;
-        font-size: 0.75rem;
+        font-size: 0.73rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: rgba(255, 255, 255, 0.62);
     }
 
     .t4-fleet-stage {
-        background: #f5f6f8;
+        background: #f4f5f7;
         padding: 0 0 92px;
     }
 
     .t4-command-bar {
         position: relative;
         z-index: 5;
-        margin-top: -54px;
-        margin-bottom: 36px;
+        margin-top: -50px;
+        margin-bottom: 32px;
         background: #ffffff;
         border: 1px solid #e3e4e7;
         border-radius: 16px;
         padding: 18px 22px;
-        box-shadow: 0 22px 50px rgba(15, 20, 30, 0.1);
+        box-shadow: 0 20px 44px rgba(15, 20, 30, 0.09);
         display: flex;
         flex-direction: column;
         gap: 14px;
@@ -482,17 +489,17 @@
 
     .t4-view-toggle {
         display: inline-flex;
-        border: 1px solid #e3e4e7;
+        border: 1px solid #d7dae0;
         border-radius: 10px;
         padding: 3px;
-        background: #f7f7f8;
+        background: #f3f4f6;
     }
 
-    .t4-view-btn {
+    body .t4-view-btn {
         border: 0;
         background: transparent;
-        color: #656970;
-        padding: 7px 12px;
+        color: #4b5563;
+        padding: 7px 13px;
         border-radius: 7px;
         font-size: 0.82rem;
         font-weight: 700;
@@ -500,108 +507,29 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        transition: background-color 0.16s ease, color 0.16s ease;
     }
 
-    .t4-view-btn.is-active {
+    body .t4-view-btn.is-active {
         background: #17191d;
         color: #ffffff;
     }
 
-    /* Flagship Spotlight Card */
-    .t4-spotlight {
-        display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-        background: #ffffff;
-        border: 1px solid #e3e4e7;
-        border-radius: 18px;
-        overflow: hidden;
-        margin-bottom: 28px;
-        box-shadow: 0 18px 44px rgba(17, 24, 39, 0.06);
-    }
-
-    .t4-spotlight__media {
-        position: relative;
-        min-height: 320px;
-        background: #14171d;
-        overflow: hidden;
-    }
-
-    .t4-spotlight__media img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-    }
-
-    .t4-spotlight__tag {
-        position: absolute;
-        top: 18px;
-        left: 18px;
+    body .t4-fleet-stage .fleet-filter-btn.is-active {
         background: var(--t4-accent, #e31b23);
+        border-color: var(--t4-accent, #e31b23);
         color: #ffffff;
-        padding: 6px 12px;
-        border-radius: 6px;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-    }
-
-    .t4-spotlight__body {
-        padding: 32px 34px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 18px;
-    }
-
-    .t4-spotlight__index {
-        font-size: 0.75rem;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--t4-accent, #e31b23);
-    }
-
-    .t4-spotlight__body h2 {
-        margin: 6px 0 8px;
-        font-size: clamp(1.5rem, 2.2vw, 2rem);
-        font-weight: 800;
-        letter-spacing: -0.02em;
-    }
-
-    .t4-telemetry {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-    }
-
-    .t4-telemetry__item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 10px 12px;
-        border-radius: 10px;
-        background: #f7f7f8;
-        border: 1px solid #eceef1;
-        font-size: 0.84rem;
-        font-weight: 600;
-        color: #17191d;
-    }
-
-    .t4-telemetry__item i {
-        color: var(--t4-accent, #e31b23);
-        font-size: 1rem;
     }
 
     .t4-showroom-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-        gap: 22px;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 24px;
     }
 
     .t4-showroom-grid.is-list {
         grid-template-columns: 1fr;
+        gap: 18px;
     }
 
     .t4-showroom-card {
@@ -639,22 +567,10 @@
         transform: scaleX(1);
     }
 
-    .t4-showroom-grid.is-list .t4-showroom-card {
-        flex-direction: row;
-        align-items: stretch;
-    }
-
-    .t4-showroom-grid.is-list .t4-showroom-card__media {
-        width: 300px;
-        flex-shrink: 0;
-        aspect-ratio: auto;
-        min-height: 210px;
-    }
-
     .t4-showroom-card__media {
         position: relative;
         aspect-ratio: 16 / 10;
-        background: #14171d;
+        background: radial-gradient(circle at 50% 45%, #232834 0%, #12151c 100%);
         overflow: hidden;
     }
 
@@ -667,41 +583,97 @@
     }
 
     .t4-showroom-card:hover .t4-showroom-card__media img {
-        transform: scale(1.05);
+        transform: scale(1.04);
     }
 
     .t4-showroom-card__num {
         position: absolute;
-        bottom: 10px;
+        bottom: 12px;
         right: 12px;
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.12em;
-        padding: 4px 8px;
+        padding: 4px 9px;
         border-radius: 6px;
-        background: rgba(17, 19, 24, 0.8);
+        background: rgba(17, 19, 24, 0.82);
         color: #ffffff;
+        backdrop-filter: blur(4px);
     }
 
     .t4-showroom-card__body {
-        padding: 22px;
+        padding: 20px 22px 22px;
         display: flex;
         flex-direction: column;
         flex: 1;
         gap: 12px;
     }
 
+    .t4-showroom-card__kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--t4-accent, #e31b23);
+    }
+
+    .t4-showroom-card__title {
+        margin: 2px 0 0;
+        font-size: 1.28rem;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: #17191d;
+    }
+
+    .t4-cta-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        background: var(--t4-accent, #e31b23);
+        color: #ffffff !important;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: 0;
+        transition: background-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .t4-cta-btn:hover {
+        background: var(--t4-accent-strong, #c81018);
+        color: #ffffff !important;
+        transform: translateX(2px);
+    }
+
+    /* List View Layout */
+    .t4-showroom-grid.is-list .t4-showroom-card {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    .t4-showroom-grid.is-list .t4-showroom-card__media {
+        aspect-ratio: auto;
+        min-height: 210px;
+        height: 100%;
+    }
+
+    .t4-showroom-grid.is-list .t4-showroom-card__body {
+        padding: 22px 26px;
+        justify-content: space-between;
+    }
+
     @media (max-width: 991px) {
-        .t4-fleet-hero__grid,
-        .t4-spotlight {
+        .t4-fleet-hero__grid {
             grid-template-columns: 1fr;
         }
         .t4-showroom-grid.is-list .t4-showroom-card {
-            flex-direction: column;
+            grid-template-columns: 1fr;
         }
         .t4-showroom-grid.is-list .t4-showroom-card__media {
-            width: 100%;
             aspect-ratio: 16 / 10;
+            min-height: 0;
         }
     }
 
@@ -770,9 +742,9 @@
                         </div>
                     </div>
 
-                    @if ($categories->isNotEmpty())
-                        <div class="t4-command-bar__row">
-                            <div class="fleet-filters" role="group" aria-label="Filter fleet by category">
+                    <div class="t4-command-bar__row">
+                        <div class="fleet-filters" role="group" aria-label="Filter fleet by category">
+                            @if ($categories->isNotEmpty())
                                 <button type="button" class="fleet-filter-btn is-active" aria-pressed="true" data-fleet-category="">
                                     All Categories ({{ $vehicleGroups->count() }})
                                 </button>
@@ -781,10 +753,10 @@
                                         {{ $category }}
                                     </button>
                                 @endforeach
-                            </div>
-                            <span class="fleet-count-meta" data-fleet-count>Showing {{ $vehicleGroups->count() }} of {{ $vehicleGroups->count() }}</span>
+                            @endif
                         </div>
-                    @endif
+                        <span class="fleet-count-meta" data-fleet-count>Showing {{ $vehicleGroups->count() }} of {{ $vehicleGroups->count() }}</span>
+                    </div>
                 </div>
 
                 @if ($vehicleGroups->isEmpty())
@@ -793,161 +765,96 @@
                         <p>Check back soon or search directly from our booking form.</p>
                     </div>
                 @else
-                    @php
-                        $spotlight = $vehicleGroups->first();
-                        $remaining = $vehicleGroups->slice(1);
-                        $buildCardMeta = function ($group) {
-                            $thumbRaw = $group->thumbnail;
-                            $thumb = is_array($thumbRaw)
-                                ? ($thumbRaw['path'] ?? ($thumbRaw[0] ?? null))
-                                : $thumbRaw;
-                            if (! $thumb && is_array($group->images) && count($group->images) > 0) {
-                                $firstImg = $group->images[0];
-                                $thumb = is_array($firstImg) ? ($firstImg['path'] ?? null) : $firstImg;
-                            }
-                            $imageUrl = is_string($thumb) && $thumb !== ''
-                                ? s3_asset($thumb)
-                                : asset('assets/img/default-vehicle.jpg');
-                            $vehicleSlug = trim((string) ($group->seo_slug ?: \Illuminate\Support\Str::slug($group->name))) ?: (string) $group->id;
-                            $detailUrl = route('vehicle.details.seo', ['vehicleSlug' => $vehicleSlug, 'id' => $group->id]);
-                            $searchBlob = strtolower(trim(implode(' ', array_filter([
-                                $group->name,
-                                $group->make?->name,
-                                $group->model?->name,
-                                $group->class?->name,
-                                $group->category?->name,
-                            ]))));
-                            return [$imageUrl, $detailUrl, $searchBlob];
-                        };
-                    @endphp
-
-                    @if ($spotlight)
-                        @php
-                            [$spotImg, $spotUrl, $spotSearch] = $buildCardMeta($spotlight);
-                        @endphp
-                        <article
-                            class="t4-spotlight"
-                            data-fleet-item
-                            data-category="{{ $spotlight->category?->name ?? '' }}"
-                            data-seats="{{ (int) ($spotlight->passengers_count ?? 0) }}"
-                            data-search="{{ $spotSearch }}">
-                            <div class="t4-spotlight__media">
-                                <img src="{{ $spotImg }}" alt="{{ $spotlight->name }}">
-                                <span class="t4-spotlight__tag">{{ $spotlight->is_featured ? 'Flagship Featured' : ($spotlight->category?->name ?? 'Spotlight') }}</span>
-                            </div>
-                            <div class="t4-spotlight__body">
-                                <div>
-                                    <span class="t4-spotlight__index">01 · {{ $spotlight->category?->name ?? 'Executive Model' }}</span>
-                                    <h2>{{ $spotlight->name }}</h2>
-                                    @if ($spotlight->make?->name || $spotlight->model?->name || $spotlight->class?->name)
-                                        <p class="fleet-card__subtitle">{{ collect([$spotlight->make?->name, $spotlight->model?->name, $spotlight->class?->name])->filter()->implode(' · ') }}</p>
-                                    @endif
-                                    @if (!empty($spotlight->description))
-                                        <p class="fleet-card__desc mt-3">{{ \Illuminate\Support\Str::limit(strip_tags($spotlight->description), 180) }}</p>
-                                    @endif
-                                </div>
-
-                                <div class="t4-telemetry">
-                                    @if (!empty($spotlight->passengers_count))
-                                        <div class="t4-telemetry__item"><i class="bi bi-people"></i> {{ $spotlight->passengers_count }} Passengers</div>
-                                    @endif
-                                    @if ($spotlight->hand_luggages !== null && $spotlight->hand_luggages > 0)
-                                        <div class="t4-telemetry__item"><i class="bi bi-briefcase"></i> {{ $spotlight->hand_luggages }} Hand Luggage</div>
-                                    @endif
-                                    @if ($spotlight->transmission?->name)
-                                        <div class="t4-telemetry__item"><i class="bi bi-gear"></i> {{ $spotlight->transmission->name }}</div>
-                                    @endif
-                                    @if ($spotlight->fuelType?->name)
-                                        <div class="t4-telemetry__item"><i class="bi bi-fuel-pump"></i> {{ $spotlight->fuelType->name }}</div>
-                                    @endif
-                                    @if ($spotlight->air_conditioning)
-                                        <div class="t4-telemetry__item"><i class="bi bi-snow"></i> Climate Control A/C</div>
-                                    @endif
-                                </div>
-
-                                <div class="fleet-card__footer">
-                                    <span class="fleet-card__subtitle">
-                                        @if (($spotlight->vehicles_count ?? 0) > 0)
-                                            {{ $spotlight->vehicles_count }} {{ \Illuminate\Support\Str::plural('vehicle', $spotlight->vehicles_count) }} in fleet
+                    <div class="t4-showroom-grid" data-t4-grid>
+                        @foreach ($vehicleGroups as $group)
+                            @php
+                                $thumbRaw = $group->thumbnail;
+                                $thumb = is_array($thumbRaw)
+                                    ? ($thumbRaw['path'] ?? ($thumbRaw[0] ?? null))
+                                    : $thumbRaw;
+                                if (! $thumb && is_array($group->images) && count($group->images) > 0) {
+                                    $firstImg = $group->images[0];
+                                    $thumb = is_array($firstImg) ? ($firstImg['path'] ?? null) : $firstImg;
+                                }
+                                $imageUrl = is_string($thumb) && $thumb !== ''
+                                    ? s3_asset($thumb)
+                                    : asset('assets/img/default-vehicle.jpg');
+                                $vehicleSlug = trim((string) ($group->seo_slug ?: \Illuminate\Support\Str::slug($group->name))) ?: (string) $group->id;
+                                $detailUrl = route('vehicle.details.seo', ['vehicleSlug' => $vehicleSlug, 'id' => $group->id]);
+                                $categoryName = $group->category?->name ?? '';
+                                $plateNo = str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT);
+                                $searchBlob = strtolower(trim(implode(' ', array_filter([
+                                    $group->name,
+                                    $group->make?->name,
+                                    $group->model?->name,
+                                    $group->class?->name,
+                                    $categoryName,
+                                ]))));
+                            @endphp
+                            <article
+                                class="t4-showroom-card"
+                                data-fleet-item
+                                data-category="{{ $categoryName }}"
+                                data-seats="{{ (int) ($group->passengers_count ?? 0) }}"
+                                data-search="{{ $searchBlob }}">
+                                <div class="t4-showroom-card__media">
+                                    <img src="{{ $imageUrl }}" alt="{{ $group->name }}" loading="lazy">
+                                    <div class="fleet-card__badges">
+                                        @if ($categoryName !== '')
+                                            <span class="fleet-card__badge">{{ $categoryName }}</span>
+                                        @else
+                                            <span></span>
                                         @endif
-                                    </span>
-                                    <a href="{{ $spotUrl }}" class="primary-btn1">Explore Model <i class="bi bi-arrow-right ms-1"></i></a>
+                                        @if ($group->is_featured)
+                                            <span class="fleet-card__badge fleet-card__badge--featured">Featured</span>
+                                        @endif
+                                    </div>
+                                    <span class="t4-showroom-card__num">{{ $plateNo }}</span>
                                 </div>
-                            </div>
-                        </article>
-                    @endif
 
-                    @if ($remaining->isNotEmpty())
-                        <div class="t4-showroom-grid" data-t4-grid>
-                            @foreach ($remaining as $group)
-                                @php
-                                    [$imageUrl, $detailUrl, $searchBlob] = $buildCardMeta($group);
-                                    $plateNo = str_pad((string) ($loop->iteration + 1), 2, '0', STR_PAD_LEFT);
-                                @endphp
-                                <article
-                                    class="t4-showroom-card"
-                                    data-fleet-item
-                                    data-category="{{ $group->category?->name ?? '' }}"
-                                    data-seats="{{ (int) ($group->passengers_count ?? 0) }}"
-                                    data-search="{{ $searchBlob }}">
-                                    <div class="t4-showroom-card__media">
-                                        <img src="{{ $imageUrl }}" alt="{{ $group->name }}" loading="lazy">
-                                        <div class="fleet-card__badges">
-                                            @if ($group->category?->name)
-                                                <span class="fleet-card__badge">{{ $group->category->name }}</span>
-                                            @else
-                                                <span></span>
-                                            @endif
-                                            @if ($group->is_featured)
-                                                <span class="fleet-card__badge fleet-card__badge--featured">Featured</span>
-                                            @endif
-                                        </div>
-                                        <span class="t4-showroom-card__num">{{ $plateNo }}</span>
+                                <div class="t4-showroom-card__body">
+                                    <div>
+                                        <span class="t4-showroom-card__kicker">{{ $plateNo }} · {{ $categoryName ?: 'Executive Model' }}</span>
+                                        <h3 class="t4-showroom-card__title">{{ $group->name }}</h3>
+                                        @if ($group->make?->name || $group->model?->name || $group->class?->name)
+                                            <p class="fleet-card__subtitle">{{ collect([$group->make?->name, $group->model?->name, $group->class?->name])->filter()->implode(' · ') }}</p>
+                                        @endif
                                     </div>
 
-                                    <div class="t4-showroom-card__body">
-                                        <div>
-                                            <h3 class="fleet-card__title">{{ $group->name }}</h3>
-                                            @if ($group->make?->name || $group->model?->name || $group->class?->name)
-                                                <p class="fleet-card__subtitle">{{ collect([$group->make?->name, $group->model?->name, $group->class?->name])->filter()->implode(' · ') }}</p>
-                                            @endif
-                                        </div>
+                                    @if (!empty($group->description))
+                                        <p class="fleet-card__desc">{{ \Illuminate\Support\Str::limit(strip_tags($group->description), 120) }}</p>
+                                    @endif
 
-                                        @if (!empty($group->description))
-                                            <p class="fleet-card__desc">{{ \Illuminate\Support\Str::limit(strip_tags($group->description), 110) }}</p>
+                                    <div class="fleet-card__specs">
+                                        @if (!empty($group->passengers_count))
+                                            <span class="fleet-spec"><i class="bi bi-people"></i> {{ $group->passengers_count }} Seats</span>
                                         @endif
-
-                                        <div class="fleet-card__specs">
-                                            @if (!empty($group->passengers_count))
-                                                <span class="fleet-spec"><i class="bi bi-people"></i> {{ $group->passengers_count }} Seats</span>
-                                            @endif
-                                            @if ($group->hand_luggages !== null && $group->hand_luggages > 0)
-                                                <span class="fleet-spec"><i class="bi bi-briefcase"></i> {{ $group->hand_luggages }} Luggage</span>
-                                            @endif
-                                            @if ($group->transmission?->name)
-                                                <span class="fleet-spec"><i class="bi bi-gear"></i> {{ $group->transmission->name }}</span>
-                                            @endif
-                                            @if ($group->fuelType?->name)
-                                                <span class="fleet-spec"><i class="bi bi-fuel-pump"></i> {{ $group->fuelType->name }}</span>
-                                            @endif
-                                            @if ($group->air_conditioning)
-                                                <span class="fleet-spec"><i class="bi bi-snow"></i> A/C</span>
-                                            @endif
-                                        </div>
-
-                                        <div class="fleet-card__footer">
-                                            <span class="fleet-card__subtitle">
-                                                @if (($group->vehicles_count ?? 0) > 0)
-                                                    {{ $group->vehicles_count }} {{ \Illuminate\Support\Str::plural('vehicle', $group->vehicles_count) }}
-                                                @endif
-                                            </span>
-                                            <a href="{{ $detailUrl }}" class="fleet-card__cta">View Details <i class="bi bi-arrow-right"></i></a>
-                                        </div>
+                                        @if ($group->hand_luggages !== null && $group->hand_luggages > 0)
+                                            <span class="fleet-spec"><i class="bi bi-briefcase"></i> {{ $group->hand_luggages }} Luggage</span>
+                                        @endif
+                                        @if ($group->transmission?->name)
+                                            <span class="fleet-spec"><i class="bi bi-gear"></i> {{ $group->transmission->name }}</span>
+                                        @endif
+                                        @if ($group->fuelType?->name)
+                                            <span class="fleet-spec"><i class="bi bi-fuel-pump"></i> {{ $group->fuelType->name }}</span>
+                                        @endif
+                                        @if ($group->air_conditioning)
+                                            <span class="fleet-spec"><i class="bi bi-snow"></i> A/C</span>
+                                        @endif
                                     </div>
-                                </article>
-                            @endforeach
-                        </div>
-                    @endif
+
+                                    <div class="fleet-card__footer">
+                                        <span class="fleet-card__subtitle">
+                                            @if (($group->vehicles_count ?? 0) > 0)
+                                                {{ $group->vehicles_count }} {{ \Illuminate\Support\Str::plural('vehicle', $group->vehicles_count) }} in fleet
+                                            @endif
+                                        </span>
+                                        <a href="{{ $detailUrl }}" class="t4-cta-btn">Explore Model <i class="bi bi-arrow-right"></i></a>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
 
                     <div class="fleet-filter-empty" data-fleet-empty>
                         <h3>No matching vehicles found</h3>
