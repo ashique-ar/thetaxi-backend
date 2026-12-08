@@ -981,7 +981,7 @@
                         </div>
                         @if (config('services.turnstile.enabled'))
                             <div id="tour-ai-turnstile" class="mt-2">
-                                <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto"></div>
+                                <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto" data-appearance="interaction-only"></div>
                             </div>
                             @once
                                 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
