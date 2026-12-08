@@ -1693,8 +1693,6 @@ Route::middleware(['auth:api'])->group(function () {
         Route::get('business-settings/all/categorized', [BusinessSettingController::class, 'getAllCategorized']);
         Route::put('business-settings/category/{category}', [BusinessSettingController::class, 'updateCategory']);
 
-        Route::get('website-settings/all/categorized', [BusinessSettingController::class, 'getAllCategorized']);
-        Route::put('website-settings/category/{category}', [BusinessSettingController::class, 'updateCategory']);
         Route::post('website-settings/update-multiple', [WebsiteSettingController::class, 'updateMultiple']);
         Route::get('website-settings/homepage/settings', [WebsiteSettingController::class, 'homepage']);
         Route::get('website-settings/homepage/service-types', [WebsiteSettingController::class, 'homepageServiceTypes']);

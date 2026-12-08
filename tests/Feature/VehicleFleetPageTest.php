@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Currency;
 use App\Models\Vehicle\VehicleGroup;
 use App\Models\Website\WebsiteSetting;
 use App\Services\WebsiteSettingsService;
@@ -12,6 +13,20 @@ use Tests\TestCase;
 class VehicleFleetPageTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Currency::query()->create([
+            'code' => 'LKR',
+            'name' => 'Sri Lankan Rupee',
+            'symbol' => 'Rs',
+            'exrate' => '1',
+            'is_active' => true,
+            'is_default' => true,
+        ]);
+    }
 
     public function test_fleet_page_returns_404_when_disabled(): void
     {
@@ -58,9 +73,12 @@ class VehicleFleetPageTest extends TestCase
 
     public function test_fleet_page_renders_theme_04_showroom_layout_when_theme_04_active(): void
     {
+        config(['website_themes.themes.theme-04.released' => true]);
         WebsiteSetting::updateOrCreate(['type' => 'fleet_page_enabled'], ['value' => '1']);
         WebsiteSetting::updateOrCreate(['type' => 'active_theme'], ['value' => 'theme-04']);
-        app(WebsiteSettingsService::class)->clearCache();
+        $settings = app(WebsiteSettingsService::class);
+        $settings->clearCache('fleet_page_enabled');
+        $settings->clearCache('active_theme');
         Cache::flush();
 
         VehicleGroup::create([

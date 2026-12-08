@@ -822,7 +822,9 @@
                     @endphp
 
                     @if ($spotlight)
-                        @php([$spotImg, $spotUrl, $spotSearch] = $buildCardMeta($spotlight))
+                        @php
+                            [$spotImg, $spotUrl, $spotSearch] = $buildCardMeta($spotlight);
+                        @endphp
                         <article
                             class="t4-spotlight"
                             data-fleet-item
@@ -878,8 +880,10 @@
                     @if ($remaining->isNotEmpty())
                         <div class="t4-showroom-grid" data-t4-grid>
                             @foreach ($remaining as $group)
-                                @php([$imageUrl, $detailUrl, $searchBlob] = $buildCardMeta($group))
-                                @php($plateNo = str_pad((string) ($loop->iteration + 1), 2, '0', STR_PAD_LEFT))
+                                @php
+                                    [$imageUrl, $detailUrl, $searchBlob] = $buildCardMeta($group);
+                                    $plateNo = str_pad((string) ($loop->iteration + 1), 2, '0', STR_PAD_LEFT);
+                                @endphp
                                 <article
                                     class="t4-showroom-card"
                                     data-fleet-item

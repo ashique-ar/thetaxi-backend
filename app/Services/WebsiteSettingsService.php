@@ -1159,6 +1159,8 @@ class WebsiteSettingsService
             'enable_wedding',
             'enable_corporate',
             'fleet_page_enabled',
+            'tours_enabled',
+            'tour_service_type_id',
             'tour_ai_itinerary_enabled',
             'tour_round_trip_default',
             'show_return_trip_toggle',
@@ -1180,6 +1182,8 @@ class WebsiteSettingsService
         ];
 
         $settings = $this->getMultiple($types);
+        $settings['tours_enabled'] = filter_var($settings['tours_enabled'] ?? false, FILTER_VALIDATE_BOOL);
+        $settings['tour_service_type_id'] = $settings['tour_service_type_id'] ?? null;
         $settings['tour_ai_itinerary_enabled'] = filter_var($settings['tour_ai_itinerary_enabled'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['tour_round_trip_default'] = filter_var($settings['tour_round_trip_default'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['checkout_returning_customer_lookup_enabled'] = filter_var(
@@ -1322,6 +1326,104 @@ class WebsiteSettingsService
     public function isTourService(ServiceType $service, bool $publicOnly = false): bool
     {
         return (string) $this->getTourService($publicOnly)?->id === (string) $service->id;
+    }
+
+    /**
+     * Active public vehicle-class services eligible to back Tour bookings.
+     */
+    public function getTourServiceOptions(): array
+    {
+        return ServiceType::query()
+            ->active()
+            ->where('context', 'public')
+            ->where('pricing_basis', 'vehicle_class')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (ServiceType $service) => ['id' => $service->id, 'name' => $service->name])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Validate tour booking toggle and selected service type; returns a 422 payload on failure.
+     */
+    public function validateTourBookingSettings(array $settings): ?array
+    {
+        $validator = \Illuminate\Support\Facades\Validator::make($settings, [
+            'tours_enabled' => ['sometimes', 'boolean'],
+            'tour_service_type_id' => ['sometimes', 'nullable', 'uuid', 'exists:service_types,id'],
+        ]);
+        if ($validator->fails()) {
+            return [
+                'status' => 'error',
+                'message' => 'Validation failed',
+                'errors' => $validator->errors(),
+            ];
+        }
+
+        $selectedTourServiceId = array_key_exists('tour_service_type_id', $settings)
+            ? $settings['tour_service_type_id']
+            : $this->get('tour_service_type_id');
+        $tourBookingsEnabled = array_key_exists('tours_enabled', $settings)
+            ? filter_var($settings['tours_enabled'], FILTER_VALIDATE_BOOLEAN)
+            : filter_var($this->get('tours_enabled', false), FILTER_VALIDATE_BOOLEAN);
+
+        if ($tourBookingsEnabled && empty($selectedTourServiceId)) {
+            return [
+                'status' => 'error',
+                'message' => 'Choose a vehicle-class-priced service for Tours.',
+                'errors' => ['settings.tour_service_type_id' => ['Choose a service before enabling Tours.']],
+            ];
+        }
+
+        if (! empty($selectedTourServiceId)) {
+            $tourService = ServiceType::query()
+                ->active()
+                ->where('context', 'public')
+                ->where('pricing_basis', 'vehicle_class')
+                ->find($selectedTourServiceId);
+            if (! $tourService) {
+                return [
+                    'status' => 'error',
+                    'message' => 'Tours require an active Website service with vehicle-class pricing.',
+                    'errors' => ['settings.tour_service_type_id' => ['Select an active Website service using vehicle-class pricing.']],
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Persist centralized tour booking settings to business_settings and invalidate caches.
+     */
+    public function saveTourBookingSettings(array $settings, mixed $userId): void
+    {
+        if (! array_key_exists('tours_enabled', $settings) && ! array_key_exists('tour_service_type_id', $settings)) {
+            return;
+        }
+
+        $enabled = array_key_exists('tours_enabled', $settings)
+            ? filter_var($settings['tours_enabled'], FILTER_VALIDATE_BOOLEAN)
+            : filter_var($this->get('tours_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $serviceId = array_key_exists('tour_service_type_id', $settings)
+            ? $settings['tour_service_type_id']
+            : $this->get('tour_service_type_id');
+
+        DB::transaction(function () use ($enabled, $serviceId, $userId): void {
+            BusinessSetting::updateOrCreate(
+                ['type' => 'tours_enabled'],
+                ['value' => WebsiteSetting::normalizeValue($enabled), 'updated_user_id' => $userId]
+            );
+            BusinessSetting::updateOrCreate(
+                ['type' => 'tour_service_type_id'],
+                ['value' => WebsiteSetting::normalizeValue($serviceId), 'updated_user_id' => $userId]
+            );
+        });
+
+        $this->clearCache('tours_enabled');
+        $this->clearCache('tour_service_type_id');
+        Cache::forget('sitemap');
     }
 
     /**

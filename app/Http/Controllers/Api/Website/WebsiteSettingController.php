@@ -296,6 +296,12 @@ class WebsiteSettingController extends Controller
      */
     public function getCategory(string $category): JsonResponse
     {
+        if ($category === 'booking') {
+            if ($tourError = $this->settingsService->validateTourBookingSettings($request->input('settings', []))) {
+                return response()->json($tourError, 422);
+            }
+        }
+
         try {
             $settings = $this->settingsService->getCategorySettings($category);
 
@@ -469,6 +475,12 @@ class WebsiteSettingController extends Controller
             }
         }
 
+        if ($category === 'booking') {
+            if ($tourError = $this->settingsService->validateTourBookingSettings($request->input('settings', []))) {
+                return response()->json($tourError, 422);
+            }
+        }
+
         try {
             $settings = $category === 'booking'
                 ? $this->normalizeBookingWorkflowSettings($request->settings)
@@ -503,6 +515,9 @@ class WebsiteSettingController extends Controller
 
             $updatedSettings = [];
             foreach ($settings as $type => $value) {
+                if ($category === 'booking' && in_array($type, ['tours_enabled', 'tour_service_type_id'], true)) {
+                    continue;
+                }
                 $setting = WebsiteSetting::updateOrCreate(
                     ['type' => $type],
                     [
@@ -513,6 +528,10 @@ class WebsiteSettingController extends Controller
 
                 $updatedSettings[] = new WebsiteSettingResource($setting);
                 $this->settingsService->clearCache($type);
+            }
+
+            if ($category === 'booking') {
+                $this->settingsService->saveTourBookingSettings($settings, $request->user()?->id);
             }
 
             return response()->json([
@@ -575,7 +594,10 @@ class WebsiteSettingController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => proxy_s3_urls($settings),
-            'meta' => ['theme_options' => $this->releasedThemeOptions()],
+            'meta' => [
+                'theme_options' => $this->releasedThemeOptions(),
+                'tour_service_types' => $this->settingsService->getTourServiceOptions(),
+            ],
         ]);
     }
 
@@ -693,7 +715,10 @@ class WebsiteSettingController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => proxy_s3_urls($settings),
-            'meta' => ['theme_options' => $this->releasedThemeOptions()],
+            'meta' => [
+                'theme_options' => $this->releasedThemeOptions(),
+                'tour_service_types' => $this->settingsService->getTourServiceOptions(),
+            ],
         ]);
     }
 
@@ -743,6 +768,12 @@ class WebsiteSettingController extends Controller
      */
     public function optimizeClear(Request $request): JsonResponse
     {
+        if ($category === 'booking') {
+            if ($tourError = $this->settingsService->validateTourBookingSettings($request->input('settings', []))) {
+                return response()->json($tourError, 422);
+            }
+        }
+
         try {
             Artisan::call('optimize:clear');
             $this->settingsService->clearAllCache();
