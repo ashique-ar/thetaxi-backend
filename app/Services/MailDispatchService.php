@@ -76,6 +76,11 @@ class MailDispatchService
      */
     protected function dispatch(PendingMail $pending, Mailable $mailable, bool $includeSenderReplyTo = true): void
     {
+        $mailer = config('mail.default');
+        if (!app()->environment('local', 'testing') && in_array($mailer, ['log', 'array'], true)) {
+            throw new \RuntimeException("Mail delivery is disabled because the active mailer is [{$mailer}]. Configure a delivery mailer.");
+        }
+
         if ($includeSenderReplyTo) {
             $replyTo = $this->fromAddressRecipients();
 
