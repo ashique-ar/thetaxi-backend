@@ -384,7 +384,7 @@ class DocumentController extends Controller
 
         $this->assertDocumentAccess($request, $document, 'view');
         $path = trim((string) $document->path);
-        abort_unless($path !== '' && $path !== '.' && Storage::disk($document->disk)->exists($path), Response::HTTP_NOT_FOUND);
+        abort_unless($path !== '' && $path !== '.' && Storage::disk($document->disk)->exists($path), Response::HTTP_NOT_FOUND, 'Document file is unavailable.');
         $this->audit($request, $document, 'document_downloaded');
 
         return Storage::disk($document->disk)->download($path, $document->file_name);
