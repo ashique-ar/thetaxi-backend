@@ -11,6 +11,26 @@ class FAQCategory extends BaseModel
 {
     use SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $category): void {
+            if (! $category->wasRecentlyCreated && ! $category->wasChanged(['name', 'slug', 'description', 'is_active'])) return;
+            if (! $category->is_active && ! $category->getOriginal('is_active')) return;
+            $baseUrl = rtrim((string) config('app.url'), '/');
+            $urls = [$baseUrl . '/faq'];
+            if ($category->slug) $urls[] = $baseUrl . '/faq/category/' . $category->slug;
+            if ($category->wasChanged('slug') && $category->getOriginal('slug')) $urls[] = $baseUrl . '/faq/category/' . $category->getOriginal('slug');
+            app(\App\Services\IndexNowService::class)->submit(...$urls);
+        });
+
+        static::deleted(function (self $category): void {
+            $baseUrl = rtrim((string) config('app.url'), '/');
+            $urls = [$baseUrl . '/faq'];
+            if ($category->slug) $urls[] = $baseUrl . '/faq/category/' . $category->slug;
+            app(\App\Services\IndexNowService::class)->submit(...$urls);
+        });
+    }
+
     protected $table = 'faq_categories';
 
     protected $fillable = [

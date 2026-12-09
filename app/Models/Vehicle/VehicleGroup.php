@@ -40,7 +40,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class VehicleGroup extends BaseModel
 {
-    
+    protected static function booted(): void
+    {
+        static::saved(function (self $group): void {
+            if ($group->wasRecentlyCreated || $group->wasChanged(['name', 'seo_slug', 'service_seo', 'is_active'])) {
+                app(\App\Services\IndexNowService::class)->submitVehicleGroup(
+                    (string) $group->id, (string) $group->name, $group->seo_slug, $group->service_seo ?? []
+                );
+            }
+        });
+
+        static::deleted(function (self $group): void {
+            app(\App\Services\IndexNowService::class)->submitVehicleGroup(
+                (string) $group->id, (string) $group->name, $group->seo_slug, $group->service_seo ?? []
+            );
+        });
+    }
 
     /**
      * The table associated with the model.

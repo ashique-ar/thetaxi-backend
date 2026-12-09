@@ -70,6 +70,31 @@ class Vehicle extends BaseModel
 {
     use RecordsBookingHistoryAtomically;
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $vehicle): void {
+            if (! $vehicle->wasRecentlyCreated && ! $vehicle->wasChanged(['vehicle_group_id', 'is_active', 'status', 'title', 'description', 'slug'])) return;
+
+            $groupIds = array_unique(array_filter([
+                $vehicle->vehicle_group_id,
+                $vehicle->wasChanged('vehicle_group_id') ? $vehicle->getOriginal('vehicle_group_id') : null,
+            ]));
+            foreach (VehicleGroup::whereIn('id', $groupIds)->get() as $group) {
+                app(\App\Services\IndexNowService::class)->submitVehicleGroup(
+                    (string) $group->id, (string) $group->name, $group->seo_slug, $group->service_seo ?? []
+                );
+            }
+        });
+
+        static::deleted(function (self $vehicle): void {
+            if ($group = VehicleGroup::find($vehicle->vehicle_group_id)) {
+                app(\App\Services\IndexNowService::class)->submitVehicleGroup(
+                    (string) $group->id, (string) $group->name, $group->seo_slug, $group->service_seo ?? []
+                );
+            }
+        });
+    }
+
 
     /**
      * The attributes that are mass assignable.

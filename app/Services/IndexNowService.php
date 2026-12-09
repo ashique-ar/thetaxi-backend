@@ -4,12 +4,15 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 class IndexNowService
 {
     public function submit(string ...$urls): void
     {
+        Cache::forget('sitemap:' . sha1((string) config('app.url')));
+
         $key = (string) config('services.indexnow.key');
         if (! preg_match('/^[A-Fa-f0-9-]{8,128}$/', $key) || ! $urls) {
             return;
@@ -39,5 +42,25 @@ class IndexNowService
         } catch (Throwable $exception) {
             Log::warning('IndexNow submission errored', ['host' => $host, 'error' => $exception->getMessage()]);
         }
+    }
+
+    public function submitVehicleGroup(string $id, string $name, ?string $slug, array $servicePages = []): void
+    {
+        $baseUrl = rtrim((string) config('app.url'), '/');
+        $vehicleSlug = $slug ?: \Illuminate\Support\Str::slug($name) ?: $id;
+        $urls = [$baseUrl . route('vehicle.details.seo', ['vehicleSlug' => $vehicleSlug, 'id' => $id], false)];
+
+        foreach ($servicePages as $page) {
+            if (! empty($page['is_indexable']) && ! empty($page['slug']) && ! empty($page['title'])
+                && ! empty($page['meta_description']) && ! empty($page['intro'])) {
+                $urls[] = $baseUrl . route('vehicle.details.seo', [
+                    'vehicleSlug' => $vehicleSlug,
+                    'id' => $id,
+                    'serviceSlug' => $page['slug'],
+                ], false);
+            }
+        }
+
+        $this->submit(...$urls);
     }
 }
