@@ -193,6 +193,11 @@ class SettingsCategoryService
                     ],
                     'description' => 'Twitter card type for social sharing'
                 ],
+                'seo_indexable' => [
+                    'label' => 'Allow Search Engines to Index This Site',
+                    'type' => 'toggle',
+                    'description' => 'Turn off for staging or private sites. When unset, the server SEO_INDEXABLE value remains the fallback.'
+                ],
                 'google_analytics_id' => [
                     'label' => 'Google Analytics ID',
                     'type' => 'text',

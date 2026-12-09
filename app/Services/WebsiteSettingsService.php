@@ -891,6 +891,7 @@ class WebsiteSettingsService
             'seo_og_image',
             'seo_twitter_card',
             'seo_robots',
+            'seo_indexable',
             'seo_canonical_enabled',
             'seo_schema_enabled',
             'seo_business_type',
@@ -944,6 +945,7 @@ class WebsiteSettingsService
             'seo_service_area' => 'Sri Lanka',
             'seo_price_range' => '$$',
             'seo_default_locale' => 'en_LK',
+            'seo_indexable' => filter_var(config('app.seo_indexable', true), FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false',
             'google_analytics_via_tag_manager' => 'false',
         ];
 

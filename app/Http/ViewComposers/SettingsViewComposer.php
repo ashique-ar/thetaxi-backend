@@ -51,6 +51,7 @@ class SettingsViewComposer
                     'seo_og_image',
                     'seo_twitter_card',
                     'seo_robots',
+                    'seo_indexable',
                     'seo_canonical_enabled',
                     'seo_schema_enabled',
                     'seo_business_type',

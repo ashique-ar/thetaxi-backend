@@ -361,6 +361,19 @@ class WebsiteSettingController extends Controller
             }
         }
 
+        if ($category === 'seo' && array_key_exists('seo_indexable', $request->input('settings', []))) {
+            $indexableValidator = Validator::make($request->input('settings', []), [
+                'seo_indexable' => ['required', 'boolean'],
+            ]);
+            if ($indexableValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Choose whether search engines can index this site.',
+                    'errors' => $indexableValidator->errors(),
+                ], 422);
+            }
+        }
+
         if ($category === 'seo' && array_key_exists('website_legacy_redirects', $request->input('settings', []))) {
             $rawRedirects = $request->input('settings.website_legacy_redirects');
             if ($rawRedirects !== null && $rawRedirects !== '') {

@@ -22,8 +22,19 @@ class SeoIndexableMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        
-        if (!config('app.seo_indexable', true)) {
+
+        try {
+            $indexable = app(\App\Services\WebsiteSettingsService::class)->get(
+                'seo_indexable',
+                config('app.seo_indexable', true),
+            );
+        } catch (\Throwable) {
+            $indexable = config('app.seo_indexable', true);
+        }
+
+        $indexable ??= config('app.seo_indexable', true);
+
+        if (!filter_var($indexable, FILTER_VALIDATE_BOOLEAN)) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
         
