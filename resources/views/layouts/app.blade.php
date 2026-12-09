@@ -118,7 +118,7 @@
             && !empty($settings['google_tag_manager_id']);
         $directGoogleAnalyticsId = $googleAnalyticsViaTagManager ? null : ($settings['google_analytics_id'] ?? null);
     @endphp
-    @if ($googleAnalyticsViaTagManager)
+    @if ($googleAnalyticsViaTagManager ?? false)
         <script>
             window.dataLayer = window.dataLayer || [];
             window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
