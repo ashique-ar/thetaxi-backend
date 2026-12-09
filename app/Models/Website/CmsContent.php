@@ -58,7 +58,18 @@ class CmsContent extends BaseModel
         $decoded = html_entity_decode($body, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         if ($decoded !== $body && self::containsEncodedHtmlTag($body) && self::containsHtmlTag($decoded)) {
-            return $decoded;
+            $body = $decoded;
+        }
+
+        $appUrl = parse_url((string) config('app.url'));
+        $host = strtolower((string) ($appUrl['host'] ?? ''));
+        if ($host !== '' && ! str_starts_with($host, 'www.')) {
+            $origin = ($appUrl['scheme'] ?? 'https') . '://' . $host
+                . (isset($appUrl['port']) ? ':' . $appUrl['port'] : '');
+            $pattern = '~(\bhref\s*=\s*)(["\'])https?://www\.' . preg_quote($host, '~')
+                . '(?::\d+)?((?:[/?#][^"\']*)?)(["\'])~i';
+            $body = preg_replace_callback($pattern, static fn (array $match): string =>
+                $match[1] . $match[2] . $origin . $match[3] . $match[4], $body);
         }
 
         return $body;
