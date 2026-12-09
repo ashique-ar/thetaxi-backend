@@ -1016,8 +1016,44 @@ class WebsiteSettingsService
 
         $settings = $this->getMultiple($types);
         $webxpayTypes = array_values(array_filter($types, static fn (string $type): bool => str_starts_with($type, 'webxpay_')));
+        $settings = array_replace($settings, $this->getMultiple($webxpayTypes));
 
-        return array_replace($settings, $this->getMultiple($webxpayTypes));
+        $defaults = [
+            'payment_online_enabled' => config('booking.payment_methods.online.enabled', true),
+            'payment_offline_enabled' => config('booking.payment_methods.offline.enabled', true),
+            'webxpay_enabled' => config('booking.webxpay.enabled', false),
+            'webxpay_api_url' => config('booking.webxpay.api_url'),
+            'webxpay_checkout_url' => config('booking.webxpay.checkout_url'),
+            'webxpay_return_url' => config('booking.webxpay.return_url'),
+            'webxpay_cancel_url' => config('booking.webxpay.cancel_url'),
+            'webxpay_notify_url' => config('booking.webxpay.notify_url'),
+            'webxpay_currency' => config('booking.webxpay.currency'),
+            'advance_payment_enabled' => config('booking.advance_payment.enabled', true),
+            'advance_payment_percentage' => config('booking.advance_payment.percentage', 50),
+            'advance_payment_min_amount' => config('booking.advance_payment.min_amount', 0),
+            'service_fee_enabled' => config('booking.service_fee.enabled', false),
+            'service_fee_type' => config('booking.service_fee.type', 'fixed'),
+            'service_fee_amount' => config('booking.service_fee.amount', 0),
+            'service_fee_min_amount' => config('booking.service_fee.min_amount', 0),
+            'service_fee_max_amount' => config('booking.service_fee.max_amount'),
+            'tax_enabled' => config('booking.tax.enabled', true),
+            'tax_rate' => config('booking.tax.rate', 0.18),
+            'tax_label' => config('booking.tax.label', 'Gov. Tax'),
+            'tax_description' => config('booking.tax.description', 'Government Tax'),
+            'vat_enabled' => config('booking.vat.enabled', false),
+            'vat_rate' => config('booking.vat.rate', 0),
+            'vat_label' => config('booking.vat.label', 'VAT'),
+            'vat_description' => config('booking.vat.description', 'Value Added Tax'),
+            'vat_applies_to_service_fee' => config('booking.vat.applies_to_service_fee', false),
+        ];
+
+        foreach ($defaults as $key => $value) {
+            if ($settings[$key] === null) {
+                $settings[$key] = $value;
+            }
+        }
+
+        return $settings;
     }
 
     /**
