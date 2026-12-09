@@ -208,3 +208,11 @@ Never move secrets into Angular settings or a browser-downloadable config file. 
 - Older seed migrations also contain TheTaxi message text and a Casons admin email. Do not edit those past migrations or rewrite live data blindly. Check each installation's migration history and saved settings first; if values are wrong, use a reviewed forward-only fix for the affected customer data.
 
 Run a new full crawl and mobile speed check after each release. Compare search clicks, enquiries, calls, WhatsApp clicks, and completed bookings over the next 30, 60, and 90 days. These are measures to watch, not guaranteed growth figures.
+
+## Latest local indexing setting work (2026-12-09)
+
+- Shared Laravel code now supports a per-site `seo_indexable` setting in the existing Website Settings screen. A saved database choice takes effect through `X-Robots-Tag`; when the value is missing or unreadable, the existing `SEO_INDEXABLE` server value is used. This prevents a blank setting from accidentally hiding a site from search engines.
+- The shared Angular SEO screen now has the matching toggle and explains the fallback. The change applies to all client installs using this shared product; it contains no Casons-only domain or tracking values.
+- Backend change is committed locally as `88fd9b53`; portal change is committed locally as `d0f82b66`. No changes were pushed or deployed, and no live database setting was changed.
+- Backend PHP syntax checks and both repositories' `git diff --check` passed. The production-Casons Angular build completed successfully with `ng build --configuration production-casons --output-path dist\verify-casons`.
+- The PageSpeed report URL supplied on 2026-12-09 could not be read by the report browsing tool. The performance baseline and actions listed earlier in this plan remain the source of findings; a fresh live PageSpeed comparison is still needed after release.
