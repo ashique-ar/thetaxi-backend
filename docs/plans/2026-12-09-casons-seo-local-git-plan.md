@@ -251,3 +251,9 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - This is an HTML sitemap-page crawl, not a full asset/CSS/JavaScript crawler. It does not cover every URL ever indexed by search engines or prove all booking outcomes.
 - Re-encoded the generic Theme 04 fallback footer photo as WebP quality 70 at the same 2172x724 dimensions. Local size fell from 266,666 bytes to 205,396 bytes (about 23% smaller); CMS-uploaded client footer images are unchanged. Its asset URL is already versioned by the shared asset helper, so a release changes the cache key.
 - Security headers were disabled when `security_headers_enabled` had no saved value, while the shared Angular form defaults the same setting to enabled. The production settings row is currently null. The middleware now defaults to enabled only when unset; an explicit saved `false` still opts out. HTTPS responses receive HSTS through the existing middleware, with no `includeSubDomains` flag that could affect legacy subdomains.
+
+## Git handoff (2026-12-09)
+
+- Pushed the local shared-code branches to their project remotes: backend `codex/casons-speed-and-settings` and portal `codex/casons-speed-and-settings`. Both branches were current with their fetched `main` branches at push time.
+- Nothing was merged or deployed, and no live server source was edited.
+- Remaining release work: open and review the backend pull request and portal merge request; run the release pipeline; then repeat PageSpeed, cache-header, sitemap/link, and security-header checks on production. Also verify GA4/Tag Manager events in their owner accounts, observe a real certificate renewal cycle, and measure search/enquiry/booking results over time. No booking or payment was submitted during this work.
