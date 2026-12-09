@@ -20,8 +20,8 @@ class WebsiteLegacyRedirects
 
         $path = '/' . ltrim($request->path(), '/');
         try {
-            $savedRedirects = app(\App\Services\WebsiteSettingsService::class)->get('website_legacy_redirects', '__use_legacy_config__');
-            $redirects = $savedRedirects === '__use_legacy_config__'
+            $savedRedirects = app(\App\Services\WebsiteSettingsService::class)->get('website_legacy_redirects');
+            $redirects = $savedRedirects === null || $savedRedirects === ''
                 ? config('app.legacy_redirects', [])
                 : json_decode((string) $savedRedirects, true);
         } catch (\Throwable) {
