@@ -6,6 +6,7 @@ use App\Models\Vehicle\VehicleGroup;
 use App\Models\Service\ServiceType;
 use App\Services\CartService;
 use App\Services\BookingFlowService;
+use App\Services\CurrencyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
@@ -17,11 +18,13 @@ class CartController extends Controller
 {
     protected CartService $cartService;
     protected BookingFlowService $bookingFlowService;
+    protected CurrencyService $currencyService;
 
-    public function __construct(CartService $cartService, BookingFlowService $bookingFlowService)
+    public function __construct(CartService $cartService, BookingFlowService $bookingFlowService, CurrencyService $currencyService)
     {
         $this->cartService = $cartService;
         $this->bookingFlowService = $bookingFlowService;
+        $this->currencyService = $currencyService;
     }
 
     /**
@@ -371,8 +374,8 @@ class CartController extends Controller
                         'to_time' => $toTime,
                         'pickup_location' => $pickupLocationArray,
                         'dropoff_location' => $returnLocationArray,
-                        'currency' => config('booking.base_currency', 'LKR'),
-                        'base_currency' => config('booking.base_currency', 'LKR'),
+                        'currency' => $this->currencyService->getBookingBaseCurrency(),
+                        'base_currency' => $this->currencyService->getBookingBaseCurrency(),
                         'is_preview_calculation' => true,
                     ];
 

@@ -14,6 +14,7 @@ use App\Models\Vehicle\VehiclePricing\VehiclePricingCommonRateDefinition;
 use App\Models\Vehicle\VehicleGroup;
 use App\Services\Pricing\PricingCalculationDefinitionHealthService;
 use App\Services\Pricing\PricingDefinitionOrchestrator;
+use App\Services\CurrencyService;
 use App\Services\VehiclePricingSlabConfigurationService;
 use App\Services\WebsiteSettingsService;
 use Illuminate\Http\Request;
@@ -28,7 +29,8 @@ use Illuminate\Validation\Rule;
 class VehiclePricingCalculationDefinitionController extends Controller
 {
     public function __construct(
-        private readonly PricingCalculationDefinitionHealthService $configurationHealth
+        private readonly PricingCalculationDefinitionHealthService $configurationHealth,
+        private readonly CurrencyService $currencyService
     )
     {
         $this->middleware('permission:vehicle-pricing-calculations.view')->only(['index', 'show', 'health', 'definitionHealth', 'getServiceTypes', 'getVehicleGroups', 'getAvailableVariables', 'testCalculation', 'testDefinitionCalculation', 'calculatePrice', 'getSlabRates']);
@@ -1298,7 +1300,7 @@ class VehiclePricingCalculationDefinitionController extends Controller
                     'formula' => $calculationDefinition->formula,
                     'total_price' => $calculatedPrice,
                     'calculation_result' => $calculationResult,
-                    'currency' => config('booking.base_currency', 'LKR'),
+                    'currency' => $this->currencyService->getBookingBaseCurrency(),
                 ]
             ];
 
