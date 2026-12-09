@@ -839,6 +839,11 @@ body.theme-theme-04:is(.theme-page-checkout-webxpay-callback, .theme-page-checko
 }
 
 @media (max-width: 767px) {
+    body.theme-theme-04:is(.theme-page-contact, .theme-page-inquiry) .contact-page > .container {
+        width: 100%;
+        padding-inline: 2.5vw;
+    }
+
     body.theme-theme-04:is(.theme-page-contact, .theme-page-inquiry) .contact-form > .row > [class*="col-"] {
         flex: 0 0 100%;
         width: 100%;
