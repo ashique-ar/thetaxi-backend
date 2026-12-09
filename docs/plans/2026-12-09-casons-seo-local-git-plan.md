@@ -229,3 +229,15 @@ Run a new full crawl and mobile speed check after each release. Compare search c
 - The quotation enabled/validity/approval environment keys currently have no active request-time readers in the searched app/routes tree; do not build controls for unused keys until their intended behavior is confirmed.
 - Checked the live Casons homepage HTML for the raw Blade/PHP analytics fragment shown in the screenshot. The current response does not contain that fragment. The local Blade layout also has a correctly closed `@php` block. This live check does not prove which older response or cache state produced the screenshot.
 - No additional `.env` values were removed. Database and server values were not changed.
+
+## Live customer-path check (2026-12-09)
+
+Read-only requests to production confirmed:
+
+- `/privacy-policy`, `/terms-and-conditions`, `/contact-us`, and `/self-drive-rental` each return one `301` to their live replacement. The four replacement pages return `200`.
+- HTTP apex, HTTP www, and HTTPS www each return one `301` to `https://casons.lk/`.
+- `dev.casons.lk` returns `410 Gone`.
+- `sitemap.xml` returns `200`, contains no `www.casons.lk` entries, and contains no `/tours` entry.
+- The three listed airport transfer, chauffeur, and 4x4/SUV service pages link to `https://casons.lk/checkout`; no staging hostname was found among their booking-related links.
+
+These checks confirm the sampled live paths only. They do not replace a full recrawl, browser-based booking completion, analytics event check, or certificate-renewal observation.
