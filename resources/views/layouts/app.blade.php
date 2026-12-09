@@ -52,7 +52,7 @@
     <!-- BoxIcon  CSS -->
     <link href="{{ assetVersion('assets/css/boxicons.min.css') }}" rel="stylesheet">
     <!-- AOS Animation CSS -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link href="{{ assetVersion('assets/vendor/aos/2.3.1/aos.css') }}" rel="stylesheet">
     <!--  Style CSS  -->
     <link rel="stylesheet" href="{{ assetVersion('assets/css/style.css') }}">
 
@@ -376,8 +376,8 @@ $themeContentType = request()->route('contentType');
     <script src="{{ assetVersion('assets/js/daterangepicker.min.js') }}"></script>
 
     <!-- Litepicker for better date picking with month/year selectors -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litepicker/dist/css/litepicker.css">
-    <script src="https://cdn.jsdelivr.net/npm/litepicker/dist/litepicker.js"></script>
+    <link rel="stylesheet" href="{{ assetVersion('assets/vendor/litepicker/2.0.12/litepicker.css') }}">
+    <script src="{{ assetVersion('assets/vendor/litepicker/2.0.12/litepicker.js') }}"></script>
     <link rel="stylesheet" href="{{ assetVersion('assets/css/flatpickr-custom.css') }}">
     <link rel="stylesheet" href="{{ assetVersion('assets/css/hero-shared.css') }}">
 
@@ -616,7 +616,7 @@ $themeContentType = request()->route('contentType');
     </script>
 
     <!-- AOS Animation JS -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="{{ assetVersion('assets/vendor/aos/2.3.1/aos.js') }}"></script>
     <script>
         // Initialize AOS
         AOS.init({
