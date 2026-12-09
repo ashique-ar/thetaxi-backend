@@ -257,3 +257,8 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Pushed the local shared-code branches to their project remotes: backend `codex/casons-speed-and-settings` and portal `codex/casons-speed-and-settings`. Both branches were current with their fetched `main` branches at push time.
 - Nothing was merged or deployed, and no live server source was edited.
 - Remaining release work: open and review the backend pull request and portal merge request; run the release pipeline; then repeat PageSpeed, cache-header, sitemap/link, and security-header checks on production. Also verify GA4/Tag Manager events in their owner accounts, observe a real certificate renewal cycle, and measure search/enquiry/booking results over time. No booking or payment was submitted during this work.
+
+## Release-check fixes (2026-12-09)
+
+- The backend pull request CI exposed 58 Composer advisories across 12 packages. Updated only those vulnerable packages and the minimum needed dependencies, preserving all non-vulnerable package versions. `composer audit --locked` now reports no advisories; `composer validate --strict` passes.
+- The production image build could not find Rollup's Linux musl binary because the npm lock file only recorded the Windows optional packages. Regenerated the lock with npm 11 so platform-specific optional packages for all supported build platforms are present, without changing package versions or `package.json`. `npm ci` passed in an isolated local folder on Windows. The CI Docker build must still confirm the Alpine path.
