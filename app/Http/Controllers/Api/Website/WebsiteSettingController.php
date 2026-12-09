@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -584,6 +585,10 @@ class WebsiteSettingController extends Controller
 
                 $updatedSettings[] = new WebsiteSettingResource($setting);
                 $this->settingsService->clearCache($type);
+            }
+
+            if ($category === 'seo' && array_key_exists('seo_indexable', $settings)) {
+                Cache::forget('sitemap:' . sha1((string) config('app.url')));
             }
 
             if ($category === 'booking') {

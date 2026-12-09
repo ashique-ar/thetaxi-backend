@@ -339,6 +339,16 @@ class PerformanceOptimizationService
      */
     public function generateSitemap(): string
     {
+        $settings = app(\App\Services\WebsiteSettingsService::class);
+        $indexable = $settings->get('seo_indexable', config('app.seo_indexable', true));
+        if (!filter_var($indexable ?? config('app.seo_indexable', true), FILTER_VALIDATE_BOOLEAN)) {
+            $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+                . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>';
+            Cache::put('sitemap:' . sha1((string) config('app.url')), $xml, 86400);
+
+            return $xml;
+        }
+
         $urls = collect();
 
         // Include only service pages the current customer has configured.
