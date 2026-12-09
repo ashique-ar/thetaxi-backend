@@ -48,9 +48,6 @@
 
     <!-- Swiper slider CSS -->
     <link rel="stylesheet" href="{{ assetVersion('assets/css/swiper-bundle.min.css') }}">
-    <!-- Slick slider CSS -->
-    <link rel="stylesheet" href="{{ assetVersion('assets/css/slick.css') }}">
-    <link rel="stylesheet" href="{{ assetVersion('assets/css/slick-theme.css') }}">
     <link rel="stylesheet" href="{{ assetVersion('assets/css/daterangepicker.css') }}">
     <!-- BoxIcon  CSS -->
     <link href="{{ assetVersion('assets/css/boxicons.min.css') }}" rel="stylesheet">
@@ -388,8 +385,6 @@ $themeContentType = request()->route('contentType');
     <script src="{{ assetVersion('assets/js/popper.min.js') }}"></script>
 
     <script src="{{ assetVersion('assets/js/swiper-bundle.min.js') }}"></script>
-    <script src="{{ assetVersion('assets/js/slick.js') }}"></script>
-
     <script src="{{ assetVersion('assets/js/waypoints.min.js') }}"></script>
 
     <script src="{{ assetVersion('assets/js/jquery.counterup.min.js') }}"></script>
