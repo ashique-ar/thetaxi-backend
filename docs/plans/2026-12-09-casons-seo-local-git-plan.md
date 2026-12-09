@@ -241,3 +241,11 @@ Read-only requests to production confirmed:
 - The three listed airport transfer, chauffeur, and 4x4/SUV service pages link to `https://casons.lk/checkout`; no staging hostname was found among their booking-related links.
 
 These checks confirm the sampled live paths only. They do not replace a full recrawl, browser-based booking completion, analytics event check, or certificate-renewal observation.
+
+## Full sitemap and internal-link crawl (2026-12-09)
+
+- Refetched all 69 URLs listed in the live sitemap; all returned `200`.
+- Checked 121 unique same-site anchor destinations found on those pages. No staging-host links or `cdnv3`/`cndv3` media links were found in the scanned HTML links and assets.
+- The only apparent `404` was Cloudflare's generated `/cdn-cgi/l/email-protection` email-obfuscation link, which is decoded by Cloudflare's browser script; it is not a normal customer page link. Four same-site destinations redirected: the privacy and terms legacy paths, `/about`, and `/checkout`. The checkout redirect returns an empty-cart visitor to the homepage.
+- Confirmed the homepage contains the booking form and submits search to `/booking/search`. The commercial service article buttons point to the homepage booking form, not to the old staging host. No booking search was submitted, to avoid creating production search data.
+- This is an HTML sitemap-page crawl, not a full asset/CSS/JavaScript crawler. It does not cover every URL ever indexed by search engines or prove all booking outcomes.
