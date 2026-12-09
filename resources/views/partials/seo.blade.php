@@ -8,7 +8,19 @@
     $metaDescription = $metaDescription ?? '';
     $metaKeywords = $metaKeywords ?? '';
     $ogImage = $ogImage ?? '';
-    $canonical = $canonicalUrl ?? request()->url();
+    $appUrl = parse_url((string) config('app.url'));
+    $appHost = strtolower((string) ($appUrl['host'] ?? ''));
+    $appScheme = $appUrl['scheme'] ?? 'https';
+    $appHostForUrl = str_contains($appHost, ':') ? "[{$appHost}]" : $appHost;
+    $canonicalOrigin = $appHost !== ''
+        ? $appScheme . '://' . $appHostForUrl . (isset($appUrl['port']) ? ':' . $appUrl['port'] : '')
+        : rtrim((string) config('app.url'), '/');
+    $canonicalHosts = array_values(array_filter([
+        $appHost,
+        $appHost === '' ? null : (str_starts_with($appHost, 'www.') ? substr($appHost, 4) : 'www.' . $appHost),
+        strtolower(request()->getHost()),
+    ]));
+    $canonical = $canonicalUrl ?? $canonicalOrigin . (request()->getPathInfo() ?: '/');
 
     if (!empty($model)) {
         $pageTitle = !empty($seoOverride['title']) ? $seoOverride['title'] : ($model->seo_title ?: ($model->meta_title ?: ($model->title ?: ($model->name ?: $pageTitle))));
@@ -33,6 +45,12 @@
         } elseif ($model instanceof \App\Models\Vehicle\Vehicle) {
             $canonical = route('vehicle.details', $model->id);
         }
+    }
+
+    $canonicalParts = parse_url((string) $canonical);
+    if (in_array(strtolower((string) ($canonicalParts['host'] ?? '')), $canonicalHosts, true)) {
+        $canonicalPath = $canonicalParts['path'] ?? '/';
+        $canonical = $canonicalOrigin . ($canonicalPath === '' ? '/' : '/' . ltrim($canonicalPath, '/'));
     }
 
     $siteName = $settings['site_name'] ?? ($settings['brand_name'] ?? config('app.name'));
@@ -123,7 +141,7 @@
         $businessType = in_array($settings['seo_business_type'] ?? '', $allowedBusinessTypes, true)
             ? $settings['seo_business_type']
             : 'Organization';
-        $siteUrl = url('/');
+        $siteUrl = $canonicalOrigin . '/';
         $organizationId = $siteUrl . '#organization';
         $websiteId = $siteUrl . '#website';
         $organization = array_filter([

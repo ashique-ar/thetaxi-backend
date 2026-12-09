@@ -60,6 +60,7 @@ class SettingsViewComposer
                     'seo_ai_summary',
                     'seo_ai_topics',
                     'google_analytics_id',
+                    'google_analytics_via_tag_manager',
                     'google_tag_manager_id',
                     'google_ads_id',
                     'google_ads_conversion_id',

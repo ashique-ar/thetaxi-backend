@@ -126,6 +126,7 @@ class BusinessSettingController extends Controller
             'ssl_force',
             'security_headers_enabled',
             'content_security_policy',
+            'content_security_policy_report_only',
             'rate_limiting_enabled',
             'rate_limit_per_minute',
             'maintenance_mode',

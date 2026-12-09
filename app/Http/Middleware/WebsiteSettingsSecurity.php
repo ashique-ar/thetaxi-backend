@@ -55,7 +55,10 @@ class WebsiteSettingsSecurity
 
             $csp = trim((string) ($settings['content_security_policy'] ?? ''));
             if ($csp !== '') {
-                $response->headers->set('Content-Security-Policy', $csp);
+                $header = $this->normalizeBoolean($settings['content_security_policy_report_only'] ?? null, false)
+                    ? 'Content-Security-Policy-Report-Only'
+                    : 'Content-Security-Policy';
+                $response->headers->set($header, $csp);
             }
         }
 

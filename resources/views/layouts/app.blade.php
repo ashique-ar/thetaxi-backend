@@ -113,6 +113,17 @@
         <link rel="apple-touch-icon" href="{{ url('/apple-touch-icon.png') }}" sizes="180x180">
     @endif
 
+    @php
+        $googleAnalyticsViaTagManager = filter_var($settings['google_analytics_via_tag_manager'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            && !empty($settings['google_tag_manager_id']);
+        $directGoogleAnalyticsId = $googleAnalyticsViaTagManager ? null : ($settings['google_analytics_id'] ?? null);
+    @endphp
+    @if ($googleAnalyticsViaTagManager)
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+        </script>
+    @endif
     @if (!empty($settings['google_tag_manager_id']))
         <!-- Google Tag Manager -->
         <script>
@@ -132,9 +143,9 @@
         </script>
     @endif
 
-    @if (!empty($settings['google_analytics_id']) || !empty($settings['google_ads_id']))
+    @if (!empty($directGoogleAnalyticsId) || !empty($settings['google_ads_id']))
         <!-- Google Analytics and Ads -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ !empty($settings['google_analytics_id']) ? $settings['google_analytics_id'] : $settings['google_ads_id'] }}"></script>
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ !empty($directGoogleAnalyticsId) ? $directGoogleAnalyticsId : $settings['google_ads_id'] }}"></script>
         <script>
             window.dataLayer = window.dataLayer || [];
 
@@ -142,8 +153,8 @@
                 dataLayer.push(arguments);
             }
             gtag('js', new Date());
-            @if (!empty($settings['google_analytics_id']))
-                gtag('config', @json($settings['google_analytics_id']));
+            @if (!empty($directGoogleAnalyticsId))
+                gtag('config', @json($directGoogleAnalyticsId));
             @endif
             @if (!empty($settings['google_ads_id']))
                 gtag('config', @json($settings['google_ads_id']));

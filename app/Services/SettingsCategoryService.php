@@ -199,6 +199,11 @@ class SettingsCategoryService
                     'placeholder' => 'G-XXXXXXXXXX',
                     'description' => 'Google Analytics measurement ID. If this is also configured in Google Tag Manager, avoid loading it twice.'
                 ],
+                'google_analytics_via_tag_manager' => [
+                    'label' => 'Google Analytics is managed by Tag Manager',
+                    'type' => 'toggle',
+                    'description' => 'Turn this on only after the same GA4 ID is set up in the Tag Manager container. This stops the site from loading GA4 directly.'
+                ],
                 'google_tag_manager_id' => [
                     'label' => 'Google Tag Manager ID',
                     'type' => 'text',
@@ -586,6 +591,11 @@ class SettingsCategoryService
                     'type' => 'textarea',
                     'placeholder' => "default-src 'self'; script-src 'self' 'unsafe-inline';",
                     'description' => 'CSP header content'
+                ],
+                'content_security_policy_report_only' => [
+                    'label' => 'Test Content Security Policy first',
+                    'type' => 'toggle',
+                    'description' => 'Send the policy as a warning only while checking the site in a browser.'
                 ],
                 'rate_limiting_enabled' => [
                     'label' => 'API Rate Limiting',

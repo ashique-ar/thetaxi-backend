@@ -95,6 +95,7 @@ class WebsiteSettingsService
         'ssl_force',
         'security_headers_enabled',
         'content_security_policy',
+        'content_security_policy_report_only',
         'rate_limiting_enabled',
         'rate_limit_per_minute',
         'maintenance_mode',
@@ -899,6 +900,7 @@ class WebsiteSettingsService
             'seo_ai_summary',
             'seo_ai_topics',
             'google_analytics_id',
+            'google_analytics_via_tag_manager',
             'google_tag_manager_id',
             'google_ads_id',
             'google_ads_conversion_id',
@@ -940,6 +942,7 @@ class WebsiteSettingsService
             'seo_service_area' => 'Sri Lanka',
             'seo_price_range' => '$$',
             'seo_default_locale' => 'en_LK',
+            'google_analytics_via_tag_manager' => 'false',
         ];
 
         foreach ($defaults as $key => $value) {
@@ -1022,6 +1025,7 @@ class WebsiteSettingsService
             'ssl_force',
             'security_headers_enabled',
             'content_security_policy',
+            'content_security_policy_report_only',
             'rate_limiting_enabled',
             'rate_limit_per_minute',
             'maintenance_mode',

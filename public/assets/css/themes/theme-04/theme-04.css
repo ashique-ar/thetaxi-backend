@@ -1652,6 +1652,12 @@ body.theme-theme-04 .t4-footer__cta {
     background: linear-gradient(90deg, rgba(11, 20, 24, .88), rgba(11, 20, 24, .35)), var(--t4-footer-image, url('/assets/img/theme-04-footer-journey.png')) center / cover;
 }
 
+@supports (background-image: image-set(url('/assets/img/theme-04-footer-journey.webp') type('image/webp'))) {
+    body.theme-theme-04 .t4-footer__cta {
+        background: linear-gradient(90deg, rgba(11, 20, 24, .88), rgba(11, 20, 24, .35)), var(--t4-footer-image, image-set(url('/assets/img/theme-04-footer-journey.webp') type('image/webp'), url('/assets/img/theme-04-footer-journey.png') type('image/png'))) center / cover;
+    }
+}
+
 body.theme-theme-04 .t4-footer__cta-inner {
     display: flex;
     width: min(100% - (2 * var(--t4-gutter)), var(--t4-content));
