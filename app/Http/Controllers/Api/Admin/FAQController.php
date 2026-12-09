@@ -7,6 +7,7 @@ use App\Models\Website\FAQ;
 use App\Models\Website\FAQCategory;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class FAQController extends Controller
@@ -76,6 +77,7 @@ class FAQController extends Controller
         $validated['is_active'] = $validated['is_active'] ?? true;
 
         $faq = FAQ::create($validated);
+        $this->clearPublicHomepageCache();
         $faq->load('category');
 
         return response()->json([
@@ -111,6 +113,7 @@ class FAQController extends Controller
         ]);
 
         $faq->update($validated);
+        $this->clearPublicHomepageCache();
         $faq->load('category');
 
         return response()->json([
@@ -125,6 +128,7 @@ class FAQController extends Controller
     public function destroy(FAQ $faq): JsonResponse
     {
         $faq->delete();
+        $this->clearPublicHomepageCache();
 
         return response()->json([
             'message' => 'FAQ deleted successfully'
@@ -151,6 +155,7 @@ class FAQController extends Controller
                 'is_featured' => $faqData['is_featured'] ?? false,
             ]);
         }
+        $this->clearPublicHomepageCache();
 
         return response()->json([
             'message' => 'FAQs updated successfully'
@@ -187,5 +192,10 @@ class FAQController extends Controller
                 'total_categories' => $categories,
             ]
         ]);
+    }
+
+    private function clearPublicHomepageCache(): void
+    {
+        Cache::forget('homepage_complete_data:' . sha1((string) config('app.url')));
     }
 }

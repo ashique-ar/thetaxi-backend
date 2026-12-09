@@ -10,6 +10,7 @@ use App\Http\Resources\Website\CmsContentTypeResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Cache;
 
 class CmsContentTypeController extends Controller
 {
@@ -59,6 +60,7 @@ class CmsContentTypeController extends Controller
         $data = $request->validated();
         $data['created_user_id'] = $request->user()->id;
         $type = CmsContentType::create($data);
+        $this->clearPublicHomepageCache();
 
         return response()->json([
             'status' => 'success',
@@ -85,6 +87,7 @@ class CmsContentTypeController extends Controller
         }
         $data['updated_user_id'] = $request->user()->id;
         $cms_content_type->update($data);
+        $this->clearPublicHomepageCache();
 
         return response()->json([
             'status' => 'success',
@@ -99,10 +102,16 @@ class CmsContentTypeController extends Controller
             return response()->json(['message' => 'Move or delete child content types before deleting this parent.'], 422);
         }
         $cms_content_type->delete();
+        $this->clearPublicHomepageCache();
 
         return response()->json([
             'status' => 'success',
             'message' => 'Content type deleted'
         ]);
+    }
+
+    private function clearPublicHomepageCache(): void
+    {
+        Cache::forget('homepage_complete_data:' . sha1((string) config('app.url')));
     }
 }
