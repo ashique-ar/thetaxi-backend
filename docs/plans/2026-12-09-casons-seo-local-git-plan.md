@@ -13,21 +13,34 @@ The product is used by Casons, TheTaxi, and customers in other countries. Shared
 
 | Item | Current result |
 | --- | --- |
-| Main website address | All four main address versions reach `https://casons.lk`. `http://www.casons.lk` takes two redirects and should be reduced to one. |
+| Main website address | Fresh redirect-chain check after the Cloudflare rule: apex HTTP and both www versions reach `https://casons.lk` in one redirect; apex HTTPS is direct. |
 | Staging site | `dev.casons.lk` returns 410. Three key service pages checked no longer link to it. |
 | Old legal/contact/self-drive links | Privacy, terms, contact, and self-drive links reach working pages. |
-| Sitemap | 68 links use the main HTTPS address. The broken `/tours` page is no longer listed. |
+| Sitemap | Fresh check: all 69 sitemap links use the main HTTPS address and all 69 returned 200 without redirects. The broken `/tours` page is not listed. This checks sitemap URLs only, not every page link on the site. |
 | Shared SEO and tracking changes | The shared SEO template uses each site's configured address. Optional GA4-through-Tag-Manager support defaults off. These changes are in the server checkout at the reported commit; verify the live page and each customer's settings. |
 | Shared security and speed changes | Per-site CSP report-only support, a smaller default Theme 04 footer image, delayed Maps loading on location-field focus, and one-year caching for versioned CSS/JavaScript are in the server checkout at the reported commit. Browser and booking checks are still needed. |
 | Shared customer-isolation changes | CORS and Sanctum use each installation's `APP_URL` and `PORTAL_URL`, with optional per-site extra hosts. Shared source no longer lists TheTaxi, Casons, or Casons staging domains. New corporate accounts no longer inherit a TheTaxi notification address. |
 | Shared admin-seeder safety | The optional admin seeder has no Casons email or fixed password. It only creates an account when that installation supplies a valid email and a password of at least 16 characters. Existing admin accounts are not changed. |
-| Shared code release | Local Git, GitHub `origin`, and the Casons server all report commit `1dca9738` (`feat: update environment configuration and enhance admin seeder safety`). This commit is live on the Casons server. Do not describe these code changes as local-only anymore. |
+| Shared code release | Local Git, GitHub `origin`, and the Casons server all report commit `173f4482`, including the fix for the leaked Blade line. This commit is live on the Casons server. Do not describe these backend changes as local-only anymore. |
 | Casons portal setting | `PORTAL_URL=https://dash.casons.lk` is set on the server, and Laravel reports that effective value. A dated `.env` backup was made before the change. No application source was edited directly on the server. |
 | Live CORS check | The API preflight allows `https://dash.casons.lk`; it does not return an allow-origin header for `https://dev.casons.lk` or `https://thetaxi.lk`. Laravel's live CORS and Sanctum settings contain Casons hosts and localhost only. |
 | Server PHP | Casons runs PHP 8.5 through its web service. The default command-line `php` is PHP 8.3 and fails the app's PHP requirement; use `php8.5 artisan` for server checks. |
-| Old pages | `/ride_now` and `/tours` still return 404. The owner must choose where they should go. |
-| Speed | The homepage still says `no-cache, private`; Cloudflare reports `DYNAMIC`. Do not cache all pages until booking and form sessions are safe. |
-| Tracking | The page loads a direct Google tag and Google Tag Manager. Check the Tag Manager account to confirm whether both send the same page view. |
+| Live page error | On 9 December, the home and key pages briefly returned 500 and showed part of a Blade template. The cause was an inline PHP assignment in the shared page layout. It was changed to a normal PHP block in commit `173f4482`; the server now reports that commit, the home page returns 200, and the template text is no longer visible. |
+| Key-page recheck | Privacy, terms, contact, and self-drive return 200. `/ride_now` and `/tours` still return 404 and need approved destinations. `dev.casons.lk` returns 410. |
+| Live analytics check | The public GTM container contains the same GA4 ID as the former direct site tag. I turned on Casons' existing `google_analytics_via_tag_manager` database setting through the backend service. A fresh live HTML check finds the GTM container and no direct GA4 ID. Still check a page view and booking event in Tag Manager Preview or GA4 DebugView. |
+| Angular analytics setting | The shared portal now has the `google_analytics_via_tag_manager` switch in the Analytics form. It is committed in portal commit `4fda619e`; the Casons production-casons Angular build completed locally. Confirm this portal commit is included in the next normal release before relying on the switch in production. |
+| Versioned asset cache | Apache `headers_module` and `rewrite_module` are enabled, and the deployed `.htaccess` contains the one-year cache rule for versioned CSS/JS. A fresh versioned CSS request returned `Cache-Control: public, max-age=31536000, immutable`; Cloudflare reported `EXPIRED` on that request. The PageSpeed report found several unversioned assets with four-hour browser caching. |
+| Local shared speed change | The shared layout now uses the existing `assetVersion()` helper for its first-party CSS and JavaScript files, so the server's existing long-cache rule can apply. The change is local and unreleased; after the normal release, check generated URLs and response headers. No Casons domain, ID, or other client value was added. |
+| Cloudflare TLS and certificate | `Always Use HTTPS` is on. Cloudflare has an active managed edge certificate through 16 January 2027 and a backup through 16 February 2027. The origin has a valid Let's Encrypt certificate through 9 March 2027. Its daily Certbot timer is active, and a `certbot renew --dry-run` check passed on 9 December. The zone default is `Full`; an active Configuration Rule applies `Full (strict)` to `casons.lk`, `www`, `dev`, `dash`, and `fleet`. The origin certificate covers those hosts, but not the old `cdnv3` and `cndv2` media hosts. |
+| Cloudflare rules | One active Single Redirect now matches the exact `www.casons.lk` host and sends HTTP and HTTPS requests to HTTPS apex with a 301, keeping the path and query string. The active Page Rule sends `cdnv3.casons.lk` to SSL Flexible for its S3 website origin. The active Full (strict) Configuration Rule was reviewed and covers the main website and its portal/fleet hosts. Four Cache Rules only bypass cache for Reverb WebSocket paths on `dev` and the main site. |
+| Cloudflare security options | Minimum TLS is still TLS 1.0, HSTS is off, and TLS 1.3 is on. Check older devices and all subdomains before raising the minimum TLS version or enabling HSTS. |
+| Old media hosts | `https://cdnv3.casons.lk/` returns 200, but this does not prove all old image files work. `https://cndv2.casons.lk/` timed out during the check. Keep the S3 links and Cloudflare Page Rule until the listed image paths are checked and replaced. |
+| Server log secret issue | The same server's Apache log showed a neighboring Casons fleet app printing its database connection details. The local code fix removes those debug log lines in four Casons code copies; none of those changes has been deployed. Treat the database password as exposed: rotate it through the approved database and server configuration process, update every app that shares it, then check logs again. Do not copy that secret into this plan or a ticket. |
+| Internal link crawl | A fresh read-only crawl of all 69 sitemap pages found 163 unique same-site anchor URLs: all sitemap pages returned 200, no staging links were found, and 162 anchor URLs returned 200. The one other URL was Cloudflare's generated `/cdn-cgi/l/email-protection` path, which is not a normal site page. |
+| Old pages | `/ride_now` and `/tours` still return 404 and do not appear in the sitemap or the links found in the crawl. The owner must choose where they should go. |
+| Mobile speed | The supplied PageSpeed report (9 December, 11:28) gives mobile performance 45, Core Web Vitals failed, LCP 3.6 s, INP 241 ms, CLS 0, FCP 3.0 s, and TTFB 2.1 s. It shows 3.78 MB total transfer, 2.05 s possible render-blocking savings, 1.1 MB image savings, 843 KiB cache savings, 137 KiB unused CSS, 340 KiB unused JavaScript, and 5.4 s main-thread work. SEO score is 100. A separate local Chrome trace found 1.74 s TTFB and a late LCP image. Do not cache all pages until booking and form sessions are safe. |
+| Booking flow check | The live homepage has six booking forms. Each submits by GET to the site's `/booking/search` route with its own service type. No staging URL appears in the 69-page link crawl. Do not submit a real booking or payment as part of a read-only check. |
+| Tracking | The live page now loads Google Tag Manager without the direct GA4 tag. Tag Manager Preview or GA4 DebugView still needs to confirm one page view and the expected booking/enquiry events. |
 | Security headers | The homepage check did not show the expected security headers. |
 | Old images | The report found 5 missing files and incorrect file types for many files on `cdnv3`. Check them before changing or closing that media host. |
 
@@ -94,8 +107,10 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 
 - The Apache rules in the server checkout cache versioned CSS and JavaScript files for one year. Confirm Apache `mod_rewrite` and `mod_headers` are enabled; this cache rule is skipped if `mod_headers` is missing.
 - Enable security headers per Casons website after review. Content Security Policy report-only mode warns in the browser without blocking the page; it does not send reports to our server by itself.
-- Check server response time, PHP worker health, database load, backups, and logs before changing shared server limits.
-- Fix image file types in the separate S3/CDN storage. Keep working image links until replacements are ready.
+- The latest mobile report shows high server response time, render-blocking CSS/JavaScript, oversized images, and short caching on unversioned static files. Check server response time, PHP worker health, database load, backups, and logs before changing shared server limits or adding page caching.
+- Use shared code and existing per-site media settings to serve correctly sized mobile and desktop images. Do not replace a client's banner with new content without an approved image.
+- Version static assets consistently so the existing one-year cache rule applies; verify the live response headers after release.
+- The shared base layout now versions its first-party CSS/JavaScript references with the existing helper. This local change still needs normal review, release, and live response-header verification.
 
 **Done when:** booking still works for guests and signed-in users; page speed improves in a new mobile check; no private page is served from a public cache.
 
@@ -120,10 +135,68 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 - Do not change database structure for SEO unless a real product need is found. If new fields are needed, add a reviewed, reversible migration in Git.
 - Keep Cloudflare, Apache, PHP, and S3 changes separate from app code. Record the setting, owner, backup, check, and rollback step before applying it.
 
+## Angular settings and fewer environment values
+
+The shared Angular admin portal already has Website Settings and Business Settings screens, and the Casons production portal is served from `casons-portal/browser`. The Website Settings screen has GA4 and GTM ID fields and now includes the backend's `google_analytics_via_tag_manager` choice (portal commit `4fda619e`). Continue using these shared screens and existing settings APIs and permissions. Do not build Casons-only switches into shared Angular code.
+
+The separate `casons-new/dashboard-casons` project has a System Settings page whose load and save methods are still placeholders and whose production API address is different from the current Casons site. Do not rely on that page to save anything. First confirm whether it is still used; if it is, point it to the supported Casons API and connect it to the same backend settings APIs, or retire it in favor of the shared portal. Avoid maintaining two settings systems.
+
+The first environment-file review found booking, fee, tax/VAT, advance-payment, quotation, and base-currency values in `config/booking.php`. Several have matching website/business settings already. Before moving them, trace which checkout and payment code reads the environment value first; a wrong fee, tax, or payment option can change real customer charges. Keep WebXPay passwords, merchant secrets, callback secrets, and API credentials in server configuration.
+
+The shared Angular portal also has per-build values for the API address, media path, Maps key, search-indexing flag, WebSocket host/port/key, and route service address. Treat these as deployment values, not business settings. The WebSocket key and Maps key are public in a browser bundle, so protect them with provider-side restrictions; never put private credentials in Angular code. A per-installation runtime config may reduce rebuilds, but only after the deploy script and allowed-host checks are reviewed.
+
+**Angular work to manage settings for every client:**
+
+1. Keep the existing shared Website Settings and Business Settings pages as the control panel. Add controls only where the backend already supports saving and using that setting; where no backend setting exists, implement and review the backend validation and migration before showing a control.
+2. Group controls by task so staff can find them: Website and brand, SEO and legal pages, Analytics, Booking and payments, and Business rules. Show save errors and permission limits using the existing portal patterns.
+3. The Analytics group includes direct GA4 versus GTM mode, GA4 ID, GTM ID, and verification codes. Explain that the selected ID must be configured in the customer's Google account. The portal cannot prove what tags that account fires; confirm using Tag Manager Preview or DebugView.
+4. Before rollout, verify each control against its backend setting key, input validation, permission, audit history, cache refresh, and the code path that reads it. Check that changing one client setting cannot change another client's database or site.
+5. Release the Angular and backend changes through the normal shared Git release. Check Casons, TheTaxi, and a non-production customer installation before broad rollout. Do not switch on newly moved booking charges for a client without confirming its current prices and checkout totals.
+
+**Put in the Angular settings screens and customer database:**
+
+- Brand name, logos, colors, contact details, language, currency, and time zone.
+- Search titles, descriptions, canonical/indexing choices, social images, and legal page text.
+- Analytics mode, GA4 ID, Tag Manager ID, ad IDs, and verification codes. Show a warning when direct GA4 and GTM may both send page views; the screen cannot inspect a customer's GTM account.
+- Booking choices, service visibility, booking notices, and approved legacy redirects.
+- Other changeable business choices that already have a website/business setting definition in the backend.
+
+Use the existing per-setting permissions, input checks, and audit history. Group settings by task, show which save failed, and avoid exposing settings to users who can only view the page. Check the Angular form and the backend setting definitions together so every displayed setting actually saves and takes effect.
+
+**Reduce `.env` values in safe groups, not in one bulk move:**
+
+| Keep in `.env` or server/deploy config | Candidate for Angular-managed client settings (after checking current readers) |
+| --- | --- |
+| Database, mail, storage, payment-provider, callback, encryption, signing, and API secrets; `APP_KEY`; private credentials | Brand and contact details, language, time zone, default currency, SEO text, analytics IDs/mode, social images, legal content, approved redirects, and business rules already supported by settings |
+| Server ports, queue/cache/session drivers, worker limits, Redis/Reverb server credentials, environment name, debug mode, deployment paths, and values needed to boot before the database is available | Booking/payment choices, fee/tax/VAT labels and rates, deposit/advance rules, quotation rules, minimum-distance defaults, and similar customer choices only after tracing checkout, receipts, reports, and old records; several may already have matching settings |
+| Provider endpoints and public keys where an environment-specific endpoint is required; keep private keys and credentials secret | Notification titles and customer-facing wording only when the client should control them and the backend already reads a tenant-scoped setting |
+
+Public Angular deployment addresses (API/media/WebSocket hosts), route service URLs, Maps browser key, and indexing flag are build-time environment values today. They are not secrets just because they are in environment files. Consider a small per-installation runtime config to reduce separate Angular builds only after checking hosting paths, allowed-host/CORS rules, fallback behavior, and the release process. Restrict browser API keys at the provider; never expose private credentials in this config or Angular bundle.
+
+Never move secrets into Angular settings or a browser-downloadable config file. Keep `.env` for secrets, server operation, and boot-time configuration. The goal is fewer client business choices in `.env`, not an empty `.env`.
+
+**Move values in small steps:**
+
+1. Make a value-by-value inventory: setting name, files/services that read it, secret or not, client-specific or server-wide, current value source, and safe fallback. Do not put actual secrets in the inventory.
+2. First move only client choices with an existing validated database setting and a working Angular control. For values with no matching setting, agree on the behavior and add a shared backend setting, validation, migration, and Angular control in Git.
+3. Keep the old environment/config value as a fallback while installations move. Read database settings at runtime through the existing settings service; do not call `env()` directly from request-time application code.
+4. Try one non-production installation, then compare its public pages, booking quote, tax/fee breakdown, payment path, admin control, and rollback behavior with the old configuration.
+5. Roll out client by client through Git. Copy the current value into each client's own database before enabling database-first behavior. Keep a backup and record the old value without exposing secrets.
+6. Remove an environment variable only after all supported installations use the database setting, deployment files no longer need it, logs show no fallback reads, and rollback is still possible. Refresh Laravel's cached config only when an environment value actually changes.
+
+**Done when:** the same shared Angular release lets each customer manage the agreed business settings; changes save to that customer's database and affect only that customer's site; secrets remain outside the UI; booking prices stay correct; and old customer installs keep working during upgrade. Track how many client/business values remain in `.env` after each safe migration.
+
 ## What is still unknown
 
-- A new full crawl has not been run since the fixes.
+- A crawl of all sitemap pages and their same-site anchor links was run: 69 pages and 163 unique same-site links were checked; no staging links were found. It does not inspect every image, script, CSS file, or external link, so media assets still need a separate crawl.
 - Search Console, Bing, and analytics account results were not in the report pack.
+- Tag Manager Preview and GA4 DebugView have not been run; confirm one page view and the expected booking/enquiry events there.
+- A Cloudflare Single Redirect was added and verified in the dashboard. A fresh live test confirmed `www` redirects to apex in one host redirect and preserves a query string. The Page Rule for `cdnv3` is known and may be needed until those old S3 image links are replaced.
+- Cloudflare's active Configuration Rule was opened: it applies `Full (strict)` for the main site, `www`, `dev`, `dash`, and `fleet` hosts. The zone default remains `Full` because the old media hosts need separate handling.
+- Certbot's renewal dry run passed, but an actual scheduled certificate renewal has not yet been observed.
+- It has not yet been confirmed whether the separate Casons dashboard project is still used; its System Settings page currently contains placeholder load/save code.
+- No environment values have been moved into the database yet. First make the value-by-value inventory above; keeping server secrets in `.env` is required.
+- PHP syntax checks passed for the four local Casons credential-log fixes. They are local Git changes only and have not been deployed; old server logs still require credential rotation and review.
 - Every `cdnv3` image and every outside link has not been checked live.
 - A real booking or payment has not been completed as part of these checks.
 - A previous database migration may have filled corporate booking notification lists with `info@thetaxi.lk`. Review those existing rows separately for each customer before changing them; no database rows were changed here.

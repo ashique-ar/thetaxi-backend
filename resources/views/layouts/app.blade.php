@@ -8,27 +8,27 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <!-- Bootstrap CSS -->
-    <link href="{{ asset('assets/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/bootstrap.min.css') }}" rel="stylesheet">
     @if (request()->routeIs('point-to-point'))
-        <link href="{{ asset('assets/css/jquery-ui.css') }}" rel="stylesheet">
+        <link href="{{ assetVersion('assets/css/jquery-ui.css') }}" rel="stylesheet">
     @endif
     <!-- Bootstrap Icon CSS -->
-    <link href="{{ asset('assets/css/bootstrap-icons.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/bootstrap-icons.css') }}" rel="stylesheet">
     <!-- CSS -->
-    <link href="{{ asset('assets/css/animate.min.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/animate.min.css') }}" rel="stylesheet">
     <!-- FancyBox CSS -->
-    <link href="{{ asset('assets/css/jquery.fancybox.min.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/jquery.fancybox.min.css') }}" rel="stylesheet">
 
-    <link href="{{ asset('assets/css/nice-select.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/nice-select.css') }}" rel="stylesheet">
 
     <!-- Swiper slider CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/swiper-bundle.min.css') }}">
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/swiper-bundle.min.css') }}">
     <!-- Slick slider CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/slick.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/slick-theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/daterangepicker.css') }}">
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/slick.css') }}">
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/slick-theme.css') }}">
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/daterangepicker.css') }}">
     <!-- BoxIcon  CSS -->
-    <link href="{{ asset('assets/css/boxicons.min.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/boxicons.min.css') }}" rel="stylesheet">
     <!-- AOS Animation CSS -->
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     <!--  Style CSS  -->
@@ -348,10 +348,10 @@ $themeContentType = request()->route('contentType');
 
     @include(theme_partial('footer'))
 
-    <script src="{{ asset('assets/js/jquery-3.7.1.min.js') }}"></script>
-    <script src="{{ asset('assets/js/jquery-ui.js') }}"></script>
-    <script src="{{ asset('assets/js/moment.min.js') }}"></script>
-    <script src="{{ asset('assets/js/daterangepicker.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/jquery-3.7.1.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/jquery-ui.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/moment.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/daterangepicker.min.js') }}"></script>
 
     <!-- Litepicker for better date picking with month/year selectors -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/litepicker/dist/css/litepicker.css">
@@ -359,24 +359,24 @@ $themeContentType = request()->route('contentType');
     <link rel="stylesheet" href="{{ assetVersion('assets/css/flatpickr-custom.css') }}">
     <link rel="stylesheet" href="{{ assetVersion('assets/css/hero-shared.css') }}">
 
-    <script src="{{ asset('assets/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('assets/js/popper.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/bootstrap.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/popper.min.js') }}"></script>
 
-    <script src="{{ asset('assets/js/swiper-bundle.min.js') }}"></script>
-    <script src="{{ asset('assets/js/slick.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/swiper-bundle.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/slick.js') }}"></script>
 
-    <script src="{{ asset('assets/js/waypoints.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/waypoints.min.js') }}"></script>
 
-    <script src="{{ asset('assets/js/jquery.counterup.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/jquery.counterup.min.js') }}"></script>
 
-    <script src="{{ asset('assets/js/wow.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/wow.min.js') }}"></script>
     <!-- Nice Select JS -->
-    <script src="{{ asset('assets/js/jquery.nice-select.min.js') }}"></script>
-    <script src="{{ asset('assets/js/gsap.min.js') }}"></script>
-    <script src="{{ asset('assets/js/ScrollTrigger.min.js') }}"></script>
-    <script src="{{ asset('assets/js/jquery.fancybox.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/jquery.nice-select.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/gsap.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/ScrollTrigger.min.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/jquery.fancybox.min.js') }}"></script>
 
-    <script src="{{ asset('assets/js/select-dropdown.js') }}"></script>
+    <script src="{{ assetVersion('assets/js/select-dropdown.js') }}"></script>
     <script src="{{ assetVersion('assets/js/custom.js') }}"></script>
     @if (theme_asset('script'))
         <script src="{{ assetVersion(theme_asset('script')) }}"></script>
