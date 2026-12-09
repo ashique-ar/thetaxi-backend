@@ -51,8 +51,11 @@
         return $default;
     };
 
-    // Resolve current tab code
-    $currentTabCodeRaw = (string) $getSearchProp('service_type', $defaultTabCode);
+    // Resolve a caller-selected tab without overriding submitted search values.
+    $requestedTabCode = request()->query('service_type');
+    $requestedTabCode = is_string($requestedTabCode) ? $requestedTabCode : $defaultTabCode;
+    $currentTabCodeRaw = $getSearchProp('service_type', $requestedTabCode);
+    $currentTabCodeRaw = is_scalar($currentTabCodeRaw) ? (string) $currentTabCodeRaw : $defaultTabCode;
     $currentTabCode = $currentTabCodeRaw;
 
     if (!$bookingTabsByCode->has($currentTabCode)) {
