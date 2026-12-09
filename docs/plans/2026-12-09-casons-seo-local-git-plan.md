@@ -269,4 +269,5 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 ## Latest PageSpeed and manual release direction (2026-12-09)
 
 - Opened the mobile report supplied in chat. Lighthouse performance score is 45. Field metrics remain LCP 3.6 s, INP 241 ms, CLS 0, FCP 3.0 s, and TTFB 2.1 s for Nov 10–Dec 7, 2026. The report confirms speed is still an open item; it does not prove the local hero/cache improvements are live.
+- Code review found that saving the legacy redirect field blank would stop the older server redirect list from working. Backend commit `55ed7d4e` now falls back to the existing server list when the database value is blank; PHP syntax check passed.
 - Release direction is manual Git-based deployment: no Docker or CI jobs. Backend pulls happen only after review/integration into the release branch. Angular is built locally and its static output is published using the existing deployment instructions. Production remains unchanged in this continuation.
