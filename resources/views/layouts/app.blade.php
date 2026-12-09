@@ -7,6 +7,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    @if (request()->routeIs('home'))
+        @php
+            $heroSlides = get_hero_slides($settings);
+            $firstHeroSlide = $heroSlides[0] ?? null;
+            $heroPreload = $firstHeroSlide
+                ? ($firstHeroSlide['type'] === 'video' ? ($firstHeroSlide['poster'] ?? null) : ($firstHeroSlide['desktop'] ?? null))
+                : null;
+            $mobileHeroPreload = $firstHeroSlide && $firstHeroSlide['type'] === 'image'
+                ? ($firstHeroSlide['mobile'] ?? null)
+                : null;
+        @endphp
+        @if ($mobileHeroPreload)
+            <link rel="preload" as="image" href="{{ s3_asset($mobileHeroPreload) }}" media="(max-width: 767px)" fetchpriority="high">
+            <link rel="preload" as="image" href="{{ s3_asset($heroPreload) }}" media="(min-width: 768px)" fetchpriority="high">
+        @elseif ($heroPreload)
+            <link rel="preload" as="image" href="{{ s3_asset($heroPreload) }}" fetchpriority="high">
+        @endif
+    @endif
+
     <!-- Bootstrap CSS -->
     <link href="{{ assetVersion('assets/css/bootstrap.min.css') }}" rel="stylesheet">
     @if (request()->routeIs('point-to-point'))

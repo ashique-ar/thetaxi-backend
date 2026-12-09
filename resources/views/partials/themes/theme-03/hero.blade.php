@@ -1,5 +1,5 @@
 @php
-    $heroSlides = get_hero_slides($settings);
+    $heroSlides = $heroSlides ?? get_hero_slides($settings);
     $slideCount = count($heroSlides);
     $firstSlide = $heroSlides[0] ?? null;
     $firstHighlight = $firstSlide ? $firstSlide['caption'] : '';
