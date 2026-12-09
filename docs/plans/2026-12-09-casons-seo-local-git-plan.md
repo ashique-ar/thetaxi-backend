@@ -21,6 +21,8 @@ The product is used by Casons, TheTaxi, and customers in other countries. Shared
 | Local tracking work | The shared settings now include an optional choice to run GA4 through Tag Manager. It defaults off, so existing customer sites keep their current setup. This change is local and is not released. |
 | Local security work | The shared security settings now allow each site to test its Content Security Policy in warning-only mode before enforcing it. This change is local and is not released. |
 | Local image work | The shared Theme 04 default footer image now has a WebP copy at about 0.26 MB instead of 2.71 MB on browsers that support WebP. The original PNG remains as a fallback. A customer-set footer image can still be large and needs its own check. This change is local and is not released. |
+| Local Maps work | The booking form now waits until a customer focuses a location field before requesting the external Maps script. The form’s existing location suggestions still initialize at page load. This change is local and is not released. |
+| Local static-file cache work | The public Apache rules now give a one-year cache only to existing CSS/JavaScript files with the app’s version query. Dynamic pages and unversioned files are not covered. This change is local and is not released. |
 | Old pages | `/ride_now` and `/tours` still return 404. The owner must choose where they should go. |
 | Speed | The homepage still says `no-cache, private`; Cloudflare reports `DYNAMIC`. Do not cache all pages until booking and form sessions are safe. |
 | Tracking | The page loads a direct Google tag and Google Tag Manager. Check the Tag Manager account to confirm whether both send the same page view. |
@@ -45,11 +47,11 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 - Keep page links, canonical tags, and sitemap addresses based on each site’s configured address. The canonical-tag change is now in the local project; review and release it through Git after checking customer sites.
 - Make the sitemap list only published pages that should appear in search.
 - Make shared templates avoid broken links and repeated page headings where possible.
-- Keep client-specific redirects in the site’s redirect settings when available. Do not add Casons-only paths to shared code.
+- Keep client-specific redirects out of shared code. The app already reads each site's `WEBSITE_LEGACY_REDIRECTS` value from its environment file and redirects only old page requests to approved internal paths. Set the value for Casons only after the owner chooses destinations; refresh Laravel's cached config if enabled, then check the final 301 links. No database change is needed for these redirects.
 
 **Casons settings and content:**
 
-- Decide whether `/ride_now` and `/tours` should be restored or sent to a useful page.
+- Decide whether `/ride_now` and `/tours` should be restored or sent to a useful page. Add approved targets in Casons' `WEBSITE_LEGACY_REDIRECTS`; keep these values in that site's environment settings, not shared source code.
 - Check the missing social images and the 5 missing `cdnv3` files. Replace only with approved files.
 - Check the old outside images and replace the 8 failed links with Casons-approved images.
 - Keep `/cdn-cgi/l/email-protection` separate from normal broken pages; it is a Cloudflare-generated email link and needs a specific check.
@@ -81,15 +83,14 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 
 **Shared code, changed locally:**
 
-- Reduce the large images, load maps only when a customer opens the booking fields, remove repeated page requests, and set image sizes in page templates.
-- Use the existing security header setting on each site. Start its Content Security Policy in warning-only mode and check maps, payments, and booking tools before enforcing it.
-- Use the new warning-only Content Security Policy option while checking the site in a browser. This option does not collect reports on a server by itself.
+- Reduce large images, request the Maps script only after a customer focuses a location field, remove repeated page requests, and set image sizes in page templates.
+- Use the existing security header setting on each site. Start its Content Security Policy in warning-only mode and check maps, payments, and booking tools before enforcing it. The browser warns without blocking the page; this option does not send reports to our server by itself.
 - Make page caching opt-in for public pages only. Never cache signed-in pages, booking sessions, private forms, or payment pages.
 
 **Casons Cloudflare/server settings, after review:**
 
-- Cache versioned static files for longer.
-- Add security headers per Casons website. Start Content Security Policy in report-only mode, which records problems without blocking the page.
+- The local Apache rules now cache versioned CSS and JavaScript files for one year after Git release. Confirm Apache `mod_rewrite` and `mod_headers` are enabled; this cache rule is skipped if `mod_headers` is missing.
+- Enable security headers per Casons website after review. Content Security Policy report-only mode warns in the browser without blocking the page; it does not send reports to our server by itself.
 - Check server response time, PHP worker health, database load, backups, and logs before changing shared server limits.
 - Fix image file types in the separate S3/CDN storage. Keep working image links until replacements are ready.
 

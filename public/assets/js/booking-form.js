@@ -68,6 +68,7 @@
     const state = {
         currentService: "airport_transfers",
         mapsLoaded: false,
+        mapsRequested: false,
         useLeafletFallback: false,
         customTourDestinations: [],
         routeWaypoints: [],
@@ -89,7 +90,7 @@
             setupDateTimePickers();
             setupFormAnimations();
             initializeLocationPlaceholderExamples();
-            loadMapsAPI();
+            initializeLocationSearch();
             if (window.requestIdleCallback) {
                 window.requestIdleCallback(initializeDatePickers, { timeout: 1500 });
             } else {
@@ -720,6 +721,9 @@
      * Load Maps API with fallback
      */
     function loadMapsAPI() {
+        if (state.mapsRequested || state.mapsLoaded) return;
+        state.mapsRequested = true;
+
         const injectScript = (apiKey) => {
             if (!apiKey) {
                 console.warn("Google Maps API key not configured, using fallback location search");
@@ -911,6 +915,8 @@
                 // coordinates until a new autocomplete result is selected.
                 input.addEventListener('focus', function () {
                     try {
+                        loadMapsAPI();
+
                         // Remove inline error while user is actively editing
                         removeInlineError(this);
 
