@@ -2338,6 +2338,7 @@ body.theme-theme-04 .t4-error-page__card p {
     body.theme-theme-04 {
         --t4-section: 64px;
         --t4-hero-height: 480px;
+        --t4-gutter: 2.5vw;
     }
 
     body.theme-theme-04 .t4-hero {
