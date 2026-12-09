@@ -4,12 +4,29 @@ namespace App\Services;
 
 use App\Models\Website\CmsContent;
 use App\Models\Website\CmsContentType;
+use Illuminate\Support\Facades\Cache;
 
 class HomepageCmsSections
 {
     public function __construct(private WebsiteSettingsService $settings) {}
 
     public function load(): array
+    {
+        // shortcut: direct database edits can be stale for five minutes; clear this cache after supported CMS writes.
+        return Cache::remember(self::cacheKey(), now()->addMinutes(5), fn () => $this->resolve());
+    }
+
+    public static function clearCache(): void
+    {
+        Cache::forget(self::cacheKey());
+    }
+
+    private static function cacheKey(): string
+    {
+        return 'homepage_cms_sections:' . sha1((string) config('app.url'));
+    }
+
+    private function resolve(): array
     {
         $saved = $this->settings->get('homepage_cms_sections');
         if ($saved === null) {

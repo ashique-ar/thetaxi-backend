@@ -776,6 +776,9 @@ class WebsiteSettingsService
         Cache::forget('global_settings_flattened');
         Cache::forget('global_settings_flattened_global');
         Cache::forget('active_theme_setting');
+        if ($type === 'homepage_cms_sections') {
+            HomepageCmsSections::clearCache();
+        }
         if ($type === 'default_currency') {
             Cache::forget('display_currencies_for_views');
             Cache::forget('global_currency_data');
@@ -790,6 +793,7 @@ class WebsiteSettingsService
         Cache::forget('global_settings_flattened');
         Cache::forget('global_settings_flattened_global');
         Cache::forget('active_theme_setting');
+        HomepageCmsSections::clearCache();
 
         if (method_exists(Cache::getStore(), 'getRedis')) {
             $pattern = self::CACHE_PREFIX . '*';

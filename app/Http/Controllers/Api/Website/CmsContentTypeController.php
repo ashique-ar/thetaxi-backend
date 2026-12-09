@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Api\Website;
 
 use App\Http\Controllers\Controller;
-use App\Models\Website\CmsContentType;
 use App\Http\Requests\Website\CmsContentType\CreateCmsContentTypeRequest;
 use App\Http\Requests\Website\CmsContentType\UpdateCmsContentTypeRequest;
 use App\Http\Resources\Website\CmsContentTypeResource;
+use App\Models\Website\CmsContentType;
+use App\Services\HomepageCmsSections;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -113,5 +114,6 @@ class CmsContentTypeController extends Controller
     private function clearPublicHomepageCache(): void
     {
         Cache::forget('homepage_complete_data:' . sha1((string) config('app.url')));
+        HomepageCmsSections::clearCache();
     }
 }
