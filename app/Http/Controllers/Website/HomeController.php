@@ -15,8 +15,14 @@ class HomeController extends Controller
      */
     public function index(\App\Services\HomepageVehicleSections $vehicleSections, \App\Services\HomepageCmsSections $cmsSections, \App\Services\WebsiteSettingsService $settings): View
     {
-        // CRITICAL: Cache everything with LONG expiry to avoid repeated database hits
-        $homeData = $this->getCompleteHomeData();
+        // Cache public content briefly; request-specific booking values are added after the cache read.
+        // shortcut: homepage content can be stale for five minutes; add targeted invalidation if editors need instant updates.
+        $homeData = Cache::remember(
+            'homepage_complete_data:' . sha1((string) config('app.url')),
+            now()->addMinutes(5),
+            fn () => $this->getCompleteHomeData(),
+        );
+        $homeData['search'] = clone $homeData['search'];
         try {
             $homeData['tourBookingEnabled'] = $settings->getTourService(true) !== null;
         } catch (\Throwable) {

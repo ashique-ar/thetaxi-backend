@@ -361,6 +361,36 @@ class WebsiteSettingController extends Controller
             }
         }
 
+        if ($category === 'seo' && array_key_exists('website_legacy_redirects', $request->input('settings', []))) {
+            $rawRedirects = $request->input('settings.website_legacy_redirects');
+            if ($rawRedirects !== null && $rawRedirects !== '') {
+                $redirectObject = is_string($rawRedirects) && strlen($rawRedirects) <= 10000
+                    ? json_decode($rawRedirects)
+                    : null;
+                $redirects = is_object($redirectObject) ? (array) $redirectObject : null;
+                $isSafePath = static fn ($path) => is_string($path)
+                    && strlen($path) <= 2048
+                    && str_starts_with($path, '/')
+                    && !str_starts_with($path, '//')
+                    && !str_contains($path, '\\')
+                    && !preg_match('/[\x00-\x20?#]/', $path);
+                $invalidRedirect = !is_array($redirects) || count($redirects) > 50;
+                foreach ($redirects ?? [] as $source => $target) {
+                    if (!$isSafePath($source) || !$isSafePath($target) || $source === $target || array_key_exists($target, $redirects)) {
+                        $invalidRedirect = true;
+                        break;
+                    }
+                }
+                if ($invalidRedirect) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Use up to 50 same-site path redirects in a JSON object. Do not map a path to itself or another redirect path.',
+                        'errors' => ['settings.website_legacy_redirects' => ['Check the redirect paths and JSON format.']],
+                    ], 422);
+                }
+            }
+        }
+
         if ($category === 'booking' && array_key_exists('feature_hr_attendance_ingestion_enabled', $request->input('settings', []))) {
             $this->attendanceActivation->assertCanEnable(
                 $request->user(), 'feature_hr_attendance_ingestion_enabled', $request->input('settings.feature_hr_attendance_ingestion_enabled'),

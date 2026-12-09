@@ -216,6 +216,12 @@ class SettingsCategoryService
                     'placeholder' => 'Project ID',
                     'description' => 'Optional. Leave blank to disable Microsoft Clarity for this website.'
                 ],
+                'website_legacy_redirects' => [
+                    'label' => 'Legacy URL Redirects',
+                    'type' => 'textarea',
+                    'placeholder' => '{"/old-page":"/new-page"}',
+                    'description' => 'Optional JSON map of old same-site paths to approved new same-site paths.'
+                ],
                 'facebook_pixel_id' => [
                     'label' => 'Facebook Pixel ID',
                     'type' => 'text',

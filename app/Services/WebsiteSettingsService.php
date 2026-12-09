@@ -903,6 +903,7 @@ class WebsiteSettingsService
             'google_analytics_via_tag_manager',
             'google_tag_manager_id',
             'microsoft_clarity_id',
+            'website_legacy_redirects',
             'google_ads_id',
             'google_ads_conversion_id',
             'google_ads_conversion_label',
