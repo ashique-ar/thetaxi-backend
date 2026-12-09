@@ -1182,6 +1182,8 @@ class WebsiteSettingsService
             'checkout_customer_verification_resend_seconds',
             'enable_whatsapp_quote_requests',
             'booking_base_currency',
+            'booking_default_minimum_km',
+            'booking_search_expiry_hours',
             'tax_enabled',
             'tax_rate',
             'tax_label',
@@ -1231,6 +1233,14 @@ class WebsiteSettingsService
         ];
 
         $settings = $this->getMultiple($types);
+        $minimumKm = $settings['booking_default_minimum_km'] ?? config('booking.default_minimum_km', 1);
+        $settings['booking_default_minimum_km'] = is_numeric($minimumKm)
+            ? (float) $minimumKm
+            : (float) config('booking.default_minimum_km', 1);
+        $searchExpiryHours = $settings['booking_search_expiry_hours'] ?? config('booking.search_expiry_hours', 0);
+        $settings['booking_search_expiry_hours'] = is_numeric($searchExpiryHours)
+            ? max(0, (int) $searchExpiryHours)
+            : (int) config('booking.search_expiry_hours', 0);
         $settings['tours_enabled'] = filter_var($settings['tours_enabled'] ?? false, FILTER_VALIDATE_BOOL);
         $settings['tour_service_type_id'] = $settings['tour_service_type_id'] ?? null;
         $settings['tour_ai_itinerary_enabled'] = filter_var($settings['tour_ai_itinerary_enabled'] ?? true, FILTER_VALIDATE_BOOL);

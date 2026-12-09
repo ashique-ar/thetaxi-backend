@@ -1267,7 +1267,7 @@ trait BookingSubmissionTrait
                 'final_price' => (float) data_get($activity->meta, 'final_price', 0),
                 'reason' => $activity->detail,
                 'changed_by' => data_get($activity->meta, 'changed_by_name'),
-                'currency' => data_get($activity->meta, 'currency', config('booking.base_currency', 'LKR')),
+                'currency' => data_get($activity->meta, 'currency') ?? $this->currencyService->getBookingBaseCurrency(),
                 'changed_at' => $activity->event_at?->toIso8601String(),
             ])->values();
 
@@ -1317,7 +1317,7 @@ trait BookingSubmissionTrait
                 'final_price' => $finalPrice,
                 'changed_by' => Auth::id(),
                 'changed_by_name' => trim((string) (Auth::user()?->full_name ?: Auth::user()?->email)),
-                'currency' => $item->currency ?: config('booking.base_currency', 'LKR'),
+                'currency' => $item->currency ?: $this->currencyService->getBookingBaseCurrency(),
             ],
             'event_at' => now(),
         ]);

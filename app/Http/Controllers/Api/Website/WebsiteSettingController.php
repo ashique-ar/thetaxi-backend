@@ -610,11 +610,17 @@ class WebsiteSettingController extends Controller
 
     private function validateBookingLookupSetting(string $type, mixed $value): void
     {
-        if ($type !== 'checkout_returning_customer_lookup_enabled') {
+        $rules = match ($type) {
+            'checkout_returning_customer_lookup_enabled' => ['required', 'boolean'],
+            'booking_default_minimum_km' => ['required', 'numeric', 'min:0', 'max:5000'],
+            'booking_search_expiry_hours' => ['required', 'integer', 'min:0', 'max:8760'],
+            default => null,
+        };
+        if ($rules === null) {
             return;
         }
 
-        Validator::make(['value' => $value], ['value' => ['required', 'boolean']])->validate();
+        Validator::make(['value' => $value], ['value' => $rules])->validate();
     }
 
     /**

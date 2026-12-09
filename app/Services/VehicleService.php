@@ -188,7 +188,7 @@ class VehicleService
 
             return [
                 'base_amount' => $pricing['base_amount'] ?? $pricing['summary']['subtotal'] ?? 0,
-                'currency' => $pricing['currency'] ?? 'LKR',
+                'currency' => $pricing['currency'] ?? $this->currencyService->getBookingBaseCurrency(),
                 'service_type' => $params['service_type'],
                 'duration_info' => ['days' => $params['duration_days']],
                 'includes_driver' => $this->includesDriver($params['service_type']),
@@ -198,9 +198,10 @@ class VehicleService
             ];
         } catch (\Exception $e) {
             // Do not advertise a made-up fare when no pricing rule applies.
+            // shortcut: if the settings store cannot be read, use the configured currency fallback.
             return [
                 'base_amount' => 0,
-                'currency' => config('booking.base_currency', 'LKR'),
+                'currency' => rescue(fn () => $this->currencyService->getBookingBaseCurrency(), (string) config('booking.base_currency', ''), false),
                 'service_type' => $params['service_type'],
                 'includes_driver' => $this->includesDriver($params['service_type']),
                 'includes_fuel' => $this->includesFuel($params['service_type']),
@@ -252,20 +253,21 @@ class VehicleService
 
             return [
                 'base_amount' => $pricing['base_amount'] ?? $pricing['summary']['subtotal'] ?? 0,
-                'currency' => $pricing['currency'] ?? 'LKR',
+                'currency' => $pricing['currency'] ?? $this->currencyService->getBookingBaseCurrency(),
                 'includes_driver' => $this->includesDriver($params['service_type']),
                 'includes_fuel' => $this->includesFuel($params['service_type']),
                 'total_amount' => $pricing['summary']['total'] ?? $pricing['total_amount'] ?? $pricing['base_amount'] ?? 0,
                 'breakdown' => $pricing['breakdown'] ?? $pricing['base_pricing']['breakdown'] ?? []
             ];
         } catch (\Exception $e) {
-            // Fallback pricing if service fails
+            // Do not advertise a made-up fare when no pricing rule applies.
+            // shortcut: if the settings store cannot be read, use the configured currency fallback.
             return [
-                'base_amount' => 15000,
-                'currency' => config('booking.base_currency', 'LKR'),
+                'base_amount' => 0,
+                'currency' => rescue(fn () => $this->currencyService->getBookingBaseCurrency(), (string) config('booking.base_currency', ''), false),
                 'includes_driver' => $this->includesDriver($params['service_type']),
                 'includes_fuel' => $this->includesFuel($params['service_type']),
-                'total_amount' => 15000,
+                'total_amount' => 0,
                 'breakdown' => []
             ];
         }

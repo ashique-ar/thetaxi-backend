@@ -57,6 +57,8 @@ class BusinessSettingController extends Controller
         ],
         'booking' => [
             'booking_base_currency',
+            'booking_default_minimum_km',
+            'booking_search_expiry_hours',
             'booking_approvals_enabled',
             'booking_approval_steps',
             'approval_manual_discount_enabled',
@@ -236,6 +238,8 @@ class BusinessSettingController extends Controller
             $timingValidator = Validator::make($request->input('settings', []), [
                 'customer_portal_booking_advance_hours' => ['sometimes', 'nullable', 'integer'],
                 'corporate_portal_booking_advance_hours' => ['sometimes', 'nullable', 'numeric'],
+                'booking_default_minimum_km' => ['sometimes', 'numeric', 'min:0', 'max:5000'],
+                'booking_search_expiry_hours' => ['sometimes', 'integer', 'min:0', 'max:8760'],
                 'feature_vehicle_return_management_enabled' => ['sometimes', 'boolean'],
                 'feature_gate_pass_enabled' => ['sometimes', 'boolean'],
                 'gate_pass_approval_required' => ['sometimes', 'boolean'],
@@ -263,7 +267,7 @@ class BusinessSettingController extends Controller
             if ($timingValidator->fails()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Portal booking advance values must be numeric.',
+                    'message' => 'Booking timing, expiry, and minimum-distance settings are invalid.',
                     'errors' => $timingValidator->errors(),
                 ], 422);
             }

@@ -94,15 +94,6 @@ return [
     ],
 
     /**
-     * Quotation Configuration
-     */
-    'quotation' => [
-        'enabled' => env('BOOKING_QUOTATION_ENABLED', true),
-        'validity_days' => env('BOOKING_QUOTATION_VALIDITY_DAYS', 7),
-        'require_approval' => env('BOOKING_QUOTATION_REQUIRE_APPROVAL', true),
-    ],
-
-    /**
      * Search expiry - 0 disables expiry. Set in hours.
      */
     'search_expiry_hours' => env('BOOKING_SEARCH_EXPIRY_HOURS', 0),

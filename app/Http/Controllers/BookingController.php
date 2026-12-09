@@ -7,6 +7,7 @@ use App\Services\CurrencyService;
 use App\Services\DiscountService;
 use App\Services\MailDispatchService;
 use App\Services\PublicInquirySpamProtection;
+use App\Services\WebsiteSettingsService;
 use App\Models\Booking\BookingItem;
 use App\Models\BookingSearch;
 use App\Models\BookingFormTab;
@@ -30,19 +31,22 @@ class BookingController extends Controller
     protected DiscountService $discountService;
     protected MailDispatchService $mailDispatchService;
     protected PublicInquirySpamProtection $spamProtection;
+    protected WebsiteSettingsService $websiteSettingsService;
 
     public function __construct(
         BookingFlowService $bookingFlowService,
         CurrencyService $currencyService,
         DiscountService $discountService,
         MailDispatchService $mailDispatchService,
-        PublicInquirySpamProtection $spamProtection
+        PublicInquirySpamProtection $spamProtection,
+        WebsiteSettingsService $websiteSettingsService
     ) {
         $this->bookingFlowService = $bookingFlowService;
         $this->currencyService = $currencyService;
         $this->discountService = $discountService;
         $this->mailDispatchService = $mailDispatchService;
         $this->spamProtection = $spamProtection;
+        $this->websiteSettingsService = $websiteSettingsService;
     }
 
     /**
@@ -1122,7 +1126,7 @@ class BookingController extends Controller
             }
 
             // Check if search is expired (configurable in hours; 0 = disabled)
-            $expiryHours = config('booking.search_expiry_hours', 0);
+            $expiryHours = $this->websiteSettingsService->getBookingSettings()['booking_search_expiry_hours'];
             if ($expiryHours > 0 && $searchTimestamp && Carbon::parse($searchTimestamp)->diffInHours(now()) > $expiryHours) {
                 return redirect()->route('home')
                     ->with('warning', 'Your search has expired. Please start a new search for updated prices.');
@@ -1288,7 +1292,7 @@ class BookingController extends Controller
         $searchParams = $searchContext['search_params'] ?? session()->get('current_search_params');
         $searchTimestamp = $searchContext['search_timestamp'] ?? session()->get('search_timestamp');
         $pricingContext = $searchContext['pricing_context'] ?? session()->get('pricing_context');
-        $expiryHours = config('booking.search_expiry_hours', 0);
+        $expiryHours = $this->websiteSettingsService->getBookingSettings()['booking_search_expiry_hours'];
 
         if (!$searchParams || ($expiryHours > 0 && $searchTimestamp
             && Carbon::parse($searchTimestamp)->diffInHours(now()) > $expiryHours)) {
@@ -1303,7 +1307,7 @@ class BookingController extends Controller
         $vehicles = $this->transformResultsForPublicView($groups ?? [], $searchParams, $pricingContext);
         $this->rememberPublicVehicleSearchPricing((string) session('session_id'), $searchParams, $vehicles);
         $cards = collect($vehicles)->map(function ($vehicle) {
-            $pricing = $vehicle['pricing_info'] ?? ['base_amount' => 0, 'currency' => 'LKR'];
+            $pricing = $vehicle['pricing_info'] ?? ['base_amount' => 0, 'currency' => $this->currencyService->getBookingBaseCurrency()];
             $availability = [
                 'available' => $vehicle['available_count'] ?? 0,
                 'total' => $vehicle['total_count'] ?? 0,
@@ -1413,7 +1417,7 @@ class BookingController extends Controller
             $formattedPricing = !empty($pricingInfo) ? [
                 'base_amount' => $pricingInfo['base_amount'] ?? 0,
                 'total_amount' => $pricingInfo['total_amount'] ?? $pricingInfo['base_amount'] ?? 0,
-                'currency' => $pricingInfo['currency'] ?? 'LKR',
+                'currency' => $pricingInfo['currency'] ?? $this->currencyService->getBookingBaseCurrency(),
                 'breakdown' => $pricingInfo['breakdown'] ?? [],
                 'distance_details' => $distanceDetails,
                 'duration_info' => array_merge($pricingInfo['duration_info'] ?? [], [
@@ -1552,7 +1556,7 @@ class BookingController extends Controller
         return [
             'base_amount' => $pricing['base_pricing']['total_amount'] ?? 0,
             'total_amount' => $pricing['summary']['total_amount'] ?? 0,
-            'currency' => $pricing['currency'] ?? 'LKR',
+            'currency' => $pricing['currency'] ?? $this->currencyService->getBookingBaseCurrency(),
             'duration' => $pricing['duration'] ?? [],
             'breakdown' => $this->getPublicPriceBreakdown($pricing),
             'includes' => $pricing['base_pricing']['includes'] ?? [],
@@ -1648,7 +1652,7 @@ class BookingController extends Controller
                 'success' => true,
                 'cart_items' => $cartDetails,
                 'total_amount' => $total,
-                'currency' => session('currency', 'LKR'),
+                'currency' => $this->currencyService->getSelectedCurrency(),
                 'item_count' => count($cartDetails)
             ]);
 
@@ -2431,7 +2435,7 @@ class BookingController extends Controller
                     ->where('code', $request->service_type)
                     ->value('name')
                 ?? ucwords(str_replace(['_', '-'], ' ', $request->service_type));
-            $selectedCurrency = strtoupper(trim((string) $this->currencyService->getSelectedCurrency())) ?: 'LKR';
+            $selectedCurrency = $this->currencyService->getSelectedCurrency();
             $extraKmRateLabel = \App\Helpers\BookingLinkHelper::quotationExtraKmRateLabel(
                 [],
                 $selectedCurrency,

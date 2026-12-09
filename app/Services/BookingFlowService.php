@@ -81,6 +81,7 @@ class BookingFlowService
     private array $routeDistanceCache = [];
 
     private ?bool $includeGarageDistanceForPricing = null;
+    private ?float $configuredDefaultMinimumKm = null;
 
     /** Reuse pricing metadata while ranking groups in one availability request. */
     private array $availabilityPricingDefinitionCache = [];
@@ -6131,7 +6132,10 @@ class BookingFlowService
         }
 
         if ($serviceType !== null && $minimumKm === null) {
-            $configuredMinimumKm = (float) config('booking.default_minimum_km', 1);
+            $configuredMinimumKm = $this->configuredDefaultMinimumKm ??= (float) (
+                app(WebsiteSettingsService::class)->getBookingSettings()['booking_default_minimum_km']
+                ?? config('booking.default_minimum_km', 1)
+            );
             if ($configuredMinimumKm > 0) {
                 $minimumKm = $configuredMinimumKm;
                 $inputs['minimum_km'] = $minimumKm;
