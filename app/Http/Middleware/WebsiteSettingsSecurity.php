@@ -40,7 +40,7 @@ class WebsiteSettingsSecurity
 
         $response = $next($request);
 
-        if ($this->normalizeBoolean($settings['security_headers_enabled'] ?? null, false)) {
+        if ($this->normalizeBoolean($settings['security_headers_enabled'] ?? null, true)) {
             $response->headers->set('X-Content-Type-Options', 'nosniff');
             $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
             $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
