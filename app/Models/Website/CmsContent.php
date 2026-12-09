@@ -46,6 +46,33 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CmsContent extends BaseModel
 {
+    protected static function booted(): void
+    {
+        static::saved(function (self $content): void {
+            if (! $content->wasRecentlyCreated && ! $content->wasChanged(['title', 'slug', 'body', 'excerpt', 'status', 'is_active', 'published_at', 'cms_content_type_id'])) {
+                return;
+            }
+            $wasOrIsPublished = ($content->status === 'published' && $content->is_active && $content->published_at && ! $content->published_at->isFuture())
+                || ($content->getOriginal('status') === 'published' && $content->getOriginal('is_active'));
+            if (! $wasOrIsPublished) return;
+
+            $type = $content->contentType()->value('slug') ?: 'blog';
+            $baseUrl = rtrim((string) config('app.url'), '/');
+            $urls = ["{$baseUrl}/{$type}/{$content->slug}"];
+            if ($content->wasChanged('slug') && $content->getOriginal('slug')) {
+                $urls[] = "{$baseUrl}/{$type}/{$content->getOriginal('slug')}";
+            }
+            app(\App\Services\IndexNowService::class)->submit(...$urls);
+        });
+
+        static::deleted(function (self $content): void {
+            if ($content->status === 'published' && $content->is_active) {
+                $type = $content->contentType()->value('slug') ?: 'blog';
+                app(\App\Services\IndexNowService::class)->submit(rtrim((string) config('app.url'), '/') . "/{$type}/{$content->slug}");
+            }
+        });
+    }
+
     /**
      * Decode HTML that was pasted or saved as entities so rich CMS content renders as markup.
      */

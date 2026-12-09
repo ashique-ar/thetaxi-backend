@@ -75,6 +75,12 @@ Route::post('/booking/feedback/{booking}', [CustomerBookingFeedbackController::c
     ->middleware(['signed', 'throttle:10,1'])->whereUuid('booking')->name('booking.feedback.store');
 
 // Dynamic robots.txt based on SEO_INDEXABLE environment variable
+Route::get('/{indexNowKey}.txt', function (string $indexNowKey) {
+    abort_unless(hash_equals((string) config('services.indexnow.key'), $indexNowKey), 404);
+
+    return response($indexNowKey, 200)->header('Content-Type', 'text/plain');
+})->where('indexNowKey', '[A-Fa-f0-9-]{8,128}')->name('indexnow.key');
+
 Route::get('/robots.txt', function () {
     $indexable = config('app.seo_indexable', true);
     

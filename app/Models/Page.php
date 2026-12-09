@@ -14,6 +14,27 @@ class Page extends BaseModel
 {
     use HasUuids, SoftDeletes, LogsActivity;
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $page): void {
+            if ($page->wasRecentlyCreated || $page->wasChanged(['title', 'slug', 'content', 'excerpt', 'status', 'visibility', 'is_active', 'published_at'])) {
+                if (! $page->isPubliclyAccessible() && ! ($page->getOriginal('status') === 'published' && $page->getOriginal('visibility') === 'public' && $page->getOriginal('is_active'))) return;
+                $baseUrl = rtrim((string) config('app.url'), '/');
+                $urls = [$baseUrl . '/' . $page->slug];
+                if ($page->wasChanged('slug') && $page->getOriginal('slug')) {
+                    $urls[] = $baseUrl . '/' . $page->getOriginal('slug');
+                }
+                app(\App\Services\IndexNowService::class)->submit(...$urls);
+            }
+        });
+
+        static::deleted(function (self $page): void {
+            if ($page->visibility === 'public' && $page->status === 'published') {
+                app(\App\Services\IndexNowService::class)->submit(rtrim((string) config('app.url'), '/') . '/' . $page->slug);
+            }
+        });
+    }
+
     protected $fillable = [
         'title',
         'slug',

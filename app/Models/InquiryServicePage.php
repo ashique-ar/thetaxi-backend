@@ -8,6 +8,26 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InquiryServicePage extends BaseModel
 {
+    protected static function booted(): void
+    {
+        static::saved(function (self $page): void {
+            if (($page->wasRecentlyCreated || $page->wasChanged(['name', 'slug', 'content', 'status', 'is_active', 'seo_title', 'seo_description']))
+                && (($page->status === 'published' && $page->is_active)
+                    || ($page->getOriginal('status') === 'published' && $page->getOriginal('is_active')))) {
+                $baseUrl = rtrim((string) config('app.url'), '/');
+                $urls = [$baseUrl . '/services/' . $page->slug];
+                if ($page->wasChanged('slug') && $page->getOriginal('slug')) $urls[] = $baseUrl . '/services/' . $page->getOriginal('slug');
+                app(\App\Services\IndexNowService::class)->submit(...$urls);
+            }
+        });
+
+        static::deleted(function (self $page): void {
+            if ($page->status === 'published' && $page->is_active) {
+                app(\App\Services\IndexNowService::class)->submit(rtrim((string) config('app.url'), '/') . '/services/' . $page->slug);
+            }
+        });
+    }
+
     protected $fillable = [
         'service_type_id',
         'inquiry_form_id',
