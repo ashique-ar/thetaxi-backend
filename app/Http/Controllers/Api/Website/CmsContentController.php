@@ -11,6 +11,7 @@ use App\Http\Resources\Website\CmsContentResource;
 use App\Models\User;
 use App\Models\Website\CmsContent;
 use App\Models\Website\CmsContentType;
+use App\Services\HomepageCmsSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -282,6 +283,7 @@ class CmsContentController extends Controller
     private function clearPublicCmsCaches(): void
     {
         Cache::forget('homepage_complete_data:' . sha1((string) config('app.url')));
+        HomepageCmsSections::clearCache();
         Cache::forget('header_services');
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
         Cache::forget('service_pages');
