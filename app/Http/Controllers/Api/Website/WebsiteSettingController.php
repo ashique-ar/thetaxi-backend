@@ -348,6 +348,19 @@ class WebsiteSettingController extends Controller
             }
         }
 
+        if ($category === 'seo' && array_key_exists('microsoft_clarity_id', $request->input('settings', []))) {
+            $clarityValidator = Validator::make($request->input('settings', []), [
+                'microsoft_clarity_id' => ['nullable', 'string', 'max:32', 'regex:/^[a-zA-Z0-9]*$/'],
+            ]);
+            if ($clarityValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Enter a valid Microsoft Clarity project ID or leave it blank.',
+                    'errors' => $clarityValidator->errors(),
+                ], 422);
+            }
+        }
+
         if ($category === 'booking' && array_key_exists('feature_hr_attendance_ingestion_enabled', $request->input('settings', []))) {
             $this->attendanceActivation->assertCanEnable(
                 $request->user(), 'feature_hr_attendance_ingestion_enabled', $request->input('settings.feature_hr_attendance_ingestion_enabled'),

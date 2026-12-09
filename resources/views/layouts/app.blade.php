@@ -608,18 +608,20 @@ $themeContentType = request()->route('contentType');
 
     <!-- Popup Display Engine JS -->
     <script src="{{ assetVersion('assets/js/popup-display.js') }}"></script>
-    <script type="text/javascript">
-        (function (c, l, a, r, i, t, y) {
-            c[a] = c[a] || function () {
-                (c[a].q = c[a].q || []).push(arguments)
-            };
-            t = l.createElement(r);
-            t.async = 1;
-            t.src = "https://www.clarity.ms/tag/" + i;
-            y = l.getElementsByTagName(r)[0];
-            y.parentNode.insertBefore(t, y);
-        })(window, document, "clarity", "script", "urik1btltn");
-    </script>
+    @if (!empty($settings['microsoft_clarity_id']))
+        <script>
+            (function (c, l, a, r, i, t, y) {
+                c[a] = c[a] || function () {
+                    (c[a].q = c[a].q || []).push(arguments)
+                };
+                t = l.createElement(r);
+                t.async = 1;
+                t.src = "https://www.clarity.ms/tag/" + i;
+                y = l.getElementsByTagName(r)[0];
+                y.parentNode.insertBefore(t, y);
+            })(window, document, "clarity", "script", @json($settings['microsoft_clarity_id']));
+        </script>
+    @endif
     @stack('scripts')
 
     @php($floatingWhatsappNumber = preg_replace('/[^0-9]/', '', $settings['company_whatsapp'] ?? $settings['footer_whatsapp_number'] ?? $settings['company_phone'] ?? ''))

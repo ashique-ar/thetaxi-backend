@@ -210,6 +210,12 @@ class SettingsCategoryService
                     'placeholder' => 'GTM-XXXXXXX',
                     'description' => 'Google Tag Manager container ID. Configure Google Analytics here or directly, but avoid configuring the same measurement ID in both.'
                 ],
+                'microsoft_clarity_id' => [
+                    'label' => 'Microsoft Clarity Project ID',
+                    'type' => 'text',
+                    'placeholder' => 'Project ID',
+                    'description' => 'Optional. Leave blank to disable Microsoft Clarity for this website.'
+                ],
                 'facebook_pixel_id' => [
                     'label' => 'Facebook Pixel ID',
                     'type' => 'text',
