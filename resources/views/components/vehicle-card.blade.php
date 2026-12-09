@@ -591,7 +591,7 @@
                             <h5 class="vehicle-gallery-title" id="vehicleGalleryTitle"></h5>
                             <button type="button" class="vehicle-gallery-close" data-bs-dismiss="modal" aria-label="Close"><i class="bi bi-x-lg"></i></button>
                             <button type="button" class="vehicle-gallery-nav vehicle-gallery-prev" aria-label="Previous photo"><i class="bi bi-chevron-left"></i></button>
-                            <img class="vehicle-gallery-image" alt="">
+                            <img class="vehicle-gallery-image" alt="{{ $vehicle['name'] ?? $vehicle->name ?? 'Vehicle' }} photo">
                             <button type="button" class="vehicle-gallery-nav vehicle-gallery-next" aria-label="Next photo"><i class="bi bi-chevron-right"></i></button>
                             <div class="vehicle-gallery-count" aria-live="polite"></div>
                         </div>

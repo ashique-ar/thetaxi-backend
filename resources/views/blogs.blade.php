@@ -25,7 +25,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/default-blog.jpg" alt="">
+                            <img src="assets/img/default-blog.jpg" alt="Travel inspiration article">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -50,7 +50,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/home3/blog-img2.jpg" alt="">
+                            <img src="assets/img/home3/blog-img2.jpg" alt="Travel stories and destination inspiration">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -75,7 +75,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/home3/blog-img3.jpg" alt="">
+                            <img src="assets/img/home3/blog-img3.jpg" alt="Summer beach destination inspiration">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -99,7 +99,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/innerpages/blog-img3.jpg" alt="">
+                            <img src="assets/img/innerpages/blog-img3.jpg" alt="Tropical island getaway">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -123,7 +123,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/innerpages/blog-img4.jpg" alt="">
+                            <img src="assets/img/innerpages/blog-img4.jpg" alt="Travel discovery and exploration">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -148,7 +148,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/innerpages/blog-img5.jpg" alt="">
+                            <img src="assets/img/innerpages/blog-img5.jpg" alt="Hiking and outdoor adventure">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -172,7 +172,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/innerpages/blog-img1.jpg" alt="">
+                            <img src="assets/img/innerpages/blog-img1.jpg" alt="Mountain scenery for nature lovers">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -197,7 +197,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/innerpages/blog-img2.jpg" alt="">
+                            <img src="assets/img/innerpages/blog-img2.jpg" alt="Wildlife safari adventure">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -222,7 +222,7 @@
                 <div class="blog-card2 two">
                     <div class="blog-img-wrap">
                         <a href="travel-inspiration-details.html" class="blog-img">
-                            <img src="assets/img/innerpages/blog-img6.jpg" alt="">
+                            <img src="assets/img/innerpages/blog-img6.jpg" alt="Cultural landmarks and historic travel">
                         </a>
                         <a href="travel-inspiration-01.html" class="location">
                             <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">

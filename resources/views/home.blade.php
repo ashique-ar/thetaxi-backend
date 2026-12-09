@@ -229,12 +229,12 @@ document.addEventListener('click', function (event) {
                         <div class="swiper-slide">
                             <a href="{{ $settings['offer_slider_link_1'] ?? route('booking.search') }}"><img
                                     src="{{ s3_asset($settings['offer_slider_img_1'] ?? 'assets/img/home4/home4-offer-slider-img1.jpg') }}"
-                                    alt=""></a>
+                                    alt="Special vehicle hire offer banner"></a>
                         </div>
                         <div class="swiper-slide">
                             <a href="{{ $settings['offer_slider_link_2'] ?? route('booking.search') }}"><img
                                     src="{{ s3_asset($settings['offer_slider_img_2'] ?? 'assets/img/home4/home4-offer-slider-img2.jpg') }}"
-                                    alt=""></a>
+                                    alt="Special vehicle hire offer banner"></a>
                         </div>
                     </div>
                 </div>
@@ -276,11 +276,11 @@ document.addEventListener('click', function (event) {
                     <strong>4.5</strong>
                     <div class="tripadvisor-rating">
                         <img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}"
-                            alt="">
+                            alt="Tripadvisor reviews">
                         <div class="rating-area">
                             <span>Reviews</span>
                             <img src="{{ s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg') }}"
-                                alt="">
+                                alt="Tripadvisor rating stars">
                         </div>
                     </div>
                 </a>
@@ -292,7 +292,7 @@ document.addEventListener('click', function (event) {
                 <div class="single-feature">
                     <div class="icon">
                         <img src="{{ s3_asset($settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg') }}"
-                            alt="">
+                            alt="{{ $settings['why_feature_title_1'] ?? 'Destination coverage' }}">
                     </div>
                     <h5>{{ $settings['why_feature_1'] ?? 'Customizable Package.' }}</h5>
                 </div>
@@ -302,7 +302,7 @@ document.addEventListener('click', function (event) {
                 <div class="single-feature">
                     <div class="icon">
                         <img src="{{ s3_asset($settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg') }}"
-                            alt="">
+                            alt="{{ $settings['why_feature_title_2'] ?? 'Reliable service' }}">
                     </div>
                     <h5>{{ $settings['why_feature_2'] ?? '24/7 Support' }}</h5>
                 </div>
@@ -312,7 +312,7 @@ document.addEventListener('click', function (event) {
                 <div class="single-feature">
                     <div class="icon">
                         <img src="{{ s3_asset($settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg') }}"
-                            alt="">
+                            alt="{{ $settings['why_feature_title_3'] ?? 'Professional drivers' }}">
                     </div>
                     <h5>{{ $settings['why_feature_3'] ?? 'Trusted by Thousands' }}</h5>
                 </div>
@@ -322,7 +322,7 @@ document.addEventListener('click', function (event) {
                 <div class="single-feature">
                     <div class="icon">
                         <img src="{{ s3_asset($settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg') }}"
-                            alt="">
+                            alt="{{ $settings['why_feature_title_4'] ?? 'Comfortable journeys' }}">
                     </div>
                     <h5>{{ $settings['why_feature_4'] ?? 'Local Expertise' }}</h5>
                 </div>
@@ -334,7 +334,7 @@ document.addEventListener('click', function (event) {
     <div class="container">
         <div class="why-choose-video-wrap">
             <img src="{{ $settings['why_video_image'] ? s3_asset($settings['why_video_image']) : asset('assets/img/home4/why-choose-video-img.jpg') }}"
-                alt="" loading="lazy">
+                alt="{{ $settings['why_video_heading'] ?? 'Why choose our taxi and vehicle hire service' }}" loading="lazy">
             <a data-fancybox="video-player" href="https://www.youtube.com/watch?v=u31qwQUeGuM" class="play-btn">
                 <i class="bi bi-play-fill"></i>
                 <div class="waves-block">

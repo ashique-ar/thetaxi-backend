@@ -936,7 +936,7 @@ class WebsiteSettingsService
             'seo_robots' => 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
             'seo_canonical_enabled' => 'true',
             'seo_schema_enabled' => 'true',
-            'seo_business_type' => 'TaxiService',
+            'seo_business_type' => 'Organization',
             'seo_service_area' => 'Sri Lanka',
             'seo_price_range' => '$$',
             'seo_default_locale' => 'en_LK',

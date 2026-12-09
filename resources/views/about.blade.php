@@ -387,7 +387,7 @@
     {{-- <div class="about-video-section mb-100">
         <div class="container">
             <div class="video-wrap">
-                <img src="{{ asset('assets/img/innerpages/about-video-img.jpg') }}" alt="">
+                        <img src="{{ asset('assets/img/innerpages/about-video-img.jpg') }}" alt="Video preview about our company">
                 <a data-fancybox="video-player" href="https://www.youtube.com/watch?v=u31qwQUeGuM" class="play-btn">
                     <i class="bi bi-play-fill"></i>
                     <div class="waves-block">

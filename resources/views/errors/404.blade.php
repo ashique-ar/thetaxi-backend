@@ -76,7 +76,7 @@
                 <div class="col-lg-6 d-md-block d-none">
                     <div class="error-img-wrap">
                         <div class="error-img">
-                            <img src="assets/img/innerpages/error-page-img.png" alt="">
+                            <img src="assets/img/innerpages/error-page-img.png" alt="Page not found illustration">
                         </div>
                         <img src="assets/img/innerpages/error-page-img-vector.png" alt="" class="vector">
                     </div>

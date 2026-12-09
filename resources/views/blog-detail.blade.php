@@ -33,7 +33,7 @@
                         <span class="line-break"></span>
                         <span class="line-break"></span>
                         <div class="inspiration-image mb-50">
-                            <img src="assets/img/innerpages/inspiration-details1.jpg" alt="">
+                            <img src="assets/img/innerpages/inspiration-details1.jpg" alt="Paragliding over Phuket Island">
                             <span>Image Credit: Pukhet Island Paraglading</span>
                         </div>
                         <blockquote>
@@ -81,10 +81,10 @@
                             <span class="line-break"></span>
                             <div class="row g-4">
                                 <div class="col-md-7">
-                                    <img src="assets/img/innerpages/inspiration-details2.jpg" alt="image">
+                                    <img src="assets/img/innerpages/inspiration-details2.jpg" alt="Maldives beach and turquoise ocean">
                                 </div>
                                 <div class="col-md-5">
-                                    <img src="assets/img/innerpages/inspiration-details3.jpg" alt="image">
+                                    <img src="assets/img/innerpages/inspiration-details3.jpg" alt="Maldives tropical island coastline">
                                 </div>
                             </div>
                         </div>
@@ -98,7 +98,7 @@
                                 to Hana, or enjoy whale watching in winter.</p>
                             <span class="line-break"></span>
                             <span class="line-break"></span>
-                            <img src="assets/img/innerpages/inspiration-details4.jpg" alt="">
+                            <img src="assets/img/innerpages/inspiration-details4.jpg" alt="Maui beach and volcanic landscape">
                             <span class="line-break"></span>
                             <span class="line-break"></span>
                             <span class="line-break"></span>
@@ -122,7 +122,7 @@
                                 trips to nearby islands like Phi Phi.</p>
                             <span class="line-break"></span>
                             <span class="line-break"></span>
-                            <img src="assets/img/innerpages/inspiration-details5.jpg" alt="">
+                            <img src="assets/img/innerpages/inspiration-details5.jpg" alt="Phuket beach in Thailand">
                             <span class="line-break"></span>
                             <span class="line-break"></span>
                             <span class="line-break"></span>
@@ -241,7 +241,7 @@
                                     <li>
                                         <div class="single-comment-area">
                                             <div class="author-img">
-                                                <img src="assets/img/innerpages/comment-author-01.jpg" alt="">
+                                                <img src="assets/img/innerpages/comment-author-01.jpg" alt="Comment by Robert">
                                             </div>
                                             <div class="comment-content">
                                                 <div class="author-name-deg">
@@ -265,7 +265,7 @@
                                             <li>
                                                 <div class="single-comment-area">
                                                     <div class="author-img">
-                                                        <img src="assets/img/innerpages/comment-author-02.jpg" alt="">
+                                                        <img src="assets/img/innerpages/comment-author-02.jpg" alt="Comment by Sarah">
                                                     </div>
                                                     <div class="comment-content">
                                                         <div class="author-name-deg">
@@ -526,7 +526,7 @@
                         <div class="blog-card2 two">
                             <div class="blog-img-wrap">
                                 <a href="travel-inspiration-details.html" class="blog-img">
-                                    <img src="assets/img/default-blog.jpg" alt="">
+                                    <img src="assets/img/default-blog.jpg" alt="Travel inspiration article">
                                 </a>
                                 <a href="travel-inspiration-01.html" class="location">
                                     <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -551,7 +551,7 @@
                         <div class="blog-card2 two">
                             <div class="blog-img-wrap">
                                 <a href="travel-inspiration-details.html" class="blog-img">
-                                    <img src="assets/img/home3/blog-img2.jpg" alt="">
+                                    <img src="assets/img/home3/blog-img2.jpg" alt="Travel stories and destination inspiration">
                                 </a>
                                 <a href="travel-inspiration-01.html" class="location">
                                     <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -576,7 +576,7 @@
                         <div class="blog-card2 two">
                             <div class="blog-img-wrap">
                                 <a href="travel-inspiration-details.html" class="blog-img">
-                                    <img src="assets/img/home3/blog-img3.jpg" alt="">
+                                    <img src="assets/img/home3/blog-img3.jpg" alt="Summer beach destination inspiration">
                                 </a>
                                 <a href="travel-inspiration-01.html" class="location">
                                     <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -601,7 +601,7 @@
                         <div class="blog-card2 two">
                             <div class="blog-img-wrap">
                                 <a href="travel-inspiration-details.html" class="blog-img">
-                                    <img src="assets/img/innerpages/blog-img1.jpg" alt="">
+                                    <img src="assets/img/innerpages/blog-img1.jpg" alt="Mountain scenery for nature lovers">
                                 </a>
                                 <a href="travel-inspiration-01.html" class="location">
                                     <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">
@@ -626,7 +626,7 @@
                         <div class="blog-card2 two">
                             <div class="blog-img-wrap">
                                 <a href="travel-inspiration-details.html" class="blog-img">
-                                    <img src="assets/img/innerpages/blog-img2.jpg" alt="">
+                                    <img src="assets/img/innerpages/blog-img2.jpg" alt="Wildlife safari adventure">
                                 </a>
                                 <a href="travel-inspiration-01.html" class="location">
                                     <svg width="14" height="14" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg">

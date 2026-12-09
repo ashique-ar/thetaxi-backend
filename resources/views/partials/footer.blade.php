@@ -212,10 +212,10 @@
                     {{-- <div class="payment-method-area">
                         <span>Accepted Payment Methods :</span>
                         <ul>
-                            <li><img src="{{ asset('assets/img/home1/icon/mastar-card-icon.svg') }}" alt=""></li>
-                            <li><img src="{{ asset('assets/img/home1/icon/visa-icon.svg') }}" alt=""></li>
-                            <li><img src="{{ asset('assets/img/home1/icon/paypal-icon.svg') }}" alt=""></li>
-                            <li><img src="{{ asset('assets/img/home1/icon/gpay-icon.svg') }}" alt=""></li>
+                            <li><img src="{{ asset('assets/img/home1/icon/mastar-card-icon.svg') }}" alt="Mastercard"></li>
+                            <li><img src="{{ asset('assets/img/home1/icon/visa-icon.svg') }}" alt="Visa"></li>
+                            <li><img src="{{ asset('assets/img/home1/icon/paypal-icon.svg') }}" alt="PayPal"></li>
+                            <li><img src="{{ asset('assets/img/home1/icon/gpay-icon.svg') }}" alt="Google Pay"></li>
                         </ul>
                     </div> --}}
                 </div>

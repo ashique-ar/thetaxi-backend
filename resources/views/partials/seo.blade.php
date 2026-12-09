@@ -119,10 +119,10 @@
 
 @if ($schemaEnabled)
     @php
-        $allowedBusinessTypes = ['Organization', 'LocalBusiness', 'TaxiService', 'TravelAgency', 'AutomotiveBusiness'];
+        $allowedBusinessTypes = ['Organization', 'LocalBusiness', 'AutoRental', 'TaxiService', 'TravelAgency', 'AutomotiveBusiness'];
         $businessType = in_array($settings['seo_business_type'] ?? '', $allowedBusinessTypes, true)
             ? $settings['seo_business_type']
-            : 'TaxiService';
+            : 'Organization';
         $siteUrl = url('/');
         $organizationId = $siteUrl . '#organization';
         $websiteId = $siteUrl . '#website';

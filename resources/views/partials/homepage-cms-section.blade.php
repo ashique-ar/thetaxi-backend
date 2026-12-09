@@ -15,7 +15,7 @@
             <div class="home-cms-section__features">
                 @foreach ($section['items'] as $item)
                     <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}" class="home-cms-section__feature">
-                        @if ($item->thumbnail) <img src="{{ s3_asset($item->thumbnail) }}" alt="" loading="lazy"> @endif
+                        @if ($item->thumbnail) <img src="{{ s3_asset($item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy"> @endif
                         <span><strong>{{ $item->title }}</strong>@if ($item->excerpt)<small>{{ $item->excerpt }}</small>@endif</span>
                     </a>
                 @endforeach
@@ -32,7 +32,7 @@
                 @if ($section['items']->count() > 1)
                     <ul class="home-cms-section__banner-points">
                         @foreach ($section['items']->skip(1) as $item)
-                            <li>@if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" alt="" loading="lazy">@endif <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">{{ $item->title }}</a></li>
+                            <li>@if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy">@endif <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">{{ $item->title }}</a></li>
                         @endforeach
                     </ul>
                 @endif
@@ -41,7 +41,7 @@
             <div class="home-cms-section__reviews">
                 @foreach ($section['items'] as $item)
                     <article class="home-cms-section__review">
-                        @if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" alt="" loading="lazy">@endif
+                        @if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy">@endif
                         <div>
                             <span class="home-cms-section__stars" aria-label="{{ min(5, max(0, (int) round($item->rating ?? 5))) }} out of 5 stars">@for ($star = 1; $star <= min(5, max(0, (int) round($item->rating ?? 5))); $star++)★@endfor</span>
                             <p>{{ $item->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($item->body ?? ''), 180) }}</p>

@@ -13,7 +13,7 @@
             <div class="cms-pdf-magazine-stage">
                 <div class="cms-pdf-loading cms-pdf-loading-card" data-magazine-status role="status" aria-live="polite">
                     @if ($content->thumbnail)
-                        <img class="cms-pdf-cover" src="{{ s3_asset($content->thumbnail) }}" alt="">
+                        <img class="cms-pdf-cover" src="{{ s3_asset($content->thumbnail) }}" alt="{{ $content->title }} cover">
                     @else
                         <span class="cms-pdf-cover-placeholder"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span>
                     @endif
@@ -34,7 +34,7 @@
             </header>
             <div class="cms-pdf-loading cms-pdf-loading-card" data-pdf-loading role="status" aria-live="polite">
                 @if ($content->thumbnail)
-                    <img class="cms-pdf-cover" src="{{ s3_asset($content->thumbnail) }}" alt="">
+                    <img class="cms-pdf-cover" src="{{ s3_asset($content->thumbnail) }}" alt="{{ $content->title }} cover">
                 @else
                     <span class="cms-pdf-cover-placeholder"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span>
                 @endif

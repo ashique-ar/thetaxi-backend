@@ -154,7 +154,7 @@
                                             aria-label="View {{ $vehicleGroup->name }} photo {{ $index + 1 }}"
                                             aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"
                                             data-image-src="{{ $image }}" onclick="changeMainImage(event, this.dataset.imageSrc)">
-                                            <img src="{{ $image }}" alt="" loading="lazy" class="thumbnail-img">
+                                            <img src="{{ $image }}" alt="{{ $vehicleGroup->name }} vehicle photo" loading="lazy" class="thumbnail-img">
                                         </button>
                                     @endforeach
                             </div>

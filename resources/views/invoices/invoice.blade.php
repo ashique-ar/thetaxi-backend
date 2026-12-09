@@ -79,7 +79,7 @@
     <div class="header">
         <div class="company-info">
             @if(!empty($companyLogo))
-                <img src="{{ $companyLogo }}" alt="Logo" style="max-height:60px; margin-bottom:8px;">
+                <img src="{{ $companyLogo }}" alt="{{ $companyName }} logo" style="max-height:60px; margin-bottom:8px;">
             @else
                 <h1>{{ $companyName }}</h1>
             @endif

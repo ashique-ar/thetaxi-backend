@@ -848,13 +848,13 @@
 </div>
 
 <div id="zoom-hover-popup" class="zoom-hover-popup" aria-hidden="true">
-    <img id="zoom-hover-image" src="" alt="">
+    <img id="zoom-hover-image" src="" alt="Vehicle image preview">
 </div>
 
 <div id="zoom-modal" class="zoom-modal" aria-hidden="true" role="dialog" aria-label="Vehicle image preview">
     <button type="button" class="zoom-modal-close" id="zoom-modal-close" aria-label="Close image preview">&times;</button>
     <div class="zoom-modal-content">
-        <img id="zoom-modal-image" src="" alt="">
+        <img id="zoom-modal-image" src="" alt="Vehicle image preview">
     </div>
 </div>
 
