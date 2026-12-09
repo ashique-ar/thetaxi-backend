@@ -1,16 +1,17 @@
 <?php
 
 $isDevEnvironment = in_array(env('APP_ENV', 'production'), ['local', 'development', 'testing'], true);
-$firstPartyOrigins = [
-    'https://thetaxi.lk',
-    'https://www.thetaxi.lk',
-    'https://portal.thetaxi.lk',
-    'https://casons.lk',
-    'https://www.casons.lk',
-    'https://dev.casons.lk',
-    'http://localhost:4200',
-    'http://localhost:4300',
-];
+$configuredUrlOrigins = array_values(array_filter(array_map(static function ($url) {
+    $parts = parse_url((string) $url);
+    if (!is_array($parts) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || empty($parts['host'])) {
+        return null;
+    }
+
+    $host = strtolower(trim($parts['host'], '[]'));
+    $host = str_contains($host, ':') ? '[' . $host . ']' : $host;
+
+    return strtolower($parts['scheme']) . '://' . $host . (isset($parts['port']) ? ':' . $parts['port'] : '');
+}, [env('APP_URL'), env('PORTAL_URL')])));
 $configuredOrigins = array_filter(array_map(
     'trim',
     explode(',', (string) env('CORS_ALLOWED_ORIGINS', ''))
@@ -32,7 +33,7 @@ return [
     'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     'allowed_origins' => array_values(array_unique([
-        ...$firstPartyOrigins,
+        ...$configuredUrlOrigins,
         ...$configuredOrigins,
     ])),
 

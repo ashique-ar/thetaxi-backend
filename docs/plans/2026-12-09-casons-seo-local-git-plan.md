@@ -23,6 +23,8 @@ The product is used by Casons, TheTaxi, and customers in other countries. Shared
 | Local image work | The shared Theme 04 default footer image now has a WebP copy at about 0.26 MB instead of 2.71 MB on browsers that support WebP. The original PNG remains as a fallback. A customer-set footer image can still be large and needs its own check. This change is local and is not released. |
 | Local Maps work | The booking form now waits until a customer focuses a location field before requesting the external Maps script. The form’s existing location suggestions still initialize at page load. This change is local and is not released. |
 | Local static-file cache work | The public Apache rules now give a one-year cache only to existing CSS/JavaScript files with the app’s version query. Dynamic pages and unversioned files are not covered. This change is local and is not released. |
+| Local customer-isolation work | CORS and Sanctum now use the installation's `APP_URL` and `PORTAL_URL`, with optional per-site extra hosts. They no longer list TheTaxi, Casons, or Casons' staging host in shared code. New corporate accounts no longer inherit a TheTaxi notification address. These changes are local and not released. |
+| Local admin-seeder safety | The optional admin seeder no longer contains a Casons email or fixed password. It only creates an account when that installation supplies a valid email and a password of at least 16 characters. Existing admin accounts are not changed. |
 | Old pages | `/ride_now` and `/tours` still return 404. The owner must choose where they should go. |
 | Speed | The homepage still says `no-cache, private`; Cloudflare reports `DYNAMIC`. Do not cache all pages until booking and form sessions are safe. |
 | Tracking | The page loads a direct Google tag and Google Tag Manager. Check the Tag Manager account to confirm whether both send the same page view. |
@@ -48,6 +50,7 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 - Make the sitemap list only published pages that should appear in search.
 - Make shared templates avoid broken links and repeated page headings where possible.
 - Keep client-specific redirects out of shared code. The app already reads each site's `WEBSITE_LEGACY_REDIRECTS` value from its environment file and redirects only old page requests to approved internal paths. Set the value for Casons only after the owner chooses destinations; refresh Laravel's cached config if enabled, then check the final 301 links. No database change is needed for these redirects.
+- Before release, check Casons' `APP_URL` and `PORTAL_URL` match its real website and portal hosts. The app adds both to its CORS and Sanctum lists. Put any extra front-end hosts in `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS`, and remove old staging hosts from the live environment.
 
 **Casons settings and content:**
 
@@ -123,5 +126,8 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 - Search Console, Bing, and analytics account results were not in the report pack.
 - Every `cdnv3` image and every outside link has not been checked live.
 - A real booking or payment has not been completed as part of these checks.
+- A previous database migration may have filled corporate booking notification lists with `info@thetaxi.lk`. Review those existing rows separately for each customer before changing them; no database rows were changed here.
+- Check whether an old bootstrap admin account exists on each live database and reset or remove it through the approved admin process. The seeder is now safe for new setup, but it does not change existing accounts.
+- Older seed migrations also contain TheTaxi message text and a Casons admin email. Do not edit those past migrations or rewrite live data blindly. Check each installation's migration history and saved settings first; if values are wrong, use a reviewed forward-only fix for the affected customer data.
 
 Run a new full crawl and mobile speed check after each release. Compare search clicks, enquiries, calls, WhatsApp clicks, and completed bookings over the next 30, 60, and 90 days. These are measures to watch, not guaranteed growth figures.

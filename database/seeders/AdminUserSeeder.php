@@ -14,19 +14,25 @@ class AdminUserSeeder extends Seeder
      */
     public function run(): void
     {
+        $email = trim((string) config('auth.bootstrap_admin.email'));
+        $password = (string) config('auth.bootstrap_admin.password');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 16) {
+            $this->command?->warn('Bootstrap admin skipped. Set BOOTSTRAP_ADMIN_EMAIL and a BOOTSTRAP_ADMIN_PASSWORD of at least 16 characters.');
+            return;
+        }
+
         $this->call(AllPermissionsSeeder::class);
 
         // Portal authentication and permissions use the API guard.
         $apiAdminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'api']);
 
-        // Create admin user
         $admin = User::firstOrCreate(
-            ['email' => 'admin@casons.lk'],
+            ['email' => $email],
             [
                 'first_name' => 'Admin',
                 'last_name' => 'User',
-                'email' => 'admin@casons.lk',
-                'password' => Hash::make('casons123'),
+                'email' => $email,
+                'password' => Hash::make($password),
                 'email_verified_at' => now(),
                 'is_active' => true,
                 'password_changed_at' => now(),
@@ -40,8 +46,6 @@ class AdminUserSeeder extends Seeder
             $admin,
             collect([$apiAdminRole])->filter()
         );
-        $this->command->info('Admin user created successfully!');
-        $this->command->info('Email: admin@casons.lk');
-        $this->command->info('Password: casons123');
+        $this->command?->info("Bootstrap admin is ready for {$email}.");
     }
 }

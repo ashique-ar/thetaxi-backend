@@ -2,8 +2,8 @@
 
 return [
 
-    'project_slug' => env('PROJECT_SLUG', 'thetaxi'),
-    'project_display_name' => env('PROJECT_DISPLAY_NAME', 'TheTaxi'),
+    'project_slug' => env('PROJECT_SLUG', 'application'),
+    'project_display_name' => env('PROJECT_DISPLAY_NAME', 'Application'),
     'version' => env('APP_VERSION'),
 
     /*
