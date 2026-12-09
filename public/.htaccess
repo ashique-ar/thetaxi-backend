@@ -13,9 +13,9 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Cache only real CSS/JS files with the version added by assetVersion().
+    # Cache only real static assets with the version added by assetVersion().
     RewriteCond %{REQUEST_FILENAME} -f
-    RewriteCond %{REQUEST_URI} \.(css|js)$ [NC]
+    RewriteCond %{REQUEST_URI} \.(css|js|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|eot)$ [NC]
     RewriteCond %{QUERY_STRING} (^|&)v=[^&]+(&|$)
     RewriteRule ^ - [E=versioned_static_asset:1]
 

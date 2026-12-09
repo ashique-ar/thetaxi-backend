@@ -24,9 +24,11 @@
     $theme04CtaEnabled = filter_var($settings['footer_cta_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
     $theme04NewsletterEnabled = filter_var($settings['footer_newsletter_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
     $theme04FooterImage = $settings['footer_cta_image'] ?? null;
-    $theme04FooterImageUrl = is_string($theme04FooterImage) && str_starts_with($theme04FooterImage, 'media/')
-        ? route('resources.assets', ['path' => $theme04FooterImage])
-        : s3_asset($theme04FooterImage);
+    $theme04FooterImageUrl = empty($theme04FooterImage)
+        ? assetVersion('assets/img/theme-04-footer-journey.webp')
+        : (is_string($theme04FooterImage) && str_starts_with($theme04FooterImage, 'media/')
+            ? route('resources.assets', ['path' => $theme04FooterImage])
+            : s3_asset($theme04FooterImage));
     $theme04QuickLinks = $theme04RoutesLinks ?: ($theme04SupportLinks ?: [
         ['text' => 'Home', 'url' => route('home')],
         ['text' => 'Our Fleet', 'url' => route('vehicles')],
