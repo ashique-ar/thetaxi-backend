@@ -106,7 +106,9 @@
     @else
         {!! $metaStack !!}
     @endif
-    @php($favicon = $settings['brand_favicon'] ?? $settings['favicon'] ?? null)
+    @php
+        $favicon = $settings['brand_favicon'] ?? $settings['favicon'] ?? null;
+    @endphp
     @if ($favicon)
         <link rel="icon" href="{{ url('/favicon.ico') }}" sizes="any">
         <link rel="icon" href="{{ url('/favicon.png') }}" type="image/png" sizes="192x192">
