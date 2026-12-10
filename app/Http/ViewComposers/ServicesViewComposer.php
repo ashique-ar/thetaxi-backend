@@ -3,6 +3,7 @@
 namespace App\Http\ViewComposers;
 
 use App\Models\Website\CmsContent;
+use App\Support\InstallationCacheKey;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Cache;
 
@@ -22,7 +23,7 @@ class ServicesViewComposer
     public function compose(View $view)
     {
         // Cache services for 1 hour to improve performance
-        $services = Cache::remember('header_services', 3600, function () {
+        $services = Cache::remember(InstallationCacheKey::make('header_services'), 3600, function () {
             return CmsContent::published()
                 ->byType('services')
                 ->whereNotNull('slug')

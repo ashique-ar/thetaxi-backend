@@ -2,6 +2,7 @@
 
 namespace App\Http\ViewComposers;
 
+use App\Support\InstallationCacheKey;
 use App\Services\WebsiteSettingsService;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +19,7 @@ class SettingsViewComposer
     public function compose(View $view): void
     {
         // ULTRA-OPTIMIZED: Use aggressive caching to avoid repeated database hits
-        $cacheKey = 'global_settings_flattened_global';
+        $cacheKey = InstallationCacheKey::make('global_settings_flattened_global');
         $cached = Cache::get($cacheKey);
         if (is_array($cached) && (
             !array_key_exists('hero_slides', $cached)

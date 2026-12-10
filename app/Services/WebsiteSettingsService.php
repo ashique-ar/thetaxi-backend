@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\InstallationCacheKey;
 use App\Models\Website\WebsiteSetting;
 use App\Models\BusinessSetting;
 use App\Models\Service\ServiceType;
@@ -172,7 +173,7 @@ class WebsiteSettingsService
             }
         }
 
-        $cacheKey = self::CACHE_PREFIX . 'global_' . $type;
+        $cacheKey = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
 
         return Cache::remember($cacheKey, self::CACHE_DURATION, function () use ($type, $default) {
             return WebsiteSetting::getValue($type, $default);
@@ -207,7 +208,7 @@ class WebsiteSettingsService
         $cacheKeysByType = [];
 
         foreach ($types as $type) {
-            $cacheKeysByType[$type] = self::CACHE_PREFIX . 'global_' . $type;
+            $cacheKeysByType[$type] = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
         }
 
         $cachedValues = Cache::many(array_values($cacheKeysByType));
@@ -839,15 +840,15 @@ class WebsiteSettingsService
      */
     public function clearCache(string $type): void
     {
-        Cache::forget(self::CACHE_PREFIX . 'global_' . $type);
+        Cache::forget(InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type));
         Cache::forget('global_settings_flattened');
-        Cache::forget('global_settings_flattened_global');
+        Cache::forget(InstallationCacheKey::make('global_settings_flattened_global'));
         Cache::forget('active_theme_setting');
         if ($type === 'homepage_cms_sections') {
             HomepageCmsSections::clearCache();
         }
         if ($type === 'default_currency') {
-            Cache::forget('display_currencies_for_views');
+            Cache::forget(InstallationCacheKey::make('display_currencies_for_views'));
             Cache::forget('global_currency_data');
         }
     }
@@ -858,12 +859,12 @@ class WebsiteSettingsService
     public function clearAllCache(): void
     {
         Cache::forget('global_settings_flattened');
-        Cache::forget('global_settings_flattened_global');
+        Cache::forget(InstallationCacheKey::make('global_settings_flattened_global'));
         Cache::forget('active_theme_setting');
         HomepageCmsSections::clearCache();
 
         if (method_exists(Cache::getStore(), 'getRedis')) {
-            $pattern = self::CACHE_PREFIX . '*';
+            $pattern = (string) config('cache.prefix') . InstallationCacheKey::prefix() . self::CACHE_PREFIX . '*';
             $keys = Cache::getRedis()->keys($pattern);
 
             if (!empty($keys)) {

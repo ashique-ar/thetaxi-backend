@@ -10,6 +10,7 @@ use App\Http\Requests\Website\CmsContent\UpdateCmsContentRequest;
 use App\Http\Resources\Website\CmsContentResource;
 use App\Models\User;
 use App\Models\Website\CmsContent;
+use App\Support\InstallationCacheKey;
 use App\Models\Website\CmsContentType;
 use App\Services\HomepageCmsSections;
 use Illuminate\Http\JsonResponse;
@@ -284,7 +285,7 @@ class CmsContentController extends Controller
     {
         Cache::forget('homepage_complete_data:' . sha1((string) config('app.url')));
         HomepageCmsSections::clearCache();
-        Cache::forget('header_services');
+        Cache::forget(InstallationCacheKey::make('header_services'));
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
         Cache::forget('service_pages');
     }

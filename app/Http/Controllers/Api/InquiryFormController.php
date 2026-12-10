@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\InstallationCacheKey;
 use App\Http\Resources\Inquiry\InquiryFormResource;
 use App\Models\InquiryForm;
 use App\Models\InquiryFormField;
@@ -230,7 +231,7 @@ class InquiryFormController extends Controller
 
     private function clearServiceCaches(): void
     {
-        Cache::forget('header_services');
+        Cache::forget(InstallationCacheKey::make('header_services'));
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
         Cache::forget('service_pages');
     }

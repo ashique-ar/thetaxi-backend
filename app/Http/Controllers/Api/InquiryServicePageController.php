@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\InstallationCacheKey;
 use App\Http\Resources\Inquiry\InquiryServicePageResource;
 use App\Models\InquiryServicePage;
 use Illuminate\Http\JsonResponse;
@@ -156,7 +157,7 @@ class InquiryServicePageController extends Controller
 
     private function clearPublicPageCaches(?string ...$slugs): void
     {
-        Cache::forget('header_services');
+        Cache::forget(InstallationCacheKey::make('header_services'));
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
         foreach (array_filter(array_unique($slugs)) as $slug) {

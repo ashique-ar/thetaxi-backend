@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\InstallationCacheKey;
 use App\Models\Currency;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -90,8 +91,8 @@ class CurrencyService
 
         // Version the key so currency admin changes invalidate every pair
         // immediately, including old cached 1:1 fallback values.
-        $rateVersion = (int) Cache::get('currency.exchange_rates.v', 0);
-        $cacheKey = "exchange_rate.v{$rateVersion}_{$fromCurrency}_{$toCurrency}";
+        $rateVersion = (int) Cache::get(InstallationCacheKey::make('currency.exchange_rates.v'), 0);
+        $cacheKey = InstallationCacheKey::make("exchange_rate.v{$rateVersion}_{$fromCurrency}_{$toCurrency}");
         
         return Cache::remember($cacheKey, 3600, function () use ($fromCurrency, $toCurrency) {
             $fromCurrencyData = Currency::where('code', $fromCurrency)->first();
@@ -129,7 +130,7 @@ class CurrencyService
      */
     public function getAvailableCurrencies(): array
     {
-        return Cache::remember('available_currencies', 3600, function () {
+        return Cache::remember(InstallationCacheKey::make('available_currencies'), 3600, function () {
             return Currency::select('id', 'code', 'name', 'symbol', 'exrate')
                 ->orderBy('code')
                 ->get()
@@ -321,7 +322,7 @@ class CurrencyService
      */
     public function getAvailableCurrenciesForDisplay(): array
     {
-        return Cache::remember('display_currencies', 3600, function () {
+        return Cache::remember(InstallationCacheKey::make('display_currencies'), 3600, function () {
             return Currency::select('id', 'code', 'name', 'symbol', 'exrate')
                 ->whereNotNull('exrate')
                 ->where('exrate', '>', 0)

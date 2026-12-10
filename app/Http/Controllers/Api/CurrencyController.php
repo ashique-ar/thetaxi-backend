@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Currency;
+use App\Support\InstallationCacheKey;
 use App\Http\Requests\Currency\CreateCurrencyRequest;
 use App\Http\Requests\Currency\UpdateCurrencyRequest;
 use App\Http\Resources\CurrencyResource;
@@ -36,8 +37,8 @@ class CurrencyController extends Controller
         if (!$request->filled('search')) {
             $perPage  = (int) ($request->per_page ?? 15);
             $page     = (int) ($request->page ?? 1);
-            $v        = (int) Cache::get('ref.currencies.v', 0);
-            $cacheKey = "ref.currencies.v{$v}.p{$perPage}.pg{$page}";
+            $v        = (int) Cache::get(InstallationCacheKey::make('ref.currencies.v'), 0);
+            $cacheKey = InstallationCacheKey::make("ref.currencies.v{$v}.p{$perPage}.pg{$page}");
             $results  = Cache::remember($cacheKey, 3600, fn () => $q->paginate($perPage));
 
             return CurrencyResource::collection($results);
@@ -99,11 +100,13 @@ class CurrencyController extends Controller
 
     private function clearCurrencyCaches(): void
     {
-        Cache::put('ref.currencies.v', ((int) Cache::get('ref.currencies.v', 0)) + 1, 86400);
-        Cache::put('currency.exchange_rates.v', ((int) Cache::get('currency.exchange_rates.v', 0)) + 1, 86400);
-        Cache::forget('available_currencies');
-        Cache::forget('display_currencies');
-        Cache::forget('display_currencies_for_views');
+        $referenceVersionKey = InstallationCacheKey::make('ref.currencies.v');
+        $exchangeRateVersionKey = InstallationCacheKey::make('currency.exchange_rates.v');
+        Cache::put($referenceVersionKey, ((int) Cache::get($referenceVersionKey, 0)) + 1, 86400);
+        Cache::put($exchangeRateVersionKey, ((int) Cache::get($exchangeRateVersionKey, 0)) + 1, 86400);
+        Cache::forget(InstallationCacheKey::make('available_currencies'));
+        Cache::forget(InstallationCacheKey::make('display_currencies'));
+        Cache::forget(InstallationCacheKey::make('display_currencies_for_views'));
         Cache::forget('global_currency_data');
     }
 }
