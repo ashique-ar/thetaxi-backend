@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\UserMedia;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -64,13 +65,13 @@ class ResponsiveMediaVariantService
             return null;
         }
 
-        $variants = Cache::remember('responsive-media-srcset:' . sha1($path), now()->addMinutes(10), function () use ($path) {
+        $mediaData = Cache::remember('responsive-media-srcset:v2:' . sha1($path), now()->addMinutes(10), function () use ($path) {
             $media = $this->findSource($path);
-            if (!$media || !in_array($media->category, ['banners', 'sliders', 'heroes'], true)) {
-                return [];
+            if (!$media) {
+                return ['category' => null, 'variants' => []];
             }
 
-            return $media->thumbnails
+            $variants = $media->thumbnails
                 ->filter(fn (UserMedia $variant) => ($variant->metadata['variant'] ?? null) === 'responsive-webp')
                 ->filter(fn (UserMedia $variant) => $variant->width)
                 ->sortBy('width')
@@ -78,20 +79,34 @@ class ResponsiveMediaVariantService
                     'path' => $variant->full_path,
                     'width' => $variant->width,
                     'disk' => $variant->storage_type,
+                    'public' => $this->isPublicMediaCategory($variant->category),
                 ])
                 ->values()
                 ->all();
+
+            return ['category' => $media->category, 'variants' => $variants];
         });
 
-        return collect($variants)
-            ->map(fn (array $variant) => route('resources.assets', ['path' => $variant['path'], 'disk' => $variant['disk']]) . ' ' . $variant['width'] . 'w')
+        if (!$mediaData || !$mediaData['category']
+            || (!$this->isPublicMediaCategory($mediaData['category']) && !$this->hasValidSignedSource($source))) {
+            return null;
+        }
+
+        return collect($mediaData['variants'])
+            ->map(function (array $variant) {
+                $url = $variant['public']
+                    ? route('resources.assets', ['path' => $variant['path'], 'disk' => $variant['disk']])
+                    : resource_proxy_url($variant['path'], $variant['disk'], now()->addMinutes(15));
+
+                return $url . ' ' . $variant['width'] . 'w';
+            })
             ->implode(', ') ?: null;
     }
 
     public function createFromStored(UserMedia $source, bool $force = false): int
     {
         if ($source->is_thumbnail || !$source->is_image || !in_array($source->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || !in_array($source->category, ['banners', 'sliders', 'heroes'], true)) {
+            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail'], true)) {
             return 0;
         }
 
@@ -150,7 +165,7 @@ class ResponsiveMediaVariantService
             $created++;
         }
 
-        Cache::forget('responsive-media-srcset:' . sha1($source->full_path));
+        Cache::forget('responsive-media-srcset:v2:' . sha1($source->full_path));
 
         return $created;
     }
@@ -170,7 +185,7 @@ class ResponsiveMediaVariantService
     private function createFromBytes(string $bytes, UserMedia $source): void
     {
         if ($source->is_thumbnail || !$source->is_image || !in_array($source->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || !in_array($source->category, ['banners', 'sliders', 'heroes'], true)) {
+            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail'], true)) {
             return;
         }
 
@@ -213,11 +228,33 @@ class ResponsiveMediaVariantService
             );
         }
 
-        Cache::forget('responsive-media-srcset:' . sha1($source->full_path));
+        Cache::forget('responsive-media-srcset:v2:' . sha1($source->full_path));
     }
 
     private function variantPath(string $sourcePath, int $width): string
     {
         return dirname($sourcePath) . '/responsive/' . pathinfo($sourcePath, PATHINFO_FILENAME) . '-' . $width . '.webp';
+    }
+
+    private function isPublicMediaCategory(string $category): bool
+    {
+        return in_array($category, [
+            'general', 'vehicles', 'gallery', 'branding', 'logos', 'banners', 'breadcrumbs',
+            'sliders', 'team', 'vectors', 'icons', 'sections', 'heroes', 'maps', 'popups',
+            'seo', 'videos', 'favicons',
+        ], true);
+    }
+
+    private function hasValidSignedSource(string|array|null $source): bool
+    {
+        if (is_array($source)) {
+            $source = $source['url'] ?? $source['path'] ?? null;
+        }
+
+        if (!is_string($source) || !preg_match('/[?&](?:signature)=/', $source)) {
+            return false;
+        }
+
+        return Request::create($source)->hasValidSignature();
     }
 }
