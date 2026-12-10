@@ -22,7 +22,7 @@
                                     $plateNumber = (($loop->parent->iteration - 1) * 4) + $loop->iteration;
                                     $pricing = $vehicle['pricing_info'] ?? [
                                             'base_amount' => 0,
-                                            'currency' => 'LKR',
+                                            'currency' => app(\App\Services\CurrencyService::class)->getBookingBaseCurrency(),
                                         ];
                                         $enhancedPricing = $vehicle['enhanced_pricing'] ?? [];
                                         $serviceFeatures = $vehicle['service_features'] ?? [];

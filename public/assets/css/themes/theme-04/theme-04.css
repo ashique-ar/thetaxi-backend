@@ -1385,9 +1385,15 @@ body.theme-theme-04 .t4-proof__intro {
 }
 
 body.theme-theme-04 .t4-proof__intro h2 {
-    margin: 10px 0 28px;
+    margin: 10px 0 12px;
     font-size: clamp(2.1rem, 3.7vw, 4.2rem);
     line-height: 0.98;
+}
+
+body.theme-theme-04 .t4-proof__intro>p {
+    margin: 0 0 20px;
+    color: var(--t4-muted);
+    line-height: 1.7;
 }
 
 body.theme-theme-04 .t4-proof__review a {

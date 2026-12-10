@@ -3,7 +3,7 @@
         <header class="t4-section-heading t4-faq__heading">
             <span class="t4-kicker">Frequently Asked Questions</span>
             <h2 id="t4-faq-title">{{ $settings['faq_section_title'] ?? 'Questions & Answer' }}</h2>
-            <p>We’re committed to offering more than just products—we provide exceptional experiences.</p>
+            <p>{{ $settings['faq_section_description'] ?? 'Find answers to common questions about our services and bookings.' }}</p>
         </header>
 
         <div class="t4-faq__panel">

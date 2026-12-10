@@ -4,9 +4,9 @@
             <span class="t3-kicker">Destinations</span>
             <h2 id="t3-destinations-title">{{ $settings['destinations_section_title'] ?? 'Top Destinations' }}</h2>
             <div>
-                <p>{{ $settings['destinations_section_description'] ?? 'Discover the most spectacular destinations Sri Lanka has to offer' }}</p>
+                <p>{{ $settings['destinations_section_description'] ?? 'Discover destinations and places worth exploring.' }}</p>
                 <a href="{{ route('cms.index', ['contentType' => 'taxi']) }}" class="primary-btn1 transparent">
-                    View All Destinations
+                    {{ $settings['destinations_view_all_text'] ?? 'View All Destinations' }}
                 </a>
             </div>
         </header>

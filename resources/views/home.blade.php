@@ -34,7 +34,7 @@
             <div class="homepage-tour-banner" id="homepage-tour-builder">
                 <div class="homepage-tour-banner__main">
                     <p class="homepage-tour-banner__eyebrow"><i class="bi bi-signpost-split" aria-hidden="true"></i> Private multi-day tours</p>
-                    <h2 id="homepage-tour-title">See Sri Lanka at your own pace</h2>
+                    <h2 id="homepage-tour-title">Explore at your own pace</h2>
                     <p class="homepage-tour-banner__description">Travel with one private, air-conditioned vehicle and an English-speaking driver. Choose the places you want to see; fuel, expressway tolls, parking and driver lodging are included.</p>
                     <div class="homepage-tour-preview" aria-label="Your tour planning steps">
                         <p class="homepage-tour-preview__title">A trip built around you</p>
@@ -117,7 +117,7 @@
 <div class="partner-section mb-100">
     <div class="container">
         <div class="partner-title wow animate fadeInDown" data-wow-delay="200ms" data-wow-duration="1500ms">
-            <h5>{{ $settings['partner_section_title'] ?? 'Those Company You Can Easily Trust!' }}</h5>
+            <h5>{{ $settings['partner_section_title'] ?? 'Trusted by Our Partners' }}</h5>
         </div>
         <div class="partner-wrap">
             <div class="marquee">
@@ -153,7 +153,7 @@
 @else
 <x-cms-section :title="$settings['inspirations_section_title'] ?? 'Our Services'" :description="$settings['inspirations_section_description'] ??
             'Professional transportation and travel services designed to meet your unique needs'" :items="$inspirations" type="services" :showPrice="true"
-    :showDuration="false" :showRating="false" viewAllText="View All Services" sectionId="services-section"
+    :showDuration="false" :showRating="false" :viewAllText="$settings['services_view_all_text'] ?? 'View All Services'" sectionId="services-section"
     :limit="6" customTemplate="blog-card2" />
 @endif
 @endif
@@ -165,8 +165,8 @@
     @include('partials.themes.theme-04.destinations')
 @else
 <x-cms-section :title="$settings['destinations_section_title'] ?? 'Top Destinations'" :description="$settings['destinations_section_description'] ??
-            'Discover the most spectacular destinations Sri Lanka has to offer'" :items="$destinations" type="taxi" :showPrice="false"
-    :showDuration="false" :showRating="true" viewAllText="View All Destinations" sectionId="destinations-section"
+            'Discover destinations and places worth exploring.'" :items="$destinations" type="taxi" :showPrice="false"
+    :showDuration="false" :showRating="true" :viewAllText="$settings['destinations_view_all_text'] ?? 'View All Destinations'" sectionId="destinations-section"
     :limit="6" />
 @endif
 @endif
@@ -178,8 +178,8 @@
     @include('partials.themes.theme-04.packages')
 @else
 <x-cms-section :title="$settings['packages_section_title'] ?? 'Things to Do'" :description="$settings['packages_section_description'] ??
-            'Discover exciting activities and experiences Sri Lanka has to offer'" :items="$packages" type="things-to-do" :showPrice="true"
-    :showDuration="true" :showRating="true" viewAllText="View All Activities" sectionId="things-to-do-section"
+            'Discover activities and experiences available to you.'" :items="$packages" type="things-to-do" :showPrice="true"
+    :showDuration="true" :showRating="true" :viewAllText="$settings['packages_view_all_text'] ?? 'View All Activities'" sectionId="things-to-do-section"
     :limit="6" />
 @endif
 @endif
@@ -214,7 +214,16 @@ document.addEventListener('click', function (event) {
 </script>
 @endif
 
-@if ($settings['offer_slider_img_1'])
+@php
+    $offerSlides = collect([1, 2])
+        ->map(fn ($index) => [
+            'image' => $settings["offer_slider_img_{$index}"] ?? null,
+            'url' => filled($settings["offer_slider_link_{$index}"] ?? null) ? $settings["offer_slider_link_{$index}"] : route('booking.search'),
+        ])
+        ->filter(fn ($slide) => filled($slide['image']))
+        ->values();
+@endphp
+@if ($offerSlides->isNotEmpty())
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.offer-slider')
 @elseif (is_theme('theme-04'))
@@ -226,16 +235,13 @@ document.addEventListener('click', function (event) {
             <div class="col-lg-12">
                 <div class="swiper home4-offer-slider">
                     <div class="swiper-wrapper">
-                        <div class="swiper-slide">
-                            <a href="{{ $settings['offer_slider_link_1'] ?? route('booking.search') }}"><img
-                                    src="{{ s3_asset($settings['offer_slider_img_1'] ?? 'assets/img/home4/home4-offer-slider-img1.jpg') }}"
-                                    alt="Special vehicle hire offer banner"></a>
-                        </div>
-                        <div class="swiper-slide">
-                            <a href="{{ $settings['offer_slider_link_2'] ?? route('booking.search') }}"><img
-                                    src="{{ s3_asset($settings['offer_slider_img_2'] ?? 'assets/img/home4/home4-offer-slider-img2.jpg') }}"
-                                    alt="Special vehicle hire offer banner"></a>
-                        </div>
+                        @foreach ($offerSlides as $slide)
+                            <div class="swiper-slide">
+                                <a href="{{ $slide['url'] }}" aria-label="View offer {{ $loop->iteration }}">
+                                    <img src="{{ s3_asset($slide['image']) }}" alt="" loading="lazy">
+                                </a>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -253,7 +259,7 @@ document.addEventListener('click', function (event) {
 
 <!-- home4 Offer Slider Section End-->
 
-@if ($settings['why_video_image'] && !$managedCmsLayouts->contains('features'))
+@if (!$managedCmsLayouts->contains('features'))
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.why-choose-us')
 @elseif (is_theme('theme-04'))
@@ -267,13 +273,13 @@ document.addEventListener('click', function (event) {
             <div class="col-xxl-5 col-xl-6 col-lg-7">
                 <div class="section-title">
                     <h2>{{ $settings['why_section_title'] ?? 'Why Choose Us' }}</h2>
-                    <p>{{ $settings['offer_section_description'] ?? 'A curated list of the most popular travel packages based on different destinations.' }}
+                    <p>{{ $settings['why_section_description'] ?? $settings['offer_section_description'] ?? 'Reliable rides, professional drivers, and flexible service to help you travel with confidence.' }}
                     </p>
                 </div>
             </div>
             <div class="col-lg-3 d-flex justify-content-lg-end">
                 <a href="https://www.tripadvisor.com/" class="single-rating">
-                    <strong>4.5</strong>
+                    <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
                     <div class="tripadvisor-rating">
                         <img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}"
                             alt="Tripadvisor reviews">
@@ -294,7 +300,7 @@ document.addEventListener('click', function (event) {
                         <img src="{{ s3_asset($settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg') }}"
                             alt="{{ $settings['why_feature_title_1'] ?? 'Destination coverage' }}">
                     </div>
-                    <h5>{{ $settings['why_feature_1'] ?? 'Customizable Package.' }}</h5>
+                    <h5>{{ $settings['why_feature_1'] ?? 'Local expertise and curated trips' }}</h5>
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 wow animate fadeInUp" data-wow-delay="400ms"
@@ -304,7 +310,7 @@ document.addEventListener('click', function (event) {
                         <img src="{{ s3_asset($settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg') }}"
                             alt="{{ $settings['why_feature_title_2'] ?? 'Reliable service' }}">
                     </div>
-                    <h5>{{ $settings['why_feature_2'] ?? '24/7 Support' }}</h5>
+                    <h5>{{ $settings['why_feature_2'] ?? '24/7 booking support' }}</h5>
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 wow animate fadeInUp" data-wow-delay="600ms"
@@ -314,7 +320,7 @@ document.addEventListener('click', function (event) {
                         <img src="{{ s3_asset($settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg') }}"
                             alt="{{ $settings['why_feature_title_3'] ?? 'Professional drivers' }}">
                     </div>
-                    <h5>{{ $settings['why_feature_3'] ?? 'Trusted by Thousands' }}</h5>
+                    <h5>{{ $settings['why_feature_3'] ?? 'Licensed, professional drivers' }}</h5>
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 wow animate fadeInUp" data-wow-delay="800ms"
@@ -324,7 +330,7 @@ document.addEventListener('click', function (event) {
                         <img src="{{ s3_asset($settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg') }}"
                             alt="{{ $settings['why_feature_title_4'] ?? 'Comfortable journeys' }}">
                     </div>
-                    <h5>{{ $settings['why_feature_4'] ?? 'Local Expertise' }}</h5>
+                    <h5>{{ $settings['why_feature_4'] ?? 'Comfortable, reliable journeys' }}</h5>
                 </div>
             </div>
         </div>
@@ -333,16 +339,14 @@ document.addEventListener('click', function (event) {
 <div class="why-choose-video-area mb-100">
     <div class="container">
         <div class="why-choose-video-wrap">
-            <img src="{{ $settings['why_video_image'] ? s3_asset($settings['why_video_image']) : asset('assets/img/home4/why-choose-video-img.jpg') }}"
+                <img src="{{ filled($settings['why_video_image'] ?? null) ? s3_asset($settings['why_video_image']) : asset('assets/img/home4/why-choose-video-img.jpg') }}"
                 alt="{{ $settings['why_video_heading'] ?? 'Why choose our taxi and vehicle hire service' }}" loading="lazy">
-            <a data-fancybox="video-player" href="https://www.youtube.com/watch?v=u31qwQUeGuM" class="play-btn">
-                <i class="bi bi-play-fill"></i>
-                <div class="waves-block">
-                    <div class="waves wave-1"></div>
-                    <div class="waves wave-2"></div>
-                    <div class="waves wave-3"></div>
-                </div>
-            </a>
+            @if (filled($settings['why_video_url'] ?? null))
+                <a data-fancybox="video-player" href="{{ $settings['why_video_url'] }}" class="play-btn" aria-label="{{ $settings['why_video_heading'] ?? 'Play our service video' }}">
+                    <i class="bi bi-play-fill" aria-hidden="true"></i>
+                    <div class="waves-block"><div class="waves wave-1"></div><div class="waves wave-2"></div><div class="waves wave-3"></div></div>
+                </a>
+            @endif
             <div class="contact-wrap">
                 <div class="contact-area">
                     <h6>{{ $settings['why_help_text'] ?? 'Need help? Our transport team is ready to assist.' }}</h6>
@@ -503,7 +507,7 @@ document.addEventListener('click', function (event) {
 @else
 <x-cms-section :title="$settings['blog_section_title'] ?? 'Travel Stories & Inspiration'" :description="$settings['blog_section_description'] ??
             'Discover inspiring travel stories, destination guides, and insider tips for your next adventure'" :items="$blogs" type="blogs" :showPrice="false"
-    :showDuration="false" :showRating="false" viewAllText="View All Stories" sectionId="travel-blog-section"
+    :showDuration="false" :showRating="false" :viewAllText="$settings['blog_view_all_text'] ?? 'View All Stories'" sectionId="travel-blog-section"
     :limit="3" customTemplate="blog-card2" />
 @endif
 @endif
@@ -522,7 +526,7 @@ document.addEventListener('click', function (event) {
             <div class="col-xl-6 col-lg-8">
                 <div class="section-title text-center">
                     <h2>{{ $settings['faq_section_title'] ?? 'Questions & Answer' }}</h2>
-                    <p>We’re committed to offering more than just products—we provide exceptional experiences.
+                <p>{{ $settings['faq_section_description'] ?? 'Find answers to common questions about our services and bookings.' }}
                     </p>
                 </div>
             </div>

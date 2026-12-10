@@ -23,6 +23,8 @@ class SettingsViewComposer
         if (is_array($cached) && (
             !array_key_exists('hero_slides', $cached)
             || !array_key_exists('footer_copyright_url', $cached)
+            || !array_key_exists('search_hero_image', $cached)
+            || !array_key_exists('homepage_breadcrumb_image', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -225,6 +227,8 @@ class SettingsViewComposer
                     'banner_subheading',
                     'banner_video',
                     'banner_image',
+                    'search_hero_image',
+                    'homepage_breadcrumb_image',
                     'hero_slides',
                     'hero_display_mode',
                     'hero_display_modes',

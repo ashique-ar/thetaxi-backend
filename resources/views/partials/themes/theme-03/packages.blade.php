@@ -5,7 +5,7 @@
                 <span class="t3-kicker">Things to do</span>
                 <h2 id="t3-itinerary-title">{{ $settings['packages_section_title'] ?? 'Things to Do' }}</h2>
             </div>
-            <p>{{ $settings['packages_section_description'] ?? 'Discover exciting activities and experiences Sri Lanka has to offer' }}</p>
+            <p>{{ $settings['packages_section_description'] ?? 'Discover activities and experiences available to you.' }}</p>
         </header>
 
         <div class="t3-itinerary__list">
@@ -24,7 +24,7 @@
 
         <footer class="t3-itinerary__all">
             <a href="{{ route('cms.index', ['contentType' => 'things-to-do']) }}" class="primary-btn1 transparent">
-                View All Activities
+                {{ $settings['packages_view_all_text'] ?? 'View All Activities' }}
             </a>
         </footer>
     </div>

@@ -45,7 +45,7 @@
 
         /* Article show improvements */
         .article-hero {
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url('{{ $content->thumbnail ? s3_asset($content->thumbnail) : s3_asset($settings['cms_content_placeholder_image'] ?? 'assets/img/innerpages/breadcrumb-bg.jpg') }}') center/cover no-repeat;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url('{{ $content->thumbnail ? s3_asset($content->thumbnail) : (s3_asset($settings['cms_content_placeholder_image'] ?? '') ?: asset('assets/img/default-blog.jpg')) }}') center/cover no-repeat;
             padding: 60px 0;
             color: #fff;
         }
@@ -566,7 +566,7 @@
                         </div>
                         @if (!$pdfUrl && $content->thumbnail)
                         <div class="article-image mb-4">
-                            <img src="{{ $content->thumbnail && s3_asset($content->thumbnail) ? s3_asset($content->thumbnail) : s3_asset($settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg') }}"
+                            <img src="{{ s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
                                 alt="{{ $content->title }}">
                         </div>
                         @endif
@@ -700,7 +700,7 @@
                                     <a href="{{ route('cms.show', [$contentType->slug, $related->slug]) }}"
                                         class="d-block text-decoration-none text-dark mb-2">
                                         <div class="related-item">
-                                            <img src="{{ $related->thumbnail ? s3_asset($related->thumbnail) : s3_asset($settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg') }}"
+                                            <img src="{{ s3_asset($related->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
                                                 alt="{{ $related->title }}">
                                             <div>
                                                 <div class="small fw-bold">{{ Str::limit($related->title, 60) }}</div>

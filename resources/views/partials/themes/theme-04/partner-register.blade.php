@@ -2,7 +2,7 @@
     <div class="container">
         <div class="t4-partners__heading">
             <span class="t4-kicker">Trusted by our clients</span>
-            <h2 id="t4-partners-title">{{ $settings['partner_section_title'] ?? 'Those Company You Can Easily Trust!' }}</h2>
+            <h2 id="t4-partners-title">{{ $settings['partner_section_title'] ?? 'Trusted by Our Partners' }}</h2>
         </div>
         <div class="t4-partners__rail marquee">
             <div class="t4-partners__items marquee__group">

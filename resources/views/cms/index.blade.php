@@ -30,7 +30,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: url('assets/img/innerpages/breadcrumb-bg.jpg') center/cover;
+            background: url('{{ s3_asset($settings['homepage_breadcrumb_image'] ?? '') ?: asset('assets/img/innerpages/breadcrumb-bg.jpg') }}') center/cover;
             opacity: 0.1;
             z-index: 1;
         }
@@ -765,7 +765,7 @@
                                 data-aos-delay="{{ ($index % 3) * 100 }}">
                                 <article class="enhanced-blog-card">
                                     <div class="card-image">
-                                        <img src="{{ $content->thumbnail && s3_asset($content->thumbnail) ? s3_asset($content->thumbnail) : s3_asset($settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg') }}"
+                                        <img src="{{ s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
                                             alt="{{ $content->title }}" loading="lazy">
                                         <div class="card-overlay"></div>
                                         <div class="category-badge">{{ $content->contentType->title }}</div>

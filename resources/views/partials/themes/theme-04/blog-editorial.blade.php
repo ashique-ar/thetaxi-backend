@@ -10,6 +10,6 @@
                 <x-cms-card :item="$item" :delayMs="($index + 1) * 200" :itemIndex="$index + 1" type="blogs" :showPrice="false" :showDuration="false" :showRating="false" template="theme-04-media-card" />
             @endforeach
         </div>
-        <div class="t4-section-action"><a href="{{ route('cms.index', ['contentType' => 'blogs']) }}" class="primary-btn1">View All Stories</a></div>
+        <div class="t4-section-action"><a href="{{ route('cms.index', ['contentType' => 'blogs']) }}" class="primary-btn1">{{ $settings['blog_view_all_text'] ?? 'View All Stories' }}</a></div>
     </div>
 </section>

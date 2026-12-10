@@ -8,11 +8,23 @@ class WebsiteSettingResource extends JsonResource
 {
     public static function isSensitiveType(?string $type): bool
     {
-        return in_array($type, [
-            'webxpay_merchant_secret',
-            'webxpay_api_username',
-            'webxpay_api_password',
-        ], true);
+        return is_string($type) && preg_match(
+            '/(?:^|[._-])(?:password|passwd|secret(?:[_-]?key)?|token|api[_-]?key|private[_-]?key|username|user[_-]?name)$/i',
+            $type,
+        ) === 1;
+    }
+
+    public static function redactSensitiveValues(array $settings): array
+    {
+        foreach ($settings as $key => $value) {
+            if (self::isSensitiveType((string) $key)) {
+                $settings[$key] = null;
+            } elseif (is_array($value)) {
+                $settings[$key] = self::redactSensitiveValues($value);
+            }
+        }
+
+        return $settings;
     }
 
     public function toArray($request)

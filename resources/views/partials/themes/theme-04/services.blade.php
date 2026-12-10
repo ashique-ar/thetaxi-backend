@@ -10,6 +10,6 @@
                 <x-cms-card :item="$item" :delayMs="($index + 1) * 200" :itemIndex="$index + 1" type="services" :showPrice="true" :showDuration="false" :showRating="false" template="theme-04-media-card" />
             @endforeach
         </div>
-        <div class="t4-section-action"><a href="{{ route('cms.index', ['contentType' => 'services']) }}" class="primary-btn1">View All Services</a></div>
+        <div class="t4-section-action"><a href="{{ route('cms.index', ['contentType' => 'services']) }}" class="primary-btn1">{{ $settings['services_view_all_text'] ?? 'View All Services' }}</a></div>
     </div>
 </section>

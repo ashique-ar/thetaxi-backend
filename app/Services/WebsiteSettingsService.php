@@ -294,6 +294,7 @@ class WebsiteSettingsService
             'theme_02_slider_images',
             'banner_background',
             'homepage_breadcrumb_image',
+            'search_hero_image',
 
             // Partner Section
             'partner_section_title',
@@ -304,6 +305,10 @@ class WebsiteSettingsService
             'featured_vehicles_description',
             'featured_vehicles_button_text',
             'vehicles_view_all_text',
+            'services_view_all_text',
+            'destinations_view_all_text',
+            'packages_view_all_text',
+            'blog_view_all_text',
             'features_section_title',
 
             // Feature Section - Text, Icons & Vectors
@@ -350,6 +355,8 @@ class WebsiteSettingsService
             'offer_section_description',
             'offer_slider_img_1',
             'offer_slider_img_2',
+            'offer_slider_link_1',
+            'offer_slider_link_2',
 
             // Why Section - Text & Icons
             'why_section_title',
@@ -362,6 +369,9 @@ class WebsiteSettingsService
             'why_feature_icon_2',
             'why_feature_icon_3',
             'why_feature_icon_4',
+            'why_help_text',
+            'why_video_heading',
+            'why_video_url',
             'why_video_image',
 
             // Ratings & Reviews
@@ -458,6 +468,49 @@ class WebsiteSettingsService
         ];
 
         $settings = $this->getMultiple($types);
+        $defaults = [
+            'featured_vehicles_title' => 'Featured Rental Vehicles',
+            'featured_vehicles_description' => 'Choose from our premium selection of vehicles for your rental needs. All vehicles come with flexible rental options and competitive pricing.',
+            'vehicles_view_all_text' => 'View All Rental Vehicles',
+            'services_view_all_text' => 'View All Services',
+            'inspirations_section_title' => 'Our Services',
+            'inspirations_section_description' => 'Professional transportation and travel services designed to meet your unique needs.',
+            'destinations_section_title' => 'Top Destinations',
+            'destinations_section_description' => 'Discover the most spectacular destinations Sri Lanka has to offer.',
+            'destinations_view_all_text' => 'View All Destinations',
+            'packages_section_title' => 'Things to Do',
+            'packages_section_description' => 'Discover exciting activities and experiences Sri Lanka has to offer.',
+            'packages_view_all_text' => 'View All Activities',
+            'testimonials_section_title' => 'Hear It from Travelers',
+            'testimonials_section_description' => 'We go beyond just booking trips—we create unforgettable travel experiences that match your dreams.',
+            'blog_section_title' => 'Travel Stories & Inspiration',
+            'blog_section_description' => 'Discover inspiring travel stories, destination guides, and insider tips for your next adventure.',
+            'blog_view_all_text' => 'View All Stories',
+            'faq_section_title' => 'Questions & Answers',
+            'faq_section_description' => 'Find answers to common questions about our services and bookings.',
+            'partner_section_title' => 'Trusted by Our Partners',
+            'why_section_title' => 'Why Choose Us',
+            'why_help_text' => 'Need help? Our transport team is ready to assist.',
+            'why_video_heading' => 'Why choose our taxi and vehicle hire service',
+            'why_video_url' => 'https://www.youtube.com/watch?v=u31qwQUeGuM',
+            'tripadvisor_review' => '4.5',
+            'why_feature_1' => 'Local expertise and curated trips',
+            'why_feature_2' => '24/7 booking support',
+            'why_feature_3' => 'Licensed, professional drivers',
+            'why_feature_4' => 'Comfortable, reliable journeys',
+        ];
+        foreach ($defaults as $key => $default) {
+            $settings[$key] ??= $default;
+        }
+        if (($settings['partner_section_title'] ?? null) === 'Those Company You Can Easily Trust!') {
+            $settings['partner_section_title'] = 'Trusted by Our Partners';
+        }
+        if (!$this->filled($settings['why_section_description'] ?? null)) {
+            $legacyDescription = $settings['offer_section_description'] ?? null;
+            $settings['why_section_description'] = $legacyDescription && $legacyDescription !== 'A curated list of the most popular travel packages based on different destinations.'
+                ? $legacyDescription
+                : 'Reliable rides, professional drivers, and flexible service to help you travel with confidence.';
+        }
         $rawSlides = $settings['hero_slides'] ?? null;
         $slides = is_string($rawSlides) ? json_decode($rawSlides, true) : $rawSlides;
         if (!is_array($slides)) {
@@ -1003,8 +1056,11 @@ class WebsiteSettingsService
             'payment_online_enabled',
             'payment_offline_enabled',
             'webxpay_enabled',
+            'webxpay_merchant_secret',
             'webxpay_public_key',
             'webxpay_api_url',
+            'webxpay_api_username',
+            'webxpay_api_password',
             'webxpay_checkout_url',
             'webxpay_return_url',
             'webxpay_cancel_url',

@@ -13,7 +13,7 @@
                         <div class="row g-4">
                             @foreach ($vehicleChunk as $vehicle)
                                 @php
-                                    $pricing = $vehicle['pricing_info'] ?? ['base_amount' => 0, 'currency' => 'LKR'];
+                                    $pricing = $vehicle['pricing_info'] ?? ['base_amount' => 0, 'currency' => app(\App\Services\CurrencyService::class)->getBookingBaseCurrency()];
                                     $enhancedPricing = $vehicle['enhanced_pricing'] ?? [];
                                     $serviceFeatures = $vehicle['service_features'] ?? [];
                                     $availability = ['available' => $vehicle['available_count'] ?? 0, 'total' => $vehicle['total_count'] ?? 0];

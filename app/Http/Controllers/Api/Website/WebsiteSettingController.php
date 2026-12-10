@@ -258,7 +258,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -302,7 +302,7 @@ class WebsiteSettingController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'data' => proxy_s3_urls($settings)
+                'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
             ]);
         } catch (\InvalidArgumentException $e) {
             return response()->json([
@@ -365,6 +365,27 @@ class WebsiteSettingController extends Controller
                     'status' => 'error',
                     'message' => 'Set the verification resend delay to a whole number between 30 and 600 seconds.',
                     'errors' => $resendValidator->errors(),
+                ], 422);
+            }
+        }
+
+        if ($category === 'homepage') {
+            $homepageValidator = Validator::make($request->input('settings', []), [
+                'offer_slider_link_1' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._~:/?#@!$&()*+,;=%-]+)$~i'],
+                'offer_slider_link_2' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._~:/?#@!$&()*+,;=%-]+)$~i'],
+                'why_video_url' => ['nullable', 'string', 'max:2048', 'regex:~^https://(?:www\.)?(?:youtube\.com|youtu\.be)/[A-Za-z0-9_?=&/%.-]+$~i'],
+                'why_video_heading' => ['nullable', 'string', 'max:500'],
+                'tripadvisor_review' => ['nullable', 'numeric', 'between:0,5'],
+                'services_view_all_text' => ['nullable', 'string', 'max:120'],
+                'destinations_view_all_text' => ['nullable', 'string', 'max:120'],
+                'packages_view_all_text' => ['nullable', 'string', 'max:120'],
+                'blog_view_all_text' => ['nullable', 'string', 'max:120'],
+            ]);
+            if ($homepageValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Check the homepage section content and links.',
+                    'errors' => $homepageValidator->errors(),
                 ], 422);
             }
         }
@@ -680,7 +701,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings),
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings)),
             'meta' => [
                 'theme_options' => $this->releasedThemeOptions(),
                 'tour_service_types' => $this->settingsService->getTourServiceOptions(),
@@ -697,7 +718,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -710,7 +731,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -723,7 +744,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -736,7 +757,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -749,7 +770,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -762,7 +783,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -775,7 +796,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -788,7 +809,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 
@@ -801,7 +822,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings),
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings)),
             'meta' => [
                 'theme_options' => $this->releasedThemeOptions(),
                 'tour_service_types' => $this->settingsService->getTourServiceOptions(),
@@ -835,7 +856,7 @@ class WebsiteSettingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => proxy_s3_urls($settings)
+            'data' => proxy_s3_urls(WebsiteSettingResource::redactSensitiveValues($settings))
         ]);
     }
 

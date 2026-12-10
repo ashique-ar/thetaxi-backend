@@ -10,7 +10,7 @@
 @section('content')
     <!-- Breadcrumb section Start-->
     <div class="breadcrumb-section"
-        style="background-image:linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url(assets/img/innerpages/breadcrumb-bg.jpg);">
+        style="background-image:linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), url({{ s3_asset($settings['homepage_breadcrumb_image'] ?? '') ?: asset('assets/img/innerpages/breadcrumb-bg.jpg') }});">
         <div class="container banner-content">
             <div class="">
                 <h1>Search Results</h1>
@@ -116,7 +116,7 @@
                                             <div class="blog-img-wrap">
                                                 <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
                                                     class="blog-img">
-                                                    <img src="{{ $content->thumbnail && s3_asset($content->thumbnail) ? s3_asset($content->thumbnail) : s3_asset($settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg') }}"
+                                                    <img src="{{ s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
                                                         alt="{{ $content->title }}">
                                                 </a>
                                                 <a href="{{ route('cms.index', $content->contentType->slug) }}"
@@ -277,7 +277,7 @@
                             <div class="blog-img-wrap">
                                 <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
                                     class="blog-img">
-                                    <img src="{{ s3_asset($content->featured_image ?? ($content->thumbnail ?? ($settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg'))) }}"
+                                    <img src="{{ s3_asset($content->featured_image ?: ($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? ''))) ?: asset('assets/img/default-blog.jpg') }}"
                                         alt="{{ $content->title }}">
                                 </a>
                                 @if ($content->is_featured)

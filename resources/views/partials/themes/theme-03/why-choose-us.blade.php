@@ -1,19 +1,19 @@
 @php
     $proofs = [
         [
-            'label' => $settings['why_feature_1'] ?? 'Customizable Package.',
+            'label' => $settings['why_feature_1'] ?? 'Local expertise and curated trips',
             'icon' => $settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg',
         ],
         [
-            'label' => $settings['why_feature_2'] ?? '24/7 Support',
+            'label' => $settings['why_feature_2'] ?? '24/7 booking support',
             'icon' => $settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg',
         ],
         [
-            'label' => $settings['why_feature_3'] ?? 'Trusted by Thousands',
+            'label' => $settings['why_feature_3'] ?? 'Licensed, professional drivers',
             'icon' => $settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg',
         ],
         [
-            'label' => $settings['why_feature_4'] ?? 'Local Expertise',
+            'label' => $settings['why_feature_4'] ?? 'Comfortable, reliable journeys',
             'icon' => $settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg',
         ],
     ];
@@ -25,11 +25,11 @@
             <div>
                 <span class="t3-kicker">Why choose us</span>
                 <h2 id="t3-proof-title">{{ $settings['why_section_title'] ?? 'Why Choose Us' }}</h2>
-                <p>{{ $settings['offer_section_description'] ?? 'A curated list of the most popular travel packages based on different destinations.' }}</p>
+                <p>{{ $settings['why_section_description'] ?? $settings['offer_section_description'] ?? 'Reliable rides, professional drivers, and flexible service to help you travel with confidence.' }}</p>
             </div>
 
             <a href="https://www.tripadvisor.com/" class="t3-proof__rating single-rating">
-                <strong>4.5</strong>
+                <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
                 <span class="t3-proof__rating-brand">
                     <img
                         src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}"
@@ -47,19 +47,21 @@
         <div class="t3-proof__layout">
             <div class="t3-proof__media">
                 <img
-                    src="{{ $settings['why_video_image'] ? s3_asset($settings['why_video_image']) : asset('assets/img/home4/why-choose-video-img.jpg') }}"
-                    alt=""
+                    src="{{ filled($settings['why_video_image'] ?? null) ? s3_asset($settings['why_video_image']) : asset('assets/img/home4/why-choose-video-img.jpg') }}"
+                    alt="{{ $settings['why_video_heading'] ?? 'Why choose our taxi and vehicle hire service' }}"
                     width="1600"
                     height="1080"
                     loading="lazy">
 
-                <a
-                    data-fancybox="video-player"
-                    href="https://www.youtube.com/watch?v=u31qwQUeGuM"
-                    class="t3-proof__play play-btn"
-                    aria-label="Play video">
-                    <i class="bi bi-play-fill" aria-hidden="true"></i>
-                </a>
+                @if (filled($settings['why_video_url'] ?? null))
+                    <a
+                        data-fancybox="video-player"
+                        href="{{ $settings['why_video_url'] }}"
+                        class="t3-proof__play play-btn"
+                        aria-label="{{ $settings['why_video_heading'] ?? 'Play our service video' }}">
+                        <i class="bi bi-play-fill" aria-hidden="true"></i>
+                    </a>
+                @endif
             </div>
 
             <div class="t3-proof__ledger">

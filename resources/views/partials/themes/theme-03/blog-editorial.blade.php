@@ -25,7 +25,7 @@
         <footer class="t3-journal__all">
             <span aria-hidden="true">{{ str_pad((string) min($blogs->count(), 3), 2, '0', STR_PAD_LEFT) }}</span>
             <a href="{{ route('cms.index', ['contentType' => 'blogs']) }}" class="primary-btn1 transparent">
-                View All Stories
+                {{ $settings['blog_view_all_text'] ?? 'View All Stories' }}
             </a>
         </footer>
     </div>

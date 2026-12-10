@@ -2,7 +2,7 @@
     <div class="container">
         <div class="t3-partner-register__heading">
             <span class="t3-kicker">Trusted connections</span>
-            <h2 id="t3-partner-title">{{ $settings['partner_section_title'] ?? 'Those Company You Can Easily Trust!' }}</h2>
+            <h2 id="t3-partner-title">{{ $settings['partner_section_title'] ?? 'Trusted by Our Partners' }}</h2>
         </div>
 
         <div class="t3-partner-register__rail marquee">

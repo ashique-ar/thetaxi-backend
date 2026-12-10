@@ -63,7 +63,7 @@
                 @foreach ($section['items'] as $item)
                     <article class="home-cms-section__card">
                         <a class="home-cms-section__image" href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">
-                            <img src="{{ $item->thumbnail ? s3_asset($item->thumbnail) : asset('assets/img/default-blog.jpg') }}" alt="{{ $item->title }}" loading="lazy">
+                            <img src="{{ s3_asset($item->thumbnail ?: ($item->featured_image ?: ($settings['cms_content_placeholder_image'] ?? ''))) ?: asset('assets/img/default-blog.jpg') }}" alt="{{ $item->title }}" loading="lazy">
                             @if ($item->category)<span class="home-cms-section__badge">{{ $item->category }}</span>@endif
                             <span class="home-cms-section__image-title">{{ $item->title }}</span>
                         </a>

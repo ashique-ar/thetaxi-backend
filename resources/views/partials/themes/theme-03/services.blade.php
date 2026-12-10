@@ -25,7 +25,7 @@
         <footer class="t3-services__all">
             <span aria-hidden="true">{{ str_pad((string) min($inspirations->count(), 6), 2, '0', STR_PAD_LEFT) }}</span>
             <a href="{{ route('cms.index', ['contentType' => 'services']) }}" class="primary-btn1 transparent">
-                View All Services
+                {{ $settings['services_view_all_text'] ?? 'View All Services' }}
             </a>
         </footer>
     </div>

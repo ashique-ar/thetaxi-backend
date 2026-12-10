@@ -53,7 +53,7 @@
                     @include('partials.seasonal-accent', ['type' => 't4-card', 'variant' => 'footer'])
                 @endif
                 <div>
-                    <span class="t4-footer__eyebrow">{{ $settings['footer_cta_eyebrow'] ?? 'Explore Sri Lanka' }}</span>
+                    <span class="t4-footer__eyebrow">{{ $settings['footer_cta_eyebrow'] ?? 'Explore with confidence' }}</span>
                     <h2>{{ $settings['footer_cta_heading'] ?? 'Your Next Journey Starts Here' }}</h2>
                     <p>{{ $settings['footer_cta_description'] ?? 'Premium vehicles. Professional service. Unforgettable experiences.' }}</p>
                     <div class="t4-footer__cta-actions">
@@ -133,7 +133,7 @@
     <div class="t4-footer__bottom">
         <p>© {{ date('Y') }} <a href="{{ ($settings['footer_copyright_url'] ?? null) ?: route('home') }}">{{ $theme04Brand }}</a>. {{ ($settings['footer_copyright_text'] ?? null) ?: 'All rights reserved.' }}</p>
         <nav aria-label="Legal links"><a href="{{ $settings['footer_privacy_url'] ?? url('/privacy-policy') }}">Privacy Policy</a><a href="{{ $settings['footer_terms_url'] ?? url('/terms-and-conditions') }}">Terms &amp; Conditions</a><a href="{{ route('sitemap') }}">Sitemap</a></nav>
-        <p>Designed with <span class="t4-footer__heart" aria-label="love">♥</span> in Sri Lanka</p>
+        <p>Designed with <span class="t4-footer__heart" aria-label="love">♥</span> for memorable journeys</p>
         @if ($settings['footer_payment_methods_enabled'] ?? false)
             <ul aria-label="{{ $settings['footer_payment_methods_label'] ?? 'Accepted payment methods' }}">
                 @if ($settings['footer_payment_mastercard'] ?? true)<li><img src="{{ asset('assets/img/home1/icon/mastar-card-icon.svg') }}" alt="Mastercard"></li>@endif

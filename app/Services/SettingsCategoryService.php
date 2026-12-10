@@ -699,6 +699,18 @@ class SettingsCategoryService
                     'placeholder' => 'Best travel agency in world-wide & achieve',
                     'description' => 'Fallback description used when a hero slide has no description'
                 ],
+                'search_hero_image' => [
+                    'label' => 'Vehicle Search Hero Image',
+                    'type' => 'file',
+                    'accept' => 'image/*',
+                    'description' => 'Banner image displayed above vehicle search results'
+                ],
+                'homepage_breadcrumb_image' => [
+                    'label' => 'Default Inner Page Banner Image',
+                    'type' => 'file',
+                    'accept' => 'image/*',
+                    'description' => 'Fallback banner used on fleet and CMS listing pages'
+                ],
                 'about_section_title' => [
                     'label' => 'About Section Title',
                     'type' => 'text',

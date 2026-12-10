@@ -13,7 +13,7 @@
 ])
 
 @php
-    $pricing = $pricing ?: ['base_amount' => 0, 'currency' => 'LKR'];
+    $pricing = $pricing ?: ['base_amount' => 0, 'currency' => app(\App\Services\CurrencyService::class)->getBookingBaseCurrency()];
     // Normalize thumbnail which may be stored as an array or string in different places
     $thumb = null;
     if (isset($vehicle['thumbnail'])) {
@@ -509,7 +509,7 @@
                     <!-- Book Now Button (Primary in Search Results) -->
                     <button type="button" class="btn btn-primary w-100 mb-2 book-now-btn" data-group-id="{{ $vehicle['id'] }}"
                         data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}" data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? 'LKR' }}"
+                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
                         data-service-type="{{ $pricing['service_type'] ?? 'point_to_point' }}">
                         <i class="bi bi-calendar-check"></i> Book Now
                     </button>
@@ -518,7 +518,7 @@
                     <button type="button" class="btn btn-outline-primary w-100 add-to-cart-btn"
                         data-group-id="{{ $vehicle['id'] }}" data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}"
                         data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? 'LKR' }}"
+                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
                         data-service-type="{{ $pricing['service_type'] ?? 'point_to_point' }}">
                         <i class="bi bi-cart-plus"></i> Add to Cart
                     </button>
@@ -527,7 +527,7 @@
                     <button type="button" class="btn btn-primary w-100 mb-2 add-to-cart-btn"
                         data-group-id="{{ $vehicle['id'] }}" data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}"
                         data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? 'LKR' }}"
+                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
                         data-service-type="{{ $pricing['service_type'] ?? 'point_to_point' }}">
                         <i class="bi bi-cart-plus"></i> Add to Cart
                     </button>
