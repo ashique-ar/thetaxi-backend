@@ -406,6 +406,19 @@ class WebsiteSettingController extends Controller
             }
         }
 
+        if ($category === 'seo' && array_key_exists('google_maps_browser_api_key', $request->input('settings', []))) {
+            $mapsKeyValidator = Validator::make($request->input('settings', []), [
+                'google_maps_browser_api_key' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_-]*$/'],
+            ]);
+            if ($mapsKeyValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Enter a valid Google Maps browser key or leave it blank.',
+                    'errors' => $mapsKeyValidator->errors(),
+                ], 422);
+            }
+        }
+
         if ($category === 'seo' && array_key_exists('seo_indexable', $request->input('settings', []))) {
             $indexableValidator = Validator::make($request->input('settings', []), [
                 'seo_indexable' => ['required', 'boolean'],
