@@ -8,6 +8,7 @@ use App\Services\DiscountService;
 use App\Services\MailDispatchService;
 use App\Services\PublicInquirySpamProtection;
 use App\Services\WebsiteSettingsService;
+use App\Support\InstallationCacheKey;
 use App\Models\Booking\BookingItem;
 use App\Models\BookingSearch;
 use App\Models\BookingFormTab;
@@ -1875,7 +1876,7 @@ class BookingController extends Controller
      */
     private function getPopularDestinations(): array
     {
-        return Cache::remember('popular_destinations', 3600, function () {
+        return Cache::remember(InstallationCacheKey::make('popular_destinations'), 3600, function () {
             return BookingItem::whereNotNull('pickup_landmark')
                 ->where('pickup_landmark', '!=', '')
                 ->selectRaw('pickup_landmark as name, COUNT(*) as bookings')
@@ -1894,7 +1895,7 @@ class BookingController extends Controller
      */
     private function getActivePromotionalOffers($search): array
     {
-        return Cache::remember('active_promotions', 3600, function () {
+        return Cache::remember(InstallationCacheKey::make('active_promotions'), 3600, function () {
             return PromoCode::active()
                 ->select('name', 'description', 'discount_type', 'discount_value', 'code', 'end_date')
                 ->limit(5)

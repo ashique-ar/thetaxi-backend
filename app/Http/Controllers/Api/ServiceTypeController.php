@@ -11,6 +11,7 @@ use App\Http\Resources\ServiceTypeResource;
 use App\Services\ServiceTypeCloneService;
 use App\Services\BookingWorkflowSettingsResolver;
 use App\Services\Pricing\PricingContextPolicyService;
+use App\Support\InstallationCacheKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -96,8 +97,9 @@ class ServiceTypeController extends Controller
         }
 
         if (!$hasSearch) {
-            $v = (int) Cache::get('ref.service-types.v', 0);
-            $cacheKey = "ref.service-types.v{$v}.ctx{$context}.p{$perPage}.pg{$page}";
+            $versionKey = InstallationCacheKey::make('ref.service-types.v');
+            $v = (int) Cache::get($versionKey, 0);
+            $cacheKey = InstallationCacheKey::make("ref.service-types.v{$v}.ctx{$context}.p{$perPage}.pg{$page}");
             $results = Cache::remember($cacheKey, 3600, fn () => $q->paginate($perPage));
             return ServiceTypeResource::collection($results);
         }
@@ -121,7 +123,8 @@ class ServiceTypeController extends Controller
             return $serviceType;
         });
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
         return response()->json([
@@ -194,7 +197,8 @@ class ServiceTypeController extends Controller
             return $locked;
         });
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json([
             'status'=>'success',
@@ -231,7 +235,8 @@ class ServiceTypeController extends Controller
             return $change;
         });
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
 
         return response()->json(['status' => 'success', 'message' => 'Workflow proposal '.$result->status.'.']);
     }
@@ -253,7 +258,8 @@ class ServiceTypeController extends Controller
     {
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $serviceType->delete();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
         return response()->json([
             'status'=>'success',
@@ -292,7 +298,8 @@ class ServiceTypeController extends Controller
         });
 
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
         return response()->json([
@@ -322,7 +329,8 @@ class ServiceTypeController extends Controller
         });
 
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
 
         return response()->json([
             'status' => 'success',
@@ -347,7 +355,8 @@ class ServiceTypeController extends Controller
         });
 
         app(\App\Services\DynamicServiceConfigurationService::class)->clearCache();
-        Cache::put('ref.service-types.v', ((int) Cache::get('ref.service-types.v', 0)) + 1, 86400);
+        $versionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
 
         return response()->json([
             'status' => 'success',

@@ -43,6 +43,7 @@ use App\Models\Website\WebsiteSetting;
 use App\Notifications\BookingLifecycleNotification;
 use App\Services\Driver\RouteService;
 use App\Services\Pricing\PricingContextPolicyService;
+use App\Support\InstallationCacheKey;
 use App\Services\Pricing\PricingDefinitionOrchestrator;
 use App\Services\Pricing\PricingHolidayCalendarService;
 use App\Services\Sales\SalesPolicySettingsService;
@@ -8440,8 +8441,8 @@ class BookingFlowService
             return false;
         }
 
-        $airportVersion = (int) Cache::get('ref.airports.v', 0);
-        $knownAirports = Cache::remember("ref.airports.v{$airportVersion}.booking-location-check", 3600, fn () =>
+        $airportVersion = (int) Cache::get(InstallationCacheKey::make('ref.airports.v'), 0);
+        $knownAirports = Cache::remember(InstallationCacheKey::make("ref.airports.v{$airportVersion}.booking-location-check"), 3600, fn () =>
             \App\Models\Airport::active()
                 ->ordered()
                 ->get(['name', 'code', 'description', 'latitude', 'longitude'])

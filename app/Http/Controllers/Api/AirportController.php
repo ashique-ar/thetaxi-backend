@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Airport;
+use App\Support\InstallationCacheKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -30,8 +31,9 @@ class AirportController extends Controller
 
             // Only cache non-search requests (search results are too varied to cache usefully)
             if (!$search) {
-                $v   = (int) Cache::get('ref.airports.v', 0);
-                $key = "ref.airports.v{$v}.active" . ($isActive === null ? 'all' : ($isActive ? '1' : '0'));
+                $versionKey = InstallationCacheKey::make('ref.airports.v');
+                $v = (int) Cache::get($versionKey, 0);
+                $key = InstallationCacheKey::make("ref.airports.v{$v}.active" . ($isActive === null ? 'all' : ($isActive ? '1' : '0')));
                 $airports = Cache::remember($key, 3600, function () use ($isActive) {
                     $query = Airport::query()->ordered();
                     if ($isActive !== null) {
@@ -93,7 +95,8 @@ class AirportController extends Controller
             }
 
             $airport = Airport::create($validator->validated());
-            Cache::put('ref.airports.v', ((int) Cache::get('ref.airports.v', 0)) + 1, 86400);
+            $versionKey = InstallationCacheKey::make('ref.airports.v');
+            Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
 
             return response()->json([
                 'status' => 'success',
@@ -159,7 +162,8 @@ class AirportController extends Controller
             }
 
             $airport->update($validator->validated());
-            Cache::put('ref.airports.v', ((int) Cache::get('ref.airports.v', 0)) + 1, 86400);
+            $versionKey = InstallationCacheKey::make('ref.airports.v');
+            Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
 
             return response()->json([
                 'status' => 'success',
@@ -183,7 +187,8 @@ class AirportController extends Controller
         try {
             $airport = Airport::findOrFail($id);
             $airport->delete();
-            Cache::put('ref.airports.v', ((int) Cache::get('ref.airports.v', 0)) + 1, 86400);
+            $versionKey = InstallationCacheKey::make('ref.airports.v');
+            Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);
 
             return response()->json([
                 'status' => 'success',

@@ -9,6 +9,7 @@ use App\Http\Resources\SystemConstantResource;
 use App\Models\Country;
 use App\Models\State;
 use App\Models\SystemConstant;
+use App\Support\InstallationCacheKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
@@ -19,7 +20,7 @@ class UtilityController extends Controller
      */
     public function countries()
     {
-        $countries = Cache::remember('ref.countries', 86400, fn () =>
+        $countries = Cache::remember(InstallationCacheKey::make('ref.countries'), 86400, fn () =>
             Country::select('id', 'name', 'code')->get()
         );
         return response()
@@ -35,7 +36,7 @@ class UtilityController extends Controller
         $countryId = $country ?? (string) $request->validate([
             'country' => ['required', 'uuid', 'exists:countries,id'],
         ])['country'];
-        $states = Cache::remember("ref.states.{$countryId}", 86400, fn () =>
+        $states = Cache::remember(InstallationCacheKey::make("ref.states.{$countryId}"), 86400, fn () =>
             State::where('country_id', $countryId)->orderBy('name')->get()
         );
         return response()

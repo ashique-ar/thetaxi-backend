@@ -27,6 +27,7 @@ use App\Services\WebXPayService;
 use App\Services\CurrencyService;
 use App\Services\PromoCodeService;
 use App\Services\WebsiteSettingsService;
+use App\Support\InstallationCacheKey;
 use App\Services\Sms\SmsAutomationService;
 use App\Services\PaymentEventService;
 use App\Services\BookingPaymentLedgerService;
@@ -493,7 +494,7 @@ class CheckoutController extends Controller
     private function checkoutCallingCode(string $internationalMobile): ?string
     {
         $digits = ltrim($internationalMobile, '+');
-        $callingCodes = Cache::remember('checkout-phone-calling-codes', now()->addDay(), fn () => DB::table('countries')
+        $callingCodes = Cache::remember(InstallationCacheKey::make('checkout-phone-calling-codes'), now()->addDay(), fn () => DB::table('countries')
             ->whereNotNull('callcode')->whereNull('deleted_at')->pluck('callcode')
             ->map(fn ($code) => preg_replace('/\D+/', '', (string) $code))
             ->filter(fn ($code) => preg_match('/^[1-9]\d{0,2}$/', $code))

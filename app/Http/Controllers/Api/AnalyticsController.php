@@ -8,6 +8,7 @@ use App\Models\Driver\Driver;
 use App\Models\Agent\Agent;
 use App\Models\Vehicle\Vehicle;
 use App\Models\Booking\Booking;
+use App\Support\InstallationCacheKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -34,7 +35,7 @@ class AnalyticsController extends Controller
      */
     public function getDashboardStats(Request $request): JsonResponse
     {
-        $stats = Cache::remember('dashboard_stats.installation', 300, function () {
+        $stats = Cache::remember(InstallationCacheKey::make('dashboard_stats.installation'), 300, function () {
             $customers = Customer::query();
             $drivers = $this->driversWithActiveStaff();
             $vehicles = Vehicle::query();
@@ -106,7 +107,7 @@ class AnalyticsController extends Controller
         $period = $filters['period'] ?? 'month';
         $limit = (int) ($filters['limit'] ?? 30);
 
-        $cacheKey = "booking_trends_installation_{$period}_{$limit}";
+        $cacheKey = InstallationCacheKey::make("booking_trends_installation_{$period}_{$limit}");
 
         $trends = Cache::remember($cacheKey, 300, function () use ($period, $limit) {
             $query = Booking::query()->selectRaw($this->getDateFormat($period) . ' as date')
@@ -139,7 +140,7 @@ class AnalyticsController extends Controller
     {
         $filters = $request->validate(['period' => ['sometimes', 'in:day,week,month,year']]);
         $period = $filters['period'] ?? 'month';
-        $cacheKey = "revenue_stats_installation_{$period}";
+        $cacheKey = InstallationCacheKey::make("revenue_stats_installation_{$period}");
 
         $stats = Cache::remember($cacheKey, 300, function () use ($period) {
             $dateRange = $this->getDateRange($period);
@@ -197,7 +198,7 @@ class AnalyticsController extends Controller
      */
     public function getCustomerAnalytics(Request $request): JsonResponse
     {
-        $stats = Cache::remember('customer_analytics.installation', 300, function () {
+        $stats = Cache::remember(InstallationCacheKey::make('customer_analytics.installation'), 300, function () {
             $customers = Customer::query();
             return [
                 'total_customers' => (clone $customers)->count(),
@@ -243,7 +244,7 @@ class AnalyticsController extends Controller
      */
     public function getDriverPerformance(Request $request): JsonResponse
     {
-        $stats = Cache::remember('driver_performance.installation', 300, function () {
+        $stats = Cache::remember(InstallationCacheKey::make('driver_performance.installation'), 300, function () {
             $driverBookings = \Illuminate\Support\Facades\DB::table('booking_items')
                 ->select('driver_id', 'booking_id')
                 ->whereNotNull('driver_id')
@@ -291,7 +292,7 @@ class AnalyticsController extends Controller
      */
     public function getVehicleUtilization(Request $request): JsonResponse
     {
-        $stats = Cache::remember('vehicle_utilization.installation', 300, function () {
+        $stats = Cache::remember(InstallationCacheKey::make('vehicle_utilization.installation'), 300, function () {
             $mostBooked = Vehicle::query()->select(
                 'vehicles.id', 'vehicles.registration_number', 'vehicle_makes.name as make', 'vehicle_models.name as model',
             )
@@ -341,7 +342,7 @@ class AnalyticsController extends Controller
      */
     public function getAgentPerformance(Request $request): JsonResponse
     {
-        $stats = Cache::remember('agent_performance.installation', 300, function () {
+        $stats = Cache::remember(InstallationCacheKey::make('agent_performance.installation'), 300, function () {
             $commissionsByBooking = \Illuminate\Support\Facades\DB::table('agent_commissions')
                 ->selectRaw('booking_id, agent_id, SUM(amount) as amount')
                 ->whereNull('deleted_at')
