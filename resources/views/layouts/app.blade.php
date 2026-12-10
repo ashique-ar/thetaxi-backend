@@ -26,12 +26,18 @@
             $mobileHeroPreload = $firstHeroSlide && $firstHeroSlide['type'] === 'image'
                 ? ($firstHeroSlide['mobile'] ?? null)
                 : null;
+            $heroPreloadSrcset = $firstHeroSlide && $firstHeroSlide['type'] === 'image' && $heroPreload
+                ? app(\App\Services\ResponsiveMediaVariantService::class)->srcset($heroPreload)
+                : null;
+            $mobileHeroPreloadSrcset = $mobileHeroPreload
+                ? app(\App\Services\ResponsiveMediaVariantService::class)->srcset($mobileHeroPreload)
+                : null;
         @endphp
         @if ($mobileHeroPreload)
-            <link rel="preload" as="image" href="{{ s3_asset($mobileHeroPreload) }}" media="(max-width: 767px)" fetchpriority="high">
-            <link rel="preload" as="image" href="{{ s3_asset($heroPreload) }}" media="(min-width: 768px)" fetchpriority="high">
+            <link rel="preload" as="image" href="{{ s3_asset($mobileHeroPreload) }}" @if ($mobileHeroPreloadSrcset) imagesrcset="{{ $mobileHeroPreloadSrcset }}" imagesizes="100vw" @endif media="(max-width: 767px)" fetchpriority="high">
+            <link rel="preload" as="image" href="{{ s3_asset($heroPreload) }}" @if ($heroPreloadSrcset) imagesrcset="{{ $heroPreloadSrcset }}" imagesizes="100vw" @endif media="(min-width: 768px)" fetchpriority="high">
         @elseif ($heroPreload)
-            <link rel="preload" as="image" href="{{ s3_asset($heroPreload) }}" fetchpriority="high">
+            <link rel="preload" as="image" href="{{ s3_asset($heroPreload) }}" @if ($heroPreloadSrcset) imagesrcset="{{ $heroPreloadSrcset }}" imagesizes="100vw" @endif fetchpriority="high">
         @endif
     @endif
 
@@ -84,6 +90,7 @@
 
     <!-- Popup Modal CSS -->
     <link rel="stylesheet" href="{{ assetVersion('assets/css/popup-modal.css') }}">
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/hero-shared.css') }}">
 
     @php
         $pageTitle = trim($__env->yieldContent('title'));
@@ -390,8 +397,6 @@ $themeContentType = request()->route('contentType');
     <link rel="stylesheet" href="{{ assetVersion('assets/vendor/litepicker/2.0.12/litepicker.css') }}">
     <script src="{{ assetVersion('assets/vendor/litepicker/2.0.12/litepicker.js') }}"></script>
     <link rel="stylesheet" href="{{ assetVersion('assets/css/flatpickr-custom.css') }}">
-    <link rel="stylesheet" href="{{ assetVersion('assets/css/hero-shared.css') }}">
-
     <script src="{{ assetVersion('assets/js/bootstrap.min.js') }}"></script>
     <script src="{{ assetVersion('assets/js/popper.min.js') }}"></script>
 
