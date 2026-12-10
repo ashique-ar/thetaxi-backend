@@ -628,3 +628,8 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Read-only database check returned no saved `google_analytics_booking_events` value (`null`), so the shared default remains off. No production setting was saved and no booking or inquiry was submitted.
 - Fresh public checks: HTTP apex, HTTP www, and HTTPS www each return one `301` to `https://casons.lk/`; HTTPS apex returns `200`; `dev.casons.lk` returns `410`. `/privacy-policy`, `/terms-and-conditions`, `/contact-us`, `/self-drive-rental`, `/ride_now`, and `/tours` each return one `301` to the approved live destination. The sitemap returns `200` with 69 apex-only URLs and no old www, dev, `cdnv3`, `cndv2`, or `/tours` entry.
 - Still pending: authorized GA4/Tag Manager review and preview to confirm no duplicate booking tag, then decide whether to enable the setting. Search Console must be rechecked after its next data refresh; current field Core Web Vitals and origin response time still need longer-term measurement. Do not send a paid booking or enable the event without the account review.
+
+## Legacy media host source scan (2026-12-10)
+
+- Read-only queries on the Casons production database found zero rows containing `cdnv3.casons.lk` or `cndv2.casons.lk` in CMS body/featured-image/gallery/URL fields, user-media paths/metadata, or saved website-setting values.
+- This supports the earlier crawl of current sitemap pages, whose 205 image URLs all used the apex host. These checks cover common public content and media sources, not every table or external cache. Keep the S3 DNS records and `cdnv3` Flexible SSL rule until the remaining public routes, CSS/script-created media, and source-bucket contents are reviewed. No DNS, Cloudflare, or database values were changed.
