@@ -25,6 +25,7 @@ class SettingsViewComposer
             || !array_key_exists('footer_copyright_url', $cached)
             || !array_key_exists('search_hero_image', $cached)
             || !array_key_exists('homepage_breadcrumb_image', $cached)
+            || !array_key_exists('about_page_slug', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -301,6 +302,7 @@ class SettingsViewComposer
                     'faq_section_vector',
 
                     // About page
+                    'about_page_slug',
                     'about_page_title',
                     'about_breadcrumb_image',
                     'about_hero_heading',

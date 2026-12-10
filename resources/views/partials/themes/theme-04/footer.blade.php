@@ -21,6 +21,9 @@
     $theme04WhatsappHref = preg_replace('/[^0-9]/', '', $theme04Whatsapp);
     $theme04Email = $settings['company_email'] ?? '';
     $theme04Brand = $settings['site_name'] ?? $settings['brand_name'] ?? 'Company';
+    $theme04AboutPageUrl = !empty($settings['about_page_slug'])
+        ? route('cms.show', ['contentType' => 'about', 'content' => $settings['about_page_slug']])
+        : route('about');
     $theme04CtaEnabled = filter_var($settings['footer_cta_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
     $theme04NewsletterEnabled = filter_var($settings['footer_newsletter_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN);
     $theme04FooterImage = $settings['footer_cta_image'] ?? null;
@@ -32,7 +35,7 @@
     $theme04QuickLinks = $theme04RoutesLinks ?: ($theme04SupportLinks ?: [
         ['text' => 'Home', 'url' => route('home')],
         ['text' => 'Our Fleet', 'url' => route('vehicles')],
-        ['text' => 'About Us', 'url' => route('about')],
+        ['text' => 'About Us', 'url' => $theme04AboutPageUrl],
         ['text' => 'Contact', 'url' => route('contact')],
     ]);
     $theme04ServicesLinks = $theme04ServicesLinks ?: [['text' => 'Airport Transfers', 'url' => route('point-to-point')]];
