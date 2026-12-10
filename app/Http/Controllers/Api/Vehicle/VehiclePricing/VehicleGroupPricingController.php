@@ -17,6 +17,7 @@ use App\Models\Corporate\Corporate;
 use App\Models\Vehicle\VehiclePricingHistory;
 use App\Services\Pricing\PricingDefinitionOrchestrator;
 use App\Services\WebsiteSettingsService;
+use App\Support\InstallationCacheKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -147,7 +148,11 @@ class VehicleGroupPricingController extends Controller
         ]), fn ($value) => filled($value));
 
         // Build cache key for frequent queries
-        $cacheKey = 'unified_pricing_' . md5(serialize([
+        $cacheVersion = cache()->rememberForever(
+            InstallationCacheKey::make('vehicle_group_pricing.cache_version'),
+            fn () => bin2hex(random_bytes(16)),
+        );
+        $cacheKey = InstallationCacheKey::make('unified_pricing_' . $cacheVersion . '_' . md5(serialize([
             'pricing_basis' => 'vehicle_group',
             'service_type_id' => $serviceTypeId,
             'vehicle_group_id' => $vehicleGroupId,
@@ -159,7 +164,7 @@ class VehicleGroupPricingController extends Controller
             'per_page' => $perPage,
             'search' => $search,
             'vehicle_filters' => $vehicleFilters,
-        ]));
+        ])));
 
         // Try to get from cache first (cache for 5 minutes for frequently accessed data)
         if (!$request->boolean('refresh', false)) {
@@ -1345,33 +1350,14 @@ class VehicleGroupPricingController extends Controller
     private function clearUnifiedPricingCache(): void
     {
         try {
-            // Try to get Redis instance if available
-            if (config('cache.default') === 'redis' && extension_loaded('redis')) {
-                $redis = \Illuminate\Support\Facades\Redis::connection();
-                $keys = $redis->keys('*unified_pricing_*');
-
-                if (!empty($keys)) {
-                    $redis->del($keys);
-                }
-            } else {
-                cache()->flush();
-            }
-        } catch (\Exception $e) {
+            cache()->forever(
+                InstallationCacheKey::make('vehicle_group_pricing.cache_version'),
+                bin2hex(random_bytes(16)),
+            );
+        } catch (\Throwable $e) {
             Log::error('Failed to clear unified pricing caches', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
             ]);
-
-            // Last resort - try to clear individual cache entries
-            try {
-                cache()->forget('unified_pricing');
-                cache()->forget('vehicle_pricing_matrix');
-                cache()->forget('pricing_completion');
-            } catch (\Exception $lastResortError) {
-                Log::error('Last resort cache clearing also failed', [
-                    'error' => $lastResortError->getMessage()
-                ]);
-            }
         }
     }
 
