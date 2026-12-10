@@ -97,6 +97,13 @@ class CmsContent extends BaseModel
                 . '(?::\d+)?((?:[/?#][^"\']*)?)(["\'])~i';
             $body = preg_replace_callback($pattern, static fn (array $match): string =>
                 $match[1] . $match[2] . $origin . $match[3] . $match[4], $body);
+
+            // Keep visible first-party URL text in CMS content aligned with the
+            // configured canonical host, even when its anchor target is already
+            // normalized. This avoids displaying an alternate host to customers.
+            $displayUrlPattern = '~https?://www\.' . preg_quote($host, '~')
+                . '(?::\d+)?(?=$|[/?#\s<>()\[\]{},.;!?])~i';
+            $body = preg_replace($displayUrlPattern, $origin, $body);
         }
 
         return $body;
