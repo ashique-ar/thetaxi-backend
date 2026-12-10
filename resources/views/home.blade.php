@@ -105,7 +105,9 @@
 @if (!empty($settings['hero_booking_note']))
     <p class="container shared-booking-note">{{ $settings['hero_booking_note'] }}</p>
 @endif
-@php($managedCmsLayouts = collect($cmsSections['sections'] ?? [])->pluck('layout'))
+@php
+    $managedCmsLayouts = collect($cmsSections['sections'] ?? [])->pluck('layout');
+@endphp
 
 @if (isset($partners) && $partners->count() > 0 && !$managedCmsLayouts->contains('logos'))
 @if (is_theme('theme-03'))
