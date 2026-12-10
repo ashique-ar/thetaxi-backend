@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('airports', function (Blueprint $table) {
-            $table->string('country')->nullable()->default(null)->change();
+            $table->string('country')->nullable()->change();
         });
     }
 
