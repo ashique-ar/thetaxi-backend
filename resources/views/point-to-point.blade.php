@@ -51,9 +51,9 @@
                                     <div class="custom-select-dropdown">
                                         <input type="text" name="pickup" aria-label="Pick up location" aria-invalid="{{ $errors->has('pickup') ? 'true' : 'false' }}" @if ($errors->has('pickup')) aria-describedby="point-pickup-error" @endif placeholder="Pick up location"
                                             class="nice-select custom-location-search @error('pickup') is-invalid @enderror"
-                                            value="{{ old('pickup', 'Colombo, Sri Lanka') }}" required autocomplete="off">
-                                        <input type="hidden" name="pickup_lat" value="{{ old('pickup_lat', '6.9271') }}">
-                                        <input type="hidden" name="pickup_lng" value="{{ old('pickup_lng', '79.8612') }}">
+                                            value="{{ old('pickup') }}" required autocomplete="off">
+                                        <input type="hidden" name="pickup_lat" value="{{ old('pickup_lat') }}">
+                                        <input type="hidden" name="pickup_lng" value="{{ old('pickup_lng') }}">
                                     </div>
                                     @error('pickup')
                                         <span id="point-pickup-error" class="text-danger small" role="alert">{{ $message }}</span>
@@ -70,10 +70,10 @@
                                     <div class="custom-select-dropdown">
                                         <input type="text" name="dropoff" aria-label="Drop off location" aria-invalid="{{ $errors->has('dropoff') ? 'true' : 'false' }}" @if ($errors->has('dropoff')) aria-describedby="point-dropoff-error" @endif placeholder="Drop off location"
                                             class="nice-select custom-location-search @error('dropoff') is-invalid @enderror"
-                                            value="{{ old('dropoff', 'Galle, Sri Lanka') }}" required autocomplete="off">
-                                        <input type="hidden" name="dropoff_lat" value="{{ old('dropoff_lat', '6.0535') }}">
+                                            value="{{ old('dropoff') }}" required autocomplete="off">
+                                        <input type="hidden" name="dropoff_lat" value="{{ old('dropoff_lat') }}">
                                         <input type="hidden" name="dropoff_lng"
-                                            value="{{ old('dropoff_lng', '80.221') }}">
+                                            value="{{ old('dropoff_lng') }}">
                                     </div>
                                     @error('dropoff')
                                         <span id="point-dropoff-error" class="text-danger small" role="alert">{{ $message }}</span>
@@ -462,10 +462,10 @@
     @push('scripts')
         <!-- Bootstrap Datepicker CSS -->
         <link rel="stylesheet"
-            href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/css/bootstrap-datepicker.min.css">
+            href="{{ assetVersion('assets/vendor/bootstrap-datepicker/1.9.0/dist/css/bootstrap-datepicker.min.css') }}">
 
         <!-- Bootstrap Datepicker JS -->
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"></script>
+        <script src="{{ assetVersion('assets/vendor/bootstrap-datepicker/1.9.0/dist/js/bootstrap-datepicker.min.js') }}"></script>
 
         <script>
             // Enhanced date picker initialization

@@ -398,7 +398,8 @@ class PricingVariableService
      */
     private function getVariableUnit(string $varName): string
     {
-        $currency = \App\Models\Website\WebsiteSetting::getValue('default_currency', config('booking.default_currency', 'LKR'));
+        $currency = \App\Models\Website\WebsiteSetting::getValue('default_currency')
+            ?: app(CurrencyService::class)->getDefaultCurrency();
 
         $units = [
             'slab_rate'                    => $currency,

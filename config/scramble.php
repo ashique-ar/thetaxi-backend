@@ -18,7 +18,7 @@ return [
      */
     'info' => [
         'version' => env('APP_VERSION', '1.0.0'),
-        'description' => 'TheTaxi SaaS — white-label taxi and rent-a-car platform API.',
+        'description' => 'White-label transport and vehicle rental platform API.',
     ],
 
     /*

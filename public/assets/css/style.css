@@ -108,8 +108,6 @@ Version: 1.0
 /*===========================
   01.COMMON CSS 
 ===========================*/
-@import url("https://fonts.googleapis.com/css2?family=Courgette&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap");
-
 * {
   margin: 0;
   padding: 0;

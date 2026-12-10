@@ -45,7 +45,7 @@ return [
         'return_url' => env('WEBXPAY_RETURN_URL', ''), // Success/failure callback
         'cancel_url' => env('WEBXPAY_CANCEL_URL', ''), // User cancellation
         'notify_url' => env('WEBXPAY_NOTIFY_URL', ''), // Async notification
-        'currency' => env('WEBXPAY_CURRENCY', 'LKR'),
+        'currency' => env('WEBXPAY_CURRENCY', ''),
     ],
 
     // Shared HMAC key for the authenticated internal payment callback endpoint.
@@ -59,18 +59,16 @@ return [
         'enabled' => env('BOOKING_SERVICE_FEE_ENABLED', false), // Disabled for now
         'type' => env('BOOKING_SERVICE_FEE_TYPE', 'fixed'), // 'fixed' or 'percentage'
         'amount' => env('BOOKING_SERVICE_FEE_AMOUNT', 0), // Set to 0 for now
-        'min_amount' => env('BOOKING_SERVICE_FEE_MIN', 0), // Minimum fee in LKR
-        'max_amount' => env('BOOKING_SERVICE_FEE_MAX', null), // Maximum fee in LKR (null = no limit)
+        'min_amount' => env('BOOKING_SERVICE_FEE_MIN', 0),
+        'max_amount' => env('BOOKING_SERVICE_FEE_MAX', null),
     ],
 
-    /**
-     * Tax Configuration (Government Tax)
-     */
+    /** Tax values should be set per installation in website settings. */
     'tax' => [
-        'enabled' => env('BOOKING_TAX_ENABLED', true),
-        'rate' => env('BOOKING_TAX_RATE', 0.18), // 18% Government Tax
-        'label' => env('BOOKING_TAX_LABEL', 'Gov. Tax'),
-        'description' => env('BOOKING_TAX_DESCRIPTION', 'Government Tax'),
+        'enabled' => env('BOOKING_TAX_ENABLED', false),
+        'rate' => env('BOOKING_TAX_RATE', 0),
+        'label' => env('BOOKING_TAX_LABEL', 'Tax'),
+        'description' => env('BOOKING_TAX_DESCRIPTION', 'Tax'),
     ],
 
     /**
@@ -88,9 +86,9 @@ return [
      * Advance Payment Configuration
      */
     'advance_payment' => [
-        'enabled' => env('BOOKING_ADVANCE_PAYMENT_ENABLED', true),
-        'percentage' => env('BOOKING_ADVANCE_PAYMENT_PERCENTAGE', 50), // 50% advance
-        'min_amount' => env('BOOKING_ADVANCE_PAYMENT_MIN', 1000), // Minimum advance amount in LKR
+        'enabled' => env('BOOKING_ADVANCE_PAYMENT_ENABLED', false),
+        'percentage' => env('BOOKING_ADVANCE_PAYMENT_PERCENTAGE', 0),
+        'min_amount' => env('BOOKING_ADVANCE_PAYMENT_MIN', 0),
     ],
 
     /**
@@ -115,7 +113,7 @@ return [
     /**
      * Default Currency (for internal calculations)
      */
-    'base_currency' => env('BOOKING_BASE_CURRENCY', 'LKR'),
+    'base_currency' => env('BOOKING_BASE_CURRENCY', ''),
 
     /**
      * Last-resort billable distance when final route telemetry is unavailable

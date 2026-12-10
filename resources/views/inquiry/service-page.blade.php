@@ -54,7 +54,7 @@ $type = $section['type'] ?? '';
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/css/intlTelInput.css">
+<link rel="stylesheet" href="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/css/intlTelInput.min.css') }}">
 <style>
     /* Inquiry form rendered directly by a hero stays in normal flow. */
     .inquiry-form-section {
@@ -344,7 +344,7 @@ $type = $section['type'] ?? '';
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
+<script src="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/intlTelInput.min.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const form = document.querySelector('[data-inquiry-form]');
@@ -454,7 +454,7 @@ $type = $section['type'] ?? '';
                     .map((country) => country.trim())
                     .filter(Boolean),
                 separateDialCode: true,
-                utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
             });
 
             form.addEventListener('submit', function() {

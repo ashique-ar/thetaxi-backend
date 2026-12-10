@@ -123,6 +123,20 @@ class BusinessSettingController extends Controller
             'driver_mobile_mandatory_update',
             'driver_mobile_update_message',
             'driver_mobile_app_enabled',
+            'driver_mobile_android_package_id',
+            'driver_mobile_android_latest_build',
+            'driver_mobile_android_minimum_build',
+            'driver_mobile_android_update_url',
+            'driver_mobile_ios_latest_build',
+            'driver_mobile_ios_minimum_build',
+            'driver_mobile_ios_update_url',
+            'driver_mobile_release_commit_sha',
+            'driver_mobile_play_track',
+            'driver_mobile_rollout_percentage',
+            'driver_mobile_release_date',
+            'driver_mobile_published_releases',
+            'driver_mobile_release_notes',
+            'driver_mobile_mandatory_release_validated',
         ],
         'security' => [
             'ssl_force',
@@ -333,6 +347,49 @@ class BusinessSettingController extends Controller
                 'enabled' => ['required', 'boolean'],
             ])->validate();
         }
+        if ($category === 'driverMobile') {
+            $releaseValidator = Validator::make($settings, [
+                'driver_mobile_mandatory_update' => ['nullable', 'boolean'],
+                'driver_mobile_android_package_id' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_.]+$/'],
+                'driver_mobile_android_latest_build' => ['nullable', 'integer', 'min:0'],
+                'driver_mobile_android_minimum_build' => ['nullable', 'integer', 'min:0'],
+                'driver_mobile_android_update_url' => ['nullable', 'url:https', 'max:2048'],
+                'driver_mobile_ios_latest_build' => ['nullable', 'integer', 'min:0'],
+                'driver_mobile_ios_minimum_build' => ['nullable', 'integer', 'min:0'],
+                'driver_mobile_ios_update_url' => ['nullable', 'url:https', 'max:2048'],
+                'driver_mobile_release_commit_sha' => ['nullable', 'string', 'max:64'],
+                'driver_mobile_play_track' => ['nullable', 'string', 'max:50'],
+                'driver_mobile_rollout_percentage' => ['nullable', 'integer', 'between:0,100'],
+                'driver_mobile_release_date' => ['nullable', 'date'],
+                'driver_mobile_published_releases' => ['nullable', 'string', 'max:2000'],
+                'driver_mobile_release_notes' => ['nullable', 'string', 'max:5000'],
+                'driver_mobile_mandatory_release_validated' => ['nullable', 'boolean'],
+            ]);
+            $releaseValidator->after(function ($validator) use ($settings): void {
+                foreach (['android', 'ios'] as $platform) {
+                    $minimum = (int) ($settings["driver_mobile_{$platform}_minimum_build"] ?? 0);
+                    $latest = (int) ($settings["driver_mobile_{$platform}_latest_build"] ?? 0);
+                    if ($minimum > 0 && $latest > 0 && $minimum > $latest) {
+                        $validator->errors()->add("driver_mobile_{$platform}_minimum_build", 'Minimum build cannot exceed latest build.');
+                    }
+                }
+            });
+            $releaseValidator->validate();
+            $hasMinimumBuildLimit = max(
+                (int) ($settings['driver_mobile_android_minimum_build'] ?? 0),
+                (int) ($settings['driver_mobile_ios_minimum_build'] ?? 0),
+            ) > 0;
+            if (
+                ($this->settingIsEnabled($settings['driver_mobile_mandatory_update'] ?? false) || $hasMinimumBuildLimit)
+                && ! $this->settingIsEnabled($settings['driver_mobile_mandatory_release_validated'] ?? false)
+            ) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Confirm the app release was checked before enforcing driver updates.',
+                    'errors' => ['driver_mobile_mandatory_release_validated' => ['Release validation is required.']],
+                ], 422);
+            }
+        }
         if (array_key_exists('feature_hr_attendance_ingestion_enabled', $settings)) {
             $this->attendanceActivation->assertCanEnable(
                 $request->user(), 'feature_hr_attendance_ingestion_enabled', $settings['feature_hr_attendance_ingestion_enabled'],
@@ -471,6 +528,35 @@ class BusinessSettingController extends Controller
         $previousValue = (string) $businessSetting->value;
         $data = $request->validated();
         $targetType = $data['type'] ?? $businessSetting->type;
+        $targetValue = $data['value'] ?? $businessSetting->value;
+        $mandatoryUpdate = $targetType === 'driver_mobile_mandatory_update'
+            ? $this->settingIsEnabled($targetValue)
+            : $this->settingIsEnabled($this->websiteSettingsService->get('driver_mobile_mandatory_update', false));
+        $minimumBuilds = [
+            'android' => (int) $this->websiteSettingsService->get('driver_mobile_android_minimum_build', 0),
+            'ios' => (int) $this->websiteSettingsService->get('driver_mobile_ios_minimum_build', 0),
+        ];
+        foreach (['android', 'ios'] as $platform) {
+            if ($targetType === "driver_mobile_{$platform}_minimum_build") {
+                $minimumBuilds[$platform] = (int) $targetValue;
+            }
+        }
+        $willRequireUpdate = $mandatoryUpdate || max($minimumBuilds) > 0;
+        $releaseValidated = $targetType === 'driver_mobile_mandatory_release_validated'
+            ? $this->settingIsEnabled($targetValue)
+            : $this->settingIsEnabled($this->websiteSettingsService->get('driver_mobile_mandatory_release_validated', false));
+        if (
+            ($targetType === 'driver_mobile_mandatory_update'
+                || $targetType === 'driver_mobile_mandatory_release_validated'
+                || in_array($targetType, ['driver_mobile_android_minimum_build', 'driver_mobile_ios_minimum_build'], true))
+            && $willRequireUpdate
+            && ! $releaseValidated
+        ) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Confirm the app release was checked before enforcing driver updates.',
+            ], 422);
+        }
         $this->validateInstallationWorkflowSetting(
             $targetType,
             array_key_exists('value', $data) ? $data['value'] : $businessSetting->value,

@@ -500,7 +500,7 @@
                 if (typeof $ !== 'undefined' && $.fn.autocomplete) {
                     $(dropoffInput).autocomplete({
                         source: function(request, response) {
-                            fetch('/api/places/search?query=' + encodeURIComponent(request.term) + '&country_code=LK')
+                            fetch('/api/places/search?query=' + encodeURIComponent(request.term))
                                 .then(function(res) { return res.json(); })
                                 .then(function(data) {
                                     if (data.status === 'success' && Array.isArray(data.data)) {

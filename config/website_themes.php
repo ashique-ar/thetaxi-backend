@@ -25,8 +25,8 @@ return [
         ],
 
         'theme-03' => [
-            'label' => 'Theme 03 — Ceylon Modernist',
-            'description' => 'Editorial, high-contrast Sri Lankan travel design with warm paper surfaces and bold typography.',
+            'label' => 'Theme 03 — Editorial Travel',
+            'description' => 'Editorial travel design with warm paper surfaces and bold typography.',
             'released' => (bool) env('WEBSITE_THEME_03_ENABLED', false),
             'preview' => '/assets/images/themes/theme-03-preview.svg',
             'stylesheet' => 'assets/css/themes/theme-03/theme-03.css',

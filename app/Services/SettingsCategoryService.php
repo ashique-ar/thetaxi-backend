@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\Currency;
 use App\Services\WebsiteSettingsService;
 
 class SettingsCategoryService
 {
     protected WebsiteSettingsService $settingsService;
+    protected ?array $currencyOptions = null;
 
     public function __construct(WebsiteSettingsService $settingsService)
     {
@@ -113,7 +115,7 @@ class SettingsCategoryService
                 'company_address' => [
                     'label' => 'Company Address',
                     'type' => 'textarea',
-                    'placeholder' => '123 Main Street, Colombo 01, Sri Lanka',
+                    'placeholder' => 'Street, city, region, postal code, country',
                     'description' => 'Full company address'
                 ],
                 'company_website' => [
@@ -125,25 +127,13 @@ class SettingsCategoryService
                 'site_timezone' => [
                     'label' => 'Site Timezone',
                     'type' => 'select',
-                    'options' => [
-                        'Asia/Colombo' => 'Sri Lanka Time (Asia/Colombo)',
-                        'UTC' => 'UTC',
-                        'Asia/Dubai' => 'UAE Time (Asia/Dubai)',
-                        'Europe/London' => 'London Time (Europe/London)',
-                        'America/New_York' => 'New York Time (America/New_York)',
-                    ],
+                    'options' => $this->getTimezoneOptions(),
                     'description' => 'Default timezone for the website'
                 ],
                 'default_currency' => [
                     'label' => 'Default Currency',
                     'type' => 'select',
-                    'options' => [
-                        'LKR' => 'Sri Lankan Rupee (LKR)',
-                        'USD' => 'US Dollar (USD)',
-                        'EUR' => 'Euro (EUR)',
-                        'GBP' => 'British Pound (GBP)',
-                        'AED' => 'UAE Dirham (AED)',
-                    ],
+                    'options' => $this->getCurrencyOptions(),
                     'description' => 'Default currency for pricing'
                 ]
             ]
@@ -169,13 +159,13 @@ class SettingsCategoryService
                 'seo_meta_description' => [
                     'label' => 'Default Meta Description',
                     'type' => 'textarea',
-                    'placeholder' => 'Book reliable taxi and car rental services in Sri Lanka...',
+                    'placeholder' => 'Describe your services and service area...',
                     'description' => 'Default meta description for pages without specific descriptions'
                 ],
                 'seo_keywords' => [
                     'label' => 'Site Keywords',
                     'type' => 'textarea',
-                    'placeholder' => 'taxi service, car rental, sri lanka, colombo, airport transfer',
+                    'placeholder' => 'taxi service, car rental, transfer service, service area',
                     'description' => 'Comma-separated keywords for your website'
                 ],
                 'seo_og_image' => [
@@ -318,7 +308,7 @@ class SettingsCategoryService
                 'contact_address_1_address' => [
                     'label' => 'Office 1 Address',
                     'type' => 'textarea',
-                    'placeholder' => '123 Main Street, Colombo 01, Sri Lanka',
+                    'placeholder' => 'Street, city, region, postal code, country',
                     'description' => 'Full address for first office'
                 ],
                 'contact_address_1_phone' => [
@@ -330,7 +320,7 @@ class SettingsCategoryService
                 'contact_address_1_email' => [
                     'label' => 'Office 1 Email',
                     'type' => 'email',
-                    'placeholder' => 'colombo@example.com',
+                    'placeholder' => 'info@example.com',
                     'description' => 'Email for first office'
                 ],
                 'contact_address_2_title' => [
@@ -342,7 +332,7 @@ class SettingsCategoryService
                 'contact_address_2_address' => [
                     'label' => 'Office 2 Address',
                     'type' => 'textarea',
-                    'placeholder' => '456 Branch Street, Kandy, Sri Lanka',
+                    'placeholder' => 'Street, city, region, postal code, country',
                     'description' => 'Full address for second office'
                 ],
                 'contact_address_2_phone' => [
@@ -468,7 +458,7 @@ class SettingsCategoryService
                 'webxpay_currency' => [
                     'label' => 'WebXPay Currency',
                     'type' => 'text',
-                    'placeholder' => 'LKR',
+                    'placeholder' => 'ISO 4217 currency code',
                     'description' => 'Currency used for WebXPay transactions'
                 ],
                 'advance_payment_enabled' => [
@@ -509,7 +499,7 @@ class SettingsCategoryService
                     'label' => 'Service Fee Amount',
                     'type' => 'number',
                     'step' => '0.01',
-                    'placeholder' => '750.00',
+                    'placeholder' => '0.00',
                     'description' => 'Fixed service fee amount'
                 ],
                 'service_fee_min_amount' => [
@@ -527,27 +517,27 @@ class SettingsCategoryService
                     'description' => 'Maximum service fee amount (leave blank for no limit)'
                 ],
                 'tax_enabled' => [
-                    'label' => 'Tax Enabled (NBT)',
+                    'label' => 'Tax Enabled',
                     'type' => 'toggle',
-                    'description' => 'Apply Nation Building Tax'
+                    'description' => 'Apply the configured tax'
                 ],
                 'tax_rate' => [
                     'label' => 'Tax Rate (%)',
                     'type' => 'number',
                     'step' => '0.001',
-                    'placeholder' => '2.5',
+                    'placeholder' => '0',
                     'description' => 'Tax rate as percentage'
                 ],
                 'tax_label' => [
                     'label' => 'Tax Label',
                     'type' => 'text',
-                    'placeholder' => 'Government TAX',
+                    'placeholder' => 'Tax',
                     'description' => 'Label shown for tax on invoices'
                 ],
                 'tax_description' => [
                     'label' => 'Tax Description',
                     'type' => 'textarea',
-                    'placeholder' => 'Government TAX',
+                    'placeholder' => 'Tax applied to booking',
                     'description' => 'Description for tax'
                 ],
                 'vat_enabled' => [
@@ -759,13 +749,7 @@ class SettingsCategoryService
                 'booking_base_currency' => [
                     'label' => 'Booking Base Currency',
                     'type' => 'select',
-                    'options' => [
-                        'LKR' => 'Sri Lankan Rupee (LKR)',
-                        'USD' => 'US Dollar (USD)',
-                        'EUR' => 'Euro (EUR)',
-                        'GBP' => 'British Pound (GBP)',
-                        'AED' => 'UAE Dirham (AED)',
-                    ],
+                    'options' => $this->getCurrencyOptions(),
                     'description' => 'Base currency for booking calculations'
                 ],
                 'booking_advance_hours' => [
@@ -1143,7 +1127,7 @@ class SettingsCategoryService
                     'options' => [
                         'theme-brand' => 'Brand',
                         'theme-default' => 'Default',
-                        'theme-casons' => 'Casons',
+                        'theme-casons' => 'Customer Brand (legacy)',
                         'theme-teal' => 'Teal',
                         'theme-rose' => 'Rose',
                         'theme-purple' => 'Purple',
@@ -1264,5 +1248,25 @@ class SettingsCategoryService
                 $this->settingsService->set($type, $value);
             }
         }
+    }
+
+    private function getCurrencyOptions(): array
+    {
+        return $this->currencyOptions ??= Currency::query()
+            ->whereNotNull('exrate')
+            ->where('exrate', '>', 0)
+            ->orderBy('code')
+            ->get(['code', 'name'])
+            ->mapWithKeys(static fn (Currency $currency): array => [
+                $currency->code => "{$currency->name} ({$currency->code})",
+            ])
+            ->all();
+    }
+
+    private function getTimezoneOptions(): array
+    {
+        $timezones = array_unique(array_merge(['UTC'], \DateTimeZone::listIdentifiers()));
+
+        return array_combine($timezones, $timezones);
     }
 }

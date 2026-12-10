@@ -233,8 +233,8 @@
     <!--Contact Page End-->
 
     @push('styles')
-        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/css/intlTelInput.css">
+        <link href="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/css/select2.min.css') }}" rel="stylesheet" />
+        <link rel="stylesheet" href="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/css/intlTelInput.min.css') }}">
     @endpush
 
     <!--Contact Map Section Start-->
@@ -246,7 +246,7 @@
     <!--Contact Map Section End-->
 
     @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+            <script src="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/js/select2.min.js') }}"></script>
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 // Initialize Select2 for country dropdown
@@ -277,10 +277,10 @@
                 const contactPhone = document.getElementById('contact-phone');
                 if (contactPhone && typeof window.intlTelInput === 'function') {
                     const itiContact = window.intlTelInput(contactPhone, {
-                        initialCountry: '{{ $settings['default_country_code'] ?? 'lk' }}',
+                        initialCountry: '{{ $settings['default_country_code'] ?? '' }}',
                         preferredCountries: ['lk', 'us', 'gb', 'au'],
                         separateDialCode: true,
-                        utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                        utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                     });
                     const contactForm = contactPhone.closest('form');
                     if (contactForm) {
@@ -293,7 +293,7 @@
                 }
             });
         </script>
-        <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
+        <script src="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/intlTelInput.min.js') }}"></script>
         <script>
             // Ensure intlTelInput is initialized even if the library loads after DOMContentLoaded
             (function initContactITI() {
@@ -307,10 +307,10 @@
                     if (contactPhone._itiInstance) return;
 
                     const itiContact = window.intlTelInput(contactPhone, {
-                        initialCountry: '{{ $settings['default_country_code'] ?? 'lk' }}',
+                        initialCountry: '{{ $settings['default_country_code'] ?? '' }}',
                         preferredCountries: ['lk', 'us', 'gb', 'au'],
                         separateDialCode: true,
-                        utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                        utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                     });
 
                     contactPhone._itiInstance = itiContact;

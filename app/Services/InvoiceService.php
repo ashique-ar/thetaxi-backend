@@ -318,7 +318,8 @@ class InvoiceService
     private function buildInvoiceAttributes(Booking $booking): array
     {
         $currency = $booking->currency
-            ?? WebsiteSetting::getValue('default_currency', config('booking.default_currency', 'LKR'));
+            ?: WebsiteSetting::getValue('default_currency')
+            ?: app(CurrencyService::class)->getDefaultCurrency();
 
         $lineItems = $this->buildLineItems($booking, $currency);
 

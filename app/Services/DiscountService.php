@@ -258,7 +258,7 @@ class DiscountService
         $nextTier = $tier?->getNextTier();
 
         // Calculate redemption options
-        $currency = WebsiteSetting::getValue('default_currency', config('booking.default_currency', 'LKR'));
+        $currency = WebsiteSetting::getValue('default_currency') ?: app(CurrencyService::class)->getDefaultCurrency();
         $basePointValue = (float) (WebsiteSetting::getValue('loyalty_point_base_value', config('booking.loyalty.point_base_value', 0.01)) ?? 0.01);
         $redemptionOptions = [];
         if ($customerLoyalty->available_points > 0) {
@@ -418,8 +418,9 @@ class DiscountService
         BookingDiscount $discount,
         float $originalAmount
     ): array {
-        $currency = $currentPricingBreakdown['currency']
-            ?? WebsiteSetting::getValue('default_currency', config('booking.default_currency', 'LKR'));
+        $currency = ($currentPricingBreakdown['currency'] ?? null)
+            ?: WebsiteSetting::getValue('default_currency')
+            ?: app(CurrencyService::class)->getDefaultCurrency();
 
         // Extract components from current pricing breakdown
         $basePricing  = $currentPricingBreakdown['base_pricing'] ?? [];

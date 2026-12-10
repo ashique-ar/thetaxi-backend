@@ -485,8 +485,8 @@
 @endsection
 
 @push('styles')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/css/intlTelInput.css">
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/css/intlTelInput.min.css') }}">
+    <link href="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/css/select2.min.css') }}" rel="stylesheet" />
     <style>
         .vehicle-skeleton-card { padding: 16px; border: 1px solid #e8e8e8; border-radius: 12px; background: #fff; }
         .vehicle-skeleton-block { background: linear-gradient(90deg, #eee 25%, #f7f7f7 50%, #eee 75%); background-size: 200% 100%; animation: vehicle-skeleton-shimmer 1.4s ease-in-out infinite; border-radius: 6px; }
@@ -1149,8 +1149,8 @@
 @endpush
 
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/intlTelInput.min.js') }}"></script>
+<script src="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/js/select2.min.js') }}"></script>
     <script>
         document.addEventListener('submit', function(event) {
             if (!event.target.matches('.filter-input')) return;
@@ -1622,7 +1622,7 @@
                 preferredCountries: ['lk', 'in', 'us', 'gb', 'ca', 'au'],
                 separateDialCode: true,
                 formatAsYouType: true,
-                utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
             });
 
             quotationPhoneInput.addEventListener('countrychange', function() {

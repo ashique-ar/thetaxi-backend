@@ -3,7 +3,7 @@
 @section('title', 'Driver application')
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/css/intlTelInput.css">
+<link rel="stylesheet" href="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/css/intlTelInput.min.css') }}">
 <style>
 .driver-onboarding {
     --do-accent: var(--primary-color1, #e31b23);
@@ -246,7 +246,7 @@
     </div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
+<script src="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/intlTelInput.min.js') }}"></script>
 <script>
 (() => {
     const api = @json(url('/api/driver'));
@@ -261,7 +261,7 @@
         preferredCountries: ['lk', 'in', 'us', 'gb', 'ca', 'au'],
         separateDialCode: true,
         formatAsYouType: true,
-        utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+        utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
     });
     const steps = [
         { title: 'Personal details', description: 'Enter your name and identity details as they appear on your documents.' },

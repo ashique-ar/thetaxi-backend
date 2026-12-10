@@ -10,6 +10,7 @@ use App\Models\Driver\DriverSession;
 use App\Models\DriverAssignment;
 use App\Models\Booking\BookingItem;
 use App\Services\BookingPaymentPolicy;
+use App\Services\WebsiteSettingsService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -353,7 +354,14 @@ class MobileAssignmentService
      */
     public function acceptAssignment(Driver $driver, DriverAssignment $assignment, array $location = []): DriverAssignment
     {
-        return DB::transaction(function () use ($driver, $assignment, $location) {
+        $mobileSettings = app(WebsiteSettingsService::class)->getDriverMobileSettings();
+        $releaseValidated = filter_var($mobileSettings['driver_mobile_mandatory_release_validated'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $minimumBuilds = $releaseValidated ? [
+            'android' => (int) ($mobileSettings['driver_mobile_android_minimum_build'] ?? 0),
+            'ios' => (int) ($mobileSettings['driver_mobile_ios_minimum_build'] ?? 0),
+        ] : ['android' => 0, 'ios' => 0];
+
+        return DB::transaction(function () use ($driver, $assignment, $location, $minimumBuilds) {
             // Serialize accept decisions for this driver so two devices cannot
             // accept different queue positions at the same time.
             $driver = Driver::query()->lockForUpdate()->findOrFail($driver->id);
@@ -375,9 +383,9 @@ class MobileAssignmentService
                 ->orderByDesc('last_active_at')
                 ->lockForUpdate()
                 ->first();
-            $minimumBuild = (int) config('driver_mobile_release.platforms.'.strtolower((string) $device?->platform).'.minimum_supported_build', 0);
-            $anyMinimumBuild = collect(config('driver_mobile_release.platforms', []))->contains(fn ($platform) => (int) ($platform['minimum_supported_build'] ?? 0) > 0);
-            if ($anyMinimumBuild && (!$device || !is_numeric($device->app_build) || $minimumBuild === 0 || (int) $device->app_build < $minimumBuild)) {
+            $minimumBuild = $minimumBuilds[strtolower((string) $device?->platform)] ?? 0;
+            $anyMinimumBuild = max($minimumBuilds) > 0;
+            if ((!$device && $anyMinimumBuild) || ($device && $minimumBuild > 0 && (!is_numeric($device->app_build) || (int) $device->app_build < $minimumBuild))) {
                 throw new \InvalidArgumentException('UPDATE_REQUIRED');
             }
 

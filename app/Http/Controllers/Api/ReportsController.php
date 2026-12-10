@@ -2483,10 +2483,11 @@ class ReportsController extends Controller
             return [];
         }
 
+        $baseCurrency = app(\App\Services\CurrencyService::class)->getBookingBaseCurrency();
         $vehicleIds = $this->visibleVehicleIds();
         return DB::table('vehicle_maintenance_records as vmr')
             ->join('vehicles as v', 'v.id', '=', 'vmr.vehicle_id')
-            ->selectRaw("vmr.status, COALESCE(NULLIF(UPPER(vmr.currency), ''), '" . strtoupper((string) config('booking.base_currency', 'LKR')) . "') as currency, COUNT(*) as count, SUM(COALESCE(vmr.cost, 0)) as total_cost")
+            ->selectRaw("vmr.status, COALESCE(NULLIF(UPPER(vmr.currency), ''), ?) as currency, COUNT(*) as count, SUM(COALESCE(vmr.cost, 0)) as total_cost", [$baseCurrency])
             ->whereNull('vmr.deleted_at')
             ->when($vehicleIds !== null, fn ($q) => $q->whereIn('vmr.vehicle_id', $vehicleIds))
             ->when(!empty($filters['date_from']), fn ($q) => $q->whereDate('vmr.performed_date', '>=', $filters['date_from']))
@@ -2498,6 +2499,7 @@ class ReportsController extends Controller
 
     private function maintenanceReportQuery(array $filters)
     {
+        $baseCurrency = app(\App\Services\CurrencyService::class)->getBookingBaseCurrency();
         $vehicleIds = $this->visibleVehicleIds();
         return DB::table('vehicle_maintenance_records as vmr')
             ->join('vehicles as v', 'v.id', '=', 'vmr.vehicle_id')
@@ -2519,7 +2521,7 @@ class ReportsController extends Controller
                     ->orWhereRaw('LOWER(COALESCE(vg.name, \'\')) LIKE ?', [$term])
                     ->orWhereRaw('LOWER(COALESCE(vmr.notes, \'\')) LIKE ?', [$term]));
             })
-            ->selectRaw("vmr.id, vmr.vehicle_id, v.title as vehicle_title, v.license_plate, vg.name as vehicle_group, vms.type as maintenance_type, vmr.performed_date, vmr.status, vmr.cost, COALESCE(NULLIF(UPPER(vmr.currency), ''), '" . strtoupper((string) config('booking.base_currency', 'LKR')) . "') as currency, vmr.notes");
+            ->selectRaw("vmr.id, vmr.vehicle_id, v.title as vehicle_title, v.license_plate, vg.name as vehicle_group, vms.type as maintenance_type, vmr.performed_date, vmr.status, vmr.cost, COALESCE(NULLIF(UPPER(vmr.currency), ''), ?) as currency, vmr.notes", [$baseCurrency]);
     }
 
     // ─────────────────────────────────────────────────────────────────

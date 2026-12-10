@@ -1079,9 +1079,7 @@
     </script>
 
     <!-- Intl Tel Input Library -->
-    <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
-    <!-- LibPhoneNumber for validation -->
-    <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1/bundle/libphonenumber-js.min.js"></script>
+    <script src="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/intlTelInput.min.js') }}"></script>
 
     <script>
         $(document).ready(function() {
@@ -1114,7 +1112,7 @@
                     preferredCountries: availablePreferredCountries,
                     separateDialCode: true,
                     formatAsYouType: true,
-                    utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                    utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                 });
             }
 
@@ -1123,7 +1121,7 @@
                 preferredCountries: availablePreferredCountries,
                 separateDialCode: true,
                 formatAsYouType: true,
-                utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
             });
 
             // Function to update country and validate
@@ -1232,7 +1230,7 @@
     </script>
 
     <!-- Select2 JS for searchable country dropdown -->
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/js/select2.min.js') }}"></script>
 
     <!-- Checkout Payment Type Handler -->
     <script src="{{ assetVersion('assets/js/checkout-payment-type.js') }}"></script>

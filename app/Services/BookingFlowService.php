@@ -38,6 +38,7 @@ use App\Models\Vehicle\VehiclePricing\VehicleGroupServicePricingSetting;
 use App\Models\Vehicle\VehiclePricing\VehiclePricingCalculationDefinition;
 use App\Models\Vehicle\VehiclePricing\VehiclePricingCommonRateDefinition;
 use App\Models\Vehicle\VehiclePricing\VehiclePricingSlabDefinition;
+use App\Models\Vehicle\VehiclePricing\VehicleUnavailabilityRule;
 use App\Models\Website\WebsiteSetting;
 use App\Notifications\BookingLifecycleNotification;
 use App\Services\Driver\RouteService;
@@ -1117,6 +1118,33 @@ class BookingFlowService
             ];
         }
 
+        $selectedServiceTypeModel = $this->resolveServiceTypeFromParams([
+            ...$params,
+            'service_type' => $serviceType,
+            'service_type_context' => ($isPublic || $this->shouldUsePublicServiceContext($params)) ? 'public' : null,
+        ]);
+        if ($isPublic && $selectedServiceTypeModel) {
+            $serviceTypeId = $selectedServiceTypeModel->id;
+            $unavailabilityEndDate = !empty($params['is_return_trip']) && !empty($params['return_date'])
+                ? (Carbon::parse($params['return_date'])->greaterThan($toDate) ? Carbon::parse($params['return_date']) : $toDate)
+                : $toDate;
+            $blockedGroups = VehicleUnavailabilityRule::query()->where('is_active', true)
+                ->whereDate('valid_from', '<=', $unavailabilityEndDate->toDateString())
+                ->whereDate('valid_to', '>=', $fromDate->toDateString())
+                ->whereJsonContains('applicable_contexts', 'public')
+                ->get()
+                ->filter(fn (VehicleUnavailabilityRule $rule) => empty($rule->service_type_ids)
+                    || in_array($serviceTypeId, $rule->service_type_ids, true));
+            if ($blockedGroups->contains(fn (VehicleUnavailabilityRule $rule) => empty($rule->vehicle_group_ids))) {
+                $baseQuery->whereRaw('1 = 0');
+            } else {
+                $blockedGroupIds = $blockedGroups->flatMap(fn (VehicleUnavailabilityRule $rule) => $rule->vehicle_group_ids)->unique()->all();
+                if ($blockedGroupIds) {
+                    $baseQuery->whereNotIn('id', $blockedGroupIds);
+                }
+            }
+        }
+
         $total = (clone $baseQuery)->count();
         $canPaginateBeforePricing = in_array($sortBy, ['name_asc', 'name_desc'], true);
         // Price ranking evaluates every candidate group, but related display
@@ -1149,11 +1177,6 @@ class BookingFlowService
             $vehicleGroups->load(['vehicles' => fn($query) => $query->where('is_active', true)->where('status', 'active')]);
         }
 
-        $selectedServiceTypeModel = $this->resolveServiceTypeFromParams([
-            ...$params,
-            'service_type' => $serviceType,
-            'service_type_context' => ($isPublic || $this->shouldUsePublicServiceContext($params)) ? 'public' : null,
-        ]);
         $pricingServiceTypeModel = $selectedServiceTypeModel;
 
         $servicePricingSettings = $pricingServiceTypeModel

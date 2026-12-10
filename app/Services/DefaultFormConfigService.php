@@ -4,8 +4,7 @@ namespace App\Services;
 
 /**
  * Provides default form_config field definitions for each service type.
- * Used as fallback when no custom config is stored in the database.
- * These match the existing hardcoded form layouts exactly.
+ * Used as a tenant-neutral fallback when no custom config is stored in the database.
  */
 class DefaultFormConfigService
 {
@@ -54,9 +53,6 @@ class DefaultFormConfigService
                     'to-airport' => ['type' => 'any'],
                 ],
                 'placeholder' => 'Enter pickup location',
-                'default' => 'Colombo BIA Airport',
-                'default_lat' => '7.1808',
-                'default_lng' => '79.8841',
             ],
             'dropoff_location' => [
                 'type' => 'location',
@@ -71,9 +67,6 @@ class DefaultFormConfigService
                     'to-airport' => ['type' => 'airport'],
                 ],
                 'placeholder' => 'Enter destination',
-                'default' => 'Colombo, Sri Lanka',
-                'default_lat' => '6.9271',
-                'default_lng' => '79.8612',
             ],
             'date' => [
                 'type' => 'date',
@@ -104,9 +97,6 @@ class DefaultFormConfigService
                 'submit_as' => 'pickup',
                 'location_mode' => 'autocomplete',
                 'placeholder' => 'Pick up Location',
-                'default' => 'Colombo, Sri Lanka',
-                'default_lat' => '6.9271',
-                'default_lng' => '79.8612',
             ],
             'dropoff_location' => [
                 'type' => 'location',
@@ -116,9 +106,6 @@ class DefaultFormConfigService
                 'submit_as' => 'dropoff',
                 'location_mode' => 'autocomplete',
                 'placeholder' => 'Drop Off Location',
-                'default' => 'Galle, Sri Lanka',
-                'default_lat' => '6.0535',
-                'default_lng' => '80.2210',
             ],
             'pickup_date' => [
                 'type' => 'date',
@@ -157,9 +144,6 @@ class DefaultFormConfigService
                 'submit_as' => 'pickup',
                 'location_mode' => 'autocomplete',
                 'placeholder' => 'Pick up Location',
-                'default' => 'Colombo, Sri Lanka',
-                'default_lat' => '6.9271',
-                'default_lng' => '79.8612',
             ],
             'pickup_date' => [
                 'type' => 'date',
@@ -214,9 +198,6 @@ class DefaultFormConfigService
                 'submit_as' => 'pickup',
                 'location_mode' => 'predefined_or_custom',
                 'placeholder' => 'Select pickup location',
-                'default' => 'Casons Head Office, 181, Gothami Gardens, Gothami Road, Rajagiriya, Sri Lanka.',
-                'default_lat' => '6.9271',
-                'default_lng' => '79.8612',
                 'options' => [
                     [
                         'value' => 'CASONS_HQ',
@@ -297,9 +278,6 @@ class DefaultFormConfigService
                 'submit_as' => 'pickup',
                 'location_mode' => 'autocomplete',
                 'placeholder' => 'Enter pickup location',
-                'default' => 'Colombo, Sri Lanka',
-                'default_lat' => '6.9271',
-                'default_lng' => '79.8612',
             ],
             'date' => [
                 'type' => 'date',
@@ -380,9 +358,6 @@ class DefaultFormConfigService
                 'submit_as' => 'pickup',
                 'location_mode' => 'autocomplete',
                 'placeholder' => 'Enter pickup location',
-                'default' => 'Colombo, Sri Lanka',
-                'default_lat' => '6.9271',
-                'default_lng' => '79.8612',
             ],
             'date' => [
                 'type' => 'date',

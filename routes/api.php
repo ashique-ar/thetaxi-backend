@@ -189,6 +189,7 @@ use App\Http\Controllers\Api\Vehicle\VehicleOwnerController;
 use App\Http\Controllers\Api\Vehicle\VehicleOwnerTypeController;
 use App\Http\Controllers\Api\Vehicle\VehiclePricing\KmRangePricingController;
 use App\Http\Controllers\Api\Vehicle\VehiclePricing\PriceAdjustmentController;
+use App\Http\Controllers\Api\Vehicle\VehiclePricing\VehicleUnavailabilityRuleController;
 use App\Http\Controllers\Api\Vehicle\VehiclePricing\PricingContextPolicyController;
 use App\Http\Controllers\Api\Vehicle\VehiclePricing\VehicleGroupPricingController;
 use App\Http\Controllers\Api\Vehicle\VehiclePricing\VehiclePricingCalculationDefinitionController;
@@ -2062,6 +2063,14 @@ Route::middleware(['auth:api'])->group(function () {
                 Route::delete('/{id}', [PriceAdjustmentController::class, 'destroy']);
                 Route::patch('/{id}/toggle-status', [PriceAdjustmentController::class, 'toggleStatus']);
                 Route::get('/{id}/usage-statistics', [PriceAdjustmentController::class, 'getUsageStatistics']);
+            });
+
+            Route::prefix('vehicle-unavailability-rules')->group(function () {
+                Route::get('/', [VehicleUnavailabilityRuleController::class, 'index']);
+                Route::post('/', [VehicleUnavailabilityRuleController::class, 'store']);
+                Route::put('/{id}', [VehicleUnavailabilityRuleController::class, 'update']);
+                Route::delete('/{id}', [VehicleUnavailabilityRuleController::class, 'destroy']);
+                Route::patch('/{id}/toggle-status', [VehicleUnavailabilityRuleController::class, 'toggleStatus']);
             });
 
             // Vehicle Discounts

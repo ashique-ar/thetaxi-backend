@@ -23,7 +23,19 @@ class TimezoneService
             return $timezone;
         }
 
-        return config('app.timezone', 'UTC');
+        return static::getSiteTimezone();
+    }
+
+    public static function getSiteTimezone(): string
+    {
+        $timezone = app(WebsiteSettingsService::class)->get('site_timezone');
+        if (is_string($timezone) && static::isValidTimezone($timezone)) {
+            return $timezone;
+        }
+
+        $timezone = (string) config('app.timezone', 'UTC');
+
+        return static::isValidTimezone($timezone) ? $timezone : 'UTC';
     }
 
     /**

@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'timezone' => env('CORPORATE_STAFF_TRANSPORT_TIMEZONE', 'Asia/Colombo'),
     'cutoff_minutes_before' => 720,
     'program' => [
         'name' => 'Standard Staff Transport',

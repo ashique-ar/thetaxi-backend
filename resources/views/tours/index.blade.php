@@ -12,8 +12,8 @@
 @endpush
 
 @push('styles')
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/css/intlTelInput.css" rel="stylesheet">
+    <link href="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/css/select2.min.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/css/intlTelInput.min.css') }}" rel="stylesheet">
     <style>
         .tour-page {
             --tour-primary: var(--primary-color1, #BF2629);
@@ -1244,7 +1244,7 @@
 @endsection
 
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ assetVersion('assets/vendor/select2/4.1.0-rc.0/dist/js/select2.min.js') }}"></script>
     <script>
         (() => {
             const form = document.getElementById('tour-form');
@@ -2123,7 +2123,7 @@
                 if (query.length < 2) return;
                 googleLocationSearchTimer = setTimeout(async () => {
                     try {
-                        const response = await fetch(`/api/places/search?query=${encodeURIComponent(query)}&country_code=LK&limit=5`);
+                        const response = await fetch(`/api/places/search?query=${encodeURIComponent(query)}&limit=5`);
                         const data = await response.json();
                         if (sequence !== googleLocationSearchSequence) return;
                         const matches = data.status === 'success' && Array.isArray(data.data) ? data.data : [];

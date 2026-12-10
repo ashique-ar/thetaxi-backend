@@ -726,15 +726,14 @@ class CheckoutController extends Controller
 
         // Load countries for dynamic dropdown
         $countries = \App\Models\Country::orderBy('name')->get(['id', 'name', 'code', 'callcode']);
-        $checkoutDefaultCountry = strtolower((string) $this->websiteSettingsService->get('default_country_code', 'lk'));
+        $checkoutDefaultCountry = strtolower((string) $this->websiteSettingsService->get('default_country_code', ''));
         if (! preg_match('/^[a-z]{2}$/', $checkoutDefaultCountry)
             || ! $countries->contains(fn ($country) => strtolower((string) $country->code) === $checkoutDefaultCountry)) {
-            $checkoutDefaultCountry = $countries->contains(fn ($country) => strtolower((string) $country->code) === 'lk')
-                ? 'lk'
-                : strtolower((string) ($countries->first()?->code ?: 'lk'));
+            $checkoutDefaultCountry = '';
         }
-        $checkoutDefaultCountryName = $countries->first(fn ($country) => strtolower((string) $country->code) === $checkoutDefaultCountry)?->name
-            ?? 'Sri Lanka';
+        $checkoutDefaultCountryName = $checkoutDefaultCountry !== ''
+            ? $countries->first(fn ($country) => strtolower((string) $country->code) === $checkoutDefaultCountry)?->name
+            : null;
 
         return view('checkout.v2.page', compact(
             'cart',

@@ -198,14 +198,14 @@
         ];
 
         if (!empty($model) && $model instanceof \App\Models\InquiryServicePage) {
-            $jsonLd['@graph'][] = [
+            $jsonLd['@graph'][] = array_filter([
                 '@type' => 'Service',
                 'name' => $model->name ?? $pageTitle,
                 'description' => $model->seo_description ?? ($model->excerpt ?? $metaDescription),
                 'url' => $canonical,
                 'areaServed' => $settings['seo_service_area'] ?? null,
                 'provider' => ['@id' => $organizationId],
-            ];
+            ], static fn ($value) => $value !== null && $value !== '');
             $jsonLd['@graph'][] = [
                 '@type' => 'BreadcrumbList',
                 'itemListElement' => [

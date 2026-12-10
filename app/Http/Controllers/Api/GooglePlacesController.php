@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use App\Services\WebsiteSettingsService;
 
 class GooglePlacesController extends Controller
 {
@@ -61,7 +62,7 @@ class GooglePlacesController extends Controller
     /**
      * Search for places using Google Places API Text Search
      */
-    public function searchPlaces(Request $request): JsonResponse
+    public function searchPlaces(Request $request, WebsiteSettingsService $settings): JsonResponse
     {
         $request->validate([
             'query' => 'required|string|min:1|max:255',
@@ -71,7 +72,7 @@ class GooglePlacesController extends Controller
         ]);
 
         $query = trim($request->input('query'));
-        $countryCode = $request->input('country_code', 'LK');
+        $countryCode = strtoupper(trim((string) $request->input('country_code', $settings->get('default_country_code', ''))));
         $limit = $request->input('limit', 10);
 
         // Skip search for coordinate-like strings

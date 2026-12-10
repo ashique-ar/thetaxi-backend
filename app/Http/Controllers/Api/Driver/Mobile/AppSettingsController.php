@@ -28,19 +28,27 @@ class AppSettingsController extends Controller
         // with the client's version when release metadata is incomplete, or an
         // older client will always compare equal and never receive an update.
         $latestVersion = trim((string) $configuredLatestVersion);
-        $publishedReleases = config('driver_mobile_release.published_releases', []);
-        $mandatoryUpdate = $this->toBoolean($settings['driver_mobile_mandatory_update'] ?? false);
+        $publishedSetting = trim((string) ($settings['driver_mobile_published_releases'] ?? ''));
+        $publishedReleases = $publishedSetting === '' ? [] : array_map('trim', explode(',', $publishedSetting));
+        $releaseValidated = $this->toBoolean($settings['driver_mobile_mandatory_release_validated'] ?? false);
+        $mandatoryUpdate = $this->toBoolean($settings['driver_mobile_mandatory_update'] ?? false) && $releaseValidated;
         $currentVersion = trim($validated['version']);
         $platform = strtolower((string) ($validated['platform'] ?? ''));
         $policy = config("driver_mobile_release.platforms.$platform", []);
+        foreach (['latest_build' => 'latest_build', 'minimum_supported_build' => 'minimum_build', 'update_url' => 'update_url'] as $policyKey => $settingKey) {
+            $value = $settings["driver_mobile_{$platform}_{$settingKey}"] ?? null;
+            if ($value !== null && $value !== '') {
+                $policy[$policyKey] = $value;
+            }
+        }
         $currentBuild = $validated['build_number'] ?? null;
         $latestBuild = (int) ($policy['latest_build'] ?? 0);
-        $minimumBuild = (int) ($policy['minimum_supported_build'] ?? 0);
+        $minimumBuild = $releaseValidated ? (int) ($policy['minimum_supported_build'] ?? 0) : 0;
         $updateRequired = version_compare($this->normalizeVersion($currentVersion), $this->normalizeVersion($latestVersion), '<')
             || ($currentBuild !== null && $latestBuild > 0 && $currentBuild < $latestBuild);
         $belowMinimum = $currentBuild !== null && $minimumBuild > 0 && $currentBuild < $minimumBuild;
-        $mandatoryUpdateRequired = $belowMinimum || ($mandatoryUpdate && $updateRequired);
-        $releaseNotes = config('driver_mobile_release.release_notes');
+        $mandatoryUpdateRequired = $releaseValidated && ($belowMinimum || ($mandatoryUpdate && $updateRequired));
+        $releaseNotes = $settings['driver_mobile_release_notes'] ?: config('driver_mobile_release.release_notes');
         $message = $settings['driver_mobile_update_message'] ?: $releaseNotes ?: 'A new driver app version is available. Please update to continue.';
 
         return response()->json([
@@ -58,9 +66,9 @@ class AppSettingsController extends Controller
                 'mandatory_update' => $mandatoryUpdateRequired,
                 'can_continue' => !$mandatoryUpdateRequired,
                 'release_policy' => [
-                    'android_package_id' => config('driver_mobile_release.android_package_id'),
+                    'android_package_id' => $settings['driver_mobile_android_package_id'] ?: config('driver_mobile_release.android_package_id'),
                     'advertised_release_published' => in_array($configuredLatestVersion, $publishedReleases, true),
-                    'mandatory_release_validated' => (bool) config('driver_mobile_release.mandatory_release_validated', false),
+                    'mandatory_release_validated' => $releaseValidated,
                 ],
                 'message' => $message,
             ],

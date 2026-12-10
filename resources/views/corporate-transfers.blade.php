@@ -598,7 +598,7 @@
                     initialCountry: 'lk',
                     preferredCountries: ['lk', 'us', 'gb', 'au'],
                     separateDialCode: true,
-                    utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+                    utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                 });
 
                 // Update the input value to include country code on form submit
@@ -624,7 +624,7 @@
     </script>
 
     @push('styles')
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/css/intlTelInput.css">
+        <link rel="stylesheet" href="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/css/intlTelInput.min.css') }}">
         <style>
             .benefit-card {
                 padding: 2rem 1rem;
@@ -690,6 +690,6 @@
     @endpush
 
     @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/intlTelInput.js"></script>
+        <script src="{{ assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/intlTelInput.min.js') }}"></script>
     @endpush
 @endsection

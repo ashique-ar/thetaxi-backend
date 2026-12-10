@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
             initialCountry: form.dataset.phoneInitialCountry || 'lk',
             preferredCountries: (form.dataset.phonePreferredCountries || 'lk,us,gb,au').split(','),
             separateDialCode: true,
-            utilsScript: 'https://cdn.jsdelivr.net/npm/intl-tel-input@17/build/js/utils.js'
+            utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
         });
         form.addEventListener('submit', () => { if (iti.isValidNumber()) input.value = iti.getNumber(); });
     });

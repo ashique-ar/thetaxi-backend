@@ -446,18 +446,18 @@ class AppServiceProvider extends ServiceProvider
         Scramble::registerApi('driver', [
             'api_path' => 'api/driver',
             'info' => [
-                'title' => 'TheTaxi Driver Mobile API',
+                'title' => 'Driver Mobile API',
                 'version' => config('app.version') ?: '1.0.0',
                 'description' => 'Authentication, onboarding, profile, availability, tracking, devices, notifications, assignments, trips, and earnings for the driver mobile application.',
             ],
-            'ui' => ['title' => 'TheTaxi Driver Mobile API'],
+            'ui' => ['title' => 'Driver Mobile API'],
             'middleware' => [
                 'web',
                 \App\Http\Middleware\DriverApiDocsAccess::class,
             ],
         ])
             ->withDocumentTransformers(function (\Dedoc\Scramble\Support\Generator\OpenApi $openApi): void {
-                $openApi->info->title = 'TheTaxi Driver Mobile API';
+                $openApi->info->title = 'Driver Mobile API';
 
                 $scheme = \Dedoc\Scramble\Support\Generator\SecurityScheme::http('bearer', 'Passport access token or onboarding token')
                     ->as('driverBearer')

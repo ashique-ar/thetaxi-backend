@@ -38,7 +38,7 @@ class CorporateStaffTransportStarterService
                     'name' => $template['name'],
                     'description' => $template['description'],
                     'status' => 'draft',
-                    'timezone' => config('corporate_staff_transport.timezone'),
+                    'timezone' => TimezoneService::getSiteTimezone(),
                     'default_opt_mode' => $template['default_opt_mode'],
                     'cutoff_minutes_before' => config('corporate_staff_transport.cutoff_minutes_before'),
                     'settings' => ['starter_template' => true, 'template_version' => 2, 'excluded_dates' => []],
