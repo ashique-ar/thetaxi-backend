@@ -51,6 +51,7 @@ class QuotationRequestConfirmation extends Mailable
             view: 'emails.inquiry-confirmation',
             with: [
                 'inquiry' => $this->inquiry,
+                'vehicleGroup' => $this->vehicleGroup,
                 'typeLabel' => 'Vehicle quotation request',
                 'intro' => 'We’ve received your vehicle and trip details. Our team will contact you with an offer.',
                 'contactName' => $this->requestData['customer_name'] ?? 'Valued Customer',

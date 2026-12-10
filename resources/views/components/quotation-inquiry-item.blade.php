@@ -1,4 +1,4 @@
-@props(['inquiry'])
+@props(['inquiry', 'vehicleName' => null])
 
 @php
     $payload = (array) ($inquiry->payload ?? []);
@@ -10,7 +10,7 @@
     $durationLabel = $durationDays.' '.\Illuminate\Support\Str::plural('Day', $durationDays).' / '.$durationNights.' '.\Illuminate\Support\Str::plural('Night', $durationNights);
     $routeSummary = (array) ($payload['route_summary'] ?? []);
     $party = (array) ($payload['party'] ?? []);
-    $vehicleName = $payload['vehicle_group_name'] ?? $payload['vehicle_class'] ?? 'Vehicle to be confirmed';
+    $vehicleName = $vehicleName ?? $payload['vehicle_group_name'] ?? $payload['vehicle_class'] ?? 'Vehicle to be confirmed';
     $serviceName = $payload['service_type_name'] ?? $payload['service_type'] ?? $inquiry->service_type ?? null;
 @endphp
 

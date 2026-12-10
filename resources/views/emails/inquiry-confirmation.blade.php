@@ -24,6 +24,9 @@
         $excludedDetailFields = [
             '_token', '_inquiry_form_token', '_inquiry_website', 'cf-turnstile-response',
             'inquiry_type', 'inquiry_service_page_id', 'service_slug', 'service_type',
+            'vehicle_group_id', 'search_id', 'search_context_id', 'search_context',
+            'customer_name', 'customer_email', 'customer_phone', 'phone_country_code',
+            'phone_international', 'first_name', 'last_name',
         ];
         $displayedDetailFields = [
             'company_name', 'company_email', 'company_mobile', 'contact_person',
@@ -94,10 +97,23 @@
     @if ($inquiry->inquiry_type === 'quotation_request')
         <div class="section">
             <h2 class="section-title"><span class="icon">🚗</span> Vehicle quotation request</h2>
-            <x-quotation-inquiry-item :inquiry="$inquiry" />
+            <x-quotation-inquiry-item :inquiry="$inquiry" :vehicle-name="$vehicleGroup->name ?? data_get($inquiry->payload, 'vehicle_group_name')" />
         </div>
     @endif
 
+    @if ($inquiry->inquiry_type === 'quotation_request')
+        <div class="section">
+            <h2 class="section-title"><span class="icon">👤</span> Customer Contact</h2>
+            <table class="info-table">
+                <tr><td>Name</td><td>{{ $inquiry->name ?? $contactName }}</td></tr>
+                <tr><td>Email</td><td>{{ $inquiry->email }}</td></tr>
+                <tr><td>Phone</td><td>{{ $inquiry->phone ?? 'N/A' }}</td></tr>
+                @if (!empty($form['company_name']))
+                    <tr><td>Company</td><td>{{ $form['company_name'] }}</td></tr>
+                @endif
+            </table>
+        </div>
+    @else
     <!-- Inquiry Details Section -->
     <div class="section">
         <h2 class="section-title">
@@ -243,7 +259,7 @@
                 </tr>
             @endif
             @foreach ($form as $key => $value)
-                @continue(in_array($key, $excludedDetailFields, true) || in_array($key, $displayedDetailFields, true))
+                @continue(in_array($key, $excludedDetailFields, true) || in_array($key, $displayedDetailFields, true) || str_ends_with(strtolower($key), '_id') || str_contains(strtolower($key), 'context'))
                 @continue($value === null || $value === '' || $key === 'other_service_type')
                 @php
                     $label = $detailLabels[$key] ?? str($key)->replace('_', ' ')->title();
@@ -259,6 +275,7 @@
             </tr>
         </table>
     </div>
+    @endif
 
     <div class="divider"></div>
 
