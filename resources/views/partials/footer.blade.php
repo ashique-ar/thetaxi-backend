@@ -56,7 +56,7 @@
                     <div class="footer-logo-and-addition-info">
                         @if (!empty($settings['logo_footer'] ?? $settings['logo_header'] ?? null))
                             <a href="{{ route('home') }}" class="footer-logo">
-                                <img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" alt="{{ $settings['logo_footer_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}">
+                                <img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_footer'] ?? $settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_footer_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}">
                             </a>
                         @endif
                         <div class="address-area">
