@@ -79,6 +79,7 @@ use App\Http\Controllers\Api\FileUploadController;
 use App\Http\Controllers\Api\FinancialSettlementController;
 use App\Http\Controllers\Api\GamificationController;
 use App\Http\Controllers\Api\GooglePlacesController;
+use App\Http\Controllers\Api\PublicRuntimeConfigController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\Hr\ActingAppointmentController;
 use App\Http\Controllers\Api\Hr\AssetOperationsController;
@@ -288,6 +289,7 @@ Route::prefix('agent-api')
 |--------------------------------------------------------------------------
 */
 Route::prefix('public')->group(function () {
+    Route::get('runtime-config', PublicRuntimeConfigController::class)->middleware('throttle:60,1');
     Route::prefix('tours')->middleware('tours.schema')->group(function (): void {
         Route::get('services', [TourCatalogueController::class, 'publishedServices'])->middleware('throttle:60,1');
         Route::get('catalogue', [TourCatalogueController::class, 'published'])->middleware('throttle:60,1');

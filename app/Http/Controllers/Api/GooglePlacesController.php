@@ -597,14 +597,17 @@ class GooglePlacesController extends Controller
      */
     public function getConfig(): JsonResponse
     {
+        $browserApiKey = trim((string) app(WebsiteSettingsService::class)->get('google_maps_browser_api_key', ''))
+            ?: (string) ($this->googleApiKey ?: '');
+
         return response()->json([
             'status' => 'success',
-            'api_key' => $this->googleApiKey ?: '',
+            'api_key' => $browserApiKey,
             'data' => [
-                'api_key' => $this->googleApiKey ?: '',
-                'maps_api_key' => $this->googleApiKey ?: '',
+                'api_key' => $browserApiKey,
+                'maps_api_key' => $browserApiKey,
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, max-age=0');
     }
 
     /**
