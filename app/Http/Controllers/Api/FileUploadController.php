@@ -168,7 +168,7 @@ class FileUploadController extends Controller
 
             DB::commit();
 
-            if ($isImage && $shouldProcessImage && in_array($category, ['banners', 'sliders', 'heroes', 'thumbnail'], true)) {
+            if ($isImage && $shouldProcessImage && in_array($category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logos'], true)) {
                 app(\App\Services\ResponsiveMediaVariantService::class)->createForUpload($uploadResult['image_bytes'], $userMedia);
             }
 

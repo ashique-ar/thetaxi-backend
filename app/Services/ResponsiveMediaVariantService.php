@@ -106,7 +106,7 @@ class ResponsiveMediaVariantService
     public function createFromStored(UserMedia $source, bool $force = false): int
     {
         if ($source->is_thumbnail || !$source->is_image || !in_array($source->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail'], true)) {
+            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logos'], true)) {
             return 0;
         }
 
@@ -185,7 +185,7 @@ class ResponsiveMediaVariantService
     private function createFromBytes(string $bytes, UserMedia $source): void
     {
         if ($source->is_thumbnail || !$source->is_image || !in_array($source->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail'], true)) {
+            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logos'], true)) {
             return;
         }
 

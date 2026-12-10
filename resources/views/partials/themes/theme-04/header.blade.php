@@ -14,7 +14,7 @@
                 @if ($christmasEffectsEnabled ?? false)
                     @include('partials.seasonal-accent', ['type' => 't4-card', 'variant' => 'logo'])
                 @endif
-                <img src="{{ s3_asset($settings['logo_header']) }}" alt="{{ $settings['logo_header_alt'] ?? $theme04Brand }}">
+                <img src="{{ s3_asset($settings['logo_header']) }}" @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_header_alt'] ?? $theme04Brand }}">
             </a>
         @endif
 
