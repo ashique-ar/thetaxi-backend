@@ -106,6 +106,7 @@ class NavigationMenuController extends Controller
         }
 
         $navigationMenu = NavigationMenu::create($validatedData);
+        NavigationMenu::clearHeaderNavigationCache();
 
         return response()->json([
             'message' => 'Navigation menu created successfully',
@@ -154,6 +155,7 @@ class NavigationMenuController extends Controller
         }
 
         $navigationMenu->update($validatedData);
+        NavigationMenu::clearHeaderNavigationCache();
 
         return response()->json([
             'message' => 'Navigation menu updated successfully',
@@ -174,6 +176,7 @@ class NavigationMenuController extends Controller
         }
 
         $navigationMenu->delete();
+        NavigationMenu::clearHeaderNavigationCache();
 
         return response()->json([
             'message' => 'Navigation menu deleted successfully'
@@ -198,6 +201,7 @@ class NavigationMenuController extends Controller
                 'parent_id' => $item['parent_id'] ?? null
             ]);
         }
+        NavigationMenu::clearHeaderNavigationCache();
 
         return response()->json([
             'message' => 'Sort order updated successfully'
@@ -234,6 +238,7 @@ class NavigationMenuController extends Controller
         $newMenu = $navigationMenu->replicate();
         $newMenu->title = $navigationMenu->title . ' (Copy)';
         $newMenu->save();
+        NavigationMenu::clearHeaderNavigationCache();
 
         return response()->json([
             'message' => 'Navigation menu duplicated successfully',

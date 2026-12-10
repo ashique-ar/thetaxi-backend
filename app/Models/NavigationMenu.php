@@ -5,10 +5,21 @@ namespace App\Models;
 use App\Traits\HasIsActive;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class NavigationMenu extends BaseModel
 {
     use HasIsActive;
+
+    public static function headerNavigationCacheKey(): string
+    {
+        return 'header_navigation:' . sha1((string) config('app.url'));
+    }
+
+    public static function clearHeaderNavigationCache(): void
+    {
+        Cache::forget(self::headerNavigationCacheKey());
+    }
 
     protected $fillable = [
         'parent_id',
