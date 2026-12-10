@@ -97,13 +97,38 @@ class CmsController extends Controller
     /**
      * Display the specified content
      */
-    public function show(string $contentTypeSlug, string $contentSlug, PublishedCmsContentResolver $resolver): View
+    public function show(string $contentTypeSlug, string $contentSlug, Request $request, PublishedCmsContentResolver $resolver): View|RedirectResponse
     {
-        $contentType = $resolver->contentType($contentTypeSlug);
-        $content = $resolver->find($contentTypeSlug, $contentSlug);
-        abort_unless($content, 404);
+        $contentType = CmsContentType::where('slug', $contentTypeSlug)
+            ->where('is_active', true)
+            ->whereDoesntHave('parent', fn ($query) => $query->where('is_active', false))
+            ->first();
+        $content = $contentType ? $resolver->find($contentTypeSlug, $contentSlug) : null;
 
-        return $this->renderContent($contentType, $content);
+        if ($content) {
+            return $this->renderContent($contentType, $content);
+        }
+
+        // An active content type with a missing slug is a real 404, not a type migration.
+        abort_if($contentType, 404);
+
+        // Content may have moved between CMS types while keeping the same public slug.
+        $matches = CmsContent::published()
+            ->where('slug', $contentSlug)
+            ->whereHas('contentType', fn ($query) => $query
+                ->where('is_active', true)
+                ->whereDoesntHave('parent', fn ($parent) => $parent->where('is_active', false)))
+            ->with('contentType')
+            ->get();
+
+        // Only redirect when one published page has this slug across active content types.
+        abort_if($matches->count() !== 1, 404);
+        $match = $matches->first();
+
+        return redirect()->route('cms.show', array_merge($request->query(), [
+            'contentType' => $match->contentType->slug,
+            'content' => $match->slug,
+        ]), 301);
     }
 
     public function renderContent(CmsContentType $contentType, CmsContent $content): View

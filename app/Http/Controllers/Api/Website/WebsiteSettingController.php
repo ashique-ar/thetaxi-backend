@@ -20,6 +20,9 @@ use Illuminate\Support\Facades\Validator;
 
 class WebsiteSettingController extends Controller
 {
+    private const MAX_LEGACY_REDIRECTS = 500;
+    private const MAX_LEGACY_REDIRECTS_JSON_LENGTH = 100000;
+
     protected WebsiteSettingsService $settingsService;
 
     public function __construct(
@@ -419,7 +422,7 @@ class WebsiteSettingController extends Controller
         if ($category === 'seo' && array_key_exists('website_legacy_redirects', $request->input('settings', []))) {
             $rawRedirects = $request->input('settings.website_legacy_redirects');
             if ($rawRedirects !== null && $rawRedirects !== '') {
-                $redirectObject = is_string($rawRedirects) && strlen($rawRedirects) <= 10000
+                $redirectObject = is_string($rawRedirects) && strlen($rawRedirects) <= self::MAX_LEGACY_REDIRECTS_JSON_LENGTH
                     ? json_decode($rawRedirects)
                     : null;
                 $redirects = is_object($redirectObject) ? (array) $redirectObject : null;
@@ -440,7 +443,7 @@ class WebsiteSettingController extends Controller
                         && str_starts_with($parsedPath, '/')
                         && !str_starts_with($parsedPath, '//');
                 };
-                $invalidRedirect = !is_array($redirects) || count($redirects) > 50;
+                $invalidRedirect = !is_array($redirects) || count($redirects) > self::MAX_LEGACY_REDIRECTS;
                 foreach ($redirects ?? [] as $source => $target) {
                     $targetPath = is_string($target) ? parse_url($target, PHP_URL_PATH) : null;
                     if (!$isSafePath($source)
@@ -455,7 +458,7 @@ class WebsiteSettingController extends Controller
                 if ($invalidRedirect) {
                     return response()->json([
                         'status' => 'error',
-                        'message' => 'Use up to 50 same-site path redirects in a JSON object. Do not map a path to itself or another redirect path.',
+                        'message' => 'Use up to ' . self::MAX_LEGACY_REDIRECTS . ' same-site path redirects in a JSON object. Do not map a path to itself or another redirect path.',
                         'errors' => ['settings.website_legacy_redirects' => ['Check the redirect paths and JSON format.']],
                     ], 422);
                 }
