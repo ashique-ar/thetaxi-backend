@@ -211,6 +211,11 @@ class SettingsCategoryService
                     'placeholder' => 'GTM-XXXXXXX',
                     'description' => 'Google Tag Manager container ID. Configure Google Analytics here or directly, but avoid configuring the same measurement ID in both.'
                 ],
+                'defer_tracking_scripts' => [
+                    'label' => 'Load tracking after page content',
+                    'type' => 'toggle',
+                    'description' => 'Delay analytics, ad, and session replay scripts until the page finishes loading. This can improve the first view; very quick exits may happen before tracking starts.'
+                ],
                 'microsoft_clarity_id' => [
                     'label' => 'Microsoft Clarity Project ID',
                     'type' => 'text',

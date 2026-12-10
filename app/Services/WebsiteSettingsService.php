@@ -1037,6 +1037,7 @@ class WebsiteSettingsService
             'google_analytics_id',
             'google_analytics_via_tag_manager',
             'google_tag_manager_id',
+            'defer_tracking_scripts',
             'microsoft_clarity_id',
             'website_legacy_redirects',
             'google_ads_id',

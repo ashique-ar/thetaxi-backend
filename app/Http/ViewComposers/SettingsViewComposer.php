@@ -27,6 +27,7 @@ class SettingsViewComposer
             || !array_key_exists('search_hero_image', $cached)
             || !array_key_exists('homepage_breadcrumb_image', $cached)
             || !array_key_exists('about_page_slug', $cached)
+            || !array_key_exists('defer_tracking_scripts', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -70,6 +71,7 @@ class SettingsViewComposer
                     'google_analytics_id',
                     'google_analytics_via_tag_manager',
                     'google_tag_manager_id',
+                    'defer_tracking_scripts',
                     'microsoft_clarity_id',
                     'google_ads_id',
                     'google_ads_conversion_id',

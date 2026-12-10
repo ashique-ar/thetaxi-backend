@@ -159,7 +159,30 @@
         $googleAnalyticsViaTagManager = filter_var($settings['google_analytics_via_tag_manager'] ?? false, FILTER_VALIDATE_BOOLEAN)
             && !empty($settings['google_tag_manager_id']);
         $directGoogleAnalyticsId = $googleAnalyticsViaTagManager ? null : ($settings['google_analytics_id'] ?? null);
+        $deferTrackingScripts = filter_var($settings['defer_tracking_scripts'] ?? false, FILTER_VALIDATE_BOOLEAN);
     @endphp
+    <script>
+        window.__scheduleMarketingTrackingScript = function (loadScript) {
+            if (!@json($deferTrackingScripts)) {
+                loadScript();
+                return;
+            }
+
+            var scheduleWhenIdle = function () {
+                if ('requestIdleCallback' in window) {
+                    window.requestIdleCallback(loadScript, { timeout: 2000 });
+                } else {
+                    window.setTimeout(loadScript, 250);
+                }
+            };
+
+            if (document.readyState === 'complete') {
+                scheduleWhenIdle();
+            } else {
+                window.addEventListener('load', scheduleWhenIdle, { once: true });
+            }
+        };
+    </script>
     @if ($googleAnalyticsViaTagManager ?? false)
         <script>
             window.dataLayer = window.dataLayer || [];
@@ -171,29 +194,28 @@
         <script>
             (function (w, d, s, l, i) {
                 w[l] = w[l] || [];
-                w[l].push({
-                    'gtm.start': new Date().getTime(),
-                    event: 'gtm.js'
+                w.__scheduleMarketingTrackingScript(function () {
+                    if (w.__googleTagManagerLoaded) return;
+                    w.__googleTagManagerLoaded = true;
+                    w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+                    var f = d.getElementsByTagName(s)[0],
+                        j = d.createElement(s),
+                        dl = l != 'dataLayer' ? '&l=' + l : '';
+                    j.async = true;
+                    j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+                    f.parentNode.insertBefore(j, f);
                 });
-                var f = d.getElementsByTagName(s)[0],
-                    j = d.createElement(s),
-                    dl = l != 'dataLayer' ? '&l=' + l : '';
-                j.async = true;
-                j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
-                f.parentNode.insertBefore(j, f);
-            })(window, document, 'script', 'dataLayer', '{{ $settings['google_tag_manager_id'] }}');
+            })(window, document, 'script', 'dataLayer', @json($settings['google_tag_manager_id']));
         </script>
     @endif
 
     @if (!empty($directGoogleAnalyticsId) || !empty($settings['google_ads_id']))
         <!-- Google Analytics and Ads -->
-        <script async src="https://www.googletagmanager.com/gtag/js?id={{ !empty($directGoogleAnalyticsId) ? $directGoogleAnalyticsId : $settings['google_ads_id'] }}"></script>
         <script>
             window.dataLayer = window.dataLayer || [];
-
-            function gtag() {
+            window.gtag = window.gtag || function () {
                 dataLayer.push(arguments);
-            }
+            };
             gtag('js', new Date());
             @if (!empty($directGoogleAnalyticsId))
                 gtag('config', @json($directGoogleAnalyticsId));
@@ -201,30 +223,40 @@
             @if (!empty($settings['google_ads_id']))
                 gtag('config', @json($settings['google_ads_id']));
             @endif
+            window.__scheduleMarketingTrackingScript(function () {
+                if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return;
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(@json(!empty($directGoogleAnalyticsId) ? $directGoogleAnalyticsId : $settings['google_ads_id']));
+                document.head.appendChild(script);
+            });
         </script>
     @endif
 
     @if (!empty($settings['facebook_pixel_id']))
         <!-- Facebook Pixel -->
         <script>
-            ! function (f, b, e, v, n, t, s) {
-                if (f.fbq) return;
-                n = f.fbq = function () {
-                    n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-                };
-                if (!f._fbq) f._fbq = n;
-                n.push = n;
-                n.loaded = true;
-                n.version = '2.0';
-                n.queue = [];
-                t = b.createElement(e);
-                t.async = true;
-                t.src = v;
-                s = b.getElementsByTagName(e)[0];
-                s.parentNode.insertBefore(t, s);
-            }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+            if (!window.fbq) {
+                ! function (f, b, e, v, n, t, s) {
+                    n = f.fbq = function () {
+                        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+                    };
+                    if (!f._fbq) f._fbq = n;
+                    n.push = n;
+                    n.loaded = true;
+                    n.version = '2.0';
+                    n.queue = [];
+                }(window, document, 'script');
+            }
             fbq('init', '{{ $settings['facebook_pixel_id'] }}');
             fbq('track', 'PageView');
+            window.__scheduleMarketingTrackingScript(function () {
+                if (document.querySelector('script[src*="connect.facebook.net/en_US/fbevents.js"]')) return;
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+                document.head.appendChild(script);
+            });
         </script>
     @endif
 
@@ -650,11 +682,16 @@ $themeContentType = request()->route('contentType');
                 c[a] = c[a] || function () {
                     (c[a].q = c[a].q || []).push(arguments)
                 };
-                t = l.createElement(r);
-                t.async = 1;
-                t.src = "https://www.clarity.ms/tag/" + i;
-                y = l.getElementsByTagName(r)[0];
-                y.parentNode.insertBefore(t, y);
+                c.__scheduleMarketingTrackingScript(function () {
+                    if (Array.from(l.scripts).some(function (script) {
+                        return script.src.indexOf('clarity.ms/tag/') !== -1;
+                    })) return;
+                    t = l.createElement(r);
+                    t.async = 1;
+                    t.src = "https://www.clarity.ms/tag/" + i;
+                    y = l.getElementsByTagName(r)[0];
+                    y.parentNode.insertBefore(t, y);
+                });
             })(window, document, "clarity", "script", @json($settings['microsoft_clarity_id']));
         </script>
     @endif
