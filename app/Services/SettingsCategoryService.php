@@ -135,6 +135,12 @@ class SettingsCategoryService
                     'type' => 'select',
                     'options' => $this->getCurrencyOptions(),
                     'description' => 'Default currency for pricing'
+                ],
+                'default_country_code' => [
+                    'label' => 'Default Country Code',
+                    'type' => 'text',
+                    'placeholder' => 'Two-letter ISO country code',
+                    'description' => 'Country used for public booking search and default phone country. Leave blank to search worldwide.'
                 ]
             ]
         ];
@@ -408,11 +414,6 @@ class SettingsCategoryService
                     'type' => 'toggle',
                     'description' => 'Enable WebXPay payment gateway'
                 ],
-                'webxpay_merchant_secret' => [
-                    'label' => 'WebXPay Merchant Secret',
-                    'type' => 'password',
-                    'description' => 'Merchant secret for WebXPay verification'
-                ],
                 'webxpay_public_key' => [
                     'label' => 'WebXPay Public Key',
                     'type' => 'textarea',
@@ -423,16 +424,6 @@ class SettingsCategoryService
                     'type' => 'url',
                     'placeholder' => 'https://tokenize.webxpay.com/v1/api',
                     'description' => 'WebXPay token API base URL'
-                ],
-                'webxpay_api_username' => [
-                    'label' => 'WebXPay API Username',
-                    'type' => 'text',
-                    'description' => 'API authentication username'
-                ],
-                'webxpay_api_password' => [
-                    'label' => 'WebXPay API Password',
-                    'type' => 'password',
-                    'description' => 'API authentication password'
                 ],
                 'webxpay_checkout_url' => [
                     'label' => 'WebXPay Checkout URL',
@@ -1170,7 +1161,13 @@ class SettingsCategoryService
                     'label' => 'Footer Copyright Text',
                     'type' => 'text',
                     'placeholder' => 'The Taxi. All rights reserved.',
-                    'description' => 'Portal footer copyright text'
+                    'description' => 'Text shown with the company name in the website footer'
+                ],
+                'footer_copyright_url' => [
+                    'label' => 'Footer Copyright Link',
+                    'type' => 'url',
+                    'placeholder' => 'https://example.com',
+                    'description' => 'Destination for the company name in the website footer; blank links to the home page'
                 ],
                 'footer_company_name' => [
                     'label' => 'Footer Company Name',

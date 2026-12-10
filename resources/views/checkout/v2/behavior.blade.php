@@ -1086,7 +1086,7 @@
             // Country to calling code mapping - dynamically generated
             const countryCodeMap = {
                 @foreach ($countries as $country)
-                    '{{ $country->name }}': '{{ strtolower($country->code ?? 'us') }}',
+                    '{{ $country->name }}': '{{ strtolower($country->code ?? '') }}',
                 @endforeach
             };
 
@@ -1099,11 +1099,7 @@
             const phoneValidDiv = document.querySelector('#phone-valid');
             if (!phoneInput) return;
 
-            // Generate preferred countries from available countries
-            const preferredCountryCodes = ['lk', 'in', 'us', 'gb', 'ca', 'au'];
-            const availablePreferredCountries = preferredCountryCodes.filter(code =>
-                @json($countries->pluck('code')->map(fn($c) => strtolower($c))->toArray()).includes(code.toLowerCase())
-            );
+            const availablePreferredCountries = @json($checkoutDefaultCountry ? [$checkoutDefaultCountry] : []);
 
             const lookupPhoneInput = document.querySelector('#customer-lookup-mobile');
             if (lookupPhoneInput) {

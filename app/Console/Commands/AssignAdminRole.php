@@ -28,24 +28,30 @@ class AssignAdminRole extends Command
      */
     public function handle()
     {
-        $user = User::where('email', env('ADMIN_EMAIL', 'admin@example.com'))->first();
+        $email = filter_var(config('auth.assign_admin_role_email'), FILTER_VALIDATE_EMAIL);
+        if (!$email) {
+            $this->error('Set ADMIN_EMAIL or BOOTSTRAP_ADMIN_EMAIL in the server configuration.');
+            return Command::FAILURE;
+        }
+
+        $user = User::where('email', $email)->first();
 
         if (!$user) {
             $this->error('Admin user not found');
-            return 1;
+            return Command::FAILURE;
         }
 
         $roleName = (string) $this->option('role');
         if (!in_array($roleName, ['admin', 'super-admin'], true)) {
             $this->error('Choose either admin or super-admin.');
-            return 1;
+            return Command::FAILURE;
         }
 
         $role = Role::where('name', $roleName)->where('guard_name', 'api')->first();
         
         if (!$role) {
             $this->error('API admin role not found');
-            return 1;
+            return Command::FAILURE;
         }
 
         DB::transaction(function () use ($user, $role): void {
@@ -57,6 +63,6 @@ class AssignAdminRole extends Command
         $this->info("API {$roleName} role assigned successfully!");
         $this->info('User now has roles: ' . implode(', ', $user->getRoleNames()->toArray()));
         
-        return 0;
+        return Command::SUCCESS;
     }
 }

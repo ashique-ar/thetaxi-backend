@@ -145,7 +145,7 @@ class WebsiteSettingController extends Controller
             'status' => 'success',
             'data' => [
                 'setting' => $setting ? new WebsiteSettingResource($setting) : null,
-                'value' => proxy_s3_urls($setting?->value),
+                'value' => WebsiteSettingResource::isSensitiveType($setting?->type) ? null : proxy_s3_urls($setting?->value),
             ],
         ]);
     }
@@ -297,12 +297,6 @@ class WebsiteSettingController extends Controller
      */
     public function getCategory(string $category): JsonResponse
     {
-        if ($category === 'booking') {
-            if ($tourError = $this->settingsService->validateTourBookingSettings($request->input('settings', []))) {
-                return response()->json($tourError, 422);
-            }
-        }
-
         try {
             $settings = $this->settingsService->getCategorySettings($category);
 
@@ -334,6 +328,32 @@ class WebsiteSettingController extends Controller
                 'message' => 'Validation failed',
                 'errors' => $validator->errors()
             ], 422);
+        }
+
+        if ($category === 'general' && array_key_exists('default_country_code', $request->input('settings', []))) {
+            $countryValidator = Validator::make($request->input('settings', []), [
+                'default_country_code' => ['nullable', 'string', 'size:2', 'alpha'],
+            ]);
+            if ($countryValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Default country must be a two-letter ISO code or blank.',
+                    'errors' => $countryValidator->errors(),
+                ], 422);
+            }
+        }
+
+        if ($category === 'footer' && array_key_exists('footer_copyright_url', $request->input('settings', []))) {
+            $copyrightUrlValidator = Validator::make($request->input('settings', []), [
+                'footer_copyright_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
+            ]);
+            if ($copyrightUrlValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Enter a valid HTTP or HTTPS copyright link, or leave it blank.',
+                    'errors' => $copyrightUrlValidator->errors(),
+                ], 422);
+            }
         }
 
         if ($category === 'booking' && array_key_exists('checkout_customer_verification_resend_seconds', $request->input('settings', []))) {

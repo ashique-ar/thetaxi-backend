@@ -277,8 +277,8 @@
                 const contactPhone = document.getElementById('contact-phone');
                 if (contactPhone && typeof window.intlTelInput === 'function') {
                     const itiContact = window.intlTelInput(contactPhone, {
-                        initialCountry: '{{ $settings['default_country_code'] ?? '' }}',
-                        preferredCountries: ['lk', 'us', 'gb', 'au'],
+                        initialCountry: window.SITE_PHONE_INITIAL_COUNTRY,
+                        preferredCountries: window.SITE_PHONE_INITIAL_COUNTRY ? [window.SITE_PHONE_INITIAL_COUNTRY] : [],
                         separateDialCode: true,
                         utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                     });
@@ -307,8 +307,8 @@
                     if (contactPhone._itiInstance) return;
 
                     const itiContact = window.intlTelInput(contactPhone, {
-                        initialCountry: '{{ $settings['default_country_code'] ?? '' }}',
-                        preferredCountries: ['lk', 'us', 'gb', 'au'],
+                        initialCountry: window.SITE_PHONE_INITIAL_COUNTRY,
+                        preferredCountries: window.SITE_PHONE_INITIAL_COUNTRY ? [window.SITE_PHONE_INITIAL_COUNTRY] : [],
                         separateDialCode: true,
                         utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                     });

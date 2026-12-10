@@ -1245,7 +1245,7 @@ body.tt-magic-cursor #magic-cursor {
 .progress-wrap {
   position: fixed;
   right: 30px;
-  bottom: 90px;
+  bottom: 164px;
   height: 45px;
   width: 45px;
   cursor: pointer;
@@ -1260,6 +1260,13 @@ body.tt-magic-cursor #magic-cursor {
   visibility: hidden;
   transform: translateY(15px);
   transition: all 200ms linear;
+}
+
+@media (max-width: 767px) {
+  .progress-wrap {
+    right: 12px;
+    bottom: 124px;
+  }
 }
 
 .progress-wrap.active-progress {

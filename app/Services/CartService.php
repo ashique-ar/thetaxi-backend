@@ -406,8 +406,10 @@ class CartService
             'extra_km_charges' => round($extraKmCharges, 2),
             'tax' => round($tax, 2),
             'tax_label' => $this->getSettingValue('tax_label', config('booking.tax.label', 'Tax')),
+            'tax_percentage' => $this->getTaxPercentage() * 100,
             'vat' => round($vat, 2),
             'vat_label' => $this->getSettingValue('vat_label', config('booking.vat.label', 'VAT')),
+            'vat_percentage' => $this->getVatPercentage() * 100,
             'coupon_discount' => round($couponDiscount, 2),
             'price_adjustment_discount' => $priceAdjustmentDiscount,
             'total' => round($total, 2)
@@ -1157,8 +1159,10 @@ class CartService
             'service_fee' => round($serviceFee, 2),
             'tax' => round($tax, 2),
             'tax_label' => $this->getSettingValue('tax_label', config('booking.tax.label', 'Tax')),
+            'tax_percentage' => $this->getTaxPercentage() * 100,
             'vat' => round($vat, 2),
             'vat_label' => $this->getSettingValue('vat_label', config('booking.vat.label', 'VAT')),
+            'vat_percentage' => $this->getVatPercentage() * 100,
             'coupon_discount' => round($couponDiscount, 2),
             'total' => round($total, 2)
         ];

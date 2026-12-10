@@ -1003,11 +1003,8 @@ class WebsiteSettingsService
             'payment_online_enabled',
             'payment_offline_enabled',
             'webxpay_enabled',
-            'webxpay_merchant_secret',
             'webxpay_public_key',
             'webxpay_api_url',
-            'webxpay_api_username',
-            'webxpay_api_password',
             'webxpay_checkout_url',
             'webxpay_return_url',
             'webxpay_cancel_url',
@@ -1046,16 +1043,16 @@ class WebsiteSettingsService
             'webxpay_cancel_url' => config('booking.webxpay.cancel_url'),
             'webxpay_notify_url' => config('booking.webxpay.notify_url'),
             'webxpay_currency' => config('booking.webxpay.currency'),
-            'advance_payment_enabled' => config('booking.advance_payment.enabled', true),
-            'advance_payment_percentage' => config('booking.advance_payment.percentage', 50),
+            'advance_payment_enabled' => config('booking.advance_payment.enabled', false),
+            'advance_payment_percentage' => config('booking.advance_payment.percentage', 0),
             'advance_payment_min_amount' => config('booking.advance_payment.min_amount', 0),
             'service_fee_enabled' => config('booking.service_fee.enabled', false),
             'service_fee_type' => config('booking.service_fee.type', 'fixed'),
             'service_fee_amount' => config('booking.service_fee.amount', 0),
             'service_fee_min_amount' => config('booking.service_fee.min_amount', 0),
             'service_fee_max_amount' => config('booking.service_fee.max_amount'),
-            'tax_enabled' => config('booking.tax.enabled', true),
-            'tax_rate' => config('booking.tax.rate', 0.18),
+            'tax_enabled' => config('booking.tax.enabled', false),
+            'tax_rate' => config('booking.tax.rate', 0),
             'tax_label' => config('booking.tax.label', 'Tax'),
             'tax_description' => config('booking.tax.description', 'Tax'),
             'vat_enabled' => config('booking.vat.enabled', false),
@@ -1563,7 +1560,9 @@ class WebsiteSettingsService
             'footer_services_title',
             'footer_routes_title',
             'footer_support_title',
+            'footer_company_name',
             'footer_copyright_text',
+            'footer_copyright_url',
             'footer_description',
             'footer_cta_enabled',
             'footer_cta_image',
@@ -1733,6 +1732,7 @@ class WebsiteSettingsService
             'company_email',
             'company_address',
             'company_website',
+            'default_country_code',
 
             // Company Branding
             'brand_name',
@@ -1772,6 +1772,7 @@ class WebsiteSettingsService
             
             // Footer
             'footer_copyright_text',
+            'footer_copyright_url',
             'footer_company_name',
         ];
 

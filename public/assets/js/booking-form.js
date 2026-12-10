@@ -1371,6 +1371,27 @@
                     minLength: 0, // Show all airports on focus
                     select: function (event, ui) {
                         const airportData = ui.item.data;
+                        if (airportData?.place_id) {
+                            const { latInput, lngInput } = getCoordInputs(input);
+                            if (latInput) latInput.value = "";
+                            if (lngInput) lngInput.value = "";
+                            getPlaceDetails(ui.item)
+                                .then((result) => {
+                                    if (result.status === "success" && result.data) {
+                                        updateLocationData(input, {
+                                            formatted_address: result.data.formatted_address || airportData.description,
+                                            geometry: {
+                                                location: {
+                                                    lat: () => result.data.latitude,
+                                                    lng: () => result.data.longitude,
+                                                },
+                                            },
+                                        });
+                                    }
+                                })
+                                .catch((err) => console.warn("Failed to get airport details:", err));
+                            return;
+                        }
                         if (
                             airportData &&
                             airportData.latitude &&

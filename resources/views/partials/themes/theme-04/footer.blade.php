@@ -131,7 +131,7 @@
     </div>
 
     <div class="t4-footer__bottom">
-        <p>© {{ date('Y') }} <a href="{{ route('home') }}">{{ $theme04Brand }}</a>. {{ ($settings['footer_copyright_text'] ?? null) ?: 'All rights reserved.' }}</p>
+        <p>© {{ date('Y') }} <a href="{{ ($settings['footer_copyright_url'] ?? null) ?: route('home') }}">{{ $theme04Brand }}</a>. {{ ($settings['footer_copyright_text'] ?? null) ?: 'All rights reserved.' }}</p>
         <nav aria-label="Legal links"><a href="{{ $settings['footer_privacy_url'] ?? url('/privacy-policy') }}">Privacy Policy</a><a href="{{ $settings['footer_terms_url'] ?? url('/terms-and-conditions') }}">Terms &amp; Conditions</a><a href="{{ route('sitemap') }}">Sitemap</a></nav>
         <p>Designed with <span class="t4-footer__heart" aria-label="love">♥</span> in Sri Lanka</p>
         @if ($settings['footer_payment_methods_enabled'] ?? false)

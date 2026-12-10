@@ -8,14 +8,12 @@ return new class extends Migration {
     public function up(): void
     {
         if (Schema::hasColumn('vehicle_unavailability_rules', 'name')) {
-            Schema::table('vehicle_unavailability_rules', fn (Blueprint $table) => $table->dropColumn('name'));
+            Schema::table('vehicle_unavailability_rules', fn (Blueprint $table) => $table->string('name')->nullable()->change());
         }
     }
 
     public function down(): void
     {
-        if (Schema::hasTable('vehicle_unavailability_rules') && !Schema::hasColumn('vehicle_unavailability_rules', 'name')) {
-            Schema::table('vehicle_unavailability_rules', fn (Blueprint $table) => $table->string('name')->nullable());
-        }
+        // Keep this legacy column nullable so rollback does not fail for unnamed rules.
     }
 };

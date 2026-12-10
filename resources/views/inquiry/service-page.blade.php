@@ -447,11 +447,12 @@ $type = $section['type'] ?? '';
 
         form.querySelectorAll('input[type="tel"]').forEach((input) => {
             const iti = window.intlTelInput(input, {
-                initialCountry: form.getAttribute('data-phone-initial-country') || 'lk',
+                initialCountry: form.getAttribute('data-phone-initial-country') || window.SITE_PHONE_INITIAL_COUNTRY || undefined,
                 preferredCountries: (form.getAttribute('data-phone-preferred-countries') ||
-                        'lk,us,gb,au')
+                        window.SITE_PHONE_INITIAL_COUNTRY || '')
                     .split(',')
                     .map((country) => country.trim())
+                    .filter(Boolean)
                     .filter(Boolean),
                 separateDialCode: true,
                 utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))

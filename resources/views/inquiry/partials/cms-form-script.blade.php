@@ -35,8 +35,11 @@ document.addEventListener('DOMContentLoaded', () => {
     form.querySelectorAll('input[type="tel"]').forEach((input) => {
         if (typeof window.intlTelInput !== 'function') return;
         const iti = window.intlTelInput(input, {
-            initialCountry: form.dataset.phoneInitialCountry || 'lk',
-            preferredCountries: (form.dataset.phonePreferredCountries || 'lk,us,gb,au').split(','),
+            initialCountry: form.dataset.phoneInitialCountry || window.SITE_PHONE_INITIAL_COUNTRY || undefined,
+            preferredCountries: (form.dataset.phonePreferredCountries || window.SITE_PHONE_INITIAL_COUNTRY || '')
+                .split(',')
+                .map((country) => country.trim())
+                .filter(Boolean),
             separateDialCode: true,
             utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
         });

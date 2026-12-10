@@ -22,8 +22,10 @@
         $addonCharges = $totals['addon_charges'] ?? 0;
         $tax = $totals['tax'] ?? 0;
         $taxLabel = $totals['tax_label'] ?? 'Tax';
+        $taxPercentageLabel = $totals['tax_percentage'] ?? (config('booking.tax.rate', 0.18) * 100);
         $vat = $totals['vat'] ?? 0;
         $vatLabel = $totals['vat_label'] ?? 'VAT';
+        $vatPercentageLabel = $totals['vat_percentage'] ?? (config('booking.vat.rate', 0) * 100);
         $discount = $totals['coupon_discount'] ?? 0;
         $total = $totals['total'] ?? 0;
 

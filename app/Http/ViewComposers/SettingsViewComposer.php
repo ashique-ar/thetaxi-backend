@@ -20,8 +20,11 @@ class SettingsViewComposer
         // ULTRA-OPTIMIZED: Use aggressive caching to avoid repeated database hits
         $cacheKey = 'global_settings_flattened_global';
         $cached = Cache::get($cacheKey);
-        if (is_array($cached) && !array_key_exists('hero_slides', $cached)) {
-            // Replace cached payloads from before the shared banner fields were included.
+        if (is_array($cached) && (
+            !array_key_exists('hero_slides', $cached)
+            || !array_key_exists('footer_copyright_url', $cached)
+        )) {
+            // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
         }
         $settings = Cache::remember($cacheKey, 86400, function () {
@@ -115,6 +118,7 @@ class SettingsViewComposer
                     'footer_description',
                     'footer_copyright',
                     'footer_copyright_text',
+                    'footer_copyright_url',
                     'footer_company_tagline',
                     'footer_inquiry_heading',
                     'footer_inquiry_subheading',

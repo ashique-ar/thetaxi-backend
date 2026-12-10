@@ -6,6 +6,13 @@ return [
         'email' => env('BOOTSTRAP_ADMIN_EMAIL'),
         'password' => env('BOOTSTRAP_ADMIN_PASSWORD'),
     ],
+    'assign_admin_role_email' => env('ADMIN_EMAIL', env('BOOTSTRAP_ADMIN_EMAIL')),
+    'super_admin' => [
+        'email' => env('SUPER_ADMIN_EMAIL'),
+        'password' => env('SUPER_ADMIN_PASSWORD'),
+        'first_name' => env('SUPER_ADMIN_FIRST_NAME', 'Super'),
+        'last_name' => env('SUPER_ADMIN_LAST_NAME', 'Admin'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

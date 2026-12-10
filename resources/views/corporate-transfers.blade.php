@@ -595,8 +595,8 @@
             const mobileInput = document.getElementById('corporate-mobile');
             if (mobileInput) {
                 const iti = window.intlTelInput(mobileInput, {
-                    initialCountry: 'lk',
-                    preferredCountries: ['lk', 'us', 'gb', 'au'],
+                    initialCountry: window.SITE_PHONE_INITIAL_COUNTRY,
+                    preferredCountries: window.SITE_PHONE_INITIAL_COUNTRY ? [window.SITE_PHONE_INITIAL_COUNTRY] : [],
                     separateDialCode: true,
                     utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))
                 });

@@ -257,8 +257,8 @@
     const message = document.querySelector('#driver-application-message');
     const mobileInput = document.querySelector('#mobile');
     const mobileIti = window.intlTelInput(mobileInput, {
-        initialCountry: 'lk',
-        preferredCountries: ['lk', 'in', 'us', 'gb', 'ca', 'au'],
+        initialCountry: window.SITE_PHONE_INITIAL_COUNTRY,
+        preferredCountries: window.SITE_PHONE_INITIAL_COUNTRY ? [window.SITE_PHONE_INITIAL_COUNTRY] : [],
         separateDialCode: true,
         formatAsYouType: true,
         utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))

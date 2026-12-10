@@ -132,7 +132,7 @@
     </div>
 
     <div class="t3-footer__bottom">
-        <p>{{ $settings['footer_copyright_text'] ?? 'Copyright ' . date('Y') }} <a href="{{ route('home') }}">{{ $theme03Brand }}</a> | All Rights Reserved.</p>
+        <p>{{ $settings['footer_copyright_text'] ?? 'Copyright ' . date('Y') }} <a href="{{ ($settings['footer_copyright_url'] ?? null) ?: route('home') }}">{{ $theme03Brand }}</a> | All Rights Reserved.</p>
 
         @if ($settings['footer_payment_methods_enabled'] ?? false)
             <div class="t3-footer__payments">

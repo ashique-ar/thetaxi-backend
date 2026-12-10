@@ -6,6 +6,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @php
+        $siteDefaultCountryCode = strtolower(trim((string) ($settings['default_country_code'] ?? '')));
+        $siteDefaultCountryCode = preg_match('/^[a-z]{2}$/', $siteDefaultCountryCode) ? $siteDefaultCountryCode : '';
+    @endphp
+    <script>
+        window.SITE_DEFAULT_COUNTRY_CODE = @json($siteDefaultCountryCode);
+        window.SITE_PHONE_INITIAL_COUNTRY = window.SITE_DEFAULT_COUNTRY_CODE ||
+            (typeof Intl.Locale === 'function' ? new Intl.Locale(navigator.language).region?.toLowerCase() : '') || '';
+    </script>
 
     @if (request()->routeIs('home'))
         @php

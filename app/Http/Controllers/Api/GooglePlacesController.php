@@ -70,11 +70,13 @@ class GooglePlacesController extends Controller
             'country_code' => 'sometimes|string|size:2',
             'limit' => 'sometimes|integer|min:1|max:20',
             'refresh' => 'sometimes|boolean',
+            'place_type' => 'sometimes|in:airport',
         ]);
 
         $query = trim($request->input('query'));
         $countryCode = strtoupper(trim((string) $request->input('country_code', $settings->get('default_country_code', ''))));
         $limit = $request->input('limit', 10);
+        $placeType = $request->input('place_type');
 
         // Skip search for coordinate-like strings
         if ($this->isCoordinateString($query)) {
@@ -85,7 +87,7 @@ class GooglePlacesController extends Controller
         }
 
         // Cache key
-        $cacheKey = "places_autocomplete:v4:" . md5($query . $countryCode . $limit);
+        $cacheKey = "places_autocomplete:v5:" . md5($query . '|' . $countryCode . '|' . $limit . '|' . $placeType);
         if (!$request->boolean('refresh') && ($cached = Cache::get($cacheKey))) {
             return response()->json([
                 'status' => 'success',
@@ -109,6 +111,9 @@ class GooglePlacesController extends Controller
 
             if (!empty($countryCode)) {
                 $body['includedRegionCodes'] = [strtolower($countryCode)];
+            }
+            if ($placeType) {
+                $body['includedPrimaryTypes'] = [$placeType];
             }
 
             $headers = $this->getGoogleHeaders($request, [
@@ -249,16 +254,16 @@ class GooglePlacesController extends Controller
 
 
     /**
-     * Search airports configured for this installation.
+     * Search configured airports, then Google airport predictions when needed.
      */
-    public function searchAirports(Request $request): JsonResponse
+    public function searchAirports(Request $request, WebsiteSettingsService $settings): JsonResponse
     {
         $request->validate([
-            'query' => 'sometimes|string|min:1|max:255',
+            'query' => 'sometimes|nullable|string|max:255',
             'limit' => 'sometimes|integer|min:1|max:20',
         ]);
 
-        $query = mb_strtolower(trim($request->input('query', '')));
+        $query = mb_strtolower(trim((string) $request->input('query', '')));
         $limit = (int) $request->input('limit', 10);
         $airports = Airport::active()->ordered()->get()
             ->filter(function (Airport $airport) use ($query) {
@@ -286,7 +291,12 @@ class GooglePlacesController extends Controller
             ])
             ->values();
 
-        return response()->json(['status' => 'success', 'data' => $airports]);
+        if ($airports->isNotEmpty() || $query === '') {
+            return response()->json(['status' => 'success', 'data' => $airports]);
+        }
+
+        $request->merge(['query' => $query, 'limit' => $limit, 'place_type' => 'airport']);
+        return $this->searchPlaces($request, $settings);
     }
     /**
      * Get detailed information about a specific place

@@ -4,11 +4,11 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\Website\CmsContent;
-use Illuminate\Support\Facades\DB;
 
 class UpdateCmsBranding extends Command
 {
     protected $signature = 'cms:update-branding 
+                            {--terms= : Comma-separated legacy brand terms or domains to replace}
                             {--dry-run : Preview changes without updating data}';
 
     protected $description = 'Replace legacy branding with configured branding across CMS contents';
@@ -17,15 +17,15 @@ class UpdateCmsBranding extends Command
     {
         $this->info('Starting CMS branding update...');
 
-        $legacyTerms = array_filter(array_map('trim', explode(',', env('CMS_LEGACY_BRAND_TERMS', ''))));
+        $legacyTerms = array_filter(array_map('trim', explode(',', (string) $this->option('terms'))));
         $searchPatterns = array_map(
             static fn (string $term): string => '/' . preg_quote($term, '/') . '/i',
             $legacyTerms
         );
 
         if ($searchPatterns === []) {
-            $this->warn('No legacy brand terms configured. Set CMS_LEGACY_BRAND_TERMS to run replacements.');
-            return Command::SUCCESS;
+            $this->error('Pass legacy brand terms with --terms before running this command.');
+            return Command::FAILURE;
         }
 
 

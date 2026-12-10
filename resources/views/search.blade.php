@@ -1618,8 +1618,8 @@
 
         if (quotationPhoneInput && typeof window.intlTelInput === 'function') {
             quotationPhoneIti = window.intlTelInput(quotationPhoneInput, {
-                initialCountry: quotationPhoneCountrySelect ? quotationPhoneCountrySelect.value : 'lk',
-                preferredCountries: ['lk', 'in', 'us', 'gb', 'ca', 'au'],
+                initialCountry: quotationPhoneCountrySelect?.value || window.SITE_PHONE_INITIAL_COUNTRY,
+                preferredCountries: window.SITE_PHONE_INITIAL_COUNTRY ? [window.SITE_PHONE_INITIAL_COUNTRY] : [],
                 separateDialCode: true,
                 formatAsYouType: true,
                 utilsScript: @json(assetVersion('assets/vendor/intl-tel-input/17.0.21/build/js/utils.js'))

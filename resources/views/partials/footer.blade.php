@@ -208,7 +208,7 @@
         <div class="footer-bottom">
             <div class="container">
                 <div class="copyright-and-payment-method-area">
-                    <p>{{ $settings['footer_copyright_text'] ?? 'Copyright ' . date('Y')  }} <a href="{{ route('home') }}">{{ $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}</a> | All Rights Reserved.</p>
+                    <p>{{ $settings['footer_copyright_text'] ?? 'Copyright ' . date('Y')  }} <a href="{{ ($settings['footer_copyright_url'] ?? null) ?: route('home') }}">{{ $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}</a> | All Rights Reserved.</p>
                     {{-- <div class="payment-method-area">
                         <span>Accepted Payment Methods :</span>
                         <ul>

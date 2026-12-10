@@ -12,8 +12,8 @@ class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = env('SUPER_ADMIN_EMAIL');
-        $password = env('SUPER_ADMIN_PASSWORD');
+        $email = config('auth.super_admin.email');
+        $password = config('auth.super_admin.password');
 
         if (!$email || !$password) {
             throw new \RuntimeException('Set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD before running SuperAdminSeeder.');
@@ -25,8 +25,8 @@ class SuperAdminSeeder extends Seeder
             $user = User::firstOrCreate(
                 ['email' => $email],
                 [
-                    'first_name' => env('SUPER_ADMIN_FIRST_NAME', 'Super'),
-                    'last_name' => env('SUPER_ADMIN_LAST_NAME', 'Admin'),
+                    'first_name' => config('auth.super_admin.first_name'),
+                    'last_name' => config('auth.super_admin.last_name'),
                     'password' => Hash::make($password),
                     'email_verified_at' => now(),
                     'is_active' => true,
