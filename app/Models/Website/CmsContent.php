@@ -90,10 +90,12 @@ class CmsContent extends BaseModel
 
         $appUrl = parse_url((string) config('app.url'));
         $host = strtolower((string) ($appUrl['host'] ?? ''));
-        if ($host !== '' && ! str_starts_with($host, 'www.')) {
-            $origin = ($appUrl['scheme'] ?? 'https') . '://' . $host
+        if ($host !== '') {
+            $canonicalHost = $host;
+            $alternateHost = str_starts_with($host, 'www.') ? substr($host, 4) : 'www.' . $host;
+            $origin = ($appUrl['scheme'] ?? 'https') . '://' . $canonicalHost
                 . (isset($appUrl['port']) ? ':' . $appUrl['port'] : '');
-            $pattern = '~(\bhref\s*=\s*)(["\'])https?://www\.' . preg_quote($host, '~')
+            $pattern = '~(\bhref\s*=\s*)(["\'])https?://' . preg_quote($alternateHost, '~')
                 . '(?::\d+)?((?:[/?#][^"\']*)?)(["\'])~i';
             $body = preg_replace_callback($pattern, static fn (array $match): string =>
                 $match[1] . $match[2] . $origin . $match[3] . $match[4], $body);
@@ -101,7 +103,7 @@ class CmsContent extends BaseModel
             // Keep visible first-party URL text in CMS content aligned with the
             // configured canonical host, even when its anchor target is already
             // normalized. This avoids displaying an alternate host to customers.
-            $displayUrlPattern = '~https?://www\.' . preg_quote($host, '~')
+            $displayUrlPattern = '~https?://' . preg_quote($alternateHost, '~')
                 . '(?::\d+)?(?=$|[/?#\s<>()\[\]{},.;!?])~i';
             $body = preg_replace($displayUrlPattern, $origin, $body);
         }
