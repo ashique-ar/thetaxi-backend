@@ -1038,6 +1038,7 @@ class WebsiteSettingsService
             'google_analytics_via_tag_manager',
             'google_tag_manager_id',
             'defer_tracking_scripts',
+            'google_analytics_booking_events',
             'microsoft_clarity_id',
             'website_legacy_redirects',
             'google_ads_id',
@@ -1082,6 +1083,7 @@ class WebsiteSettingsService
             'seo_default_locale' => str_replace('_', '-', (string) config('app.locale', 'en')),
             'seo_indexable' => filter_var(config('app.seo_indexable', true), FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false',
             'google_analytics_via_tag_manager' => 'false',
+            'google_analytics_booking_events' => 'false',
         ];
 
         foreach ($defaults as $key => $value) {

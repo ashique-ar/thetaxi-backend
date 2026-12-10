@@ -72,6 +72,7 @@ class SettingsViewComposer
                     'google_analytics_via_tag_manager',
                     'google_tag_manager_id',
                     'defer_tracking_scripts',
+                    'google_analytics_booking_events',
                     'microsoft_clarity_id',
                     'google_ads_id',
                     'google_ads_conversion_id',

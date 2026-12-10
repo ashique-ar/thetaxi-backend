@@ -216,6 +216,11 @@ class SettingsCategoryService
                     'type' => 'toggle',
                     'description' => 'Delay analytics, ad, and session replay scripts until the page finishes loading. This can improve the first view; very quick exits may happen before tracking starts.'
                 ],
+                'google_analytics_booking_events' => [
+                    'label' => 'Send booking confirmation events to Google Analytics',
+                    'type' => 'toggle',
+                    'description' => 'Optional. Sends booking_confirmed after a booking payment succeeds. Check the Tag Manager container first to avoid counting the same booking twice.'
+                ],
                 'microsoft_clarity_id' => [
                     'label' => 'Microsoft Clarity Project ID',
                     'type' => 'text',

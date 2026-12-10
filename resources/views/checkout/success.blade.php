@@ -826,6 +826,22 @@
 @endpush
 
 @push('scripts')
+    @if (
+        filter_var($settings['google_analytics_booking_events'] ?? false, FILTER_VALIDATE_BOOLEAN) &&
+            $booking &&
+            ($isFullPayment || $isAdvancePayment))
+        <script>
+            (() => {
+                if (typeof window.gtag !== 'function') return;
+
+                window.gtag('event', 'booking_confirmed', {
+                    transaction_id: @json((string) $booking->id),
+                    value: {{ $amountPaid }},
+                    currency: @json((string) $bookingCurrencyCode)
+                });
+            })();
+        </script>
+    @endif
     <script>
         // Consume the one-time currency seed. Currency switching reloads this page,
         // so leaving it in the URL would reset the visitor to the booking currency.
