@@ -77,9 +77,24 @@ class VehicleController extends Controller
             'transmission',
             'fuelType',
         ])->withCount('vehicles');
-        $vehicleGroup = Str::isUuid($id)
-            ? $vehicleGroupQuery->findOrFail($id)
-            : $vehicleGroupQuery->where('seo_slug', $id)->firstOrFail();
+        if (Str::isUuid($id)) {
+            $vehicleGroup = $vehicleGroupQuery->findOrFail($id);
+        } else {
+            $vehicleGroup = (clone $vehicleGroupQuery)->where('seo_slug', $id)->first();
+
+            if (!$vehicleGroup) {
+                // Older vehicle URLs used a slug from the vehicle name before seo_slug was configured.
+                $legacySlug = Str::slug($id);
+                $matchingGroups = VehicleGroup::query()
+                    ->get(['id', 'name'])
+                    ->filter(fn (VehicleGroup $group) => Str::slug($group->name) === $legacySlug)
+                    ->values();
+
+                // Avoid redirecting a legacy URL when multiple groups share the same name slug.
+                abort_if($matchingGroups->count() !== 1, 404);
+                $vehicleGroup = $vehicleGroupQuery->findOrFail($matchingGroups->first()->id);
+            }
+        }
 
         if (!$request->routeIs('vehicle.details.seo')) {
             $routeParams = [
