@@ -221,7 +221,7 @@ class SettingsCategoryService
                     'label' => 'Legacy URL Redirects',
                     'type' => 'textarea',
                     'placeholder' => '{"/old-page":"/new-page"}',
-                    'description' => 'Optional JSON map of old same-site paths to approved new same-site paths.'
+                    'description' => 'Optional JSON map of old same-site paths to approved same-site targets. Targets may include query parameters or a #section anchor.'
                 ],
                 'facebook_pixel_id' => [
                     'label' => 'Facebook Pixel ID',

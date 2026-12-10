@@ -423,15 +423,31 @@ class WebsiteSettingController extends Controller
                     ? json_decode($rawRedirects)
                     : null;
                 $redirects = is_object($redirectObject) ? (array) $redirectObject : null;
-                $isSafePath = static fn ($path) => is_string($path)
-                    && strlen($path) <= 2048
-                    && str_starts_with($path, '/')
-                    && !str_starts_with($path, '//')
-                    && !str_contains($path, '\\')
-                    && !preg_match('/[\x00-\x20?#]/', $path);
+                $isSafePath = static function ($path, bool $allowQueryAndFragment = false): bool {
+                    if (!is_string($path)
+                        || strlen($path) > 2048
+                        || !str_starts_with($path, '/')
+                        || str_starts_with($path, '//')
+                        || str_contains($path, '\\')
+                        || preg_match('/[\x00-\x20]/', $path)
+                        || (!$allowQueryAndFragment && preg_match('/[?#]/', $path))) {
+                        return false;
+                    }
+
+                    $parsedPath = parse_url($path, PHP_URL_PATH);
+
+                    return is_string($parsedPath)
+                        && str_starts_with($parsedPath, '/')
+                        && !str_starts_with($parsedPath, '//');
+                };
                 $invalidRedirect = !is_array($redirects) || count($redirects) > 50;
                 foreach ($redirects ?? [] as $source => $target) {
-                    if (!$isSafePath($source) || !$isSafePath($target) || $source === $target || array_key_exists($target, $redirects)) {
+                    $targetPath = is_string($target) ? parse_url($target, PHP_URL_PATH) : null;
+                    if (!$isSafePath($source)
+                        || !$isSafePath($target, true)
+                        || $source === $target
+                        || !is_string($targetPath)
+                        || array_key_exists($targetPath, $redirects)) {
                         $invalidRedirect = true;
                         break;
                     }

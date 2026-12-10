@@ -34,16 +34,32 @@ class WebsiteLegacyRedirects
         $target = $redirects[$path] ?? null;
 
         if (!is_string($target)
+            || strlen($target) > 2048
             || !str_starts_with($target, '/')
             || str_starts_with($target, '//')
             || str_contains($target, '\\')
-            || $target === $path
-            || array_key_exists($target, $redirects)) {
+            || preg_match('/[\x00-\x20]/', $target)) {
             return $response;
         }
 
-        $query = $request->getQueryString();
+        $targetParts = parse_url($target);
+        $targetPath = $targetParts['path'] ?? null;
+        if (!is_string($targetPath)
+            || !str_starts_with($targetPath, '/')
+            || str_starts_with($targetPath, '//')
+            || $targetPath === $path
+            || array_key_exists($targetPath, $redirects)) {
+            return $response;
+        }
 
-        return redirect()->to($target . ($query ? '?' . $query : ''), 301);
+        $configuredQuery = [];
+        parse_str((string) ($targetParts['query'] ?? ''), $configuredQuery);
+        $query = array_merge($request->query->all(), $configuredQuery);
+        $location = $targetPath . ($query ? '?' . http_build_query($query) : '');
+        if (isset($targetParts['fragment'])) {
+            $location .= '#' . $targetParts['fragment'];
+        }
+
+        return redirect()->to($location, 301);
     }
 }
