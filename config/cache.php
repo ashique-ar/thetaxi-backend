@@ -2,6 +2,14 @@
 
 use Illuminate\Support\Str;
 
+$installationCacheIdentity = implode('|', array_map(static fn ($value) => trim((string) $value), [
+    env('APP_NAME', 'laravel'),
+    env('APP_URL', ''),
+    env('DB_CONNECTION', ''),
+    env('DB_HOST', ''),
+    env('DB_DATABASE', ''),
+]));
+
 return [
 
     /*
@@ -110,6 +118,7 @@ return [
     |
     */
 
-    'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_'),
+    'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache_')
+        .sha1($installationCacheIdentity).'_',
 
 ];
