@@ -200,12 +200,6 @@ class SettingsCategoryService
                     'placeholder' => 'G-XXXXXXXXXX',
                     'description' => 'Google Analytics measurement ID. If this is also configured in Google Tag Manager, avoid loading it twice.'
                 ],
-                'google_maps_browser_api_key' => [
-                    'label' => 'Google Maps Browser API Key',
-                    'type' => 'text',
-                    'placeholder' => 'AIza…',
-                    'description' => 'Optional browser key for map widgets. Restrict it to this site in Google Cloud. If blank, the server Google Maps key remains the fallback.'
-                ],
                 'google_analytics_via_tag_manager' => [
                     'label' => 'Google Analytics is managed by Tag Manager',
                     'type' => 'toggle',
