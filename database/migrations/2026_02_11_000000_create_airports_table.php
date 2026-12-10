@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('code', 10)->unique();
             $table->string('city');
-            $table->string('country')->default('Sri Lanka');
+            $table->string('country')->nullable();
             $table->decimal('latitude', 10, 6);
             $table->decimal('longitude', 10, 6);
             $table->boolean('is_default')->default(false);

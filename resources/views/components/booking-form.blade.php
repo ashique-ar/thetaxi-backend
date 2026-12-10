@@ -263,16 +263,9 @@
         $airportOptions = \App\Models\Airport::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
-            ->get(['name', 'code', 'city', 'latitude', 'longitude']);
+            ->get(['name', 'code', 'city', 'country', 'latitude', 'longitude', 'is_default']);
     } catch (Exception $e) {
         $airportOptions = collect();
-    }
-    if ($airportOptions->isEmpty()) {
-        $airportOptions = collect([
-            ['name' => 'Colombo BIA Airport', 'code' => 'BIA', 'city' => 'Colombo', 'latitude' => 7.1808, 'longitude' => 79.8841],
-            ['name' => 'Mattala Rajapaksa Airport', 'code' => 'HRI', 'city' => 'Hambantota', 'latitude' => 6.2847, 'longitude' => 81.1242],
-            ['name' => 'Jaffna International Airport', 'code' => 'JAF', 'city' => 'Jaffna', 'latitude' => 9.7923, 'longitude' => 80.0701],
-        ]);
     }
 
     // Booking advance hours
@@ -346,7 +339,29 @@
     } catch (Exception $e) {
         $predefinedLocations = collect();
     }
+
+    $bookingFormLocationFallbacks = $predefinedLocations->map(static fn ($location) => [
+        'name' => $location->name,
+        'city' => $location->city,
+        'latitude' => (float) $location->latitude,
+        'longitude' => (float) $location->longitude,
+    ])->values();
+    $bookingFormAirportFallbacks = $airportOptions->map(static fn ($airport) => [
+        'name' => $airport->name,
+        'city' => $airport->city,
+        'latitude' => (float) $airport->latitude,
+        'longitude' => (float) $airport->longitude,
+        'is_default' => (bool) $airport->is_default,
+    ])->values();
+    $bookingFormCountryCode = strtolower(trim((string) app(\App\Services\WebsiteSettingsService::class)->get('default_country_code', '')));
+    $bookingFormCountryCode = preg_match('/^[a-z]{2}$/', $bookingFormCountryCode) ? $bookingFormCountryCode : '';
 @endphp
+
+<script>
+    window.BOOKING_FORM_LOCATION_FALLBACKS = @json($bookingFormLocationFallbacks);
+    window.BOOKING_FORM_AIRPORT_FALLBACKS = @json($bookingFormAirportFallbacks);
+    window.BOOKING_FORM_COUNTRY_CODE = @json($bookingFormCountryCode);
+</script>
 
 <div class="filter-wrapper booking-form-context--{{ $bookingContext ?? 'search' }} {{ is_theme('theme-02') ? 't2-filter-wrapper' : theme_class('filter-wrapper') }}">
     <ul class="filter-item-list">

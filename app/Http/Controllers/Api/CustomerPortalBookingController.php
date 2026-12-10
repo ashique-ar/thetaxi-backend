@@ -119,7 +119,7 @@ class CustomerPortalBookingController extends BookingFlowController
                 'tour_days' => $this->tourDays($item->metadata),
                 'tour_activity_note' => $this->tourActivityNote($item->metadata),
             ])->values()->all(),
-            'support_hint' => 'Contact TheTaxi support and quote this reference for help with your request.',
+            'support_hint' => 'Contact the support team and quote this reference for help with your request.',
         ];
     }
 

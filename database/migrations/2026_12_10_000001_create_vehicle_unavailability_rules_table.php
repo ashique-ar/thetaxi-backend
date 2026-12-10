@@ -9,7 +9,6 @@ return new class extends Migration {
     {
         Schema::create('vehicle_unavailability_rules', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('name');
             $table->json('service_type_ids')->nullable();
             $table->json('vehicle_group_ids')->nullable();
             $table->json('applicable_contexts');

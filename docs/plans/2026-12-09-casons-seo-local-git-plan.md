@@ -415,3 +415,11 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Refetched the sitemap and checked all 69 listed URLs. Every URL uses `https://casons.lk/`, none is the `/tours` root, and all 69 finish with HTTP 200.
 - Checked the homepage HTML for duplicate analytics loaders: it contains one GTM container ID, one `gtm.js` loader, and one matching no-script frame. It contains no direct GA4 config call, no direct `gtag.js` library load, and no broken Blade fragment. The repeated GTM ID is expected between the loader and no-script frame; this does not show whether the GTM account itself has duplicate GA4 tags.
 - Still needs an authorized Tag Manager Preview or GA4 DebugView check for one page view and one booking/enquiry event. No booking was submitted. This check does not cover every internal link, media file, browser, or search result.
+
+## Country setting and manual portal handoff (2026-12-10)
+
+- The point-to-point booking form now passes each installation's saved `default_country_code` to both Google Maps autocomplete paths. A valid two-letter setting restricts search to that country; blank or invalid values leave search worldwide. The portal help text points admins to **System → Website Settings → General → Company details**.
+- The shared booking API airport search and airport-pricing check use the installation's configured airport records. Missing country values in booking API output are now returned as empty instead of being mislabeled Sri Lanka.
+- PHP lint, JavaScript syntax check, Blade view cache/clear, and `git diff --check` passed. No tests were run. A focused source scan found no fixed Sri Lankan country or city default in the booking form, Google Places endpoint, or airport fallback service.
+- Built the current `production-casons` Angular portal locally with Angular CLI only. The 590-file handoff package is `C:/Users/DELL/AppData/Local/Temp/casons-portal-manual-release-2026-12-10.zip`; the updated country-setting hint is present. The older 599-file ZIP is stale and must not be published.
+- No server, production database, Cloudflare, Git remote, or CI job was changed. No portal ZIP was uploaded. The package still needs a human review and the normal manual publishing process.

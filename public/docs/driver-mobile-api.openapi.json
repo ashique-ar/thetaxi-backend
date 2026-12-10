@@ -1,7 +1,7 @@
 {
     "openapi": "3.0.3",
     "info": {
-        "title": "TheTaxi Driver Mobile API",
+        "title": "Driver Mobile API",
         "version": "2.8.0",
         "description": "Driver mobile API guide. Start with Authentication: call POST /api/driver/auth/login, copy data.token.access_token, then click Authorize once and paste the token. Swagger remembers authorization in this browser. Protected endpoints use the saved bearer token. Sections follow the developer workflow: authentication, app setup, onboarding, assignments, trip lifecycle, driver status, location, devices, notifications, sessions, and earnings."
     },

@@ -8431,74 +8431,47 @@ class BookingFlowService
             return false;
         }
 
-        $address = strtolower((string) $address);
-
-        // Comprehensive list of Sri Lankan airports and related keywords (case-insensitive matching)
-        $airportKeywords = [
-            'airport',
-            'bandaranaike',
-            'bandaranayake', // Common misspelling
-            'mattala',
-            'colombo bia',
-            'negombo airport',
-            'katunayake',
-            'ratmalana airport',
-            'jaffna airport',
-            'jaffna international',
-            'koggala airport',
-            'sigiriya airport',
-            'ampara airport',
-            'hambantota airport',
-            'rajapaksa international',
-            'bia',
-            'cmb airport', // Airport code
-            'hri airport', // Mattala code
-            'jaf airport', // Jaffna code
-            'kct airport', // Koggala code
-            'rml airport', // Ratmalana code
-            'giu airport', // Sigiriya code
-            'international airport',
-            'air terminal',
-            'aviation',
-        ];
-
-        foreach ($airportKeywords as $keyword) {
-            if (strpos($address, $keyword) !== false) {
-                return true;
-            }
+        $address = mb_strtolower(trim((string) $address));
+        if ($address !== '' && preg_match('/\b(?:airport|airfield|aerodrome)\b/u', $address)) {
+            return true;
         }
 
-        // Also check coordinates against known airport locations
-        if ($hasCoordinates) {
-            $knownAirports = [
-                ['lat' => 7.1808, 'lng' => 79.8841, 'name' => 'Bandaranaike International Airport'], // BIA
-                ['lat' => 6.2844, 'lng' => 81.1247, 'name' => 'Mattala Rajapaksa International Airport'], // HRI
-                ['lat' => 9.7923, 'lng' => 80.0700, 'name' => 'Jaffna Airport'], // JAF
-                ['lat' => 5.9936, 'lng' => 80.3203, 'name' => 'Koggala Airport'], // KCT
-                ['lat' => 6.8220, 'lng' => 79.8862, 'name' => 'Ratmalana Airport'], // RML
-                ['lat' => 7.9563, 'lng' => 80.7281, 'name' => 'Sigiriya Airport'], // GIU
-                ['lat' => 7.3417, 'lng' => 81.6500, 'name' => 'Ampara Airport'], // AMP
-            ];
+        if (!$hasCoordinates) {
+            return false;
+        }
 
-            $locationLat = (float) $location['latitude'];
-            $locationLng = (float) $location['longitude'];
+        $airportVersion = (int) Cache::get('ref.airports.v', 0);
+        $knownAirports = Cache::remember("ref.airports.v{$airportVersion}.booking-location-check", 3600, fn () =>
+            \App\Models\Airport::active()
+                ->ordered()
+                ->get(['name', 'code', 'description', 'latitude', 'longitude'])
+                ->map(fn ($airport) => $airport->only(['name', 'code', 'description', 'latitude', 'longitude']))
+                ->all()
+        );
 
-            foreach ($knownAirports as $airport) {
-                // Airport proximity is a straight-line check; road routing here
-                // adds no accuracy and would call Google repeatedly per price.
-                $distance = app(RouteService::class)->haversineDistance(
-                    $locationLat,
-                    $locationLng,
-                    (float) $airport['lat'],
-                    (float) $airport['lng']
-                );
-
-                if ($distance <= 2.0) {
+        foreach ($knownAirports as $airport) {
+            $airportTerms = array_filter([
+                $airport['name'] ?? null,
+                $airport['code'] ?? null,
+                $airport['description'] ?? null,
+            ], static fn ($term) => is_string($term) && mb_strlen(trim($term)) >= 3);
+            foreach ($airportTerms as $term) {
+                if (str_contains($address, mb_strtolower(trim($term)))) {
                     return true;
                 }
             }
-        }
 
+            $distance = app(RouteService::class)->haversineDistance(
+                (float) $location['latitude'],
+                (float) $location['longitude'],
+                (float) $airport['latitude'],
+                (float) $airport['longitude']
+            );
+
+            if ($distance <= 2.0) {
+                return true;
+            }
+        }
         return false;
     }
 
@@ -9823,7 +9796,7 @@ class BookingFlowService
                         'place_id' => $item->pickup_location['place_id'] ?? null,
                         'coordinates' => $item->pickup_location['coordinates'] ?? null,
                         'city' => $item->pickup_location['city'] ?? '',
-                        'country' => $item->pickup_location['country'] ?? 'Sri Lanka',
+                        'country' => $item->pickup_location['country'] ?? null,
                     ],
                     'dropoff_location' => $item->dropoff_location ? [
                         'address' => $item->dropoff_location['address'] ?? '',
@@ -9833,7 +9806,7 @@ class BookingFlowService
                         'place_id' => $item->dropoff_location['place_id'] ?? null,
                         'coordinates' => $item->dropoff_location['coordinates'] ?? null,
                         'city' => $item->dropoff_location['city'] ?? '',
-                        'country' => $item->dropoff_location['country'] ?? 'Sri Lanka',
+                        'country' => $item->dropoff_location['country'] ?? null,
                     ] : null,
                     'is_self_driven' => (bool) ($item->is_self_driven ?? false),
                     'duration_days' => (int) ($item->duration_days ?? 0),
@@ -9993,7 +9966,7 @@ class BookingFlowService
                     'place_id' => $booking->pickup_location['place_id'] ?? null,
                     'coordinates' => $booking->pickup_location['coordinates'] ?? null,
                     'city' => $booking->pickup_location['city'] ?? '',
-                    'country' => $booking->pickup_location['country'] ?? 'Sri Lanka',
+                    'country' => $booking->pickup_location['country'] ?? null,
                 ],
                 'dropoff_location' => $booking->dropoff_location ? [
                     'address' => $booking->dropoff_location['address'] ?? '',
@@ -10003,7 +9976,7 @@ class BookingFlowService
                     'place_id' => $booking->dropoff_location['place_id'] ?? null,
                     'coordinates' => $booking->dropoff_location['coordinates'] ?? null,
                     'city' => $booking->dropoff_location['city'] ?? '',
-                    'country' => $booking->dropoff_location['country'] ?? 'Sri Lanka',
+                    'country' => $booking->dropoff_location['country'] ?? null,
                 ] : null,
             ],
 

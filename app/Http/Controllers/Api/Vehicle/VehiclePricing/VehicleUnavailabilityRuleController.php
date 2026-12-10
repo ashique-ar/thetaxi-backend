@@ -55,7 +55,6 @@ class VehicleUnavailabilityRuleController extends Controller
     private function validated(Request $request): array
     {
         return Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
             'service_type_ids' => 'nullable|array',
             'service_type_ids.*' => 'uuid|distinct|exists:service_types,id',
             'vehicle_group_ids' => 'nullable|array',

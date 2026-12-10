@@ -111,7 +111,7 @@ class DynamicPredefinedLocationNormalizationTest extends TestCase
         $this->assertStringContainsString("'action' => \$isCustom ? 'custom' : 'configured'", $publicSelector);
         $this->assertStringContainsString('name="{{ $name }}_predefined"', $publicSelector);
         $this->assertSame(
-            ['CASONS_HQ', 'MATTALA_AIRPORT', 'BIA_AIRPORT', 'JAFFNA_AIRPORT', 'custom'],
+            ['custom'],
             array_column($defaults['pickup_location']['options'], 'value')
         );
         $this->assertFileExists(database_path('seeders/RentalServiceFormLocationOptionsSeeder.php'));

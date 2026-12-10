@@ -7,42 +7,29 @@
  * - Issue: Default values were stored only once on page load, preventing search result
  *   coordinates from being recognized as the new "defaults" when the page reloads
  * - Solution: Always update data-default-value attributes to current input values,
- *   allowing search results (e.g., Jaffna to Trincomalee) to become the new baseline
+ *   allowing search results (new locations) to become the new baseline
  * - This ensures that when user changes only one field, the other field's coordinates
- *   from the search results are preserved instead of reverting to hardcoded defaults
+ *   from the search results are preserved instead of reverting to saved form defaults
  */
 
 (function () {
     "use strict";
 
     // Configuration
+    const configuredLocations = window.BOOKING_FORM_LOCATION_FALLBACKS || [];
+    const configuredAirports = window.BOOKING_FORM_AIRPORT_FALLBACKS || [];
+    const configuredLocationCoordinates = Object.fromEntries(
+        [...configuredLocations, ...configuredAirports].map((location) => [
+            location.name,
+            { lat: location.latitude, lng: location.longitude },
+        ])
+    );
     const CONFIG = {
         googleMapsApiKey: window.GOOGLE_MAPS_API_KEY || "",
-        sriLankaCities: [
-            "Colombo BIA Airport",
-            "Mattala Rajapaksa Airport",
-            "Jaffna International Airport",
-        ],
-        cityCoordinates: {
-            "Colombo, Sri Lanka": { lat: 6.9271, lng: 79.8612 },
-            "Galle, Sri Lanka": { lat: 6.0535, lng: 80.221 },
-            "Kandy, Sri Lanka": { lat: 7.2906, lng: 80.6337 },
-            "Negombo, Sri Lanka": { lat: 7.2084, lng: 79.8358 },
-            "Jaffna, Sri Lanka": { lat: 9.6615, lng: 80.0255 },
-            "Trincomalee, Sri Lanka": { lat: 8.5874, lng: 81.2152 },
-            "Anuradhapura, Sri Lanka": { lat: 8.3114, lng: 80.4037 },
-            "Polonnaruwa, Sri Lanka": { lat: 7.9403, lng: 81.0188 },
-            "Nuwara Eliya, Sri Lanka": { lat: 6.9497, lng: 80.7891 },
-            "Bentota, Sri Lanka": { lat: 6.4267, lng: 79.9951 },
-            "Hikkaduwa, Sri Lanka": { lat: 6.1373, lng: 80.1034 },
-            "Mirissa, Sri Lanka": { lat: 5.9487, lng: 80.4565 },
-            "Ella, Sri Lanka": { lat: 6.8721, lng: 81.0488 },
-            "Sigiriya, Sri Lanka": { lat: 7.9568, lng: 80.7599 },
-            "Dambulla, Sri Lanka": { lat: 7.8731, lng: 80.6511 },
-            "Colombo BIA Airport": { lat: 7.1808, lng: 79.8841 },
-            "Mattala Rajapaksa Airport": { lat: 6.2847, lng: 81.1242 },
-            "Jaffna International Airport": { lat: 9.7923, lng: 80.0701 },
-        },
+        countryCode: window.BOOKING_FORM_COUNTRY_CODE || "",
+        locationSuggestions: configuredLocations.map((location) => location.name),
+        airportSuggestions: configuredAirports.map((airport) => airport.name),
+        locationCoordinates: configuredLocationCoordinates,
     };
 
     async function getPlaceDetails(place) {
@@ -993,9 +980,11 @@
         const isAirportField = input.classList.contains("airport-search-field");
 
         const autocompleteOptions = {
-            componentRestrictions: { country: "lk" },
             fields: ["place_id", "geometry", "name", "formatted_address"],
         };
+        if (CONFIG.countryCode) {
+            autocompleteOptions.componentRestrictions = { country: CONFIG.countryCode };
+        }
 
         // Add airport filter if this is an airport search field
         if (isAirportField) {
@@ -1158,10 +1147,13 @@
      * Initialize Google Places Autocomplete for modal location inputs
      */
     function initializeGooglePlacesAutocompleteForModal(input) {
-        const autocomplete = new google.maps.places.Autocomplete(input, {
-            componentRestrictions: { country: "lk" },
+        const autocompleteOptions = {
             fields: ["place_id", "geometry", "name", "formatted_address"],
-        });
+        };
+        if (CONFIG.countryCode) {
+            autocompleteOptions.componentRestrictions = { country: CONFIG.countryCode };
+        }
+        const autocomplete = new google.maps.places.Autocomplete(input, autocompleteOptions);
 
         autocomplete.addListener("place_changed", function () {
             const place = autocomplete.getPlace();
@@ -1197,7 +1189,7 @@
                     fetch(
                         `/api/places/search?query=${encodeURIComponent(
                             request.term
-                        )}&country_code=LK`
+                        )}`
                     )
                         .then((res) => res.json())
                         .then((data) => {
@@ -1213,7 +1205,7 @@
                                 );
                             } else {
                                 response(
-                                    CONFIG.sriLankaCities
+                                    CONFIG.locationSuggestions
                                         .filter((city) =>
                                             city.toLowerCase().includes(request.term.toLowerCase())
                                         )
@@ -1223,7 +1215,7 @@
                                                 label: city,
                                                 value: city,
                                                 main_text: commaIdx !== -1 ? city.substring(0, commaIdx).trim() : city,
-                                                secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "Sri Lanka",
+                                                secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "",
                                             };
                                         })
                                 );
@@ -1231,7 +1223,7 @@
                         })
                         .catch(() => {
                             response(
-                                CONFIG.sriLankaCities
+                                CONFIG.locationSuggestions
                                     .filter((city) =>
                                         city.toLowerCase().includes(request.term.toLowerCase())
                                     )
@@ -1241,7 +1233,7 @@
                                             label: city,
                                             value: city,
                                             main_text: commaIdx !== -1 ? city.substring(0, commaIdx).trim() : city,
-                                            secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "Sri Lanka",
+                                            secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "",
                                         };
                                     })
                             );
@@ -1272,7 +1264,7 @@
                                 console.warn("Failed to get place details for modal:", err);
                             });
                     } else {
-                        const coordinates = CONFIG.cityCoordinates[ui.item.value];
+                        const coordinates = CONFIG.locationCoordinates[ui.item.value];
                         if (coordinates) {
                             state.customTourDestinations[index].name =
                                 ui.item.value;
@@ -1307,14 +1299,8 @@
                 "airport-search-field"
             );
 
-            // Use airports API if it's an airport field, otherwise use all cities
-            let sourceList = isAirportField
-                ? [
-                    "Colombo BIA Airport",
-                    "Mattala Rajapaksa Airport",
-                    "Jaffna International Airport",
-                ] // Fallback
-                : CONFIG.sriLankaCities;
+            // Use the airport list or configured locations as the fallback
+            let sourceList = isAirportField ? CONFIG.airportSuggestions : CONFIG.locationSuggestions;
 
             // Setup autocomplete source based on field type
             if (isAirportField) {
@@ -1334,13 +1320,13 @@
                                             label: airport.description,
                                             value: airport.main_text || airport.name || airport.description,
                                             main_text: airport.main_text || airport.name || airport.description,
-                                            secondary_text: airport.secondary_text || airport.city || "Sri Lanka",
+                                            secondary_text: airport.secondary_text || airport.city || "",
                                             is_airport: true,
                                             data: airport,
                                         }))
                                     );
                                 } else {
-                                    // Fallback to hardcoded airports
+                                    // Fallback to configured airports
                                     response(
                                         sourceList
                                             .filter((airport) =>
@@ -1354,7 +1340,7 @@
                                                 label: airport,
                                                 value: airport,
                                                 main_text: airport,
-                                                secondary_text: "Sri Lanka",
+                                                secondary_text: "",
                                                 is_airport: true,
                                             }))
                                     );
@@ -1362,7 +1348,7 @@
                             })
                             .catch((err) => {
                                 console.error("Airport search failed:", err);
-                                // Fallback to hardcoded airports
+                                // Fallback to configured airports
                                 response(
                                     sourceList
                                         .filter((airport) =>
@@ -1376,7 +1362,7 @@
                                             label: airport,
                                             value: airport,
                                             main_text: airport,
-                                            secondary_text: "Sri Lanka",
+                                            secondary_text: "",
                                             is_airport: true,
                                         }))
                                 );
@@ -1401,9 +1387,9 @@
                                 },
                             });
                         } else {
-                            // Fallback to hardcoded coordinates
+                            // Fallback to configured coordinates
                             const coordinates =
-                                CONFIG.cityCoordinates[ui.item.value];
+                                CONFIG.locationCoordinates[ui.item.value];
                             updateLocationData(input, {
                                 formatted_address: ui.item.value,
                                 geometry: coordinates
@@ -1425,7 +1411,7 @@
                         fetch(
                             `/api/places/search?query=${encodeURIComponent(
                                 request.term
-                            )}&country_code=LK`
+                            )}`
                         )
                             .then((res) => res.json())
                             .then((data) => {
@@ -1440,7 +1426,7 @@
                                         }))
                                     );
                                 } else {
-                                    // Fallback to static cities if API search returns empty or error
+                                    // Fallback to configured locations if API search returns empty or error
                                     response(
                                         sourceList
                                             .filter((city) =>
@@ -1452,14 +1438,14 @@
                                                     label: city,
                                                     value: city,
                                                     main_text: commaIdx !== -1 ? city.substring(0, commaIdx).trim() : city,
-                                                    secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "Sri Lanka",
+                                                    secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "",
                                                 };
                                             })
                                     );
                                 }
                             })
                             .catch((err) => {
-                                console.warn("Places search API error, falling back to static cities:", err);
+                                console.warn("Places search API error, falling back to configured locations:", err);
                                 response(
                                     sourceList
                                         .filter((city) =>
@@ -1471,7 +1457,7 @@
                                                 label: city,
                                                 value: city,
                                                 main_text: commaIdx !== -1 ? city.substring(0, commaIdx).trim() : city,
-                                                secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "Sri Lanka",
+                                                secondary_text: commaIdx !== -1 ? city.substring(commaIdx + 1).trim() : "",
                                             };
                                         })
                                 );
@@ -1510,7 +1496,7 @@
                                 });
                         } else {
                             const coordinates =
-                                CONFIG.cityCoordinates[ui.item.value];
+                                CONFIG.locationCoordinates[ui.item.value];
                             updateLocationData(input, {
                                 formatted_address: ui.item.value,
                                 geometry: coordinates
@@ -1871,9 +1857,10 @@
             return;
         }
 
-        const colomboCoords = CONFIG.cityCoordinates["Colombo, Sri Lanka"];
-        const defaultAirport = "Colombo BIA Airport";
-        const defaultAirportCoords = CONFIG.cityCoordinates[defaultAirport];
+        const defaultAirport = configuredAirports.find((airport) => airport.is_default)?.name
+            || configuredAirports[0]?.name
+            || "";
+        const defaultAirportCoords = CONFIG.locationCoordinates[defaultAirport];
 
         // Helper to toggle wrapper + select visibility
         function showElement(el, wrapper) {
@@ -1930,14 +1917,6 @@
                     fromLng.value = defaultAirportCoords.lng;
                 }
             }
-            if (!toLocationInput.value || toLocationInput.value.trim() === '') {
-                toLocationInput.value = "Colombo, Sri Lanka";
-                // Only set default coordinates when setting default location
-                if (colomboCoords && colomboCoords.lat && colomboCoords.lng) {
-                    toLat.value = colomboCoords.lat;
-                    toLng.value = colomboCoords.lng;
-                }
-            }
             // If values exist (from search results), preserve their coordinates - don't reset
 
             // Sync PLS dropdown display for the visible airport select
@@ -1966,14 +1945,6 @@
             toLocationInput.disabled = true;
 
             // Set default values ONLY if empty
-            if (!fromLocationInput.value || fromLocationInput.value.trim() === '') {
-                fromLocationInput.value = "Colombo, Sri Lanka";
-                // Only set default coordinates when setting default location
-                if (colomboCoords && colomboCoords.lat && colomboCoords.lng) {
-                    fromLat.value = colomboCoords.lat;
-                    fromLng.value = colomboCoords.lng;
-                }
-            }
             if (!toAirportSelect.value || toAirportSelect.value === '') {
                 toAirportSelect.value = defaultAirport;
                 toAirportSelect.dispatchEvent(new Event('airport-pls-sync'));

@@ -200,27 +200,6 @@ class DefaultFormConfigService
                 'placeholder' => 'Select pickup location',
                 'options' => [
                     [
-                        'value' => 'CASONS_HQ',
-                        'label' => 'Casons Head Office',
-                        'action' => 'fixed_location',
-                        'location_source' => 'configured',
-                        'address' => 'Casons Head Office, 181, Gothami Gardens, Gothami Road, Rajagiriya, Sri Lanka.',
-                        'latitude' => 6.9271,
-                        'longitude' => 79.8612,
-                    ],
-                    [
-                        'value' => 'MATTALA_AIRPORT', 'label' => 'Mattala Airport', 'action' => 'fixed_location',
-                        'address' => 'Mattala Rajapaksa International Airport, Hambantota', 'latitude' => 6.2847, 'longitude' => 81.1242,
-                    ],
-                    [
-                        'value' => 'BIA_AIRPORT', 'label' => 'BIA Airport', 'action' => 'fixed_location',
-                        'address' => 'Bandaranaike International Airport, Katunayake', 'latitude' => 7.1808, 'longitude' => 79.8841,
-                    ],
-                    [
-                        'value' => 'JAFFNA_AIRPORT', 'label' => 'Jaffna Airport', 'action' => 'fixed_location',
-                        'address' => 'Jaffna International Airport, Palaly', 'latitude' => 9.7923, 'longitude' => 80.0701,
-                    ],
-                    [
                         'value' => 'custom',
                         'label' => 'Search for a location',
                         'action' => 'google_search',

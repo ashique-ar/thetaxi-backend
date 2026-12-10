@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Airport;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
@@ -248,7 +249,7 @@ class GooglePlacesController extends Controller
 
 
     /**
-     * Search for airports specifically in Sri Lanka
+     * Search airports configured for this installation.
      */
     public function searchAirports(Request $request): JsonResponse
     {
@@ -257,111 +258,36 @@ class GooglePlacesController extends Controller
             'limit' => 'sometimes|integer|min:1|max:20',
         ]);
 
-        $query = trim($request->input('query', ''));
-        $limit = $request->input('limit', 10);
+        $query = mb_strtolower(trim($request->input('query', '')));
+        $limit = (int) $request->input('limit', 10);
+        $airports = Airport::active()->ordered()->get()
+            ->filter(function (Airport $airport) use ($query) {
+                $searchable = mb_strtolower(implode(' ', array_filter([
+                    $airport->name,
+                    $airport->code,
+                    $airport->city,
+                    $airport->country,
+                    $airport->description,
+                ])));
 
-        // Get Sri Lankan airports
-        $airports = $this->getSriLankanAirports();
+                return $query === '' || str_contains($searchable, $query);
+            })
+            ->take($limit)
+            ->map(fn (Airport $airport) => [
+                'description' => implode(', ', array_filter([$airport->name, $airport->city, $airport->country])),
+                'place_id' => null,
+                'name' => $airport->name,
+                'code' => $airport->code,
+                'city' => $airport->city,
+                'latitude' => (float) $airport->latitude,
+                'longitude' => (float) $airport->longitude,
+                'main_text' => $airport->name,
+                'secondary_text' => implode(', ', array_filter([$airport->city, $airport->country])),
+            ])
+            ->values();
 
-        // If no query, return all airports
-        if (empty($query)) {
-            return response()->json([
-                'status' => 'success',
-                'data' => array_slice($airports, 0, $limit),
-            ]);
-        }
-
-        // Filter airports based on query
-        $filteredAirports = array_filter($airports, function ($airport) use ($query) {
-            return stripos($airport['description'], $query) !== false ||
-                stripos($airport['code'], $query) !== false ||
-                stripos($airport['name'], $query) !== false;
-        });
-
-        return response()->json([
-            'status' => 'success',
-            'data' => array_slice(array_values($filteredAirports), 0, $limit),
-        ]);
+        return response()->json(['status' => 'success', 'data' => $airports]);
     }
-
-    /**
-     * Get list of major airports in Sri Lanka
-     */
-    private function getSriLankanAirports(): array
-    {
-        return [
-            [
-                'description' => 'Bandaranaike International Airport (BIA), Katunayake, Sri Lanka',
-                'place_id' => 'ChIJX5XaeC1O4ToRw8XmZ7D2VfE', // Real Google place ID
-                'name' => 'Bandaranaike International Airport',
-                'code' => 'CMB',
-                'city' => 'Katunayake',
-                'latitude' => 7.1808,
-                'longitude' => 79.8841,
-                'main_text' => 'Bandaranaike International Airport (CMB)',
-                'secondary_text' => 'Katunayake, Sri Lanka',
-            ],
-            [
-                'description' => 'Mattala Rajapaksa International Airport, Hambantota, Sri Lanka',
-                'place_id' => 'ChIJScDZ-jyw4DoRZGl8GrIVv1U', // Real Google place ID
-                'name' => 'Mattala Rajapaksa International Airport',
-                'code' => 'HRI',
-                'city' => 'Hambantota',
-                'latitude' => 6.2844,
-                'longitude' => 81.1247,
-                'main_text' => 'Mattala Rajapaksa International Airport (HRI)',
-                'secondary_text' => 'Hambantota, Sri Lanka',
-            ],
-            [
-                'description' => 'Jaffna Airport, Jaffna, Sri Lanka',
-                'place_id' => 'ChIJm7MR8H3BA4YR7J2cH4_rA0w', // Real Google place ID
-                'name' => 'Jaffna Airport',
-                'code' => 'JAF',
-                'city' => 'Jaffna',
-                'latitude' => 9.7923,
-                'longitude' => 80.0700,
-                'main_text' => 'Jaffna Airport (JAF)',
-                'secondary_text' => 'Jaffna, Sri Lanka',
-            ],
-            // [
-            //     'description' => 'Koggala Airport, Koggala, Sri Lanka',
-            //     'place_id' => 'ChIJ3TLKoexE4ToRr8dV-sYtaVQ', // Real Google place ID
-            //     'name' => 'Koggala Airport',
-            //     'code' => 'KCT',
-            //     'city' => 'Koggala',
-            //     'latitude' => 5.9936,
-            //     'longitude' => 80.3203
-            // ],
-            // [
-            //     'description' => 'Ratmalana Airport, Ratmalana, Sri Lanka',
-            //     'place_id' => 'ChIJD5gyo-1a4ToRnv7h_L3u8Lw', // Real Google place ID
-            //     'name' => 'Ratmalana Airport',
-            //     'code' => 'RML',
-            //     'city' => 'Ratmalana',
-            //     'latitude' => 6.8220,
-            //     'longitude' => 79.8862
-            // ],
-            // [
-            //     'description' => 'Sigiriya Airport, Sigiriya, Sri Lanka',
-            //     'place_id' => 'ChIJ_xcK8hp1ATsR4L3l8qYz9v0', // Real Google place ID
-            //     'name' => 'Sigiriya Airport',
-            //     'code' => 'GIU',
-            //     'city' => 'Sigiriya',
-            //     'latitude' => 7.9563,
-            //     'longitude' => 80.7281
-            // ],
-            // [
-            //     'description' => 'Ampara Airport, Ampara, Sri Lanka',
-            //     'place_id' => 'ChIJa6s4X7124ToRm3W8sB9HLxs', // Real Google place ID
-            //     'name' => 'Ampara Airport',
-            //     'code' => 'AMP',
-            //     'city' => 'Ampara',
-            //     'latitude' => 7.3417,
-            //     'longitude' => 81.6500
-            // ]
-        ];
-    }
-
     /**
      * Get detailed information about a specific place
      */
@@ -649,7 +575,7 @@ class GooglePlacesController extends Controller
             'lat' => $lat,
             'lng' => $lng,
             'city' => $city,
-            'country' => $country ?: 'Sri Lanka',
+            'country' => $country,
             'place_id' => $placeId,
             'name' => $name,
             'address_components' => $normalizedComponents,
