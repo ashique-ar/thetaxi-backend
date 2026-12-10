@@ -106,7 +106,7 @@ class ResponsiveMediaVariantService
     public function createFromStored(UserMedia $source, bool $force = false): int
     {
         if ($source->is_thumbnail || !$source->is_image || !in_array($source->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logos'], true)) {
+            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logo', 'logos'], true)) {
             return 0;
         }
 
@@ -185,7 +185,7 @@ class ResponsiveMediaVariantService
     private function createFromBytes(string $bytes, UserMedia $source): void
     {
         if ($source->is_thumbnail || !$source->is_image || !in_array($source->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logos'], true)) {
+            || !in_array($source->category, ['banners', 'sliders', 'heroes', 'thumbnail', 'logo', 'logos'], true)) {
             return;
         }
 
@@ -239,7 +239,7 @@ class ResponsiveMediaVariantService
     private function isPublicMediaCategory(string $category): bool
     {
         return in_array($category, [
-            'general', 'vehicles', 'gallery', 'branding', 'logos', 'banners', 'breadcrumbs',
+            'general', 'vehicles', 'gallery', 'branding', 'logo', 'logos', 'banners', 'breadcrumbs',
             'sliders', 'team', 'vectors', 'icons', 'sections', 'heroes', 'maps', 'popups',
             'seo', 'videos', 'favicons',
         ], true);
