@@ -37,7 +37,11 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courgette&amp;family=Poppins:wght@400;500;600;700;800&amp;family=Roboto:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courgette&amp;family=Poppins:wght@400;500;600;700;800&amp;family=Roboto:wght@400;500;600;700&amp;display=swap" media="print" data-async-stylesheet>
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courgette&amp;family=Poppins:wght@400;500;600;700;800&amp;family=Roboto:wght@400;500;600;700&amp;display=swap">
+    </noscript>
+    <script defer src="{{ assetVersion('assets/js/async-stylesheet-loader.js') }}"></script>
 
     <!-- Bootstrap CSS -->
     <link href="{{ assetVersion('assets/css/bootstrap.min.css') }}" rel="stylesheet">
