@@ -50,7 +50,7 @@ class ResponsiveMediaVariantService
             return null;
         }
 
-        return UserMedia::query()
+        return UserMedia::withInactive()
             ->where('full_path', $path)
             ->where('is_image', true)
             ->where('is_thumbnail', false)
