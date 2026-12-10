@@ -44,6 +44,11 @@ trait BookingPricingTrait
                 'corporate_contact.email' => 'nullable|email|max:255',
                 'corporate_contact.phone' => 'nullable|string|max:50',
                 'service_type' => 'required|string',
+                'is_return_trip' => 'sometimes|boolean',
+                'return_date' => 'required_if:is_return_trip,true|nullable|date|after_or_equal:from_date',
+                'return_time' => 'nullable|string',
+                'package_id' => 'nullable|uuid|exists:service_packages,id',
+                'service_package_id' => 'nullable|uuid|exists:service_packages,id',
                 'vehicle_group_id' => 'sometimes|string',
                 'vehicle_groups' => 'sometimes|array',
                 'vehicle_groups.*.id' => 'required|string',
@@ -115,6 +120,52 @@ trait BookingPricingTrait
             }
 
             $result = $this->bookingFlowService->calculatePricing($params);
+            if (filter_var($params['is_return_trip'] ?? false, FILTER_VALIDATE_BOOL)
+                && !empty($params['return_date'])
+                && !empty($params['from_date'])
+                && empty($params['booking_items'])) {
+                $packageId = $params['service_package_id'] ?? $params['package_id'] ?? null;
+                if ($packageId && isset($result['base_pricing'])) {
+                    $oneWayFare = (float) ($result['base_pricing']['total_amount']
+                        ?? $result['base_pricing']['base_amount']
+                        ?? 0);
+                    if ($oneWayFare > 0) {
+                        $journeyDistance = $result['base_pricing']['distance_details']['journey_distance']
+                            ?? $result['base_pricing']['calculation_metadata']['resolved_variables']['journey_distance']
+                            ?? null;
+                        $returnPricing = $this->bookingFlowService->calculateReturnTripPricing([
+                            'package_id' => $packageId,
+                            'vehicle_group_id' => $params['vehicle_group_id'] ?? null,
+                            'outbound_date' => $params['from_date'],
+                            'return_date' => $params['return_date'],
+                            'one_way_fare' => $oneWayFare,
+                            'kilometers' => is_numeric($journeyDistance) ? (float) $journeyDistance : null,
+                        ]);
+                        $returnFare = (float) $returnPricing['return_fare'];
+                        $extraFare = (float) $returnPricing['total_fare'] - $oneWayFare;
+                        $returnTax = round($extraFare * (float) ($result['tax_rate'] ?? 0) / 100, 2);
+                        $result['base_pricing']['one_way_amount'] = $oneWayFare;
+                        $result['base_pricing']['return_amount'] = $returnFare;
+                        $result['base_pricing']['base_amount'] = (float) $returnPricing['total_fare'];
+                        $result['base_pricing']['total_amount'] = (float) $returnPricing['total_fare'];
+                        $result['base_pricing']['is_return_trip'] = true;
+                        $result['base_pricing']['return_trip_details'] = $returnPricing;
+                        $result['base_pricing']['breakdown'][] = [
+                            'name' => 'Return trip',
+                            'amount' => $returnFare,
+                            'calculation' => $returnPricing['message'] ?? 'Return fare',
+                        ];
+                        $result['summary']['subtotal'] = (float) ($result['summary']['subtotal'] ?? 0) + $extraFare;
+                        $result['summary']['total'] = (float) ($result['summary']['total'] ?? 0) + $extraFare + $returnTax;
+                        $result['summary']['total_before_tax'] = (float) ($result['summary']['total_before_tax'] ?? 0) + $extraFare;
+                        $result['tax_amount'] = (float) ($result['tax_amount'] ?? 0) + $returnTax;
+                        $result['final_breakdown']['subtotal_before_discount'] = (float) ($result['final_breakdown']['subtotal_before_discount'] ?? 0) + $extraFare;
+                        $result['final_breakdown']['amount_after_discount'] = (float) ($result['final_breakdown']['amount_after_discount'] ?? 0) + $extraFare;
+                        $result['final_breakdown']['final_amount'] = (float) ($result['final_breakdown']['final_amount'] ?? 0) + $extraFare + $returnTax;
+                        $result['return_trip_pricing'] = $returnPricing;
+                    }
+                }
+            }
 
             return response()->json([
                 'success' => true,
