@@ -8,6 +8,11 @@ class WebsiteSettingResource extends JsonResource
 {
     public static function isSensitiveType(?string $type): bool
     {
+        // This key is intentionally sent to browsers by the public Maps API.
+        if ($type === 'google_maps_browser_api_key') {
+            return false;
+        }
+
         return is_string($type) && preg_match(
             '/(?:^|[._-])(?:password|passwd|secret(?:[_-]?key)?|token|api[_-]?key|private[_-]?key|username|user[_-]?name)$/i',
             $type,

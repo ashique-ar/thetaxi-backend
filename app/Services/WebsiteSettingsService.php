@@ -1034,6 +1034,7 @@ class WebsiteSettingsService
             'seo_default_locale',
             'seo_ai_summary',
             'seo_ai_topics',
+            'google_maps_browser_api_key',
             'google_analytics_id',
             'google_analytics_via_tag_manager',
             'google_tag_manager_id',
