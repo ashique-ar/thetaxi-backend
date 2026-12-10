@@ -226,7 +226,7 @@ body.theme-theme-04 .t4-navigation__services details>ul {
     width: 280px;
     padding: 12px;
     border: 1px solid var(--t4-line);
-    border-top: 3px solid var(--t4-accent);
+    border-top: 1px solid var(--t4-line);
     border-radius: 0 0 10px 10px;
     background: #fff;
     box-shadow: var(--t4-shadow);
@@ -1997,7 +1997,7 @@ body.theme-theme-04 .t4-faq__art img {
 /* Shared state language */
 body.theme-theme-04 :where(.alert, .validation-summary-errors) {
     border: 1px solid var(--t4-line);
-    border-left: 4px solid var(--t4-accent);
+    border-left: 1px solid var(--t4-accent);
     border-radius: 7px;
     background: #fff;
 }
@@ -2023,7 +2023,6 @@ body.theme-theme-04 .t4-error-page__card {
     margin: auto;
     padding: clamp(36px, 7vw, 78px);
     border: 1px solid var(--t4-line);
-    border-top: 4px solid var(--t4-accent);
     border-radius: 12px;
     background: #fff;
     box-shadow: var(--t4-shadow);

@@ -70,12 +70,12 @@ These are spot checks, not a new full-site crawl. The report counted 38 broken U
 - Keep page links, canonical tags, and sitemap addresses based on each site’s configured address. The shared change is in the server checkout; check it against Casons, TheTaxi, and a test customer.
 - Make the sitemap list only published pages that should appear in search.
 - Make shared templates avoid broken links and repeated page headings where possible.
-- Keep client-specific redirects out of shared code. The app already reads each site's `WEBSITE_LEGACY_REDIRECTS` value from its environment file and redirects only old page requests to approved internal paths. Set the value for Casons only after the owner chooses destinations; refresh Laravel's cached config if enabled, then check the final 301 links. No database change is needed for these redirects.
+- Keep client-specific redirects out of shared code. The redirect editor saves approved same-site targets in each client's `website_legacy_redirects` database setting. Casons' nine approved rules are saved there; the old `.env` fallback was removed after a backup. `/ride_now` goes to the booking form, and `/tours` goes to Things to Do.
 - Before release, check Casons' `APP_URL` and `PORTAL_URL` match its real website and portal hosts. The app adds both to its CORS and Sanctum lists. Put any extra front-end hosts in `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS`, and remove old staging hosts from the live environment.
 
 **Casons settings and content:**
 
-- Decide whether `/ride_now` and `/tours` should be restored or sent to a useful page. Add approved targets in Casons' `WEBSITE_LEGACY_REDIRECTS`; keep these values in that site's environment settings, not shared source code.
+- Confirm the nine saved Casons redirects after any settings save; do not add Casons paths or targets to shared source code.
 - Check the missing social images and the 5 missing `cdnv3` files. Replace only with approved files.
 - Check the old outside images and replace the 8 failed links with Casons-approved images.
 - Keep `/cdn-cgi/l/email-protection` separate from normal broken pages; it is a Cloudflare-generated email link and needs a specific check.
@@ -337,12 +337,12 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 
 - A fresh read-only scan fetched all 69 current sitemap pages successfully and found 205 unique image URLs, all hosted on `casons.lk`. It found no `cdnv3`, `cndv2`, or outside-host image references in those pages. This scan covers HTML image/source tags; CSS backgrounds and script-created images were not included.
 - A source search across active `app`, `config`, `routes`, and `resources` code found no Casons or TheTaxi domain/email strings. Historical migrations and customer data were not searched or changed.
-- Review found `PerformanceOptimizationService::getOptimizedImageUrl()` constructs resized filenames without generating those files. It is not currently wired into the public Blade image templates; do not use it for responsive images until there is a real variant generator and fallback.
+- Review found `PerformanceOptimizationService::getOptimizedImageUrl()` constructs resized filenames without generating those files. A separate safe responsive image generator is now being added; the old helper remains unused by public Blade templates.
 - Live browser and read-only database checks found the airport-transfer and chauffeur article CTAs (two and one links) and the 4x4/SUV article CTA (one link) pointed to the homepage root. After backing up the three CMS rows to `D:\temp\casons-cms-booking-links-backup-20261209.json`, the database content was updated to `/?service_type=airport_transfers#home-booking`, `/?service_type=with_driver#home-booking`, and `/?service_type=self_drive#home-booking`. Public cache keys were cleared. Live checks confirmed the exact CTA URLs and that each matching form tab is active.
 
 ## Latest image and CSS asset check (2026-12-09)
 
-- Rechecked all 38 URLs marked 404 in the 8 December crawl inventory. The legal/contact/self-drive paths now reach working pages; remaining old image and media paths are not used by the current sitemap page images. `/ride_now` and `/tours` still return 404 and need approved destinations. The report's staging links are obsolete; the staging host returns 410.
+- Rechecked all 38 URLs marked 404 in the 8 December crawl inventory. The legal/contact/self-drive paths now reach working pages; remaining old image and media paths are not used by the current sitemap page images. The later redirect review confirmed `/ride_now` goes to the booking form and `/tours` goes to Things to Do. The report's staging links are obsolete; the staging host returns 410.
 - Checked 204 current `<img>`/`<source>` image URLs from all 69 sitemap pages; all returned 200. Checked 59 same-site CSS/inline background URLs after decoding HTML entities; only the four missing Slick font files returned 404. The apparent CMS image failures in the first pass were caused by checking escaped `&amp;` signed URLs without decoding them.
 - Source search and the same 69 live pages found no Slick initializer or Slick carousel markup. Removed the unused Slick CSS/theme and 53.7 KB JavaScript file from the shared layout in local commit `eff05861` on `codex/remove-unused-slick-assets`. This is a shared-code change, not released. `git diff --check` passed; no tests were run.
 
@@ -520,3 +520,12 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Checked 119 unique internal anchor paths. There were no 404 responses: 115 paths returned 200, two old legal paths returned 301, `/about` returned 302 to the configured About page, and `/checkout` returned 302 to the homepage because an empty cart cannot be checked out.
 - Set Casons' saved `footer_privacy_url` and `footer_terms_url` to its live legal pages. Updated shared Theme 04 footer code to link directly to the site's saved About page slug instead of the redirecting `/about` index; the slug is loaded from the existing website setting. Backend commit `dd282192` was manually fast-forwarded to Casons and compiled Blade views were cleared.
 - A fresh homepage check after the release found the About, Privacy Policy, and Terms links each point to their current pages and return HTTP 200. This checks current sitemap pages and homepage footer links; it does not clear Google's historical 404 report or verify external/hotlinked media outside those pages.
+
+## Reusable hero image speed work (2026-12-10)
+
+- Added shared code to make exact responsive WebP sizes (480, 768, 1024, 1440, and 1920 pixels) for public hero/banner images. Original uploads stay unchanged. Variants are stored as child media records on the same configured storage disk and get one-year cache headers.
+- The shared hero template uses the saved variants with `srcset` and `sizes`; when a variant is missing, it keeps using the original image. New banner, slider, and hero uploads create variants without failing the upload if conversion is unavailable. A manual Artisan command can generate variants for exact paths only; it refuses an unscoped run.
+- PHP syntax checks, Blade view caching, command registration, the Theme 04 design detector, and `git diff --check` passed. No test suite was run. This code is local and not yet released; the existing seven Casons homepage images have not been changed yet.
+- On mobile, a 2.33 MB hero was the largest visible transfer in the last trace; the six other large hero slides/content thumbnails also need review. The next safe step is to release the shared code by fast-forward pull, back up the database, generate responsive variants for the exact public banner paths, then verify the live `srcset`, cache headers, and mobile trace. Do not bulk-process all customer images.
+- The latest trace after delaying the Google Fonts sheet confirmed Google Fonts no longer appears as render-blocking. Overall LCP and TTFB are still poor and vary between runs; there is no verified Core Web Vitals improvement yet.
+- Theme 04's three thick accent borders were reduced or removed. Fourteen font findings remain because Inter is the existing theme-wide font; no exceptions were suppressed and no font change was made without a client-approved type choice.
