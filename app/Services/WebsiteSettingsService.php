@@ -18,6 +18,7 @@ class WebsiteSettingsService
 {
     private const CACHE_PREFIX = 'website_settings_';
     private const CACHE_DURATION = 3600; // 1 hour
+    private const REQUEST_CACHE_ATTRIBUTE = 'website_settings_service_values';
     private const DEFAULT_BRAND_NAME = 'Company';
     private const DEFAULT_TAGLINE = 'Your Trusted Transport Partner';
     private const BUSINESS_OWNED_KEYS = [
@@ -156,28 +157,34 @@ class WebsiteSettingsService
      */
     public function get(string $type, $default = null)
     {
+        if ($this->hasRequestValue($type)) {
+            return $this->requestValue($type);
+        }
+
         if ($type === 'feature_hr_attendance_ingestion_enabled') {
             // Legacy business_settings values predate the separate activation permission.
-            return WebsiteSetting::getValue($type, false);
+            return $this->rememberRequestValue($type, WebsiteSetting::getValue($type, false));
         }
 
         if (in_array($type, BusinessSetting::INSTALLATION_WIDE_WEBSITE_KEYS, true)) {
             $websiteValue = WebsiteSetting::getValue($type);
-            if ($websiteValue !== null) return $websiteValue;
+            if ($websiteValue !== null) return $this->rememberRequestValue($type, $websiteValue);
         }
 
         if (in_array($type, self::BUSINESS_OWNED_KEYS, true)) {
             $businessSetting = BusinessSetting::query()->where('type', $type)->first();
             if ($businessSetting) {
-                return $businessSetting->value;
+                return $this->rememberRequestValue($type, $businessSetting->value);
             }
         }
 
         $cacheKey = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
 
-        return Cache::remember($cacheKey, self::CACHE_DURATION, function () use ($type, $default) {
+        $value = Cache::remember($cacheKey, self::CACHE_DURATION, function () use ($type, $default) {
             return WebsiteSetting::getValue($type, $default);
         });
+
+        return $this->rememberRequestValue($type, $value);
     }
 
     /**
@@ -269,6 +276,12 @@ class WebsiteSettingsService
             if (in_array($type, BusinessSetting::INSTALLATION_WIDE_WEBSITE_KEYS, true)
                 && ($result[$type] ?? null) !== null) continue;
             $result[$type] = $value;
+        }
+
+        foreach ($result as $type => $value) {
+            if ($value !== null) {
+                $this->rememberRequestValue($type, $value);
+            }
         }
 
         return $result;
@@ -840,6 +853,7 @@ class WebsiteSettingsService
      */
     public function clearCache(string $type): void
     {
+        $this->forgetRequestValue($type);
         Cache::forget(InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type));
         Cache::forget('global_settings_flattened');
         Cache::forget(InstallationCacheKey::make('global_settings_flattened_global'));
@@ -858,6 +872,7 @@ class WebsiteSettingsService
      */
     public function clearAllCache(): void
     {
+        $this->clearRequestValues();
         Cache::forget('global_settings_flattened');
         Cache::forget(InstallationCacheKey::make('global_settings_flattened_global'));
         Cache::forget('active_theme_setting');
@@ -870,6 +885,53 @@ class WebsiteSettingsService
             if (!empty($keys)) {
                 Cache::getRedis()->del($keys);
             }
+        }
+    }
+
+    private function hasRequestValue(string $type): bool
+    {
+        $request = request();
+        if ($request->route() === null) {
+            return false;
+        }
+
+        return array_key_exists($type, $request->attributes->get(self::REQUEST_CACHE_ATTRIBUTE, []));
+    }
+
+    private function requestValue(string $type): mixed
+    {
+        return request()->attributes->get(self::REQUEST_CACHE_ATTRIBUTE, [])[$type];
+    }
+
+    private function rememberRequestValue(string $type, mixed $value): mixed
+    {
+        $request = request();
+        if ($request->route() !== null) {
+            $values = $request->attributes->get(self::REQUEST_CACHE_ATTRIBUTE, []);
+            $values[$type] = $value;
+            $request->attributes->set(self::REQUEST_CACHE_ATTRIBUTE, $values);
+        }
+
+        return $value;
+    }
+
+    private function forgetRequestValue(string $type): void
+    {
+        $request = request();
+        if ($request->route() === null) {
+            return;
+        }
+
+        $values = $request->attributes->get(self::REQUEST_CACHE_ATTRIBUTE, []);
+        unset($values[$type]);
+        $request->attributes->set(self::REQUEST_CACHE_ATTRIBUTE, $values);
+    }
+
+    private function clearRequestValues(): void
+    {
+        $request = request();
+        if ($request->route() !== null) {
+            $request->attributes->remove(self::REQUEST_CACHE_ATTRIBUTE);
         }
     }
 

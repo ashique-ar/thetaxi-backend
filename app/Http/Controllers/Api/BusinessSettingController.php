@@ -602,7 +602,9 @@ class BusinessSettingController extends Controller
     public function destroy(BusinessSetting $businessSetting): JsonResponse
     {
         $this->attendanceActivation->assertNotDeletable($businessSetting->type);
+        $settingType = $businessSetting->type;
         $businessSetting->delete();
+        $this->websiteSettingsService->clearCache($settingType);
         return response()->json([
             'status'=>'success',
             'message'=>'Business setting deleted'
