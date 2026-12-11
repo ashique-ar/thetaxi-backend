@@ -8,7 +8,7 @@ class VehicleUnavailabilityRule extends BaseModel
 {
     protected $table = 'vehicle_unavailability_rules';
 
-    protected $fillable = ['service_type_ids', 'vehicle_group_ids', 'applicable_contexts', 'valid_from', 'valid_to', 'is_active', 'created_user_id', 'updated_user_id'];
+    protected $fillable = ['service_type_ids', 'vehicle_group_ids', 'applicable_contexts', 'valid_from', 'valid_to', 'action', 'is_active', 'created_user_id', 'updated_user_id'];
 
     protected $casts = [
         'service_type_ids' => 'array',

@@ -1742,8 +1742,18 @@ Route::middleware(['auth:api'])->group(function () {
         Route::put('service-types/{serviceType}/form-config', [ServiceFormConfigController::class, 'updateFormConfig']);
 
         // Airports Management
-        Route::apiResource('airports', AirportController::class);
-        Route::get('airports-active', [AirportController::class, 'getActive']);
+        Route::get('airports-active', [AirportController::class, 'getActive'])
+            ->middleware('permission:airports.view');
+        Route::get('airports', [AirportController::class, 'index'])
+            ->middleware('permission:airports.view');
+        Route::post('airports', [AirportController::class, 'store'])
+            ->middleware('permission:airports.create');
+        Route::get('airports/{id}', [AirportController::class, 'show'])
+            ->middleware('permission:airports.view');
+        Route::put('airports/{id}', [AirportController::class, 'update'])
+            ->middleware('permission:airports.edit');
+        Route::delete('airports/{id}', [AirportController::class, 'destroy'])
+            ->middleware('permission:airports.delete');
 
         // Service Package Return Rules
         Route::get('service-packages/{servicePackage}/return-rules', [ServicePackageController::class, 'getReturnRules'])

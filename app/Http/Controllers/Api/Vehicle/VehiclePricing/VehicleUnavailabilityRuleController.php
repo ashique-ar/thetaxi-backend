@@ -63,6 +63,7 @@ class VehicleUnavailabilityRuleController extends Controller
             'applicable_contexts.*' => 'required|string|in:portal,public,corporate|distinct',
             'valid_from' => 'required|date_format:Y-m-d',
             'valid_to' => 'required|date_format:Y-m-d|after_or_equal:valid_from',
+            'action' => 'required|in:hide,quotation',
             'is_active' => 'boolean',
         ])->validate();
     }

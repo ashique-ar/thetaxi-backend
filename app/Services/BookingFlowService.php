@@ -1124,6 +1124,10 @@ class BookingFlowService
             'service_type' => $serviceType,
             'service_type_context' => ($isPublic || $this->shouldUsePublicServiceContext($params)) ? 'public' : null,
         ]);
+        $hideAllGroups = false;
+        $hideGroupIds = [];
+        $quotationAllGroups = false;
+        $quotationGroupIds = [];
         if ($isPublic && $selectedServiceTypeModel) {
             $serviceTypeId = $selectedServiceTypeModel->id;
             $unavailabilityEndDate = !empty($params['is_return_trip']) && !empty($params['return_date'])
@@ -1136,13 +1140,16 @@ class BookingFlowService
                 ->get()
                 ->filter(fn (VehicleUnavailabilityRule $rule) => empty($rule->service_type_ids)
                     || in_array($serviceTypeId, $rule->service_type_ids, true));
-            if ($blockedGroups->contains(fn (VehicleUnavailabilityRule $rule) => empty($rule->vehicle_group_ids))) {
+            $hideRules = $blockedGroups->where('action', 'hide');
+            $quotationRules = $blockedGroups->where('action', 'quotation');
+            $hideAllGroups = $hideRules->contains(fn (VehicleUnavailabilityRule $rule) => empty($rule->vehicle_group_ids));
+            $hideGroupIds = $hideRules->flatMap(fn (VehicleUnavailabilityRule $rule) => $rule->vehicle_group_ids)->unique()->all();
+            $quotationAllGroups = $quotationRules->contains(fn (VehicleUnavailabilityRule $rule) => empty($rule->vehicle_group_ids));
+            $quotationGroupIds = $quotationRules->flatMap(fn (VehicleUnavailabilityRule $rule) => $rule->vehicle_group_ids)->unique()->all();
+            if ($hideAllGroups) {
                 $baseQuery->whereRaw('1 = 0');
-            } else {
-                $blockedGroupIds = $blockedGroups->flatMap(fn (VehicleUnavailabilityRule $rule) => $rule->vehicle_group_ids)->unique()->all();
-                if ($blockedGroupIds) {
-                    $baseQuery->whereNotIn('id', $blockedGroupIds);
-                }
+            } elseif ($hideGroupIds) {
+                $baseQuery->whereNotIn('id', $hideGroupIds);
             }
         }
 
@@ -1235,6 +1242,8 @@ class BookingFlowService
         $availability = [];
 
         foreach ($vehicleGroups as $group) {
+            $quotationByRule = $isPublic && !$hideAllGroups && !in_array($group->id, $hideGroupIds, true)
+                && ($quotationAllGroups || in_array($group->id, $quotationGroupIds, true));
             $servicePricingSetting = $servicePricingSettings->get($group->id);
             if ($isPublic && $servicePricingSetting?->is_hidden) {
                 continue;
@@ -1443,6 +1452,10 @@ class BookingFlowService
             // 7. Force quotation request flag is set
             $quotationOnlyReasons = [];
 
+            if ($quotationByRule) {
+                $quotationOnlyReasons[] = 'vehicle_unavailable_quotation';
+            }
+
             if (!$hasPricing && !$deferPricingForCards) {
                 $quotationOnlyReasons[] = 'pricing_not_configured';
             }
@@ -1491,7 +1504,7 @@ class BookingFlowService
                 'has_long_term' => $hasLongTermAssignments,
                 'pricing_configured' => $isPricingConfigured,
                 'pricing_deferred' => $deferPricingForCards,
-                'pricing_info' => $deferPricingForCards ? null : $pricingInfo,
+                'pricing_info' => ($deferPricingForCards || $quotationByRule) ? null : $pricingInfo,
                 'distance_details' => isset($pricingInfo['distance_details'])
                     ? [...$pricingInfo['distance_details'], 'duration_days' => $durationInfo['days'] ?? 1]
                     : null,

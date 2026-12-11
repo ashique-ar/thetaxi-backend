@@ -14,6 +14,7 @@ return new class extends Migration {
             $table->json('applicable_contexts');
             $table->date('valid_from');
             $table->date('valid_to');
+            $table->string('action', 20)->default('hide');
             $table->boolean('is_active')->default(true);
             $table->uuid('created_user_id')->nullable();
             $table->uuid('updated_user_id')->nullable();
