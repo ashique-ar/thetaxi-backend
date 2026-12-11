@@ -795,3 +795,9 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 
 - Backend commit `edb9b077` was fast-forwarded to production. The server rebuilt Laravel caches with `php8.5 artisan optimize:clear --except=cache` followed by `php8.5 artisan optimize`; production reports PHP 8.5.12, debug off, and maintenance mode off. Only the five previously noted backup files remain untracked; they were preserved.
 - Public homepage and sitemap return `200` after the release. Casons' current homepage does not render the Tripadvisor provider image, so this confirms site health but does not visually prove the conditional logo dimensions. The shared template change applies when a site selects the built-in Tripadvisor provider.
+
+## Current production recheck (2026-12-11)
+
+- The live homepage HTML contains no raw Blade directives or analytics PHP variable names. Public host checks return `301` from HTTP to `https://casons.lk/`, and `https://www.casons.lk/` also resolves to the apex HTTPS host.
+- The origin certificate covers `casons.lk`, `www`, `dev`, `dash`, and `fleet`, and expires 9 March 2027. The Certbot renewal timer is active; `sudo certbot renew --dry-run` completed successfully for all simulated renewals.
+- A fresh read-only Laravel database check returned `NULL` for `google_analytics_booking_events`; the setting therefore remains at its shared default (off). The booking confirmation event is present in the success view and is only sent for a paid or advance-paid booking when that setting is enabled. No database setting was changed.
