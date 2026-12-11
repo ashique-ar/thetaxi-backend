@@ -14,6 +14,10 @@
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $whyShowcasePhone = $settings['company_phone'] ?? '';
     $whyShowcaseMediaType = $settings['why_media_type'] ?? 'image';
+    $whyShowcaseRatingLogo = $settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg';
+    $whyShowcaseRatingStars = $settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg';
+    $whyShowcaseRatingLogoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($whyShowcaseRatingLogo);
+    $whyShowcaseRatingStarsDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($whyShowcaseRatingStars);
 @endphp
 
 <section class="why-showcase" aria-labelledby="why-showcase-title">
@@ -34,8 +38,8 @@
                 <span class="why-showcase__rating-divider" aria-hidden="true"></span>
                 <span class="why-showcase__rating-copy">
                     <span class="why-showcase__rating-brand">
-                        <img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}" alt="Tripadvisor">
-                        <img class="why-showcase__stars" src="{{ s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg') }}" alt="">
+                        <img src="{{ s3_asset($whyShowcaseRatingLogo) }}" @if ($whyShowcaseRatingLogoDimensions) width="{{ $whyShowcaseRatingLogoDimensions['width'] }}" height="{{ $whyShowcaseRatingLogoDimensions['height'] }}" @endif alt="Tripadvisor">
+                        <img class="why-showcase__stars" src="{{ s3_asset($whyShowcaseRatingStars) }}" @if ($whyShowcaseRatingStarsDimensions) width="{{ $whyShowcaseRatingStarsDimensions['width'] }}" height="{{ $whyShowcaseRatingStarsDimensions['height'] }}" @endif alt="">
                     </span>
                     <small>Verified traveler reviews</small>
                 </span>
@@ -97,8 +101,9 @@
         @if (count($whyShowcaseFeatures) > 0)
             <ol class="why-showcase__features">
                 @foreach ($whyShowcaseFeatures as [$title, $description, $icon])
+                    @php($whyShowcaseIconDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($icon))
                     <li>
-                        <span class="why-showcase__feature-icon"><img src="{{ s3_asset($icon) }}" alt="" loading="lazy"></span>
+                        <span class="why-showcase__feature-icon"><img src="{{ s3_asset($icon) }}" @if ($whyShowcaseIconDimensions) width="{{ $whyShowcaseIconDimensions['width'] }}" height="{{ $whyShowcaseIconDimensions['height'] }}" @endif alt="" loading="lazy"></span>
                         <div>
                             @if (filled($title))<h3>{{ $title }}</h3>@endif
                             @if (filled($description))
