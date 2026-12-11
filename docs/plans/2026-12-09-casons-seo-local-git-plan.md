@@ -790,3 +790,8 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 
 - The built-in Tripadvisor SVG already declares a 135 by 28 intrinsic size, but the shared review-provider image tag did not expose it to the browser. The template now includes those dimensions only when the built-in asset is used; client-uploaded logos are unchanged.
 - `php artisan view:cache` completed successfully and Git whitespace checks passed. No tests were run. This change is in the local Git checkout only and still needs the normal commit/review and manual release process.
+
+## Shared logo fix release check (2026-12-11)
+
+- Backend commit `edb9b077` was fast-forwarded to production. The server rebuilt Laravel caches with `php8.5 artisan optimize:clear --except=cache` followed by `php8.5 artisan optimize`; production reports PHP 8.5.12, debug off, and maintenance mode off. Only the five previously noted backup files remain untracked; they were preserved.
+- Public homepage and sitemap return `200` after the release. Casons' current homepage does not render the Tripadvisor provider image, so this confirms site health but does not visually prove the conditional logo dimensions. The shared template change applies when a site selects the built-in Tripadvisor provider.
