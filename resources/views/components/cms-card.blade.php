@@ -66,6 +66,7 @@
     $cmsPlaceholderImage = $settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg';
     $imageUrl = $thumbnail && s3_asset($thumbnail) ? s3_asset($thumbnail) : s3_asset($cmsPlaceholderImage);
     $imageSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset($imageUrl);
+    $imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($imageUrl);
     $detailLink = route('cms.show', ['contentType' => $type, 'content' => $slug]);
     $categoryLink = $category
         ? route('cms.index', ['contentType' => $type]) . '?category=' . urlencode($category)
@@ -76,7 +77,7 @@
 <article class="t3-services__item" data-t3-service-item>
     <div class="t3-services__media">
         <a href="{{ $detailLink }}" class="t3-services__image" aria-label="{{ $title }}">
-            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" width="1200" height="800" loading="lazy">
+            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
         </a>
 
         @if ($isSpecialOffer && $discount > 0)
@@ -137,7 +138,7 @@
 @elseif ($template === 'theme-03-destination-index')
 <article class="t3-destinations__item" data-t3-destination-item>
     <a href="{{ $detailLink }}" class="t3-destinations__image" aria-label="{{ $title }}">
-        <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" width="1600" height="720" loading="lazy">
+        <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
     </a>
 
     <span class="t3-destinations__index" aria-hidden="true">{{ str_pad((string) ($itemIndex ?? 1), 2, '0', STR_PAD_LEFT) }}</span>
@@ -209,7 +210,7 @@
 
     <div class="t3-itinerary__media">
         <a href="{{ $detailLink }}" aria-label="{{ $title }}">
-            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" width="720" height="540" loading="lazy">
+            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
         </a>
 
         @if ($isSpecialOffer && $discount > 0)
@@ -277,7 +278,7 @@
 <article class="t4-media-card t4-media-card--{{ Str::slug($type) }} {{ ($itemIndex ?? 1) === 1 ? 't4-media-card--lead' : '' }}" data-t4-media-card>
     <div class="t4-media-card__media">
         <a href="{{ $detailLink }}" aria-label="{{ $title }}">
-            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" width="1200" height="760" loading="lazy">
+            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
         </a>
         @if ($isSpecialOffer && $discount > 0)<span class="t4-media-card__discount">-{{ $discount }}%</span>@endif
         <span class="t4-media-card__index" aria-hidden="true">{{ str_pad((string) ($itemIndex ?? 1), 2, '0', STR_PAD_LEFT) }}</span>
@@ -316,7 +317,7 @@
 <article class="t3-journal__story {{ ($itemIndex ?? 1) === 1 ? 't3-journal__story--lead' : '' }}" data-t3-journal-story>
     <div class="t3-journal__media">
         <a href="{{ $detailLink }}" aria-label="{{ $title }}">
-            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" width="1400" height="900" loading="lazy">
+            <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
         </a>
 
         @if ($isSpecialOffer && $discount > 0)
@@ -350,7 +351,7 @@
     <article class="theme1-cms-card">
         <div class="theme1-cms-card__media">
             <a href="{{ $detailLink }}" aria-label="{{ $title }}">
-                <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" loading="lazy">
+                <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
                 <span class="theme1-cms-card__shade" aria-hidden="true"></span>
                 <span class="theme1-cms-card__title">{{ $title }}</span>
             </a>
@@ -387,7 +388,7 @@
     <div class="blog-card2 two cms-content-card">
         <div class="blog-img-wrap">
             <a href="{{ $detailLink }}" class="blog-img">
-                <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" loading="lazy">
+                <img src="{{ $imageUrl }}" @if ($imageSrcset) srcset="{{ $imageSrcset }}" sizes="(max-width: 767px) 90vw, 520px" @endif alt="{{ $title }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif loading="lazy">
                 @if ($isSpecialOffer && $discount > 0)
                     <div class="discount-badge">-{{ $discount }}%</div>
                 @endif

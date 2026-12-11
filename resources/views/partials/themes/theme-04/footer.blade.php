@@ -72,7 +72,7 @@
     <div class="t4-footer__main">
         <div class="t4-footer__brand">
             @if (!empty($settings['logo_footer'] ?? $settings['logo_header'] ?? null))
-                <a href="{{ route('home') }}"><img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_footer'] ?? $settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_footer_alt'] ?? $theme04Brand }}"></a>
+                <a href="{{ route('home') }}"><img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_footer'] ?? $settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_footer'] ?? $settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_footer_alt'] ?? $theme04Brand }}"></a>
             @endif
             @if (!empty($settings['footer_company_tagline']))<small>{{ $settings['footer_company_tagline'] }}</small>@endif
             <p>{{ ($settings['footer_description'] ?? null) ?: ($settings['site_tagline'] ?? 'Professional transport services') }}</p>

@@ -6,13 +6,13 @@
     <div class="container d-flex flex-nowrap align-items-center justify-content-between">
         <div class="logo-and-menu-area">
             @if (!empty($settings['logo_header']))
-                <a href="{{ route('home') }}" class="header-logo"><img src="{{ s3_asset($settings['logo_header']) }}" @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_header_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}"></a>
+                <a href="{{ route('home') }}" class="header-logo"><img src="{{ s3_asset($settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_header_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}"></a>
             @endif
             <div class="main-menu">
                 <div class="mobile-logo-area d-xl-none d-flex align-items-center justify-content-between">
                     <a href="{{ route('home') }}" class="mobile-logo-wrap">
                         @if (!empty($settings['logo_mobile'] ?? $settings['logo_header'] ?? null))
-                            <img src="{{ s3_asset($settings['logo_mobile'] ?? $settings['logo_header']) }}" @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_mobile'] ?? $settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_mobile_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}">
+                            <img src="{{ s3_asset($settings['logo_mobile'] ?? $settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_mobile'] ?? $settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_mobile'] ?? $settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_mobile_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}">
                         @endif
                     </a>
                     <div class="menu-close-btn">

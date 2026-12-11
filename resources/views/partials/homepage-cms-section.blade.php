@@ -15,7 +15,7 @@
             <div class="home-cms-section__features">
                 @foreach ($section['items'] as $item)
                     <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}" class="home-cms-section__feature">
-                        @if ($item->thumbnail) <img src="{{ s3_asset($item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy"> @endif
+                        @if ($item->thumbnail) <img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy"> @endif
                         <span><strong>{{ $item->title }}</strong>@if ($item->excerpt)<small>{{ $item->excerpt }}</small>@endif</span>
                     </a>
                 @endforeach
@@ -32,7 +32,7 @@
                 @if ($section['items']->count() > 1)
                     <ul class="home-cms-section__banner-points">
                         @foreach ($section['items']->skip(1) as $item)
-                            <li>@if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy">@endif <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">{{ $item->title }}</a></li>
+                            <li>@if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy">@endif <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">{{ $item->title }}</a></li>
                         @endforeach
                     </ul>
                 @endif
@@ -41,7 +41,7 @@
             <div class="home-cms-section__reviews">
                 @foreach ($section['items'] as $item)
                     <article class="home-cms-section__review">
-                        @if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" alt="{{ $item->title }}" loading="lazy">@endif
+                        @if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy">@endif
                         <div>
                             <span class="home-cms-section__stars" aria-label="{{ min(5, max(0, (int) round($item->rating ?? 5))) }} out of 5 stars">@for ($star = 1; $star <= min(5, max(0, (int) round($item->rating ?? 5))); $star++)★@endfor</span>
                             <p>{{ $item->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($item->body ?? ''), 180) }}</p>
@@ -54,7 +54,7 @@
             <div class="home-cms-section__logos">
                 @foreach ($section['items'] as $item)
                     @if ($item->thumbnail || $item->featured_image)
-                        <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}"><img src="{{ s3_asset($item->thumbnail ?: $item->featured_image) }}" alt="{{ $item->title }}" loading="lazy"></a>
+                        <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}"><img src="{{ s3_asset($item->thumbnail ?: $item->featured_image) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail ?: $item->featured_image))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy"></a>
                     @endif
                 @endforeach
             </div>
@@ -67,6 +67,7 @@
                                 @if ($responsiveSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($item->thumbnail ?: $item->featured_image)))
                                     srcset="{{ $responsiveSrcset }}" sizes="(max-width: 767px) 100vw, 520px"
                                 @endif
+                                @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail ?: ($item->featured_image ?: ($settings['cms_content_placeholder_image'] ?? ''))))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
                                 alt="{{ $item->title }}" loading="lazy">
                             @if ($item->category)<span class="home-cms-section__badge">{{ $item->category }}</span>@endif
                             <span class="home-cms-section__image-title">{{ $item->title }}</span>

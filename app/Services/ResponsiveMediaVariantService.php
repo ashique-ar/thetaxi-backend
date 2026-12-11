@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\UserMedia;
+use App\Support\InstallationCacheKey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -60,15 +61,54 @@ class ResponsiveMediaVariantService
 
     public function srcset(string|array|null $source): ?string
     {
+        $mediaData = $this->mediaData($source);
+        if (!$mediaData || !$mediaData['category']
+            || (!$this->isPublicMediaCategory($mediaData['category']) && !$this->hasValidSignedSource($source))) {
+            return null;
+        }
+
+        return collect($mediaData['variants'])
+            ->map(function (array $variant) {
+                $url = $variant['public']
+                    ? route('resources.assets', ['path' => $variant['path'], 'disk' => $variant['disk']])
+                    : resource_proxy_url($variant['path'], $variant['disk'], now()->addMinutes(15));
+
+                return $url . ' ' . $variant['width'] . 'w';
+            })
+            ->implode(', ') ?: null;
+    }
+
+    /**
+     * Return stored source dimensions so templates can reserve image space.
+     */
+    public function dimensions(string|array|null $source): ?array
+    {
+        $mediaData = $this->mediaData($source);
+        $width = (int) ($mediaData['width'] ?? 0);
+        $height = (int) ($mediaData['height'] ?? 0);
+
+        return $width > 0 && $height > 0
+            ? ['width' => $width, 'height' => $height]
+            : null;
+    }
+
+    private function mediaData(string|array|null $source): ?array
+    {
         $path = $this->sourcePath($source);
         if (!$path) {
             return null;
         }
 
-        $mediaData = Cache::remember('responsive-media-srcset:v2:' . sha1($path), now()->addMinutes(10), function () use ($path) {
+        $request = app()->bound('request') ? request() : null;
+        $requestKey = 'responsive-media-metadata:' . sha1($path);
+        if ($request && $request->attributes->has($requestKey)) {
+            return $request->attributes->get($requestKey);
+        }
+
+        $mediaData = Cache::remember(InstallationCacheKey::make('responsive-media-metadata:v3:' . sha1($path)), now()->addMinutes(10), function () use ($path) {
             $media = $this->findSource($path);
             if (!$media) {
-                return ['category' => null, 'variants' => []];
+                return ['category' => null, 'width' => null, 'height' => null, 'variants' => []];
             }
 
             $variants = $media->thumbnails
@@ -84,23 +124,19 @@ class ResponsiveMediaVariantService
                 ->values()
                 ->all();
 
-            return ['category' => $media->category, 'variants' => $variants];
+            return [
+                'category' => $media->category,
+                'width' => $media->width,
+                'height' => $media->height,
+                'variants' => $variants,
+            ];
         });
 
-        if (!$mediaData || !$mediaData['category']
-            || (!$this->isPublicMediaCategory($mediaData['category']) && !$this->hasValidSignedSource($source))) {
-            return null;
+        if ($request) {
+            $request->attributes->set($requestKey, $mediaData);
         }
 
-        return collect($mediaData['variants'])
-            ->map(function (array $variant) {
-                $url = $variant['public']
-                    ? route('resources.assets', ['path' => $variant['path'], 'disk' => $variant['disk']])
-                    : resource_proxy_url($variant['path'], $variant['disk'], now()->addMinutes(15));
-
-                return $url . ' ' . $variant['width'] . 'w';
-            })
-            ->implode(', ') ?: null;
+        return $mediaData;
     }
 
     public function createFromStored(UserMedia $source, bool $force = false): int
@@ -165,7 +201,7 @@ class ResponsiveMediaVariantService
             $created++;
         }
 
-        Cache::forget('responsive-media-srcset:v2:' . sha1($source->full_path));
+        $this->forgetMediaData($source->full_path);
 
         return $created;
     }
@@ -228,7 +264,16 @@ class ResponsiveMediaVariantService
             );
         }
 
-        Cache::forget('responsive-media-srcset:v2:' . sha1($source->full_path));
+        $this->forgetMediaData($source->full_path);
+    }
+
+    private function forgetMediaData(string $path): void
+    {
+        Cache::forget(InstallationCacheKey::make('responsive-media-metadata:v3:' . sha1($path)));
+
+        if (app()->bound('request')) {
+            request()->attributes->remove('responsive-media-metadata:' . sha1($path));
+        }
     }
 
     private function variantPath(string $sourcePath, int $width): string

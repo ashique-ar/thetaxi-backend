@@ -35,7 +35,7 @@
                 <div class="col-lg-3 col-md-4 col-sm-6">
                     <div class="footer-logo-and-addition-info">
                         @if (!empty($settings['logo_footer'] ?? $settings['logo_header'] ?? null))
-                            <a href="{{ route('home') }}" class="footer-logo"><img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" alt="{{ $settings['logo_footer_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}"></a>
+                            <a href="{{ route('home') }}" class="footer-logo"><img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_footer'] ?? $settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif alt="{{ $settings['logo_footer_alt'] ?? $settings['site_name'] ?? $settings['brand_name'] ?? 'Company' }}"></a>
                         @endif
                         <div class="address-area">
                             <span>{{ $settings['footer_company_tagline'] ?? ($settings['site_tagline'] ?? $settings['brand_tagline'] ?? 'Professional Services') }}</span>

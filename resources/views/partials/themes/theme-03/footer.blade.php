@@ -80,7 +80,7 @@
     <div class="t3-footer__main">
         <div class="t3-footer__brand">
             @if (!empty($settings['logo_footer'] ?? $settings['logo_header'] ?? null))
-                <a href="{{ route('home') }}" class="t3-footer__logo"><img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" alt="{{ $settings['logo_footer_alt'] ?? $theme03Brand }}"></a>
+                <a href="{{ route('home') }}" class="t3-footer__logo"><img src="{{ s3_asset($settings['logo_footer'] ?? $settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_footer'] ?? $settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif alt="{{ $settings['logo_footer_alt'] ?? $theme03Brand }}"></a>
             @endif
             <p>{{ $settings['footer_company_tagline'] ?? ($settings['site_tagline'] ?? $settings['brand_tagline'] ?? 'Professional transport services') }}</p>
             @if (!empty($settings['company_address']))
