@@ -83,6 +83,11 @@ class ResponsiveMediaVariantService
      */
     public function dimensions(string|array|null $source): ?array
     {
+        $path = $this->sourcePath($source);
+        if ($path && str_starts_with($path, 'assets/')) {
+            return $this->localAssetDimensions($path);
+        }
+
         $mediaData = $this->mediaData($source);
         $width = (int) ($mediaData['width'] ?? 0);
         $height = (int) ($mediaData['height'] ?? 0);
@@ -91,7 +96,7 @@ class ResponsiveMediaVariantService
             return ['width' => $width, 'height' => $height];
         }
 
-        return $this->localAssetDimensions($this->sourcePath($source));
+        return null;
     }
 
     public function addDimensionsToHtml(?string $html): ?string
@@ -142,11 +147,18 @@ class ResponsiveMediaVariantService
             return null;
         }
 
-        return Cache::remember(
-            InstallationCacheKey::make('responsive-static-image-dimensions:v1:' . sha1($path)),
-            now()->addDay(),
-            fn () => $this->readLocalAssetDimensions($path),
-        );
+        $request = app()->bound('request') ? request() : null;
+        $requestKey = 'responsive-static-image-dimensions:' . sha1($path);
+        if ($request && $request->attributes->has($requestKey)) {
+            return $request->attributes->get($requestKey);
+        }
+
+        $dimensions = $this->readLocalAssetDimensions($path);
+        if ($request) {
+            $request->attributes->set($requestKey, $dimensions);
+        }
+
+        return $dimensions;
     }
 
     private function readLocalAssetDimensions(string $path): ?array
