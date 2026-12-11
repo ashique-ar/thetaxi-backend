@@ -2,8 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Website\WebsiteSetting;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -17,5 +16,9 @@ class DatabaseSeeder extends Seeder
             GatePassPermissionsSeeder::class,
             HomepageCmsContentTypeSeeder::class,
         ]);
+
+        if (strtoupper(trim((string) WebsiteSetting::getValue('default_country_code', ''))) === 'LK') {
+            $this->call(SriLankaAirportsSeeder::class);
+        }
     }
 }
