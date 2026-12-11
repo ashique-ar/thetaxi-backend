@@ -8,8 +8,7 @@
         'package_id' => $packageId,
     ])) . '#home-booking';
     $bookingUrl = $bookingUrlFor($section['service_type'], $section['package_id'] ?? null);
-    $style = $section['style'] ?? 'dark';
-    $style = in_array($style, ['light', 'dark'], true) ? $style : 'dark';
+    $style = in_array($section['style'] ?? null, ['light', 'dark'], true) ? $section['style'] : 'dark';
 @endphp
 
 <section

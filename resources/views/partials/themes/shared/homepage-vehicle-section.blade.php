@@ -7,8 +7,7 @@
         'duration_days' => $section['duration_days'],
         'package_id' => $section['package_id'] ?? null,
     ])) . '#home-booking';
-    $style = $section['style'] ?? 'dark';
-    $style = in_array($style, ['light', 'dark'], true) ? $style : 'dark';
+    $style = in_array($section['style'] ?? null, ['light', 'dark'], true) ? $section['style'] : 'dark';
     $categoryLabel = static function ($category): string {
         return match (strtolower((string) $category)) {
             'compact', 'mini', 'hatchback' => 'Budget & Mini',

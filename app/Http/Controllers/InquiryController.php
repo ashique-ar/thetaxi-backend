@@ -89,11 +89,17 @@ class InquiryController extends Controller
             ]);
 
             $this->queueInquirySms($inquiry);
-
-            $this->mailDispatchService->sendToCustomer(
-                $meta['email'],
-                new InquiryConfirmationMail($inquiry, $meta['label'], $meta['intro'])
-            );
+            try {
+                $this->mailDispatchService->sendToCustomer(
+                    $meta['email'],
+                    new InquiryConfirmationMail($inquiry, $meta['label'], $meta['intro'])
+                );
+            } catch (\Throwable $exception) {
+                Log::error('Inquiry confirmation email failed', [
+                    'inquiry_id' => $inquiry->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
 
             return back()->with('success', $meta['success_message'])->with('inquiry_saved', true);
         } catch (\Exception $e) {
