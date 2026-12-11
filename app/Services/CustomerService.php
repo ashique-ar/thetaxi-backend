@@ -77,7 +77,7 @@ class CustomerService
                 'first_name' => $data['first_name'] ?? $firstName,
                 'last_name' => $data['last_name'] ?? $lastName,
                 'email' => $bookingContactOnly ? null : $email,
-                'phone' => null,
+                'phone' => $bookingContactOnly ? null : ($data['customer_phone'] ?? $data['phone'] ?? null),
                 'password' => bcrypt(Str::random(16)), // Random password, guest won't login
                 'is_guest' => true,
             ]);

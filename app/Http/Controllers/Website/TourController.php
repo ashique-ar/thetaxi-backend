@@ -396,6 +396,18 @@ class TourController extends Controller
                 $stored = $controller->store($request)->getData(true);
             }
 
+            $itineraryId = data_get($stored, 'data.id');
+            if ($itineraryId) {
+                $itinerary = \App\Models\Tours\TourItinerary::query()->lockForUpdate()->findOrFail($itineraryId);
+                $itinerary->contact_snapshot = [
+                    'first_name' => $data['first_name'],
+                    'last_name' => $data['last_name'] ?? '',
+                    'email' => mb_strtolower(trim($data['email'])),
+                    'phone' => trim($data['phone']),
+                ];
+                $itinerary->save();
+            }
+
             return [$customer, $user, $stored];
         }, 3);
         $request->session()->put('tour_checkout_user_id', (string) $user->id);

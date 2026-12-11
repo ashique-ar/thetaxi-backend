@@ -4,6 +4,7 @@ namespace App\Http\Requests\Customer;
 
 use App\Models\Customer;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateCustomerRequest extends FormRequest
 {
@@ -79,5 +80,23 @@ class UpdateCustomerRequest extends FormRequest
             'payment_methods.*.is_default' => ['nullable', 'boolean'],
             'payment_methods.*.is_active' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $customer = $this->route('customer');
+            if (! $customer instanceof Customer) {
+                return;
+            }
+
+            $customer->loadMissing('user');
+            $email = $this->has('email') ? $this->input('email') : $customer->user?->email;
+            $phone = $this->has('phone') ? $this->input('phone') : $customer->user?->phone;
+
+            if (! filled($email) && ! filled($phone)) {
+                $validator->errors()->add('email', 'Enter an email address or phone number.');
+            }
+        });
     }
 }

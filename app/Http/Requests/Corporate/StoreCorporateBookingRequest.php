@@ -89,7 +89,7 @@ class StoreCorporateBookingRequest extends FormRequest
             'corporate_contact' => ['nullable', 'array'],
             'corporate_contact.name' => ['required_if:booking_party_mode,general', 'nullable', 'string', 'max:255'],
             'corporate_contact.email' => ['nullable', 'email', 'max:255'],
-            'corporate_contact.phone' => ['required_if:booking_party_mode,general', 'nullable', 'string', 'max:50'],
+            'corporate_contact.phone' => ['nullable', 'string', 'max:50'],
             'service_package_id' => ['nullable', 'uuid'],
             'package_id' => ['nullable', 'uuid'],
             'has_overrides' => ['nullable', 'boolean'],
@@ -142,6 +142,24 @@ class StoreCorporateBookingRequest extends FormRequest
                 ->whereKey($this->input('corporate_division_id'))
                 ->exists()) {
                 $validator->errors()->add('corporate_division_id', 'The selected division does not belong to your corporate.');
+            }
+
+            if ($this->input('booking_party_mode') === 'general') {
+                $email = $this->input('corporate_contact.email');
+                $phone = $this->input('corporate_contact.phone');
+                if (! filled($email) && ! filled($phone)) {
+                    $validator->errors()->add('corporate_contact', 'Provide an email address or phone number for the passenger.');
+                }
+            } elseif ($this->input('booking_party_mode') === 'employee') {
+                $employeeId = $this->input('employee_id')
+                    ?: $this->attributes->get('corporate_employee')?->id;
+                $employee = $employeeId
+                    ? CorporateEmployee::query()->with('user')->where('corporate_id', $corporateId)->find($employeeId)
+                    : null;
+
+                if (! filled($employee?->user?->email) && ! filled($employee?->user?->phone)) {
+                    $validator->errors()->add('employee_id', 'The selected employee needs an email address or phone number before a booking can be created.');
+                }
             }
 
         });

@@ -9,6 +9,7 @@
         ? s3_asset($settings['why_video_image'])
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $theme04Phone = $settings['company_phone'] ?? '';
+    $theme04MediaType = $settings['why_media_type'] ?? 'image';
 @endphp
 
 <section class="t4-proof" aria-labelledby="t4-proof-title">
@@ -50,18 +51,24 @@
                 </div>
 
                 <div class="t4-proof__media">
-                    <img src="{{ $theme04VideoImage }}" alt="{{ $settings['why_video_heading'] ?? 'Casons vehicle hire and chauffeur services' }}" width="1600" height="1080" loading="lazy">
-                    <div class="t4-proof__scrim" aria-hidden="true"></div>
-                    @if (filled($settings['why_video_url'] ?? null))
-                        <a class="t4-proof__play" data-fancybox="video-player" href="{{ $settings['why_video_url'] }}" aria-label="{{ $settings['why_video_heading'] ?? 'Play our service video' }}">
-                            <i class="bi bi-play-fill" aria-hidden="true"></i>
-                        </a>
+                    @include('partials.why-choose-us-media', [
+                        'mediaType' => $theme04MediaType,
+                        'videoUrl' => $settings['why_video_url'] ?? '',
+                        'imageUrl' => $theme04VideoImage,
+                        'title' => $settings['why_video_heading'] ?? 'Casons vehicle hire and chauffeur services',
+                        'imageClass' => 't4-proof__image',
+                        'videoClass' => 't4-proof__video',
+                        'width' => 1600,
+                        'height' => 1080,
+                    ])
+                    @if ($theme04MediaType !== 'video')
+                        <div class="t4-proof__scrim" aria-hidden="true"></div>
+                        <div class="t4-proof__badge">
+                            <span class="t4-proof__badge-dot" aria-hidden="true"></span>
+                            <strong>{{ $settings['company_name'] ?? 'Casons Rent A Car' }}</strong>
+                            <span>{{ $settings['why_video_heading'] ?? 'Vehicle hire and chauffeur services' }}</span>
+                        </div>
                     @endif
-                    <div class="t4-proof__badge">
-                        <span class="t4-proof__badge-dot" aria-hidden="true"></span>
-                        <strong>{{ $settings['company_name'] ?? 'Casons Rent A Car' }}</strong>
-                        <span>{{ $settings['why_video_heading'] ?? 'Vehicle hire and chauffeur services' }}</span>
-                    </div>
                 </div>
             </div>
 

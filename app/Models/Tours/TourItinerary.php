@@ -35,6 +35,7 @@ class TourItinerary extends BaseModel
         'review_inquiry_id',
         'custom_answers',
         'custom_fields_snapshot',
+        'contact_snapshot',
     ];
 
     protected $casts = [
@@ -48,6 +49,7 @@ class TourItinerary extends BaseModel
         'service_package_template_version' => 'integer',
         'custom_answers' => 'array',
         'custom_fields_snapshot' => 'array',
+        'contact_snapshot' => 'array',
     ];
 
     public function user(): BelongsTo

@@ -169,6 +169,14 @@ class TourBookingConversionService
                 ],
             ]);
 
+            if (is_array($locked->contact_snapshot) && $locked->contact_snapshot !== []) {
+                $booking->workflow_data = array_merge(
+                    is_array($booking->workflow_data) ? $booking->workflow_data : [],
+                    ['checkout_contact' => $locked->contact_snapshot]
+                );
+                $booking->save();
+            }
+
             $locked->booking_id = $booking->id;
             $locked->status = 'converted';
             $locked->save();

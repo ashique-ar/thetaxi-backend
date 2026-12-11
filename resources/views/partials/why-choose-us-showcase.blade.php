@@ -13,6 +13,7 @@
         ? s3_asset($settings['why_video_image'])
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $whyShowcasePhone = $settings['company_phone'] ?? '';
+    $whyShowcaseMediaType = $settings['why_media_type'] ?? 'image';
 @endphp
 
 <section class="why-showcase" aria-labelledby="why-showcase-title">
@@ -41,17 +42,20 @@
             </a>
         </div>
 
-        <div class="why-showcase__banner">
-            <img class="why-showcase__image" src="{{ $whyShowcaseImage }}" alt="{{ $settings['why_video_heading'] ?? 'Casons vehicle hire and chauffeur services' }}" width="1600" height="760" loading="lazy">
+        <div class="why-showcase__banner {{ $whyShowcaseMediaType === 'video' ? 'why-showcase__banner--video' : '' }}">
+            @include('partials.why-choose-us-media', [
+                'mediaType' => $whyShowcaseMediaType,
+                'videoUrl' => $settings['why_video_url'] ?? '',
+                'imageUrl' => $whyShowcaseImage,
+                'title' => $settings['why_video_heading'] ?? 'Casons vehicle hire and chauffeur services',
+                'imageClass' => 'why-showcase__image',
+                'videoClass' => 'why-showcase__video',
+                'width' => 1600,
+                'height' => 760,
+            ])
             <div class="why-showcase__scrim" aria-hidden="true"></div>
 
-            @if (filled($settings['why_video_url'] ?? null))
-                <a class="why-showcase__play" href="{{ $settings['why_video_url'] }}" data-fancybox="video-player" aria-label="{{ $settings['why_video_heading'] ?? 'Play our service video' }}">
-                    <i class="bi bi-play-fill" aria-hidden="true"></i>
-                </a>
-            @endif
-
-            <div class="why-showcase__banner-content">
+            <div class="why-showcase__banner-content {{ $whyShowcaseMediaType === 'video' ? 'why-showcase__banner-content--video' : '' }}">
                 <div class="why-showcase__banner-copy">
                     @if (filled($settings['why_banner_badge'] ?? null))
                         <div class="why-showcase__status">

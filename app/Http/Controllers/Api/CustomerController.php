@@ -359,6 +359,17 @@ class CustomerController extends Controller
                     ], 422);
                 }
 
+                $contactUpdates = [];
+                if (! filled($existingUser->email) && filled($data['email'] ?? null)) {
+                    $contactUpdates['email'] = strtolower(trim((string) $data['email']));
+                }
+                if (! filled($existingUser->phone) && filled($data['phone'] ?? null)) {
+                    $contactUpdates['phone'] = trim((string) $data['phone']);
+                }
+                if ($contactUpdates) {
+                    $existingUser->update($contactUpdates);
+                }
+
                 $contextData = [
                     'code' => $data['code'] ?? null,
                     'type' => $data['type'] ?? null,
