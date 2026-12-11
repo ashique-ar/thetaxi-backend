@@ -867,6 +867,7 @@ body.theme-theme-04 .t4-booking-panel .pls-dropdown-trigger {
 body.theme-theme-04 .t4-booking-panel .pls-dropdown-current {
     display: flex !important;
     align-items: center !important;
+    line-height: 38px !important;
 }
 
 body.theme-theme-04 .t4-booking-panel .transfer-type-toggle {
