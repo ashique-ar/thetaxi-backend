@@ -1480,22 +1480,27 @@ body.theme-theme-04 .t4-proof__review-details {
     gap: 5px;
 }
 
-body.theme-theme-04 .t4-proof__review-brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+body.theme-theme-04 .t4-proof__review-provider {
+    display: grid;
+    justify-items: start;
+    gap: 5px;
 }
 
-body.theme-theme-04 .t4-proof__review-brand img {
+body.theme-theme-04 .t4-proof__review-provider > img,
+body.theme-theme-04 .t4-proof__review-provider .review-provider-mark__image {
     width: auto;
     max-width: 96px;
     max-height: 18px;
 }
 
-body.theme-theme-04 .t4-proof__review-brand small {
+body.theme-theme-04 .t4-proof__review-caption {
     color: var(--t4-muted);
     font-size: 0.6875rem;
     font-weight: 600;
+}
+
+body.theme-theme-04 .t4-proof__review-provider .review-provider-stars {
+    font-size: 10px;
 }
 
 body.theme-theme-04 .t4-proof__review i {

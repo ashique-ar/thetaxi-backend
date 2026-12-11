@@ -43,7 +43,7 @@
                             @endif
                                 <strong>{{ $theme04ReviewRating }}</strong>
                                 <span class="t4-proof__review-details">
-                                    <span class="t4-proof__review-brand">
+                                    <span class="t4-proof__review-provider">
                                         @include('partials.review-provider-mark', [
                                             'provider' => $theme04Provider,
                                             'providerName' => $theme04ProviderName,
@@ -51,8 +51,8 @@
                                             'legacyTripadvisorLogo' => $settings['tripadvisor_logo'] ?? '',
                                             'rating' => $theme04ReviewRating,
                                         ])
-                                        <small>{{ $theme04ProviderName }} reviews</small>
                                     </span>
+                                    <small class="t4-proof__review-caption">Reviews</small>
                                 </span>
                                 @if (filled($theme04ReviewUrl))
                                     <i class="bi bi-arrow-up-right" aria-hidden="true"></i>

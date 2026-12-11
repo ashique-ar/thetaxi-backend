@@ -162,6 +162,12 @@ class ServiceFormConfigController extends Controller
         );
         $packages = $this->getPackagesConfig($serviceType);
         $fields = self::withPackageFieldOptions($fields, $packages);
+        $serviceFeatures = data_get($serviceType->form_config, 'service_features', []);
+        $serviceFeatures = is_array($serviceFeatures) ? $serviceFeatures : [];
+        $serviceFeatures = array_values(array_filter(
+            $serviceFeatures,
+            static fn ($feature) => is_string($feature) && trim($feature) !== ''
+        ));
 
         $config = [
             'service_type' => [
@@ -179,6 +185,7 @@ class ServiceFormConfigController extends Controller
                 'trip_mode' => $this->resolveTripMode($serviceType, $storedConfig, $fields),
                 'disable_route_preview' => (bool) ($storedConfig['disable_route_preview'] ?? $storedConfig['route_preview_disabled'] ?? false),
                 'disable_distance_estimate' => (bool) ($storedConfig['disable_distance_estimate'] ?? $storedConfig['distance_estimate_disabled'] ?? false),
+                'service_features' => $serviceFeatures,
             ],
             'fields' => $fields,
             'field_mappings' => $resolvedFieldMappings,

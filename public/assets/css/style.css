@@ -42154,9 +42154,9 @@ header.style-3.two .main-menu>ul>li.active>a i {
 }
 
 .why-showcase__rating-brand {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
 }
 
 .why-showcase__rating-brand img:first-child {
@@ -42190,10 +42190,22 @@ header.style-3.two .main-menu>ul>li.active>a i {
   object-fit: contain;
 }
 
+.review-provider-mark--custom-logo .review-provider-mark__image {
+  max-width: 34px;
+  max-height: 22px;
+}
+
 .review-provider-mark--google {
   font-family: Arial, sans-serif;
   font-size: 13px;
   letter-spacing: -0.04em;
+}
+
+.review-provider-mark__google-icon {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
 }
 
 .review-provider-mark__google-g {

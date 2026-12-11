@@ -56,7 +56,7 @@
                             'rating' => $whyShowcaseReviewRating,
                         ])
                     </span>
-                    <small>{{ $whyShowcaseProviderName }} reviews</small>
+                    <small>Reviews</small>
                 </span>
             @if (filled($whyShowcaseReviewUrl))</a>@else</div>@endif
             @endif
