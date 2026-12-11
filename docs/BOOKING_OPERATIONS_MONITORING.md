@@ -38,8 +38,8 @@ BOOKING_HEALTH_ALERT_THROTTLE_SECONDS=900
 If logs are shipped by another supported channel, keep that channel in `LOG_STACK`; `sentry_logs` is required only when Sentry Logs is the alert source. After changing values:
 
 ```bash
-php artisan config:clear
-php artisan config:cache
+bash scripts/artisan.sh config:clear
+bash scripts/artisan.sh config:cache
 ```
 
 The read target applies to safe HTTP methods. The action target applies to lifecycle, assignment, payment, and settlement mutations. Every instrumented response includes `Server-Timing: booking;dur=<milliseconds>`.
@@ -123,9 +123,9 @@ Tune thresholds only after a representative production baseline. Record every th
 Run focused tests before deployment:
 
 ```bash
-php artisan test tests/Unit/BookingOperationsTelemetryTest.php tests/Unit/BookingOperationsHealthMonitorTest.php --compact
-php artisan route:list --path=booking-lifecycle
-php artisan route:list --path=financial-settlements
+bash scripts/artisan.sh test tests/Unit/BookingOperationsTelemetryTest.php tests/Unit/BookingOperationsHealthMonitorTest.php --compact
+bash scripts/artisan.sh route:list --path=booking-lifecycle
+bash scripts/artisan.sh route:list --path=financial-settlements
 ```
 
 In staging:

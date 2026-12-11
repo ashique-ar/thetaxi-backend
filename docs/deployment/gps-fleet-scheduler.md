@@ -4,14 +4,12 @@ Casons and TheTaxi run on separate servers. Install the same scheduler on each s
 
 ## PHP runtime requirement
 
-This application pins PHP `^8.5` in Composer for both the web application and scheduled commands. Laravel 13 itself supports PHP 8.3, but the app's locked dependencies include packages requiring PHP 8.4.1 or newer, so the framework minimum is not the app's runtime minimum. The Casons server previously reported PHP 8.3.22 from `/opt/bitnami/php/bin/php`, so it cannot run this release with that binary.
+This application pins PHP `^8.5` in Composer for both the web application and scheduled commands. Laravel 13 itself supports PHP 8.3, but the app's locked dependencies require PHP 8.5. Use the project helper to select the matching CLI; do not change the server-wide `php` command, because other apps on the same server may need a different version. The web server's PHP-FPM runtime must also meet the Composer requirement.
 
-Bitnami stacks include their own PHP runtime. Installing a second system PHP does not upgrade the PHP used by the Bitnami web stack; update or migrate the stack using its supported procedure, then verify the web app and CLI both run PHP 8.5. See [Bitnami's stack migration guidance](https://docs.bitnami.com/vmware-marketplace/how-to/migrate-moodle/) and [PHP's supported versions](https://www.php.net/supported-versions.php).
-
-After the server runtime is updated, verify the CLI binary:
+Resolve and check the CLI binary:
 
 ```bash
-php_bin="$(type -P php)"
+php_bin="$(bash scripts/php-cli.sh)"
 "$php_bin" -v
 ```
 
@@ -23,13 +21,13 @@ The installer validates PHP 8.5 and checks that Laravel boots as the service use
 # Casons server
 cd /home/bitnami/htdocs/casons-public
 app_dir="$(pwd -P)"
-php_bin="$(type -P php)"
+php_bin="$(bash scripts/php-cli.sh)"
 sudo bash deploy/systemd/install-gps-scheduler.sh "$app_dir" "$php_bin" bitnami
 
 # TheTaxi server: run these on its separate server
 cd /home/bitnami/htdocs/thetaxi-public
 app_dir="$(pwd -P)"
-php_bin="$(type -P php)"
+php_bin="$(bash scripts/php-cli.sh)"
 sudo bash deploy/systemd/install-gps-scheduler.sh "$app_dir" "$php_bin" bitnami
 ```
 
