@@ -817,5 +817,12 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Current live Casons pages use Theme 04. The footer CTA image was set as a CSS background, so the browser could fetch this below-the-fold image during the initial page load. The current live asset is about 205 KB WebP; this does not match the older 2.64 MB PNG finding.
 - Changed the shared Theme 04 footer to render its configured or default image as a lazy-loaded, async-decoded decorative image. It uses known dimensions and responsive WebP variants when available, while keeping each site's image setting and existing overlay.
 - `php artisan view:cache`, the design detector, and `git diff --check` ran. The Blade compile and whitespace check passed. The detector reported 14 existing `Inter` font warnings; no finding was suppressed. No tests were run.
-- Commit `423ba022` was pushed to `origin/main`. It has not been pulled to production. After the manual fast-forward release, confirm the footer image is lazy and compare page requests and mobile PSI when fresh data is available; no improvement is claimed yet.
-- A fresh read-only SSH check confirms the Casons backend is still at `ead5700a`; the five existing untracked backup files are unchanged and were preserved. The footer image commit remains pending the user's manual Git pull; no server files were changed.
+- Commit `423ba022` was pushed to `origin/main`. At the time of this note, it had not been pulled to production. After the manual fast-forward release, confirm the footer image is lazy and compare page requests and mobile PSI when fresh data is available; no improvement is claimed yet.
+- The pre-release read-only SSH check found the Casons backend at `ead5700a`; the five existing untracked backup files were unchanged and preserved. The later release check is recorded below.
+
+## Theme 04 footer fix release check (2026-12-11)
+
+- Fast-forwarded the Casons backend from `ead5700a` to `b5e18997` with Git. The five pre-existing untracked backup files remain untouched. No server source was edited outside Git.
+- Ran the established `php8.5 artisan optimize:clear --except=cache` and `php8.5 artisan optimize` commands successfully.
+- The live homepage returns `200`, and its footer CTA image now has `loading="lazy"`, `decoding="async"`, and width/height dimensions. The current default WebP asset has no responsive `srcset`; configured uploads use generated variants when available.
+- Privacy, terms, contact, and self-drive legacy paths still redirect to their live pages. `/services/4x4-suv-rentals` remains `404` pending approval for its exact live-page target. A new PageSpeed or field-data result is not available yet, so no Core Web Vitals improvement is claimed.
