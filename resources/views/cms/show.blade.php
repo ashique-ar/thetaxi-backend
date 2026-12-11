@@ -567,6 +567,7 @@
                         @if (!$pdfUrl && $content->thumbnail)
                         <div class="article-image mb-4">
                             <img src="{{ s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
+                                @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
                                 alt="{{ $content->title }}">
                         </div>
                         @endif
@@ -587,7 +588,7 @@
                             <div class="row g-3 mt-4">
                                 @foreach ($content->gallery_images as $index => $image)
                                     <div class="col-md-6">
-                                        <img src="{{ s3_asset($image) }}" alt="{{ $content->title }} gallery"
+                                        <img src="{{ s3_asset($image) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($image))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $content->title }} gallery"
                                             class="img-fluid rounded">
                                     </div>
                                 @endforeach
@@ -701,6 +702,7 @@
                                         class="d-block text-decoration-none text-dark mb-2">
                                         <div class="related-item">
                                             <img src="{{ s3_asset($related->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
+                                                @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($related->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
                                                 alt="{{ $related->title }}">
                                             <div>
                                                 <div class="small fw-bold">{{ Str::limit($related->title, 60) }}</div>

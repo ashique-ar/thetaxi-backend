@@ -726,3 +726,9 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Temporary PHP-FPM slow-request tracing has been removed. The restored PHP-FPM configuration passed `php-fpm8.5 -t` and the service reloaded successfully.
 - Commit `d9dea6d9` was pushed to `origin/main` with CI skipped. After the manual server pull, compare homepage database query count and TTFB against the earlier 701-query / 748 ms database-time baseline.
 - The server fast-forwarded to `bfcd6431`; PHP 8.5 syntax checks passed for all three changed files. Five direct-origin homepage requests returned `200` with TTFB from 0.77 to 0.99 seconds, versus the earlier 1.17 to 1.50 second sample. This is a positive short sample, not a fresh PageSpeed or CrUX result. The query-count comparison remains open.
+
+## CMS image dimensions follow-up (2026-12-11)
+
+- A new public crawl found image tags without `width` and `height` on CMS listing, featured, search, article, related-content, and gallery templates. The existing shared media metadata helper already returns real stored dimensions for the CMS placeholder image, so these templates now use that metadata rather than fixed values.
+- `php artisan view:cache` and `git diff --check` pass locally. This change is generic and contains no Casons-specific values. It still needs a manual Git release and a fresh page crawl to measure the remaining image tags without dimensions.
+- Homepage, canonical redirects, sitemap, and staging checks were rechecked on 11 December: homepage `200`, all 69 sitemap URLs `200`, `www`/HTTP hosts redirect to apex HTTPS, and `dev.casons.lk` returns `410`.

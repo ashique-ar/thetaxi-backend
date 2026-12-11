@@ -766,6 +766,7 @@
                                 <article class="enhanced-blog-card">
                                     <div class="card-image">
                                         <img src="{{ s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
+                                            @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
                                             alt="{{ $content->title }}" loading="lazy">
                                         <div class="card-overlay"></div>
                                         <div class="category-badge">{{ $content->contentType->title }}</div>

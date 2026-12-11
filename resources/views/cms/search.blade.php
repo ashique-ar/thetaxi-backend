@@ -117,6 +117,7 @@
                                                 <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
                                                     class="blog-img">
                                                     <img src="{{ s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"
+                                                        @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
                                                         alt="{{ $content->title }}">
                                                 </a>
                                                 <a href="{{ route('cms.index', $content->contentType->slug) }}"
@@ -278,6 +279,7 @@
                                 <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
                                     class="blog-img">
                                     <img src="{{ s3_asset($content->featured_image ?: ($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? ''))) ?: asset('assets/img/default-blog.jpg') }}"
+                                        @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($content->featured_image ?: ($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? ''))))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
                                         alt="{{ $content->title }}">
                                 </a>
                                 @if ($content->is_featured)
