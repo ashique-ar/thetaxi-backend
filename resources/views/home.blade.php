@@ -234,18 +234,80 @@
 @if (count($vehicleSections))
 @push('scripts')
 <script>
+const fleetSections = document.querySelectorAll('[data-theme04-fleet]');
+
+function renderTheme04Fleet(section) {
+    const category = section.dataset.activeCategory || '';
+    const query = (section.querySelector('[data-fleet-search]')?.value || '').trim().toLocaleLowerCase();
+    let visibleCount = 0;
+
+    section.querySelectorAll('[data-fleet-card]').forEach(function (card) {
+        const matchesCategory = !category || card.dataset.category === category;
+        const matchesSearch = !query || (card.dataset.searchName || '').toLocaleLowerCase().includes(query);
+        const visible = matchesCategory && matchesSearch;
+        card.hidden = !visible;
+        if (visible) visibleCount += 1;
+    });
+
+    const count = section.querySelector('[data-fleet-count]');
+    const empty = section.querySelector('[data-fleet-empty]');
+    if (count) count.textContent = String(visibleCount);
+    if (empty) empty.hidden = visibleCount > 0;
+}
+
 document.addEventListener('click', function (event) {
-    const button = event.target.closest('[data-vehicle-category]');
-    if (!button) return;
-    const section = button.closest('[data-vehicle-section]');
-    section.querySelectorAll('[data-vehicle-category]').forEach(function (filter) {
-        const active = filter === button;
-        filter.classList.toggle('is-active', active);
-        filter.setAttribute('aria-pressed', active ? 'true' : 'false');
+    const modeButton = event.target.closest('[data-fleet-mode]');
+    if (modeButton) {
+        const section = modeButton.closest('[data-theme04-fleet]');
+        const mode = modeButton.dataset.fleetMode;
+        section.dataset.activeMode = mode;
+        section.querySelectorAll('[data-fleet-mode]').forEach(function (button) {
+            const active = button === modeButton;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        section.querySelectorAll('[data-fleet-price]').forEach(function (price) {
+            price.hidden = price.dataset.fleetPrice !== mode;
+        });
+        section.querySelectorAll('[data-fleet-book]').forEach(function (link) {
+            const card = link.closest('[data-fleet-card]');
+            link.href = mode === 'self' ? card.dataset.bookSelf : card.dataset.bookDriver;
+        });
+        const exploreLink = section.querySelector('[data-fleet-explore]');
+        if (exploreLink) exploreLink.href = section.dataset['booking' + (mode === 'self' ? 'Self' : 'Driver')];
+        return;
+    }
+
+    const fleetCategoryButton = event.target.closest('[data-fleet-category]');
+    if (fleetCategoryButton) {
+        const section = fleetCategoryButton.closest('[data-theme04-fleet]');
+        section.dataset.activeCategory = fleetCategoryButton.dataset.fleetCategory || '';
+        section.querySelectorAll('[data-fleet-category]').forEach(function (button) {
+            const active = button === fleetCategoryButton;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderTheme04Fleet(section);
+        return;
+    }
+
+    const sharedCategoryButton = event.target.closest('[data-vehicle-category]');
+    if (!sharedCategoryButton) return;
+    const section = sharedCategoryButton.closest('[data-vehicle-section]');
+    section.querySelectorAll('[data-vehicle-category]').forEach(function (button) {
+        const active = button === sharedCategoryButton;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     section.querySelectorAll('[data-category]').forEach(function (card) {
-        card.hidden = !!button.dataset.vehicleCategory && card.dataset.category !== button.dataset.vehicleCategory;
+        card.hidden = !!sharedCategoryButton.dataset.vehicleCategory && card.dataset.category !== sharedCategoryButton.dataset.vehicleCategory;
     });
+});
+
+fleetSections.forEach(renderTheme04Fleet);
+document.addEventListener('input', function (event) {
+    if (!event.target.matches('[data-fleet-search]')) return;
+    renderTheme04Fleet(event.target.closest('[data-theme04-fleet]'));
 });
 </script>
 @endpush

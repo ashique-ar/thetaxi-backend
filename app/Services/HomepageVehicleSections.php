@@ -79,6 +79,51 @@ class HomepageVehicleSections
                 continue;
             }
 
+            $modeServiceTypes = [];
+            $modeVehicles = [];
+            if (in_array($service->code, ['self_drive', 'self_driven', 'with_driver', 'day_rental'], true)) {
+                $rentalServices = ServiceType::publicContext()->active()
+                    ->where(fn ($query) => $query->where('is_internal', false)->orWhereNull('is_internal'))
+                    ->whereIn('code', ['self_drive', 'self_driven', 'with_driver', 'day_rental'])
+                    ->orderBy('priority')->get();
+                $isSelfDriveSection = ServiceType::isSelfDriveType($service->type)
+                    || in_array($service->code, ['self_drive', 'self_driven'], true);
+                $selfDriveService = $isSelfDriveSection
+                    ? $service
+                    : $rentalServices->first(fn ($candidate) => ServiceType::isSelfDriveType($candidate->type)
+                        || in_array($candidate->code, ['self_drive', 'self_driven'], true));
+                $chauffeurService = !$isSelfDriveSection && in_array($service->code, ['with_driver', 'day_rental'], true)
+                    ? $service
+                    : $rentalServices->first(fn ($candidate) => !ServiceType::isSelfDriveType($candidate->type)
+                        && in_array($candidate->code, ['with_driver', 'day_rental'], true));
+
+                if ($selfDriveService && $chauffeurService) {
+                    $modeServiceTypes = [
+                        'self' => $selfDriveService->code,
+                        'driver' => $chauffeurService->code,
+                    ];
+                    foreach ($modeServiceTypes as $mode => $modeServiceCode) {
+                        $modeParams = [...$params, 'service_type' => $modeServiceCode];
+                        $modeCacheKey = InstallationCacheKey::make('homepage_vehicles_' . sha1(json_encode($modeParams)));
+                        $modeResult = $modeServiceCode === $service->code
+                            ? $result
+                            : Cache::remember($modeCacheKey, now()->addMinutes(2), fn () => $this->vehicles->getFeaturedVehicles($modeParams));
+                        $modeVehicles[$mode] = collect($modeResult['data'] ?? [])->keyBy('id');
+                    }
+
+                    foreach ($vehicles as &$vehicle) {
+                        $vehicle['mode_pricing'] = [];
+                        foreach ($modeVehicles as $mode => $vehiclesForMode) {
+                            $modeVehicle = $vehiclesForMode->get($vehicle['id'] ?? null);
+                            if ($modeVehicle) {
+                                $vehicle['mode_pricing'][$mode] = data_get($modeVehicle, 'pricing_info.total_amount');
+                            }
+                        }
+                    }
+                    unset($vehicle);
+                }
+            }
+
             $sections[] = [
                 'order_key' => 'vehicle:' . (trim((string) ($section['section_id'] ?? '')) ?: 'legacy-' . $sectionIndex),
                 'title' => trim((string) ($section['title'] ?? '')) ?: $service->name,
@@ -87,6 +132,7 @@ class HomepageVehicleSections
                 'service_type' => $service->code,
                 'duration_days' => $days,
                 'package_id' => $section['package_id'] ?? null,
+                'mode_service_types' => $modeServiceTypes,
                 'vehicles' => $vehicles,
             ];
         }
