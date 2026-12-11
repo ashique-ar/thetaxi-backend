@@ -2064,14 +2064,14 @@ body.theme-theme-04 .t4-footer__cta {
     isolation: isolate;
     overflow: hidden;
     color: #fff;
-    background: #0b1418;
+    background: #172126;
 }
 
 body.theme-theme-04 .t4-footer__cta::before {
     position: absolute;
     z-index: 1;
     inset: 0;
-    background: linear-gradient(90deg, rgba(11, 20, 24, .88), rgba(11, 20, 24, .35));
+    background: linear-gradient(90deg, rgba(11, 20, 24, .58), rgba(11, 20, 24, .12));
     content: "";
     pointer-events: none;
 }
@@ -3101,9 +3101,24 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
     body.theme-theme-04 { --t4-hero-height: 460px; }
     body.theme-theme-04 .t4-hero__copy :where(h1, h2) { font-size: clamp(2rem, 5vw, 2.7rem); }
 }
+@media (max-width: 991px) {
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy {
+        width: min(700px, 86%);
+        margin: 0 auto 0 0;
+    }
+
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy :where(h1, h2) {
+        font-size: clamp(2rem, 5.2vw, 3rem);
+        line-height: 1.06;
+    }
+}
 @media (max-width: 767px) {
     body.theme-theme-04 .t4-hero--light .t4-hero__copy {
         width: 100%;
         margin: 0;
+    }
+
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy :where(h1, h2) {
+        font-size: clamp(1.8rem, 9vw, 2.5rem);
     }
 }

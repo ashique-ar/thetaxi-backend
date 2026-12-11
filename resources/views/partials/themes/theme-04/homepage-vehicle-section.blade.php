@@ -7,15 +7,7 @@
         'duration_days' => $section['duration_days'],
         'package_id' => $packageId,
     ])) . '#home-booking';
-    $modeServiceTypes = $section['mode_service_types'] ?? [];
-    $hasModeSwitch = !empty($modeServiceTypes['self']) && !empty($modeServiceTypes['driver']);
-    $activeMode = $hasModeSwitch && $section['service_type'] === $modeServiceTypes['self'] ? 'self' : 'driver';
-    $modePackageIds = $section['mode_package_ids'] ?? [];
     $bookingUrl = $bookingUrlFor($section['service_type'], $section['package_id'] ?? null);
-    $modeBookingUrls = $hasModeSwitch ? [
-        'self' => $bookingUrlFor($modeServiceTypes['self'], $modePackageIds['self'] ?? null),
-        'driver' => $bookingUrlFor($modeServiceTypes['driver'], $modePackageIds['driver'] ?? null),
-    ] : [];
     $vehicleStyles = $settings['homepage_vehicle_section_styles'] ?? [];
     $vehicleStyles = is_string($vehicleStyles) ? json_decode($vehicleStyles, true) : $vehicleStyles;
     $style = is_array($vehicleStyles) ? ($vehicleStyles['theme-04'] ?? 'dark') : 'dark';
@@ -27,11 +19,6 @@
     aria-labelledby="home-vehicle-title-{{ $sectionIndex }}"
     data-vehicle-section
     data-theme04-fleet
-    data-active-mode="{{ $activeMode }}"
-    @if ($hasModeSwitch)
-        data-booking-self="{{ $modeBookingUrls['self'] }}"
-        data-booking-driver="{{ $modeBookingUrls['driver'] }}"
-    @endif
 >
     <div class="container">
         <header class="t4-home-fleet__header">
@@ -45,12 +32,6 @@
                 @endif
             </div>
 
-            @if ($hasModeSwitch)
-                <div class="t4-home-fleet__mode" role="group" aria-label="Rental mode">
-                    <button type="button" data-fleet-mode="self" aria-pressed="{{ $activeMode === 'self' ? 'true' : 'false' }}" class="{{ $activeMode === 'self' ? 'is-active' : '' }}">Self-Drive</button>
-                    <button type="button" data-fleet-mode="driver" aria-pressed="{{ $activeMode === 'driver' ? 'true' : 'false' }}" class="{{ $activeMode === 'driver' ? 'is-active' : '' }}">With Chauffeur</button>
-                </div>
-            @endif
         </header>
 
         <div class="t4-home-fleet__toolbar">
@@ -75,9 +56,7 @@
                     $thumbnailSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset($thumbnailUrl);
                     $thumbnailDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($thumbnailUrl);
                     $defaultAmount = (float) data_get($vehicle, 'pricing_info.total_amount', 0);
-                    $modeAmounts = $vehicle['mode_pricing'] ?? [];
-                    $selfAmount = (float) ($modeAmounts['self'] ?? ($activeMode === 'self' ? $defaultAmount : 0));
-                    $driverAmount = (float) ($modeAmounts['driver'] ?? ($activeMode === 'driver' ? $defaultAmount : 0));
+                    $amount = $defaultAmount;
                     $vehicleCategory = data_get($vehicle, 'category.name.name', 'Vehicle');
                     $vehicleSpecs = collect([
                         data_get($vehicle, 'seating_capacity') ? $vehicle['seating_capacity'] . ' Seats' : null,
@@ -90,13 +69,6 @@
                     data-fleet-card
                     data-category="{{ $vehicleCategory }}"
                     data-search-name="{{ $vehicle['name'] }} {{ data_get($vehicle, 'make.name', '') }} {{ data_get($vehicle, 'model.name', '') }}"
-                    @if ($hasModeSwitch)
-                        data-book-self="{{ $modeBookingUrls['self'] }}"
-                        data-book-driver="{{ $modeBookingUrls['driver'] }}"
-                    @else
-                        data-book-self="{{ $bookingUrl }}"
-                        data-book-driver="{{ $bookingUrl }}"
-                    @endif
                 >
                     @if ($christmasEffectsEnabled ?? false)
                         @include('partials.seasonal-accent', ['type' => 't4-card'])
@@ -119,17 +91,12 @@
                         @endif
                     </div>
                     <footer class="t4-home-fleet__card-footer">
-                        <div class="t4-home-fleet__price" data-fleet-price="self" @if ($activeMode !== 'self') hidden @endif>
-                            <span>Self-Drive · From</span>
-                            <strong>{{ $selfAmount > 0 ? getCurrencySymbol() . ' ' . number_format(convertPrice($selfAmount), 0) : 'Request a quote' }}</strong>
-                            @if ($selfAmount > 0)<small>/ {{ $section['duration_days'] }} {{ \Illuminate\Support\Str::plural('day', $section['duration_days']) }}</small>@endif
+                        <div class="t4-home-fleet__price">
+                            <span>From</span>
+                            <strong>{{ $amount > 0 ? getCurrencySymbol() . ' ' . number_format(convertPrice($amount), 0) : 'Request a quote' }}</strong>
+                            @if ($amount > 0)<small>/ {{ $section['duration_days'] }} {{ \Illuminate\Support\Str::plural('day', $section['duration_days']) }}</small>@endif
                         </div>
-                        <div class="t4-home-fleet__price" data-fleet-price="driver" @if ($activeMode !== 'driver') hidden @endif>
-                            <span>With Chauffeur · From</span>
-                            <strong>{{ $driverAmount > 0 ? getCurrencySymbol() . ' ' . number_format(convertPrice($driverAmount), 0) : 'Request a quote' }}</strong>
-                            @if ($driverAmount > 0)<small>/ {{ $section['duration_days'] }} {{ \Illuminate\Support\Str::plural('day', $section['duration_days']) }}</small>@endif
-                        </div>
-                        <a class="t4-home-fleet__book" href="{{ $modeBookingUrls[$activeMode] ?? $bookingUrl }}" data-fleet-book>
+                        <a class="t4-home-fleet__book" href="{{ $bookingUrl }}" data-fleet-book>
                             <span>Book Now</span>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
                         </a>
@@ -145,7 +112,7 @@
 
         <footer class="t4-home-fleet__footer">
             <p><span aria-hidden="true"></span> Showing <strong data-fleet-count aria-live="polite">{{ count($section['vehicles']) }}</strong> featured {{ \Illuminate\Support\Str::plural('model', count($section['vehicles'])) }}</p>
-            <a href="{{ $modeBookingUrls[$activeMode] ?? $bookingUrl }}" data-fleet-explore>{{ $settings['vehicles_view_all_text'] ?? 'Explore All Vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            <a href="{{ $bookingUrl }}" data-fleet-explore>{{ $settings['vehicles_view_all_text'] ?? 'Explore All Vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
         </footer>
     </div>
 </section>

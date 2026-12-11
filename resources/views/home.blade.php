@@ -301,28 +301,6 @@ document.addEventListener('click', function (event) {
         return;
     }
 
-    const modeButton = event.target.closest('[data-fleet-mode]');
-    if (modeButton) {
-        const section = modeButton.closest('[data-theme04-fleet]');
-        const mode = modeButton.dataset.fleetMode;
-        section.dataset.activeMode = mode;
-        section.querySelectorAll('[data-fleet-mode]').forEach(function (button) {
-            const active = button === modeButton;
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        section.querySelectorAll('[data-fleet-price]').forEach(function (price) {
-            price.hidden = price.dataset.fleetPrice !== mode;
-        });
-        section.querySelectorAll('[data-fleet-book]').forEach(function (link) {
-            const card = link.closest('[data-fleet-card]');
-            link.href = mode === 'self' ? card.dataset.bookSelf : card.dataset.bookDriver;
-        });
-        const exploreLink = section.querySelector('[data-fleet-explore]');
-        if (exploreLink) exploreLink.href = section.dataset['booking' + (mode === 'self' ? 'Self' : 'Driver')];
-        return;
-    }
-
     const fleetCategoryButton = event.target.closest('[data-fleet-category]');
     if (fleetCategoryButton) {
         const section = fleetCategoryButton.closest('[data-theme04-fleet], [data-shared-fleet]');
