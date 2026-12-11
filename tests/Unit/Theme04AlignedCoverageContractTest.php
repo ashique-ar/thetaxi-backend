@@ -69,9 +69,11 @@ it('keeps light carousel copy on the right of the unchanged booking desk', funct
         ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__copy')
         ->toContain('margin: 0 0 0 auto;')
         ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__frame')
+        ->toContain('.t4-hero--light .t4-hero__copy::before')
+        ->toContain('radial-gradient(ellipse at center')
         ->toContain('background: transparent;')
         ->and($this->booking)
-        ->toContain("@include('components.booking-form')");
+        ->toContain("@include('components.booking-form',");
 });
 
 it('preserves header routes, currency, contact and cart integration hooks', function () {
