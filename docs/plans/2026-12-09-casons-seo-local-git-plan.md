@@ -1016,3 +1016,11 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Saved the setting in Casons' admin website settings and verified the public Tuk-Tuk, Lexus, and vehicle-category URLs each land on `https://casons.lk/fleet`.
 - The redirect change affects visitor destinations. Check Search Console again after Google recrawls these URLs; this will not show as an immediate recovery in clicks or impressions.
 - Follow-up live checks also confirm `/privacy-policy` → `/company/privacy-policy`, `/terms-and-conditions` → `/company/terms-and-conditions`, `/contact-us` → `/contact`, `/self-drive-rental` → `/self-drive`, `/ride_now` → the homepage booking section, and `/tours` → `/things-to-do` all finish at HTTP 200. Two first attempts hit transient network resets/DNS failure; retries returned 200.
+
+## Booking event tracking follow-up (2026-12-12)
+
+- The Casons website setting `google_analytics_booking_events` is on, GA4 is routed through GTM, and the GTM base Google tag uses the same GA4 measurement ID as the website.
+- The checkout success page was changed in shared code so GTM mode pushes a standard `booking_confirmed` data-layer event with transaction ID, paid value, and currency. Direct GA4 mode continues using `gtag('event', ...)`. This remains setting-driven and does not add Casons-specific behavior.
+- Production code remains unchanged until the user performs the agreed manual Git pull. The local code needs to be committed and reviewed before release.
+- GTM's current workspace has five existing unpublished changes from the Casons account, and no `booking_confirmed` event tag is listed. Do not publish that workspace as-is. After the shared code is released, create the matching GA4 Event tag and custom event trigger in an isolated workspace, preview it, and publish only those changes. Then verify a genuine paid booking appears once in GA4 Realtime/DebugView; do not create a test payment.
+- Google guidance supports sending events from a GTM container using a GA4 Event tag and matching trigger. [GTM event setup guide](https://support.google.com/tagmanager/answer/13034206)

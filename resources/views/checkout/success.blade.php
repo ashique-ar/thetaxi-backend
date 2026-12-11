@@ -832,13 +832,20 @@
             ($isFullPayment || $isAdvancePayment))
         <script>
             (() => {
-                if (typeof window.gtag !== 'function') return;
-
-                window.gtag('event', 'booking_confirmed', {
+                const bookingEvent = {
                     transaction_id: @json((string) $booking->id),
                     value: {{ $amountPaid }},
                     currency: @json((string) $bookingCurrencyCode)
-                });
+                };
+
+                @if (filter_var($settings['google_analytics_via_tag_manager'] ?? false, FILTER_VALIDATE_BOOLEAN) && !empty($settings['google_tag_manager_id']))
+                    window.dataLayer = window.dataLayer || [];
+                    window.dataLayer.push({ event: 'booking_confirmed', ...bookingEvent });
+                @else
+                    if (typeof window.gtag === 'function') {
+                        window.gtag('event', 'booking_confirmed', bookingEvent);
+                    }
+                @endif
             })();
         </script>
     @endif
