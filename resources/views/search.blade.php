@@ -1130,6 +1130,63 @@
             margin-top: 20px;
         }
 
+        @media (max-width: 767px) {
+            .search-page-layout .vehicle-results-grid {
+                --bs-gutter-x: 10px;
+                --bs-gutter-y: 12px;
+            }
+
+            .search-page-layout .vehicle-results-grid .vehicle-image-container {
+                height: clamp(118px, 34vw, 154px) !important;
+            }
+
+            .search-page-layout .vehicle-results-grid .vehicle-card-content {
+                gap: 5px !important;
+                padding: 9px 10px 10px !important;
+            }
+
+            .search-page-layout .vehicle-results-grid .vehicle-name {
+                margin: 0 !important;
+                font-size: clamp(14px, 3.8vw, 17px) !important;
+                line-height: 1.2 !important;
+                overflow-wrap: anywhere;
+            }
+
+            .search-page-layout .vehicle-results-grid .spec-item {
+                gap: 5px !important;
+                font-size: 10px !important;
+                line-height: 1.35 !important;
+            }
+
+            .search-page-layout .vehicle-results-grid .price-amount {
+                font-size: clamp(20px, 5.2vw, 24px) !important;
+                line-height: 1.1 !important;
+            }
+
+            .search-page-layout .vehicle-results-grid .vehicle-actions .btn {
+                min-height: 35px !important;
+                padding: 7px 8px !important;
+                font-size: 12px !important;
+                line-height: 1.2 !important;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .search-page-layout .vehicle-results-grid .vehicle-image-container {
+                height: 116px !important;
+            }
+
+            .search-page-layout .vehicle-results-grid .vehicle-card-content {
+                padding: 8px !important;
+            }
+
+            .search-page-layout .vehicle-results-grid .vehicle-actions .btn {
+                padding-right: 5px !important;
+                padding-left: 5px !important;
+                font-size: 11px !important;
+            }
+        }
+
         /* Sort dropdown mobile responsive */
         @media (max-width: 576px) {
             .vehicle-search-box {
