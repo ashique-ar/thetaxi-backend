@@ -382,6 +382,8 @@ class WebsiteSettingController extends Controller
                 'why_video_heading' => ['nullable', 'string', 'max:500'],
                 'why_section_description' => ['nullable', 'string', 'max:2000'],
                 'why_help_text' => ['nullable', 'string', 'max:500'],
+                'why_help_cta_text' => ['nullable', 'string', 'max:100'],
+                'why_help_cta_link' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._\\~:/?#@!$&()*+,;=%-]+)$~i'],
                 'review_provider' => ['nullable', 'in:tripadvisor,google,trustpilot,facebook,custom'],
                 'review_provider_name' => ['required_if:review_provider,custom', 'nullable', 'string', 'max:80'],
                 'review_provider_url' => ['nullable', 'url:http,https', 'max:2048'],

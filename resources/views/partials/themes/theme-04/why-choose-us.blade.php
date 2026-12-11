@@ -59,13 +59,17 @@
                         </div>
 
                         <div class="t4-proof__cta">
-                            <a class="t4-proof__button" href="{{ route('cms.index', ['contentType' => 'ride_now']) }}">
-                                <span>{{ $settings['vehicles_view_all_text'] ?? 'Browse our vehicles' }}</span>
-                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                            </a>
-                            <a class="t4-proof__text-link" href="{{ route('cms.index', ['contentType' => 'services']) }}">
-                                {{ $settings['services_view_all_text'] ?? 'Explore our services' }}
-                            </a>
+                            @if (filled($settings['why_banner_cta_primary_text'] ?? null))
+                                <a class="t4-proof__button" href="{{ $settings['why_banner_cta_primary_link'] ?? '/booking/search' }}">
+                                    <span>{{ $settings['why_banner_cta_primary_text'] }}</span>
+                                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                </a>
+                            @endif
+                            @if (filled($settings['why_banner_cta_secondary_text'] ?? null))
+                                <a class="t4-proof__text-link" href="{{ $settings['why_banner_cta_secondary_link'] ?? '/vehicles' }}">
+                                    {{ $settings['why_banner_cta_secondary_text'] }}
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -122,7 +126,9 @@
                             {{ $theme04Phone }}
                         </a>
                     @endif
-                    <a class="t4-proof__contact" href="{{ route('contact') }}">Request a callback <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    @if (filled($settings['why_help_cta_text'] ?? null))
+                        <a class="t4-proof__contact" href="{{ $settings['why_help_cta_link'] ?? '/contact' }}">{{ $settings['why_help_cta_text'] }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    @endif
                 </div>
             </div>
         </div>

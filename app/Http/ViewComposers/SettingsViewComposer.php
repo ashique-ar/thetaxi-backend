@@ -30,6 +30,7 @@ class SettingsViewComposer
             || !array_key_exists('defer_tracking_scripts', $cached)
             || !array_key_exists('why_video_image', $cached)
             || !array_key_exists('why_section_description', $cached)
+            || !array_key_exists('why_help_cta_text', $cached)
             || !array_key_exists('tripadvisor_review', $cached)
             || !array_key_exists('review_provider', $cached)
         )) {
@@ -275,6 +276,8 @@ class SettingsViewComposer
                     'why_section_title',
                     'why_section_description',
                     'why_help_text',
+                    'why_help_cta_text',
+                    'why_help_cta_link',
                     'review_provider',
                     'review_provider_name',
                     'review_provider_url',
