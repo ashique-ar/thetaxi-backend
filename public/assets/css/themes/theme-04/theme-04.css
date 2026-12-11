@@ -1446,7 +1446,8 @@ body.theme-theme-04 .t4-proof__actions {
     gap: 22px;
 }
 
-body.theme-theme-04 .t4-proof__review a {
+body.theme-theme-04 .t4-proof__review a,
+body.theme-theme-04 .t4-proof__review > div {
     display: flex;
     min-height: 74px;
     padding: 14px 16px;
@@ -1495,12 +1496,6 @@ body.theme-theme-04 .t4-proof__review-brand small {
     color: var(--t4-muted);
     font-size: 0.6875rem;
     font-weight: 600;
-}
-
-body.theme-theme-04 .t4-proof__review-stars {
-    width: auto;
-    max-width: 96px;
-    max-height: 16px;
 }
 
 body.theme-theme-04 .t4-proof__review i {

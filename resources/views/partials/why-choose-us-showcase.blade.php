@@ -14,12 +14,15 @@
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $whyShowcasePhone = $settings['company_phone'] ?? '';
     $whyShowcaseMediaType = $settings['why_media_type'] ?? 'image';
-    $whyShowcaseRatingLogo = $settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg';
-    $whyShowcaseRatingStars = $settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg';
-    $whyShowcaseRatingLogoUrl = s3_asset($whyShowcaseRatingLogo);
-    $whyShowcaseRatingStarsUrl = s3_asset($whyShowcaseRatingStars);
-    $whyShowcaseRatingLogoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($whyShowcaseRatingLogoUrl);
-    $whyShowcaseRatingStarsDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($whyShowcaseRatingStarsUrl);
+    $whyShowcaseProvider = in_array($settings['review_provider'] ?? 'tripadvisor', ['tripadvisor', 'google', 'trustpilot', 'facebook', 'custom'], true)
+        ? ($settings['review_provider'] ?? 'tripadvisor')
+        : 'tripadvisor';
+    $whyShowcaseProviderNames = ['tripadvisor' => 'Tripadvisor', 'google' => 'Google', 'trustpilot' => 'Trustpilot', 'facebook' => 'Facebook'];
+    $whyShowcaseProviderName = $whyShowcaseProvider === 'custom'
+        ? (trim((string) ($settings['review_provider_name'] ?? '')) ?: 'Reviews')
+        : $whyShowcaseProviderNames[$whyShowcaseProvider];
+    $whyShowcaseReviewRating = filled($settings['tripadvisor_review'] ?? null) ? $settings['tripadvisor_review'] : '4.5';
+    $whyShowcaseReviewUrl = $settings['review_provider_url'] ?? '';
 @endphp
 
 <section class="why-showcase" aria-labelledby="why-showcase-title">
@@ -35,17 +38,26 @@
                 @endif
             </div>
 
-            <a class="why-showcase__rating" href="https://www.tripadvisor.com/" aria-label="Tripadvisor rating {{ $settings['tripadvisor_review'] ?? '4.5' }} out of 5">
-                <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
+            @if (filled($whyShowcaseReviewUrl))
+                <a class="why-showcase__rating" href="{{ $whyShowcaseReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $whyShowcaseProviderName }} rating {{ $whyShowcaseReviewRating }} out of 5">
+            @else
+                <div class="why-showcase__rating" role="group" aria-label="{{ $whyShowcaseProviderName }} rating {{ $whyShowcaseReviewRating }} out of 5">
+            @endif
+                <strong>{{ $whyShowcaseReviewRating }}</strong>
                 <span class="why-showcase__rating-divider" aria-hidden="true"></span>
                 <span class="why-showcase__rating-copy">
                     <span class="why-showcase__rating-brand">
-                        <img src="{{ $whyShowcaseRatingLogoUrl }}" @if ($whyShowcaseRatingLogoDimensions) width="{{ $whyShowcaseRatingLogoDimensions['width'] }}" height="{{ $whyShowcaseRatingLogoDimensions['height'] }}" @endif alt="Tripadvisor">
-                        <img class="why-showcase__stars" src="{{ $whyShowcaseRatingStarsUrl }}" @if ($whyShowcaseRatingStarsDimensions) width="{{ $whyShowcaseRatingStarsDimensions['width'] }}" height="{{ $whyShowcaseRatingStarsDimensions['height'] }}" @endif alt="">
+                        @include('partials.review-provider-mark', [
+                            'provider' => $whyShowcaseProvider,
+                            'providerName' => $whyShowcaseProviderName,
+                            'customLogo' => $settings['review_provider_logo'] ?? '',
+                            'legacyTripadvisorLogo' => $settings['tripadvisor_logo'] ?? '',
+                            'rating' => $whyShowcaseReviewRating,
+                        ])
                     </span>
-                    <small>Verified traveler reviews</small>
+                    <small>Verified {{ $whyShowcaseProviderName }} reviews</small>
                 </span>
-            </a>
+            @if (filled($whyShowcaseReviewUrl))</a>@else</div>@endif
         </div>
 
         <div class="why-showcase__banner {{ $whyShowcaseMediaType === 'video' ? 'why-showcase__banner--video' : '' }}">

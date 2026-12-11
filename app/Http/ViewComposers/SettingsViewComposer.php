@@ -31,6 +31,7 @@ class SettingsViewComposer
             || !array_key_exists('why_video_image', $cached)
             || !array_key_exists('why_section_description', $cached)
             || !array_key_exists('tripadvisor_review', $cached)
+            || !array_key_exists('review_provider', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -274,6 +275,10 @@ class SettingsViewComposer
                     'why_section_title',
                     'why_section_description',
                     'why_help_text',
+                    'review_provider',
+                    'review_provider_name',
+                    'review_provider_url',
+                    'review_provider_logo',
                     'why_banner_badge',
                     'why_banner_heading',
                     'why_banner_cta_primary_text',

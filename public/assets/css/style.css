@@ -42171,6 +42171,85 @@ header.style-3.two .main-menu>ul>li.active>a i {
   max-height: 13px;
 }
 
+.review-provider-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #263247;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.review-provider-mark__image {
+  display: block;
+  width: auto;
+  max-width: 88px;
+  max-height: 18px;
+  object-fit: contain;
+}
+
+.review-provider-mark--google {
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  letter-spacing: -0.04em;
+}
+
+.review-provider-mark__google-g {
+  color: #4285f4;
+  font-size: 16px;
+}
+
+.review-provider-mark--trustpilot {
+  color: #191919;
+}
+
+.review-provider-mark__trustpilot-star {
+  color: #00b67a;
+  font-size: 16px;
+}
+
+.review-provider-mark__facebook-f {
+  display: inline-grid;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  background: #1877f2;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  line-height: 17px;
+  text-align: center;
+}
+
+.review-provider-stars {
+  position: relative;
+  display: inline-block;
+  color: #00a680;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.review-provider-stars__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  color: currentColor;
+  white-space: nowrap;
+}
+
+.review-provider-stars--google,
+.review-provider-stars--facebook {
+  color: #f5a623;
+}
+
+.review-provider-stars--trustpilot {
+  color: #00b67a;
+}
+
 .why-showcase__rating-copy small {
   color: #687386;
   font-size: 9px;

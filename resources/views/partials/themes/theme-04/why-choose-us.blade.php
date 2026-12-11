@@ -10,10 +10,15 @@
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $theme04Phone = $settings['company_phone'] ?? '';
     $theme04MediaType = $settings['why_media_type'] ?? 'image';
-    $theme04RatingLogoUrl = s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg');
-    $theme04RatingStarsUrl = s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg');
-    $theme04RatingLogoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($theme04RatingLogoUrl);
-    $theme04RatingStarsDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($theme04RatingStarsUrl);
+    $theme04Provider = in_array($settings['review_provider'] ?? 'tripadvisor', ['tripadvisor', 'google', 'trustpilot', 'facebook', 'custom'], true)
+        ? ($settings['review_provider'] ?? 'tripadvisor')
+        : 'tripadvisor';
+    $theme04ProviderNames = ['tripadvisor' => 'Tripadvisor', 'google' => 'Google', 'trustpilot' => 'Trustpilot', 'facebook' => 'Facebook'];
+    $theme04ProviderName = $theme04Provider === 'custom'
+        ? (trim((string) ($settings['review_provider_name'] ?? '')) ?: 'Reviews')
+        : $theme04ProviderNames[$theme04Provider];
+    $theme04ReviewRating = filled($settings['tripadvisor_review'] ?? null) ? $settings['tripadvisor_review'] : '4.5';
+    $theme04ReviewUrl = $settings['review_provider_url'] ?? '';
 @endphp
 
 <section class="t4-proof" aria-labelledby="t4-proof-title">
@@ -29,17 +34,28 @@
 
                     <div class="t4-proof__actions">
                         <div class="t4-proof__review">
-                            <a href="https://www.tripadvisor.com/" aria-label="Tripadvisor rating {{ $settings['tripadvisor_review'] ?? '4.5' }} out of 5">
-                                <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
+                            @if (filled($theme04ReviewUrl))
+                                <a href="{{ $theme04ReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $theme04ProviderName }} rating {{ $theme04ReviewRating }} out of 5">
+                            @else
+                                <div role="group" aria-label="{{ $theme04ProviderName }} rating {{ $theme04ReviewRating }} out of 5">
+                            @endif
+                                <strong>{{ $theme04ReviewRating }}</strong>
                                 <span class="t4-proof__review-details">
                                     <span class="t4-proof__review-brand">
-                                        <img src="{{ $theme04RatingLogoUrl }}" @if ($theme04RatingLogoDimensions) width="{{ $theme04RatingLogoDimensions['width'] }}" height="{{ $theme04RatingLogoDimensions['height'] }}" @endif alt="Tripadvisor">
-                                        <small>Traveler reviews</small>
+                                        @include('partials.review-provider-mark', [
+                                            'provider' => $theme04Provider,
+                                            'providerName' => $theme04ProviderName,
+                                            'customLogo' => $settings['review_provider_logo'] ?? '',
+                                            'legacyTripadvisorLogo' => $settings['tripadvisor_logo'] ?? '',
+                                            'rating' => $theme04ReviewRating,
+                                        ])
+                                        <small>{{ $theme04ProviderName }} reviews</small>
                                     </span>
-                                    <img class="t4-proof__review-stars" src="{{ $theme04RatingStarsUrl }}" @if ($theme04RatingStarsDimensions) width="{{ $theme04RatingStarsDimensions['width'] }}" height="{{ $theme04RatingStarsDimensions['height'] }}" @endif alt="">
                                 </span>
-                                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-                            </a>
+                                @if (filled($theme04ReviewUrl))
+                                    <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                                @endif
+                            @if (filled($theme04ReviewUrl))</a>@else</div>@endif
                         </div>
 
                         <div class="t4-proof__cta">
