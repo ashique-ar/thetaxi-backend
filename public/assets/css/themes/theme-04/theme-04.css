@@ -657,20 +657,7 @@ body.theme-theme-04 .t4-booking-panel__inner {
  * Keep that first live section clear of the desk without adding placeholder
  * wrappers or coupling independently managed sections to one another.
  */
-body.theme-theme-04.theme-page-home .t4-booking-panel+:where(
-    .t4-partners,
-    .t4-fleet,
-    .home-cms-section,
-    .home-vehicle-section,
-    .t4-services,
-    .t4-destinations,
-    .t4-activities,
-    .t4-offers,
-    .t4-proof,
-    .t4-testimonials,
-    .t4-stories,
-    .t4-faq
-) {
+body.theme-theme-04.theme-page-home .homepage-section-order-item[data-homepage-section="booking"] + .homepage-section-order-item > :first-child {
     padding-top: 54px;
 }
 

@@ -7,7 +7,14 @@
         'package_id' => $section['package_id'] ?? null,
     ])) . '#home-booking';
 @endphp
-<section class="home-vehicle-section" aria-labelledby="home-vehicle-title-{{ $sectionIndex }}" data-vehicle-section>
+@php
+    $vehicleStyles = $settings['homepage_vehicle_section_styles'] ?? [];
+    $vehicleStyles = is_string($vehicleStyles) ? json_decode($vehicleStyles, true) : $vehicleStyles;
+    $theme04VehicleStyle = is_array($vehicleStyles) ? ($vehicleStyles['theme-04'] ?? 'dark') : 'dark';
+    $theme04VehicleStyle = in_array($theme04VehicleStyle, ['light', 'dark'], true) ? $theme04VehicleStyle : 'dark';
+    $theme04VehicleSection = get_active_theme() === 'theme-04';
+@endphp
+<section class="home-vehicle-section{{ $theme04VehicleSection ? ' home-vehicle-section--theme-04 home-vehicle-section--' . $theme04VehicleStyle : '' }}" aria-labelledby="home-vehicle-title-{{ $sectionIndex }}" data-vehicle-section>
     <div class="container">
         <div class="home-vehicle-section__head">
             <div>
