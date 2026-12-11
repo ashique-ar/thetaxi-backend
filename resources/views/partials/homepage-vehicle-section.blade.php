@@ -1,3 +1,6 @@
+@if (get_active_theme() === 'theme-04')
+    @include('partials.themes.theme-04.homepage-vehicle-section', ['section' => $section, 'sectionIndex' => $sectionIndex])
+@else
 @php
     $categories = collect($section['vehicles'])->map(fn ($vehicle) => data_get($vehicle, 'category.name.name'))
         ->filter()->unique()->values();
@@ -7,14 +10,7 @@
         'package_id' => $section['package_id'] ?? null,
     ])) . '#home-booking';
 @endphp
-@php
-    $vehicleStyles = $settings['homepage_vehicle_section_styles'] ?? [];
-    $vehicleStyles = is_string($vehicleStyles) ? json_decode($vehicleStyles, true) : $vehicleStyles;
-    $theme04VehicleStyle = is_array($vehicleStyles) ? ($vehicleStyles['theme-04'] ?? 'dark') : 'dark';
-    $theme04VehicleStyle = in_array($theme04VehicleStyle, ['light', 'dark'], true) ? $theme04VehicleStyle : 'dark';
-    $theme04VehicleSection = get_active_theme() === 'theme-04';
-@endphp
-<section class="home-vehicle-section{{ $theme04VehicleSection ? ' home-vehicle-section--theme-04 home-vehicle-section--' . $theme04VehicleStyle : '' }}" aria-labelledby="home-vehicle-title-{{ $sectionIndex }}" data-vehicle-section>
+<section class="home-vehicle-section" aria-labelledby="home-vehicle-title-{{ $sectionIndex }}" data-vehicle-section>
     <div class="container">
         <div class="home-vehicle-section__head">
             <div>
@@ -41,8 +37,6 @@
                 <article class="home-vehicle-section__card" data-category="{{ data_get($vehicle, 'category.name.name', '') }}">
                     @if (($christmasEffectsEnabled ?? false) && get_active_theme() === 'default')
                         @include('partials.seasonal-accent', ['type' => 't1-card'])
-                    @elseif (($christmasEffectsEnabled ?? false) && get_active_theme() === 'theme-04')
-                        @include('partials.seasonal-accent', ['type' => 't4-card'])
                     @endif
                     <a href="{{ $bookingUrl }}" aria-label="Search {{ $vehicle['name'] }}">
                         <img src="{{ $thumbnailUrl }}" @if ($thumbnailDimensions) width="{{ $thumbnailDimensions['width'] }}" height="{{ $thumbnailDimensions['height'] }}" @endif alt="{{ $vehicle['name'] }}" loading="lazy">
@@ -67,3 +61,4 @@
         </div>
     </div>
 </section>
+@endif
