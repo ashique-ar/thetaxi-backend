@@ -69,12 +69,13 @@ it('keeps light carousel copy on the right of the unchanged booking desk', funct
         ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__copy')
         ->toContain('margin: 0 0 0 auto;')
         ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__frame')
-        ->toContain('clip-path: polygon(')
-        ->toContain('filter: blur(20px);')
-        ->toContain('text-shadow: none;')
+        ->toContain('box-decoration-break: clone;')
+        ->toContain('shared-hero-text-surface')
         ->toContain('width: min(700px, 86%);')
         ->toContain('font-size: clamp(2rem, 5.2vw, 3rem);')
         ->toContain('background: transparent;')
+        ->and($this->hero)
+        ->toContain("'textSurface' => true")
         ->and($this->booking)
         ->toContain("@include('components.booking-form',");
 });
