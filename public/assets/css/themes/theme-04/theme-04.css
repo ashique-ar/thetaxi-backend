@@ -565,7 +565,7 @@ body.theme-theme-04 .t4-hero__copy .shared-hero-eyebrow__dot {
 body.theme-theme-04 .t4-hero__copy :where(h1, h2) {
     max-width: 580px;
     margin: 0 0 18px;
-    font-size: clamp(2.2rem, 4.1vw, 3.8rem);
+    font-size: clamp(2.2rem, 4.1vw, 2.8rem);
     font-weight: 900;
     letter-spacing: -0.03em;
     line-height: 1.08;
@@ -2796,7 +2796,7 @@ body.theme-theme-04 .t4-error-page__card p {
 
     body.theme-theme-04 .t4-hero__copy :where(h1, h2) {
         margin-bottom: 10px;
-        font-size: clamp(1.75rem, 7.5vw, 2.5rem);
+        font-size: clamp(1.75rem, 7.5vw, 2rem);
     }
 
     body.theme-theme-04 .t4-hero__copy .shared-hero-description {
@@ -3101,7 +3101,7 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
 }
 @media (max-width: 991px) and (max-height: 500px) {
     body.theme-theme-04 { --t4-hero-height: 460px; }
-    body.theme-theme-04 .t4-hero__copy :where(h1, h2) { font-size: clamp(2rem, 5vw, 2.7rem); }
+    body.theme-theme-04 .t4-hero__copy :where(h1, h2) { font-size: clamp(2rem, 5vw, 2.0rem); }
 }
 @media (max-width: 991px) {
     body.theme-theme-04 .t4-hero--light .t4-hero__copy {
