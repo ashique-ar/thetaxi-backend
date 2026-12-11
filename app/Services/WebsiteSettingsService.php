@@ -376,9 +376,13 @@ class WebsiteSettingsService
             'why_section_title',
             'why_section_description',
             'why_feature_1',
+            'why_feature_description_1',
             'why_feature_2',
+            'why_feature_description_2',
             'why_feature_3',
+            'why_feature_description_3',
             'why_feature_4',
+            'why_feature_description_4',
             'why_feature_icon_1',
             'why_feature_icon_2',
             'why_feature_icon_3',
@@ -509,9 +513,13 @@ class WebsiteSettingsService
             'why_video_url' => 'https://www.youtube.com/watch?v=u31qwQUeGuM',
             'tripadvisor_review' => '4.5',
             'why_feature_1' => 'Local expertise and curated trips',
+            'why_feature_description_1' => '',
             'why_feature_2' => '24/7 booking support',
+            'why_feature_description_2' => '',
             'why_feature_3' => 'Licensed, professional drivers',
+            'why_feature_description_3' => '',
             'why_feature_4' => 'Comfortable, reliable journeys',
+            'why_feature_description_4' => '',
         ];
         foreach ($defaults as $key => $default) {
             $settings[$key] ??= $default;

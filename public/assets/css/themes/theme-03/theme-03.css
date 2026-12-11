@@ -2912,10 +2912,21 @@ body.theme-theme-03 .t3-proof__ledger li > img {
     object-fit: contain;
 }
 
+body.theme-theme-03 .t3-proof__ledger li > div {
+    min-width: 0;
+}
+
 body.theme-theme-03 .t3-proof__ledger h3 {
     margin: 0;
     font-size: clamp(1.3rem, 2vw, 2rem);
     line-height: 1.05;
+}
+
+body.theme-theme-03 .t3-proof__ledger li > div > p {
+    margin: 8px 0 0;
+    color: var(--t3-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
 }
 
 body.theme-theme-03 .t3-proof__contact.contact-area {

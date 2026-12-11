@@ -303,6 +303,7 @@ document.addEventListener('click', function (event) {
                             alt="{{ $settings['why_feature_title_1'] ?? 'Destination coverage' }}">
                     </div>
                     <h5>{{ $settings['why_feature_1'] ?? 'Local expertise and curated trips' }}</h5>
+                    @if (filled($settings['why_feature_description_1'] ?? null))<p>{{ $settings['why_feature_description_1'] }}</p>@endif
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 wow animate fadeInUp" data-wow-delay="400ms"
@@ -313,6 +314,7 @@ document.addEventListener('click', function (event) {
                             alt="{{ $settings['why_feature_title_2'] ?? 'Reliable service' }}">
                     </div>
                     <h5>{{ $settings['why_feature_2'] ?? '24/7 booking support' }}</h5>
+                    @if (filled($settings['why_feature_description_2'] ?? null))<p>{{ $settings['why_feature_description_2'] }}</p>@endif
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 wow animate fadeInUp" data-wow-delay="600ms"
@@ -323,6 +325,7 @@ document.addEventListener('click', function (event) {
                             alt="{{ $settings['why_feature_title_3'] ?? 'Professional drivers' }}">
                     </div>
                     <h5>{{ $settings['why_feature_3'] ?? 'Licensed, professional drivers' }}</h5>
+                    @if (filled($settings['why_feature_description_3'] ?? null))<p>{{ $settings['why_feature_description_3'] }}</p>@endif
                 </div>
             </div>
             <div class="col-lg-3 col-md-4 col-sm-6 wow animate fadeInUp" data-wow-delay="800ms"
@@ -333,6 +336,7 @@ document.addEventListener('click', function (event) {
                             alt="{{ $settings['why_feature_title_4'] ?? 'Comfortable journeys' }}">
                     </div>
                     <h5>{{ $settings['why_feature_4'] ?? 'Comfortable, reliable journeys' }}</h5>
+                    @if (filled($settings['why_feature_description_4'] ?? null))<p>{{ $settings['why_feature_description_4'] }}</p>@endif
                 </div>
             </div>
         </div>

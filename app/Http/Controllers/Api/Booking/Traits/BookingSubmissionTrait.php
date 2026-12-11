@@ -7,6 +7,7 @@ use App\Http\Resources\Booking\BookingFlowResource;
 use App\Mail\QuotationRequestMail;
 use App\Models\Booking\Booking;
 use App\Models\Booking\BookingActivity;
+use App\Models\Customer;
 use App\Models\User;
 use App\Services\PendingPaymentManager;
 use App\Services\Sms\SmsAutomationService;
@@ -125,7 +126,9 @@ trait BookingSubmissionTrait
             $params['to_time'] = $params['to_time'] ?? ($params['from_time'] ?? null);
         }
 
-        Validator::make($params, $rules)->validate();
+        $validator = Validator::make($params, $rules);
+        $this->addBookingContactValidationErrors($validator, $params);
+        $validator->validate();
 
         $booking = $this->bookingFlowService->submitBookingForApproval($params);
 
@@ -243,7 +246,9 @@ trait BookingSubmissionTrait
             $params['to_time'] = $params['to_time'] ?? ($params['from_time'] ?? null);
         }
 
-        Validator::make($params, $rules)->validate();
+        $validator = Validator::make($params, $rules);
+        $this->addBookingContactValidationErrors($validator, $params);
+        $validator->validate();
 
         // This endpoint is only ever hit by staff confirming a booking directly in the
         // admin portal (the corporate self-service portal and the public website create
@@ -428,6 +433,40 @@ trait BookingSubmissionTrait
                 'message' => 'Failed to update booking',
                 'error' => $e->getMessage(),
             ], 500);
+        }
+    }
+
+    /** Ensure every newly submitted booking has both customer contact methods. */
+    private function addBookingContactValidationErrors($validator, array $params): void
+    {
+        $email = null;
+        $phone = null;
+
+        if (is_array($params['corporate_contact'] ?? null)) {
+            $email = $params['corporate_contact']['email'] ?? null;
+            $phone = $params['corporate_contact']['phone'] ?? null;
+        }
+
+        if ((! is_string($email) || trim($email) === '') && ! empty($params['customer_id'])) {
+            $customer = Customer::query()->with('user')->find($params['customer_id']);
+            $email = $customer?->user?->email;
+            $phone = $phone ?: $customer?->user?->phone;
+        }
+
+        if ((! is_string($email) || trim($email) === '' || ! is_string($phone) || trim($phone) === '')
+            && filter_var($params['is_corporate_booking'] ?? false, FILTER_VALIDATE_BOOL)
+            && ! empty($params['employee_id'])) {
+            $employee = User::query()->find($params['employee_id']);
+            $email = $email ?: $employee?->email;
+            $phone = $phone ?: $employee?->phone;
+        }
+
+        if (! is_string($email) || trim($email) === '') {
+            $validator->errors()->add('customer_email', 'A customer email address is required before creating a booking.');
+        }
+
+        if (! is_string($phone) || trim($phone) === '') {
+            $validator->errors()->add('customer_phone', 'A customer phone number is required before creating a booking.');
         }
     }
 

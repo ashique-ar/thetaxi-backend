@@ -2,18 +2,22 @@
     $proofs = [
         [
             'label' => $settings['why_feature_1'] ?? 'Local expertise and curated trips',
+            'description' => $settings['why_feature_description_1'] ?? '',
             'icon' => $settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg',
         ],
         [
             'label' => $settings['why_feature_2'] ?? '24/7 booking support',
+            'description' => $settings['why_feature_description_2'] ?? '',
             'icon' => $settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg',
         ],
         [
             'label' => $settings['why_feature_3'] ?? 'Licensed, professional drivers',
+            'description' => $settings['why_feature_description_3'] ?? '',
             'icon' => $settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg',
         ],
         [
             'label' => $settings['why_feature_4'] ?? 'Comfortable, reliable journeys',
+            'description' => $settings['why_feature_description_4'] ?? '',
             'icon' => $settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg',
         ],
     ];
@@ -70,7 +74,10 @@
                         <li>
                             <span aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                             <img src="{{ s3_asset($proof['icon']) }}" alt="" loading="lazy">
-                            <h3>{{ $proof['label'] }}</h3>
+                            <div>
+                                <h3>{{ $proof['label'] }}</h3>
+                                @if (filled($proof['description']))<p>{{ $proof['description'] }}</p>@endif
+                            </div>
                         </li>
                     @endforeach
                 </ol>
