@@ -826,3 +826,9 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Ran the established `php8.5 artisan optimize:clear --except=cache` and `php8.5 artisan optimize` commands successfully.
 - The live homepage returns `200`, and its footer CTA image now has `loading="lazy"`, `decoding="async"`, and width/height dimensions. The current default WebP asset has no responsive `srcset`; configured uploads use generated variants when available.
 - Privacy, terms, contact, and self-drive legacy paths still redirect to their live pages. `/services/4x4-suv-rentals` remains `404` pending approval for its exact live-page target. A new PageSpeed or field-data result is not available yet, so no Core Web Vitals improvement is claimed.
+
+## Footer image lookup follow-up (2026-12-11)
+
+- Follow-up review found the default local footer artwork did not need a responsive-media lookup. Shared Theme 04 now calls the media-variant service only for non-local configured sources; local defaults use their dimensions and lazy loading without that lookup. The change is commit `6f2c577b` and was released by a manual fast-forward pull.
+- Laravel optimization caches rebuilt successfully. The live homepage still returns `200`; the footer image renders with `loading="lazy"`, `decoding="async"`, and intrinsic dimensions. The default local asset has no `srcset`; uploaded images get responsive variants when the media library has them.
+- Five direct-origin requests after release returned `200`, TTFB 0.93–1.10 s and total time 1.17–1.29 s. The preceding five-request sample was 1.01–1.29 s TTFB and 1.25–1.50 s total. These small samples are noisy and do not prove the template change caused a gain. No fresh PageSpeed or CrUX measurement is available.
