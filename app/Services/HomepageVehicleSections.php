@@ -84,6 +84,8 @@ class HomepageVehicleSections
                 'title' => trim((string) ($section['title'] ?? '')) ?: $service->name,
                 'eyebrow' => trim((string) ($section['eyebrow'] ?? '')),
                 'description' => trim((string) ($section['description'] ?? '')),
+                'style' => in_array($section['style'] ?? null, ['light', 'dark'], true) ? $section['style'] : 'dark',
+                'view_all_text' => trim((string) ($section['view_all_text'] ?? '')),
                 'service_type' => $service->code,
                 'duration_days' => $days,
                 'package_id' => $section['package_id'] ?? null,

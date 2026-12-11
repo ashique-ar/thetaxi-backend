@@ -1,19 +1,18 @@
-@php($textSurface = $textSurface ?? false)
 @if (!empty($slide['eyebrow']))
     <span class="shared-hero-eyebrow"><span class="shared-hero-eyebrow__dot" aria-hidden="true"></span>{{ $slide['eyebrow'] }}</span>
 @endif
 @if ($slide['heading'] !== '')
     @if ($index === 0)
-        <h1 class="shared-hero-heading">@if ($textSurface)<span class="shared-hero-text-surface">@endif{{ $slide['heading'] }}@if ($textSurface)</span>@endif</h1>
+        <h1 class="shared-hero-heading">{{ $slide['heading'] }}</h1>
     @else
-        <h2 class="shared-hero-heading">@if ($textSurface)<span class="shared-hero-text-surface">@endif{{ $slide['heading'] }}@if ($textSurface)</span>@endif</h2>
+        <h2 class="shared-hero-heading">{{ $slide['heading'] }}</h2>
     @endif
 @endif
 @if ($slide['subheading'] !== '')
-    <p class="shared-hero-description">@if ($textSurface)<span class="shared-hero-text-surface">@endif{{ $slide['subheading'] }}@if ($textSurface)</span>@endif</p>
+    <p class="shared-hero-description">{{ $slide['subheading'] }}</p>
 @endif
 @if (empty($hideBarMeta) && $slide['caption'] !== '')
-    <small class="shared-hero-caption">@if ($textSurface)<span class="shared-hero-text-surface">@endif{{ $slide['caption'] }}@if ($textSurface)</span>@endif</small>
+    <small class="shared-hero-caption">{{ $slide['caption'] }}</small>
 @endif
 @if (($slide['ctaText'] ?? '') !== '')
     <div class="shared-hero-actions">

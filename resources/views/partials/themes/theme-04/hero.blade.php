@@ -30,7 +30,7 @@
                         @include('partials.hero-media', compact('slide', 'index'))
                         <div class="container t4-hero__frame">
                             <div class="t4-hero__copy">
-                                @include('partials.hero-copy', ['slide' => $slide, 'index' => $index, 'hideBarMeta' => $slideCount > 1, 'textSurface' => true])
+                                @include('partials.hero-copy', ['slide' => $slide, 'index' => $index, 'hideBarMeta' => $slideCount > 1])
                             </div>
                         </div>
                     </div>
