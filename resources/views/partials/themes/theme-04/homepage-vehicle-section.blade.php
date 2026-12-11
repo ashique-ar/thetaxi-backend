@@ -2,12 +2,25 @@
     $categories = collect($section['vehicles'])
         ->map(fn ($vehicle) => data_get($vehicle, 'category.name.name'))
         ->filter()->unique()->values();
-    $bookingUrlFor = static fn (string $serviceType, ?string $packageId = null) => route('home', array_filter([
-        'service_type' => $serviceType,
+    $searchStartDate = now()->addDay()->startOfDay();
+    $searchEndDate = $searchStartDate->copy()->addDays(max(1, (int) $section['duration_days']) - 1);
+    $vehicleSearchUrl = route('booking.search', array_filter([
+        'service_type' => $section['service_type'],
+        'package_id' => $section['package_id'] ?? null,
+        'service_package_id' => $section['package_id'] ?? null,
         'duration_days' => $section['duration_days'],
-        'package_id' => $packageId,
-    ])) . '#home-booking';
-    $bookingUrl = $bookingUrlFor($section['service_type'], $section['package_id'] ?? null);
+        'date' => $searchStartDate->toDateString(),
+        'pickup_date' => $searchStartDate->toDateString(),
+        'from_date' => $searchStartDate->toDateString(),
+        'dropoff_date' => $searchEndDate->toDateString(),
+        'to_date' => $searchEndDate->toDateString(),
+        'return_date' => $searchEndDate->toDateString(),
+        'time' => '09:00',
+        'pickup_time' => '09:00',
+        'from_time' => '09:00',
+        'dropoff_time' => '18:00',
+        'to_time' => '18:00',
+    ]));
     $style = in_array($section['style'] ?? null, ['light', 'dark'], true) ? $section['style'] : 'dark';
 @endphp
 
@@ -116,7 +129,7 @@
 
         <footer class="t4-home-fleet__footer">
             <p><span aria-hidden="true"></span> Showing <strong data-fleet-count aria-live="polite">{{ count($section['vehicles']) }}</strong> featured {{ \Illuminate\Support\Str::plural('model', count($section['vehicles'])) }}</p>
-            <a href="{{ $bookingUrl }}" data-fleet-explore>{{ filled($section['view_all_text'] ?? null) ? $section['view_all_text'] : 'View all vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            <a href="{{ $vehicleSearchUrl }}" data-fleet-explore>{{ filled($section['view_all_text'] ?? null) ? $section['view_all_text'] : 'View all vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
         </footer>
     </div>
 </section>
