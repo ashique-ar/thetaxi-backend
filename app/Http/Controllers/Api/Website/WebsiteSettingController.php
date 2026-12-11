@@ -563,6 +563,7 @@ class WebsiteSettingController extends Controller
                 'sections.*.package_hours' => 'nullable|integer|min:0|max:720',
                 'sections.*.estimated_distance_km' => 'nullable|integer|min:0|max:5000',
                 'sections.*.limit' => 'required|integer|min:1|max:24',
+                'sections.*.sort_order' => 'nullable|in:price_asc,price_desc,name_asc,name_desc',
             ]);
             if ($sectionValidator->fails()) {
                 return response()->json(['status' => 'error', 'message' => 'Invalid vehicle sections', 'errors' => $sectionValidator->errors()], 422);

@@ -43,6 +43,9 @@ class HomepageVehicleSections
             }
 
             $days = max(1, min(60, (int) ($section['duration_days'] ?? 1)));
+            $sortOrder = in_array($section['sort_order'] ?? '', ['price_asc', 'price_desc', 'name_asc', 'name_desc'], true)
+                ? $section['sort_order']
+                : 'price_asc';
             $params = [
                 'service_type' => $service->code,
                 'duration_days' => $days,
@@ -53,12 +56,28 @@ class HomepageVehicleSections
                 'to_date' => $today->copy()->addDays($days)->toDateString(),
                 'to_time' => '09:00',
                 'limit' => max(1, min(24, (int) ($section['limit'] ?? 8))),
+                'sort_order' => $sortOrder,
             ];
             $cacheKey = InstallationCacheKey::make('homepage_vehicles_' . sha1(json_encode($params)));
             $result = Cache::remember($cacheKey, now()->addMinutes(2), fn () => $this->vehicles->getFeaturedVehicles($params));
             $vehicles = array_values(array_filter($result['data'], fn ($vehicle) =>
                 $service->is_inquiry || (float) data_get($vehicle, 'pricing_info.total_amount', 0) > 0
             ));
+            usort($vehicles, static function (array $left, array $right) use ($sortOrder): int {
+                $comparison = match ($sortOrder) {
+                    'price_desc' => (float) data_get($right, 'pricing_info.total_amount', 0) <=> (float) data_get($left, 'pricing_info.total_amount', 0),
+                    'name_asc', 'name_desc' => strnatcasecmp((string) ($left['name'] ?? ''), (string) ($right['name'] ?? '')),
+                    default => (float) data_get($left, 'pricing_info.total_amount', 0) <=> (float) data_get($right, 'pricing_info.total_amount', 0),
+                };
+
+                if ($sortOrder === 'name_desc') {
+                    $comparison *= -1;
+                }
+
+                return $comparison !== 0
+                    ? $comparison
+                    : strnatcasecmp((string) ($left['name'] ?? ''), (string) ($right['name'] ?? ''));
+            });
             if (!$vehicles) {
                 continue;
             }
