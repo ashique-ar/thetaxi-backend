@@ -14,7 +14,15 @@
 {{-- Theme-aware Hero Section --}}
 @include(theme_partial('hero'))
 
+@php
+    $homepageOrder = $settings['homepage_section_order'] ?? [];
+    $homepageOrder = is_string($homepageOrder) ? json_decode($homepageOrder, true) : $homepageOrder;
+    $homepageOrder = is_array($homepageOrder) ? array_values(array_filter($homepageOrder, 'is_string')) : [];
+@endphp
+<div id="homepage-section-stack" data-homepage-section-order="{{ e(json_encode($homepageOrder)) }}">
+
 <!-- Booking Form Section (Separate from Hero) -->
+<div class="homepage-section-order-item" data-homepage-section="booking">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.booking-form')
 @elseif (is_theme('theme-04'))
@@ -105,10 +113,12 @@
 @if (!empty($settings['hero_booking_note']))
     <p class="container shared-booking-note">{{ $settings['hero_booking_note'] }}</p>
 @endif
+</div>
 @php
     $managedCmsLayouts = collect($cmsSections['sections'] ?? [])->pluck('layout');
 @endphp
 
+<div class="homepage-section-order-item" data-homepage-section="partners">
 @if (isset($partners) && $partners->count() > 0 && !$managedCmsLayouts->contains('logos'))
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.partner-register')
@@ -139,15 +149,19 @@
 @endif
 @endif
 <!-- home4 partner area Section End-->
+</div>
 
 @if ($cmsSections['managed'])
     @foreach ($cmsSections['sections'] as $section)
         @if ($section['placement'] === 'before_fleet')
+            <div class="homepage-section-order-item" data-homepage-section="{{ $section['order_key'] }}">
             @include('partials.homepage-cms-section', ['section' => $section, 'sectionIndex' => 'before-' . $loop->index])
+            </div>
         @endif
     @endforeach
 @else
 @if ($inspirations->count() > 0)
+<div class="homepage-section-order-item" data-homepage-section="services">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.services')
 @elseif (is_theme('theme-04'))
@@ -158,9 +172,11 @@
     :showDuration="false" :showRating="false" :viewAllText="$settings['services_view_all_text'] ?? 'View All Services'" sectionId="services-section"
     :limit="6" customTemplate="blog-card2" />
 @endif
+</div>
 @endif
 
 @if ($destinations->count() > 0)
+<div class="homepage-section-order-item" data-homepage-section="destinations">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.destinations')
 @elseif (is_theme('theme-04'))
@@ -171,9 +187,11 @@
     :showDuration="false" :showRating="true" :viewAllText="$settings['destinations_view_all_text'] ?? 'View All Destinations'" sectionId="destinations-section"
     :limit="6" :fallbackImage="$settings['fallback_destination_image'] ?? null" />
 @endif
+</div>
 @endif
 
 @if ($packages->count() > 0)
+<div class="homepage-section-order-item" data-homepage-section="packages">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.packages')
 @elseif (is_theme('theme-04'))
@@ -184,21 +202,27 @@
     :showDuration="true" :showRating="true" :viewAllText="$settings['packages_view_all_text'] ?? 'View All Activities'" sectionId="things-to-do-section"
     :limit="6" :fallbackImage="$settings['fallback_package_image'] ?? null" />
 @endif
+</div>
 @endif
 
 @endif
 
 @foreach ($vehicleSections as $section)
+    <div class="homepage-section-order-item" data-homepage-section="{{ $section['order_key'] }}">
     @include('partials.homepage-vehicle-section', ['section' => $section, 'sectionIndex' => $loop->index])
+    </div>
 @endforeach
 @if ($cmsSections['managed'])
     @foreach ($cmsSections['sections'] as $section)
         @if ($section['placement'] === 'after_fleet')
+            <div class="homepage-section-order-item" data-homepage-section="{{ $section['order_key'] }}">
             @include('partials.homepage-cms-section', ['section' => $section, 'sectionIndex' => 'after-' . $loop->index])
+            </div>
         @endif
     @endforeach
 @endif
 @if (count($vehicleSections))
+@push('scripts')
 <script>
 document.addEventListener('click', function (event) {
     const button = event.target.closest('[data-vehicle-category]');
@@ -214,6 +238,7 @@ document.addEventListener('click', function (event) {
     });
 });
 </script>
+@endpush
 @endif
 
 @php
@@ -226,6 +251,7 @@ document.addEventListener('click', function (event) {
         ->values();
 @endphp
 @if ($offerSlides->isNotEmpty())
+<div class="homepage-section-order-item" data-homepage-section="offers">
 @if (filled($settings['promotional_section_description'] ?? null))
 <div class="homepage-offer-copy container">
     <p>{{ $settings['promotional_section_description'] }}</p>
@@ -265,7 +291,9 @@ document.addEventListener('click', function (event) {
 <!-- home4 Offer Slider Section Start-->
 
 <!-- home4 Offer Slider Section End-->
+</div>
 
+<div class="homepage-section-order-item" data-homepage-section="why">
 @if (!$managedCmsLayouts->contains('features'))
     @if (is_theme('theme-03'))
         @include('partials.themes.theme-03.why-choose-us')
@@ -275,8 +303,10 @@ document.addEventListener('click', function (event) {
         @include('partials.why-choose-us-showcase')
     @endif
 @endif
+</div>
 <!-- home4 Testimonial Section Start-->
 @if ($testimonials && $testimonials->count() > 0 && !$managedCmsLayouts->contains('testimonials'))
+<div class="homepage-section-order-item" data-homepage-section="testimonials">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.testimonials')
 @elseif (is_theme('theme-04'))
@@ -400,7 +430,9 @@ document.addEventListener('click', function (event) {
 @endif
 @endif
 <!-- home4 Testimonial Section End-->
+</div>
 @if ($blogs->count() > 0)
+<div class="homepage-section-order-item" data-homepage-section="stories">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.blog-editorial')
 @elseif (is_theme('theme-04'))
@@ -412,9 +444,11 @@ document.addEventListener('click', function (event) {
     :limit="3" customTemplate="blog-card2" />
 @endif
 @endif
+</div>
 
 <!-- home4 faq Section Start-->
 @if ($faqs->count() > 0)
+<div class="homepage-section-order-item" data-homepage-section="faqs">
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.faq')
 @elseif (is_theme('theme-04'))
@@ -472,6 +506,27 @@ document.addEventListener('click', function (event) {
 @endif
 @endif
 <!-- home4 faq Section End-->
+</div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const stack = document.getElementById('homepage-section-stack');
+    if (!stack) return;
+    let order = [];
+    try { order = JSON.parse(stack.dataset.homepageSectionOrder || '[]'); } catch (_) { order = []; }
+    if (!Array.isArray(order) || !order.length) return;
+    const positions = new Map(order.map((key, index) => [key, index]));
+    const sections = Array.from(stack.querySelectorAll(':scope > .homepage-section-order-item'));
+    sections.sort((left, right) => {
+        const leftPosition = positions.has(left.dataset.homepageSection) ? positions.get(left.dataset.homepageSection) : Number.MAX_SAFE_INTEGER;
+        const rightPosition = positions.has(right.dataset.homepageSection) ? positions.get(right.dataset.homepageSection) : Number.MAX_SAFE_INTEGER;
+        return leftPosition - rightPosition;
+    });
+    sections.forEach(section => stack.appendChild(section));
+});
+</script>
+@endpush
+</div>
 @endsection
 
 @push('styles')

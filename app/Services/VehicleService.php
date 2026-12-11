@@ -35,12 +35,16 @@ class VehicleService
     {
         $serviceType = $params['service_type'] ?? 'ride_now';
         $limit = $params['limit'] ?? 8;
+        $sortOrder = $params['sort_order'] ?? 'name_asc';
+        $sortOrder = in_array($sortOrder, ['price_asc', 'price_desc', 'name_asc', 'name_desc'], true)
+            ? $sortOrder
+            : 'name_asc';
         $fromDate = isset($params['from_date']) ? Carbon::parse($params['from_date']) : Carbon::now();
         $toDate = isset($params['to_date']) ? Carbon::parse($params['to_date']) : Carbon::now()->addDay();
         $durationDays = $params['duration_days'] ?? 1;
 
         // Get featured vehicle groups with relationships - OPTIMIZED with single query
-        $vehicleGroups = VehicleGroup::with([
+        $vehicleGroupsQuery = VehicleGroup::with([
             'grade',
             'make',
             'model',
@@ -55,9 +59,15 @@ class VehicleService
         ])
             ->where('is_active', true)
             ->where('is_featured', true)
-            ->orderBy('name')
-            ->limit($limit)
-            ->get();
+            ->orderBy('name', $sortOrder === 'name_desc' ? 'desc' : 'asc');
+
+        // Price is calculated from the current booking settings below, so every
+        // featured group must be priced before choosing the lowest or highest.
+        // Keep the existing bounded query for the default name ordering.
+        if (!in_array($sortOrder, ['price_asc', 'price_desc'], true)) {
+            $vehicleGroupsQuery->limit($limit);
+        }
+        $vehicleGroups = $vehicleGroupsQuery->get();
 
         // Get total counts in separate query (only once per group, not per vehicle)
         $vehicleCounts = DB::table('vehicle_groups')

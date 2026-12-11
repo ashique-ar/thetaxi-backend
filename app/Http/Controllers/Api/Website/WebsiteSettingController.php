@@ -374,6 +374,10 @@ class WebsiteSettingController extends Controller
 
         if ($category === 'homepage') {
             $homepageValidator = Validator::make($request->input('settings', []), [
+                'homepage_section_order' => 'nullable|array',
+                'homepage_section_order.*' => 'string|max:120',
+                'homepage_vehicle_section_styles' => 'nullable|array',
+                'homepage_vehicle_section_styles.*' => 'in:light,dark',
                 'offer_slider_link_1' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._\~:/?#@!$&()*+,;=%-]+)$~i'],
                 'offer_slider_link_2' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._\~:/?#@!$&()*+,;=%-]+)$~i'],
                 'why_media_type' => ['nullable', 'in:image,video'],
@@ -553,6 +557,7 @@ class WebsiteSettingController extends Controller
             $sectionValidator = Validator::make(['sections' => $sections], [
                 'sections' => 'present|array',
                 'sections.*' => 'required|array',
+                'sections.*.section_id' => 'nullable|uuid',
                 'sections.*.enabled' => 'required|boolean',
                 'sections.*.service_type' => 'required|string|max:100',
                 'sections.*.title' => 'required|string|max:120',
@@ -589,6 +594,7 @@ class WebsiteSettingController extends Controller
             $sectionValidator = Validator::make(['sections' => $sections], [
                 'sections' => 'present|array',
                 'sections.*' => 'required|array',
+                'sections.*.section_id' => 'nullable|uuid',
                 'sections.*.enabled' => 'required|boolean',
                 'sections.*.content_type_id' => 'nullable|uuid',
                 'sections.*.title' => 'nullable|string|max:120',
@@ -681,6 +687,10 @@ class WebsiteSettingController extends Controller
 
                 $updatedSettings[] = new WebsiteSettingResource($setting);
                 $this->settingsService->clearCache($type);
+            }
+
+            if ($category === 'homepage' && array_key_exists('homepage_cms_sections', $settings)) {
+                \App\Services\HomepageCmsSections::clearCache();
             }
 
             if ($category === 'seo' && array_key_exists('seo_indexable', $settings)) {

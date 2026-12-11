@@ -50,7 +50,7 @@ class HomepageCmsSections
             ->get()->keyBy('id');
         $sections = [];
 
-        foreach ($configured as $section) {
+        foreach ($configured as $sectionIndex => $section) {
             $type = $types->get($section['content_type_id']);
             if (!$type) {
                 continue;
@@ -77,6 +77,7 @@ class HomepageCmsSections
                 continue;
             }
             $sections[] = [
+                'order_key' => 'cms:' . (trim((string) ($section['section_id'] ?? '')) ?: 'legacy-' . $sectionIndex),
                 'type' => $type,
                 'layout' => in_array($section['layout'] ?? 'cards', ['cards', 'features', 'banner', 'testimonials', 'logos'], true) ? ($section['layout'] ?? 'cards') : 'cards',
                 'placement' => ($section['placement'] ?? 'before_fleet') === 'after_fleet' ? 'after_fleet' : 'before_fleet',

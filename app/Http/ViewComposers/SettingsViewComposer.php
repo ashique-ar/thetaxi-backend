@@ -32,6 +32,8 @@ class SettingsViewComposer
             || !array_key_exists('why_section_description', $cached)
             || !array_key_exists('why_help_cta_text', $cached)
             || !array_key_exists('services_view_all_text', $cached)
+            || !array_key_exists('homepage_section_order', $cached)
+            || !array_key_exists('homepage_vehicle_section_styles', $cached)
             || !array_key_exists('testimonials_section_image', $cached)
             || !array_key_exists('fallback_destination_image', $cached)
             || !array_key_exists('promotional_section_description', $cached)
@@ -281,6 +283,8 @@ class SettingsViewComposer
                     // Featured vehicles
                     'featured_vehicles_title',
                     'featured_vehicles_description',
+                    'homepage_section_order',
+                    'homepage_vehicle_section_styles',
                     'vehicles_view_all_text',
                     'services_view_all_text',
                     'destinations_view_all_text',

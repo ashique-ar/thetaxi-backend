@@ -36,7 +36,7 @@ class HomepageVehicleSections
         $today = Carbon::today();
         $sections = [];
 
-        foreach ($configured as $section) {
+        foreach ($configured as $sectionIndex => $section) {
             $service = $services->get($section['service_type']);
             if (!$service) {
                 continue;
@@ -45,7 +45,7 @@ class HomepageVehicleSections
             $days = max(1, min(60, (int) ($section['duration_days'] ?? 1)));
             $sortOrder = in_array($section['sort_order'] ?? '', ['price_asc', 'price_desc', 'name_asc', 'name_desc'], true)
                 ? $section['sort_order']
-                : 'price_asc';
+                : 'name_asc';
             $params = [
                 'service_type' => $service->code,
                 'duration_days' => $days,
@@ -63,26 +63,24 @@ class HomepageVehicleSections
             $vehicles = array_values(array_filter($result['data'], fn ($vehicle) =>
                 $service->is_inquiry || (float) data_get($vehicle, 'pricing_info.total_amount', 0) > 0
             ));
-            usort($vehicles, static function (array $left, array $right) use ($sortOrder): int {
-                $comparison = match ($sortOrder) {
-                    'price_desc' => (float) data_get($right, 'pricing_info.total_amount', 0) <=> (float) data_get($left, 'pricing_info.total_amount', 0),
-                    'name_asc', 'name_desc' => strnatcasecmp((string) ($left['name'] ?? ''), (string) ($right['name'] ?? '')),
-                    default => (float) data_get($left, 'pricing_info.total_amount', 0) <=> (float) data_get($right, 'pricing_info.total_amount', 0),
-                };
+            if (in_array($sortOrder, ['price_asc', 'price_desc'], true)) {
+                usort($vehicles, static function (array $left, array $right) use ($sortOrder): int {
+                    $comparison = $sortOrder === 'price_desc'
+                        ? (float) data_get($right, 'pricing_info.total_amount', 0) <=> (float) data_get($left, 'pricing_info.total_amount', 0)
+                        : (float) data_get($left, 'pricing_info.total_amount', 0) <=> (float) data_get($right, 'pricing_info.total_amount', 0);
 
-                if ($sortOrder === 'name_desc') {
-                    $comparison *= -1;
-                }
-
-                return $comparison !== 0
-                    ? $comparison
-                    : strnatcasecmp((string) ($left['name'] ?? ''), (string) ($right['name'] ?? ''));
-            });
+                    return $comparison !== 0
+                        ? $comparison
+                        : strnatcasecmp((string) ($left['name'] ?? ''), (string) ($right['name'] ?? ''));
+                });
+            }
+            $vehicles = array_slice($vehicles, 0, $params['limit']);
             if (!$vehicles) {
                 continue;
             }
 
             $sections[] = [
+                'order_key' => 'vehicle:' . (trim((string) ($section['section_id'] ?? '')) ?: 'legacy-' . $sectionIndex),
                 'title' => trim((string) ($section['title'] ?? '')) ?: $service->name,
                 'eyebrow' => trim((string) ($section['eyebrow'] ?? '')),
                 'description' => trim((string) ($section['description'] ?? '')),
