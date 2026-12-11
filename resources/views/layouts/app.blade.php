@@ -59,7 +59,7 @@
     <!-- CSS -->
     <link href="{{ assetVersion('assets/css/animate.min.css') }}" rel="stylesheet">
     <!-- FancyBox CSS -->
-    <link href="{{ assetVersion('assets/css/jquery.fancybox.min.css') }}" rel="stylesheet">
+    <link href="{{ assetVersion('assets/css/jquery.fancybox.min.css') }}" rel="stylesheet" media="print" data-async-stylesheet>
 
     <link href="{{ assetVersion('assets/css/nice-select.css') }}" rel="stylesheet">
 
