@@ -32,6 +32,9 @@
         : (is_string($theme04FooterImage) && str_starts_with($theme04FooterImage, 'media/')
             ? route('resources.assets', ['path' => $theme04FooterImage])
             : s3_asset($theme04FooterImage));
+    $theme04FooterImageService = app(\App\Services\ResponsiveMediaVariantService::class);
+    $theme04FooterImageDimensions = $theme04FooterImageService->dimensions($theme04FooterImageUrl);
+    $theme04FooterImageSrcset = $theme04FooterImageService->srcset($theme04FooterImageUrl);
     $theme04QuickLinks = $theme04RoutesLinks ?: ($theme04SupportLinks ?: [
         ['text' => 'Home', 'url' => route('home')],
         ['text' => 'Our Fleet', 'url' => route('vehicles')],
@@ -50,7 +53,18 @@
         @include('partials.seasonal-accent', ['type' => 't4-footer'])
     @endif
     @if ($theme04CtaEnabled)
-        <section class="t4-footer__cta" @if ($theme04FooterImageUrl) style="--t4-footer-image: url('{{ $theme04FooterImageUrl }}')" @endif>
+        <section class="t4-footer__cta">
+            @if ($theme04FooterImageUrl)
+                <img
+                    class="t4-footer__cta-image"
+                    src="{{ $theme04FooterImageUrl }}"
+                    @if ($theme04FooterImageSrcset) srcset="{{ $theme04FooterImageSrcset }}" sizes="100vw" @endif
+                    @if ($theme04FooterImageDimensions) width="{{ $theme04FooterImageDimensions['width'] }}" height="{{ $theme04FooterImageDimensions['height'] }}" @endif
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async">
+            @endif
             <div class="t4-footer__cta-inner">
                 @if ($christmasEffectsEnabled ?? false)
                     @include('partials.seasonal-accent', ['type' => 't4-card', 'variant' => 'footer'])

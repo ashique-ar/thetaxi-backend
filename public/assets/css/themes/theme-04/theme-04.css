@@ -2044,14 +2044,34 @@ body.theme-theme-04 .t4-partners__items img {
 
 /* Footer */
 body.theme-theme-04 .t4-footer__cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     color: #fff;
-    background: linear-gradient(90deg, rgba(11, 20, 24, .88), rgba(11, 20, 24, .35)), var(--t4-footer-image, url('/assets/img/theme-04-footer-journey.png')) center / cover;
+    background: #0b1418;
 }
 
-@supports (background-image: image-set(url('/assets/img/theme-04-footer-journey.webp') type('image/webp'))) {
-    body.theme-theme-04 .t4-footer__cta {
-        background: linear-gradient(90deg, rgba(11, 20, 24, .88), rgba(11, 20, 24, .35)), var(--t4-footer-image, image-set(url('/assets/img/theme-04-footer-journey.webp') type('image/webp'), url('/assets/img/theme-04-footer-journey.png') type('image/png'))) center / cover;
-    }
+body.theme-theme-04 .t4-footer__cta::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(11, 20, 24, .88), rgba(11, 20, 24, .35));
+    content: "";
+    pointer-events: none;
+}
+
+body.theme-theme-04 .t4-footer__cta-image {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+body.theme-theme-04 .t4-footer__cta > :not(.t4-footer__cta-image) {
+    position: relative;
+    z-index: 2;
 }
 
 body.theme-theme-04 .t4-footer__cta-inner {
