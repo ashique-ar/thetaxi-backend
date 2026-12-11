@@ -1,6 +1,6 @@
 # Casons SEO Fix Plan
 
-**Updated:** 10 December 2026
+**Updated:** 11 December 2026
 **Rule:** Make and review all source changes in the local Git projects. Release manually: update the backend checkout with a fast-forward Git pull, and build the Angular portal locally before publishing its static files. Do not use Docker or CI jobs for this work. Never copy edits into live source files by hand.
 
 ## Why this plan exists
@@ -705,3 +705,13 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Found one current broken image: `/point-to-point` returned `200` but referenced `/assets/img/home4/package-img.jpg`, which returns `404`. The shared source also referenced a missing `/assets/img/default-vehicle.jpg` as a fallback in vehicle cards, fleet/detail pages, shares, and email views.
 - Added a neutral, shared `vehicle-placeholder.svg` and changed public templates to use it instead of the missing fallback assets. Vehicle schema omits the image property when the vehicle has no real image, and email templates omit the thumbnail when no real image exists. These are generic source changes with no client name, host, or image URL; they are local and not deployed.
 - Remaining audit 404s are the five missing old media thumbnails and crawler-only paths such as Cloudflare's generated email-protection URL and an encoded-slash URL on the retired host. No generic redirect was added for these.
+
+## Post-release checks and airport data repair (2026-12-11)
+
+- Backend commit `fcd47f14` was pulled to Casons with a fast-forward Git pull. The server checkout is on `codex/casons-settings-runtime-release`, has no tracked edits, and retains its existing untracked dated backup files. Blade views rebuilt successfully with PHP 8.5. The live `/point-to-point` page and sitemap return `200`; the new shared vehicle placeholder returns `200` as `image/svg+xml`, and the page no longer refers to `package-img.jpg`.
+- Live checks reconfirmed the canonical redirects, legal/contact/self-drive redirects, `/ride_now` and `/tours` destinations, and all 69 sitemap URLs as HTTPS apex URLs. The deployed Audi quote-only vehicle page now has `Service` structured data, with no invalid Product offer requirement.
+- A fresh sitemap fetch and GET of all 69 pages returned `200`. The crawl found 462 first-party links and assets. The only confirmed `404`s were Cloudflare's generated `/cdn-cgi/l/email-protection` path and two POST-only form actions checked with GET (`/newsletter/subscribe` and `/quotation/request`). Twelve other requests timed out or reset during concurrent fetching and are not yet confirmed failures; retry those at lower request speed before closing the full crawl.
+- The PageSpeed Insights API returned HTTP `429` during the fresh mobile run, so there is no new performance score. Keep the prior Core Web Vitals and origin timing findings open until a fresh report and stable field-data refresh are available.
+- Read-only production database check found `default_country_code=LK` and zero active airport records. Added `SriLankaAirportsSeeder`, which runs from `DatabaseSeeder` only when an installation's country setting is `LK`; it upserts and activates CMB, HRI, JAF, BTC, and RML, restores matching soft-deleted rows, and bumps the installation-scoped airport cache version. This keeps the country-specific reference data out of shared page logic.
+- Commit `5601b9d1` (`Seed country-scoped Sri Lanka airports [skip ci]`) was pushed and manually fast-forwarded on Casons. The guarded airport seeder ran successfully and production now returns all five active records. The live homepage contains each airport name and code and returns `200`. No Blade or global cache clear was needed; the airport result cache version was invalidated by the seeder.
+- The local backend working tree has separate uncommitted vehicle-unavailability changes; they were not included in commit `5601b9d1` or the production pull. PHP syntax checks and `git diff --check` passed for the seeder change. No test suite was run.

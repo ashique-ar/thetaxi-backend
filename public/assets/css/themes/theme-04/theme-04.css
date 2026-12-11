@@ -859,12 +859,12 @@ body.theme-theme-04 .t4-booking-panel .pls-dropdown-current {
     font-weight: 500 !important;
 }
 
-body.theme-theme-04 .t4-booking-panel .airport-pls-dropdown .pls-dropdown-trigger {
+body.theme-theme-04 .t4-booking-panel .pls-dropdown-trigger {
     min-height: 38px !important;
     align-items: center !important;
 }
 
-body.theme-theme-04 .t4-booking-panel .airport-pls-dropdown .pls-dropdown-current {
+body.theme-theme-04 .t4-booking-panel .pls-dropdown-current {
     display: flex !important;
     align-items: center !important;
 }
