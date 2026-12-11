@@ -64,6 +64,16 @@ it('keeps the desktop booking desk overlapping the responsive hero', function ()
         ->toContain('margin-top: calc((var(--t4-hero-height) * -1) + 26px)');
 });
 
+it('keeps light carousel copy on the right of the unchanged booking desk', function () {
+    expect($this->styles)
+        ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__copy')
+        ->toContain('margin: 0 0 0 auto;')
+        ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__frame')
+        ->toContain('background: transparent;')
+        ->and($this->booking)
+        ->toContain("@include('components.booking-form')");
+});
+
 it('preserves header routes, currency, contact and cart integration hooks', function () {
     expect($this->header)
         ->toContain("route('home')")

@@ -901,3 +901,10 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Added `/services/4x4-suv-rentals` → `/services/discover-sri-lanka-with-casons-4x4-suv-rentals` in Casons' Website Settings, preserving all 10 existing redirect entries.
 - Reopened the settings and confirmed the redirect is saved. A live request to the old path returns `301` to the current service article. The target had already been checked as a live `200` page.
 - No production source files or database rows were edited directly. Remaining SEO checks are listed above; this does not close the broader SEO work.
+
+## Fresh check of legacy crawl 404s (2026-12-11)
+
+- Rechecked the crawl's 38 listed internal 4xx URLs against the live site. The saved legal, contact, self-drive, `/ride_now`, and `/tours` redirects work. In particular, `/tours` ends at `/things-to-do`, and `/ride_now` ends at the booking form. This confirms those crawl rows are stale.
+- Several old image URLs and five old `cdnv3` thumbnails still return 404. To see if these were still affecting current pages, fetched all 69 current sitemap pages and checked image-related HTML attributes (`src`, `data-src`, `srcset`, `data-original`, `poster`) against the old image URLs: no matches. A source-code search also found no references in active Laravel views, app code, routes, or settings migrations. No replacement images were selected or written.
+- This is not a full browser crawl: CSS background images and media loaded from API/CMS content need a separate check. The report's Cloudflare email-obfuscation URL is also not treated as a normal broken page; it returned 404 and needs Cloudflare-specific review if email links are affected.
+- No source or production data was changed for this check. The crawl files are from 8 December, so rerun a full crawl after the next manual Git release and check live CMS media separately.

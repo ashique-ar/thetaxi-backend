@@ -431,20 +431,25 @@ body.theme-theme-04 .t4-hero--light .t4-hero__media .swiper-slide::after {
 }
 
 body.theme-theme-04 .t4-hero--light .t4-hero__copy {
-    width: min(620px, 52%);
-    margin: 0 auto 0 0;
-    padding: clamp(24px, 3vw, 44px);
-    border: 1px solid rgb(255 255 255 / 76%);
-    border-radius: 22px;
-    background: rgb(255 255 255 / 91%);
+    width: min(620px, 49%);
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: #20242a;
     text-shadow: none;
-    box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
-    backdrop-filter: blur(12px);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+body.theme-theme-04 .t4-hero--light .t4-hero__frame {
+    align-items: center;
+    padding-block: 40px;
 }
 
 body.theme-theme-04 .t4-hero--light .t4-hero__copy .shared-hero-eyebrow {
-    box-shadow: 0 6px 18px rgb(15 23 42 / 12%);
+    box-shadow: none;
 }
 
 body.theme-theme-04 .t4-hero--light .t4-hero__copy :where(h1, h2) {
@@ -3088,7 +3093,6 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
 @media (max-width: 767px) {
     body.theme-theme-04 .t4-hero--light .t4-hero__copy {
         width: 100%;
-        padding: 20px;
-        border-radius: 16px;
+        margin: 0;
     }
 }
