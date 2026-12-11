@@ -302,6 +302,7 @@ class WebsiteSettingsService
             'hero_slides',
             'hero_display_mode',
             'hero_display_modes',
+            'hero_display_styles',
             'hero_booking_note',
             'homepage_vehicle_sections',
             'homepage_vehicle_section_styles',

@@ -527,10 +527,23 @@ class WebsiteSettingController extends Controller
                     $hero['hero_display_modes'] = json_last_error() === JSON_ERROR_NONE && is_array($decoded) ? $decoded : false;
                 }
             }
+            if (array_key_exists('hero_display_styles', $hero)) {
+                if ($hero['hero_display_styles'] === '' || $hero['hero_display_styles'] === null) {
+                    $hero['hero_display_styles'] = [];
+                } elseif (is_string($hero['hero_display_styles'])) {
+                    $decoded = json_decode($hero['hero_display_styles'], true);
+                    if (is_string($decoded)) {
+                        $decoded = json_decode($decoded, true);
+                    }
+                    $hero['hero_display_styles'] = json_last_error() === JSON_ERROR_NONE && is_array($decoded) ? $decoded : false;
+                }
+            }
             $heroValidator = Validator::make($hero, [
                 'hero_display_mode' => 'sometimes|required|in:image,video,carousel',
                 'hero_display_modes' => 'sometimes|nullable|array',
                 'hero_display_modes.*' => 'required|in:image,video,carousel',
+                'hero_display_styles' => 'sometimes|nullable|array',
+                'hero_display_styles.*' => 'required|in:overlay,light',
                 'hero_slides' => 'sometimes|array|list|max:30',
                 'hero_slides.*' => 'required|array',
                 'hero_slides.*.type' => 'sometimes|in:image,video',

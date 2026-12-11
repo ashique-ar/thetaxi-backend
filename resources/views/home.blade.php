@@ -22,7 +22,7 @@
     $homepageOrder = is_string($homepageOrder) ? json_decode($homepageOrder, true) : $homepageOrder;
     $homepageOrder = is_array($homepageOrder) ? array_values(array_filter($homepageOrder, 'is_string')) : [];
 @endphp
-<div id="homepage-section-stack" data-homepage-section-order="{{ json_encode($homepageOrder) }}">
+<div id="homepage-section-stack" data-homepage-section-order="{{ e(json_encode($homepageOrder)) }}">
 
 <!-- Booking Form Section (Separate from Hero) -->
 <div class="homepage-section-order-item" data-homepage-section="booking">

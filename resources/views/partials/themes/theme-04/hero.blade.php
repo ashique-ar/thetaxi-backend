@@ -4,9 +4,12 @@
     $firstSlide = $heroSlides[0] ?? null;
     $firstHighlight = $firstSlide ? $firstSlide['caption'] : '';
     $firstMeta = $firstSlide ? $firstSlide['locationLabel'] : '';
+    $heroStyles = $settings['hero_display_styles'] ?? [];
+    $heroStyles = is_string($heroStyles) ? json_decode($heroStyles, true) : $heroStyles;
+    $heroAppearance = is_array($heroStyles) ? ($heroStyles['theme-04'] ?? 'overlay') : 'overlay';
 @endphp
 
-<section class="t4-hero" aria-label="Homepage highlights" aria-roledescription="carousel">
+<section class="t4-hero{{ $heroAppearance === 'light' ? ' t4-hero--light' : '' }}" aria-label="Homepage highlights" aria-roledescription="carousel">
     @if ($christmasEffectsEnabled ?? false)
         @include('partials.seasonal-accent', ['type' => 't4-hero'])
     @endif

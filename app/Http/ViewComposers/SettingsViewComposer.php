@@ -268,6 +268,7 @@ class SettingsViewComposer
                     'hero_slides',
                     'hero_display_mode',
                     'hero_display_modes',
+                    'hero_display_styles',
                     'hero_booking_note',
                     'theme_02_slider_images',
 
