@@ -16,6 +16,12 @@
     aria-labelledby="home-vehicle-title-{{ $sectionIndex }}"
     data-vehicle-section
     data-theme04-fleet
+    data-service-type="{{ $section['service_type'] }}"
+    data-duration-days="{{ $section['duration_days'] }}"
+    data-package-id="{{ $section['package_id'] ?? '' }}"
+    data-cart-add-url="{{ route('cart.add') }}"
+    data-checkout-url="{{ route('checkout') }}"
+    data-csrf-token="{{ csrf_token() }}"
 >
     <div class="container">
         <header class="t4-home-fleet__header">
@@ -63,6 +69,8 @@
                 <article
                     class="t4-home-fleet__card"
                     data-fleet-card
+                    data-vehicle-group-id="{{ $vehicle['id'] }}"
+                    data-vehicle-name="{{ $vehicle['name'] }}"
                     data-category="{{ $vehicleCategory }}"
                     data-search-name="{{ $vehicle['name'] }} {{ data_get($vehicle, 'make.name', '') }} {{ data_get($vehicle, 'model.name', '') }}"
                 >
@@ -92,7 +100,7 @@
                             <strong>{{ $amount > 0 ? getCurrencySymbol() . ' ' . number_format(convertPrice($amount), 0) : 'Request a quote' }}</strong>
                             @if ($amount > 0)<small>/ {{ $section['duration_days'] }} {{ \Illuminate\Support\Str::plural('day', $section['duration_days']) }}</small>@endif
                         </div>
-                        <a class="t4-home-fleet__book" href="{{ $bookingUrl }}" data-fleet-book>
+                        <a class="t4-home-fleet__book" href="{{ route('checkout') }}" data-fleet-book>
                             <span>Book Now</span>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
                         </a>

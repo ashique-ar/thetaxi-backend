@@ -258,7 +258,11 @@ function selectSharedFleetRide(section, row) {
     if (capacity) capacity.textContent = row.dataset.capacity || row.dataset.tag;
     if (specs) specs.textContent = row.dataset.specs || '';
     if (price) price.textContent = row.dataset.price;
-    if (book) book.href = row.dataset.bookingUrl;
+    if (book) {
+        book.href = row.dataset.bookingUrl;
+        book.dataset.vehicleGroupId = row.dataset.vehicleGroupId || '';
+        book.dataset.vehicleName = row.dataset.title || '';
+    }
 }
 
 function renderTheme04Fleet(section) {
@@ -281,6 +285,83 @@ function renderTheme04Fleet(section) {
 }
 
 document.addEventListener('click', function (event) {
+    const bookLink = event.target.closest('[data-fleet-book]');
+    if (bookLink) {
+        event.preventDefault();
+        if (bookLink.dataset.bookingPending === 'true') return;
+
+        const section = bookLink.closest('[data-theme04-fleet], [data-shared-fleet]');
+        const vehicleGroupId = bookLink.dataset.vehicleGroupId
+            || bookLink.closest('[data-fleet-card]')?.dataset.vehicleGroupId;
+        if (!section || !vehicleGroupId) {
+            window.location.assign(bookLink.href);
+            return;
+        }
+
+        const durationDays = Math.max(1, Number.parseInt(section.dataset.durationDays || '1', 10) || 1);
+        const pickup = new Date();
+        pickup.setDate(pickup.getDate() + 1);
+        const dropoff = new Date(pickup);
+        dropoff.setDate(dropoff.getDate() + durationDays - 1);
+        const formatDate = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        const pickupDate = formatDate(pickup);
+        const returnDate = formatDate(dropoff);
+        const serviceType = section.dataset.serviceType || '';
+        const packageId = section.dataset.packageId || '';
+        const fromTime = '09:00';
+        const toTime = '18:00';
+        const form = new URLSearchParams({
+            _token: section.dataset.csrfToken || '',
+            vehicle_group_id: vehicleGroupId,
+            name: bookLink.dataset.vehicleName || bookLink.closest('[data-fleet-card]')?.dataset.vehicleName || 'Vehicle',
+            service_type: serviceType,
+            service_package_id: packageId,
+            pickup_date: pickupDate,
+            return_date: returnDate,
+            from_time: fromTime,
+            to_time: toTime,
+            'search_data[service_type]': serviceType,
+            'search_data[service_package_id]': packageId,
+            'search_data[package_id]': packageId,
+            'search_data[duration_days]': String(durationDays),
+            'search_data[from_date]': pickupDate,
+            'search_data[to_date]': returnDate,
+            'search_data[from_time]': fromTime,
+            'search_data[to_time]': toTime,
+            'search_data[pickup_location]': '',
+            'search_data[dropoff_location]': ''
+        });
+
+        bookLink.dataset.bookingPending = 'true';
+        bookLink.setAttribute('aria-busy', 'true');
+        bookLink.style.pointerEvents = 'none';
+        bookLink.style.opacity = '0.65';
+        fetch(section.dataset.cartAddUrl, {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+            },
+            body: form.toString(),
+            credentials: 'same-origin'
+        }).then(async function (response) {
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Unable to add this vehicle to your booking. Please try again.');
+            }
+            window.location.assign(section.dataset.checkoutUrl);
+        }).catch(function (error) {
+            window.alert(error.message || 'Unable to continue to checkout. Please try again.');
+        }).finally(function () {
+            delete bookLink.dataset.bookingPending;
+            bookLink.removeAttribute('aria-busy');
+            bookLink.style.pointerEvents = '';
+            bookLink.style.opacity = '';
+        });
+        return;
+    }
+
     const routeButton = event.target.closest('[data-fleet-route]');
     if (routeButton) {
         const section = routeButton.closest('[data-shared-fleet]');

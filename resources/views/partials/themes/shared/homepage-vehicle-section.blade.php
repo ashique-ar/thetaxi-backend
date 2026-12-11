@@ -31,6 +31,12 @@
     aria-labelledby="home-vehicle-title-{{ $sectionIndex }}"
     data-vehicle-section
     data-shared-fleet
+    data-service-type="{{ $section['service_type'] }}"
+    data-duration-days="{{ $section['duration_days'] }}"
+    data-package-id="{{ $section['package_id'] ?? '' }}"
+    data-cart-add-url="{{ route('cart.add') }}"
+    data-checkout-url="{{ route('checkout') }}"
+    data-csrf-token="{{ csrf_token() }}"
     data-active-category=""
     data-active-route="cmb_colombo"
 >
@@ -87,6 +93,7 @@
                         role="listitem"
                         aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
                         data-fleet-ride
+                        data-vehicle-group-id="{{ $vehicle['id'] }}"
                         data-category="{{ $category }}"
                         data-title="{{ $vehicle['name'] }}"
                         data-description="{{ $description }}"
@@ -146,7 +153,7 @@
                         </div>
                     </div>
                     <p class="t1-fleet__pricing-note">The selected trip option is a preview. Confirm pickup, destination, and final fare in booking.</p>
-                    <a class="t1-fleet__book" href="{{ $bookingUrl }}" data-fleet-book>Book This Ride Now <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+                    <a class="t1-fleet__book" href="{{ route('checkout') }}" data-fleet-book data-vehicle-group-id="{{ $firstVehicle['id'] ?? '' }}">Book This Ride Now <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
                     @if ($phone !== '')
                         <a class="t1-fleet__dispatch" href="tel:{{ $phoneHref }}">24/7 Dispatch: <strong>{{ $phone }}</strong></a>
                     @endif
