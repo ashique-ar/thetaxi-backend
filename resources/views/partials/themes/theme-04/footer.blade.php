@@ -33,8 +33,11 @@
             ? route('resources.assets', ['path' => $theme04FooterImage])
             : s3_asset($theme04FooterImage));
     $theme04FooterImageService = app(\App\Services\ResponsiveMediaVariantService::class);
+    $theme04FooterImageSourcePath = $theme04FooterImageService->sourcePath($theme04FooterImageUrl);
     $theme04FooterImageDimensions = $theme04FooterImageService->dimensions($theme04FooterImageUrl);
-    $theme04FooterImageSrcset = $theme04FooterImageService->srcset($theme04FooterImageUrl);
+    $theme04FooterImageSrcset = $theme04FooterImageSourcePath && !str_starts_with($theme04FooterImageSourcePath, 'assets/')
+        ? $theme04FooterImageService->srcset($theme04FooterImageUrl)
+        : null;
     $theme04QuickLinks = $theme04RoutesLinks ?: ($theme04SupportLinks ?: [
         ['text' => 'Home', 'url' => route('home')],
         ['text' => 'Our Fleet', 'url' => route('vehicles')],
