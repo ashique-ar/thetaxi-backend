@@ -28,6 +28,9 @@ class SettingsViewComposer
             || !array_key_exists('homepage_breadcrumb_image', $cached)
             || !array_key_exists('about_page_slug', $cached)
             || !array_key_exists('defer_tracking_scripts', $cached)
+            || !array_key_exists('why_video_image', $cached)
+            || !array_key_exists('why_section_description', $cached)
+            || !array_key_exists('tripadvisor_review', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -269,6 +272,8 @@ class SettingsViewComposer
 
                     // Why section
                     'why_section_title',
+                    'why_section_description',
+                    'why_help_text',
                     'why_banner_badge',
                     'why_banner_heading',
                     'why_banner_cta_primary_text',
@@ -305,6 +310,7 @@ class SettingsViewComposer
                     // TripAdvisor
                     'tripadvisor_logo',
                     'tripadvisor_stars',
+                    'tripadvisor_review',
 
                     // Inspirations/Services section
                     'inspirations_section_title',
