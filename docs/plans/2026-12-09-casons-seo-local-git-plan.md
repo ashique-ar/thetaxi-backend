@@ -991,3 +991,10 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - The application is configured to send Laravel logs to Loki (`LOG_CHANNEL=stack`, `LOG_STACK=loki_backend`). The signed-in browser opened Grafana's Casons backend log stream and showed 102 current warnings over 15 minutes. Expanding to 24 hours or a 15-minute historical incident range caused `Failed to fetch` / `Plugin failed to load`; the standard Explore page also failed to load. A direct read query using the app's Loki credential returned HTTP 403, as that credential is configured for log delivery. So the missing item is working historical log query or an error-log export, not another browser sign-in.
 - Do not change PHP-FPM limits, cache rules, or application code based only on these counts. Ask the Grafana/Loki administrator to restore historical log queries or export the Laravel error entries around 10 Dec 13:40–13:55 UTC and 11 Dec 04:00–04:45 UTC, with personal data and secrets removed. Use the exception type and route to choose the fix.
 - No server source, application setting, database row, or Cloudflare configuration was changed during this check. Production remains at `f3e30f89`.
+
+## Cloudflare TLS status confirmed (2026-12-12)
+
+- Read-only dashboard check confirms the minimum visitor TLS version is **TLS 1.2**. The earlier notes showing TLS 1.0 predate the saved setting; references to still needing to raise it are outdated.
+- The zone-wide SSL mode is **Full**, and one active Configuration Rule, `Full strict for Casons web hosts`, applies Strict validation to `casons.lk`, `www.casons.lk`, `dev.casons.lk`, `dash.casons.lk`, and `fleet.casons.lk`. Keep the zone-wide default unchanged until the legacy media hosts and their origin paths are reviewed.
+- The universal edge certificate remains Active for `*.casons.lk` and `casons.lk` through 16 Jan 2027. Its managed backup is issued through 16 Feb 2027. Always Use HTTPS and TLS 1.3 are on.
+- No Cloudflare settings or DNS records were changed during this recheck.
