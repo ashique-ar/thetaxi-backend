@@ -269,6 +269,16 @@ Route::get('/content/featured', [CmsController::class, 'featured'])->name('cms.f
 // Public masked media route must precede the generic CMS catch-alls.
 Route::get('/resources/{path}', [FileUploadController::class, 'assets'])
     ->where('path', '.*')
+    // Public or signed media responses do not need browser session cookies.
+    // Keep the remaining web security middleware while allowing the public
+    // cache headers to work at the CDN edge.
+    ->withoutMiddleware([
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+    ])
     ->name('resources.assets');
 
 // Dynamic CMS content routes - these handle all content types dynamically
