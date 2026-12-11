@@ -5,6 +5,7 @@ namespace App\Models\Vehicle;
 use App\Models\BaseModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Support\LogOptions;
 
 class VehicleGatePassEvent extends BaseModel
 {
@@ -15,8 +16,8 @@ class VehicleGatePassEvent extends BaseModel
 
     public function actor(): BelongsTo { return $this->belongsTo(User::class, 'actor_id'); }
 
-    public function getActivitylogOptions(): \Spatie\Activitylog\LogOptions
+    public function getActivitylogOptions(): LogOptions
     {
-        return \Spatie\Activitylog\LogOptions::defaults()->dontSubmitEmptyLogs();
+        return LogOptions::defaults()->dontSubmitEmptyLogs();
     }
 }
