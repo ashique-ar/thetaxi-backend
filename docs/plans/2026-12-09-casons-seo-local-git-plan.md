@@ -1025,3 +1025,12 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - To avoid pulling the unrelated changes on `main`, made and pushed branch `casons-booking-tracking` from the exact recorded production commit `f3e30f89`. Its only new commit is `e4d48f62`, and its only changed file is `resources/views/checkout/success.blade.php`.
 - GTM's current workspace has five existing unpublished changes from the Casons account, and no `booking_confirmed` event tag is listed. Do not publish that workspace as-is. After the shared code is released, create the matching GA4 Event tag and custom event trigger in an isolated workspace, preview it, and publish only those changes. Then verify a genuine paid booking appears once in GA4 Realtime/DebugView; do not create a test payment.
 - Google guidance supports sending events from a GTM container using a GA4 Event tag and matching trigger. [GTM event setup guide](https://support.google.com/tagmanager/answer/13034206)
+
+## Booking tracking published (2026-12-11)
+
+- Created a separate GTM workspace named `Casons Booking Event`; it did not include the five pending changes in the Default Workspace.
+- Added three data layer variables for `transaction_id`, `value`, and `currency`; added a Custom Event trigger for `booking_confirmed`; and added a GA4 Event tag using Casons' existing Google tag and measurement ID `G-YWKH0ZTT2T`.
+- Reviewed the five workspace changes and published them as GTM Version 5, `Casons booking confirmation tracking`. The version detail shows the new event tag and trigger as live.
+- The event will not fire until the shared code commit `e4d48f62` is released to Casons. It is on the isolated branch `casons-booking-tracking`, based on recorded production commit `f3e30f89`. Do not pull unrelated `main` changes as part of this release.
+- After the manual code release, use Tag Assistant preview to confirm one event fires with the three expected fields. Then verify the event in GA4 Realtime/DebugView after a genuine paid booking; do not create a test payment.
+- Still waiting for the Grafana/Loki administrator to restore historical queries or share the sanitized Laravel error export for the two reported 500 bursts. This is needed before making a cause-based server fix.
