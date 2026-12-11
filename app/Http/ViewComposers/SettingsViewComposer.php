@@ -269,6 +269,12 @@ class SettingsViewComposer
 
                     // Why section
                     'why_section_title',
+                    'why_banner_badge',
+                    'why_banner_heading',
+                    'why_banner_cta_primary_text',
+                    'why_banner_cta_primary_link',
+                    'why_banner_cta_secondary_text',
+                    'why_banner_cta_secondary_link',
                     'why_video_image',
                     'why_feature_1',
                     'why_feature_description_1',

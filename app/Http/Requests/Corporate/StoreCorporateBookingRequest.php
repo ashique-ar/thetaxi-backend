@@ -88,7 +88,7 @@ class StoreCorporateBookingRequest extends FormRequest
             'approval_reason' => ['nullable', 'string'],
             'corporate_contact' => ['nullable', 'array'],
             'corporate_contact.name' => ['required_if:booking_party_mode,general', 'nullable', 'string', 'max:255'],
-            'corporate_contact.email' => ['required_if:booking_party_mode,general', 'nullable', 'email', 'max:255'],
+            'corporate_contact.email' => ['nullable', 'email', 'max:255'],
             'corporate_contact.phone' => ['required_if:booking_party_mode,general', 'nullable', 'string', 'max:50'],
             'service_package_id' => ['nullable', 'uuid'],
             'package_id' => ['nullable', 'uuid'],
@@ -144,21 +144,6 @@ class StoreCorporateBookingRequest extends FormRequest
                 $validator->errors()->add('corporate_division_id', 'The selected division does not belong to your corporate.');
             }
 
-            if ($this->input('booking_party_mode') === 'employee') {
-                $employeeId = $this->input('employee_id')
-                    ?: $this->attributes->get('corporate_employee')?->id;
-                $employee = $employeeId
-                    ? CorporateEmployee::query()->with('user')->where('corporate_id', $corporateId)->find($employeeId)
-                    : null;
-
-                if (! filled($employee?->user?->email)) {
-                    $validator->errors()->add('employee_id', 'The selected employee needs an email address before a booking can be created.');
-                }
-
-                if (! filled($employee?->user?->phone)) {
-                    $validator->errors()->add('employee_id', 'The selected employee needs a phone number before a booking can be created.');
-                }
-            }
         });
     }
 }

@@ -1379,10 +1379,6 @@ body.theme-theme-04 .t4-proof {
     background: var(--t4-surface-soft);
 }
 
-body.theme-theme-04 .t4-proof > .container {
-    max-width: 1160px;
-}
-
 body.theme-theme-04 .t4-proof__shell {
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--t4-line) 86%, transparent);

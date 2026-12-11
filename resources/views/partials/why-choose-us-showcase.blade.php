@@ -1,0 +1,109 @@
+@php
+    $whyShowcaseFeatures = [
+        [$settings['why_feature_1'] ?? 'Local expertise and curated trips', $settings['why_feature_description_1'] ?? '', $settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg'],
+        [$settings['why_feature_2'] ?? '24/7 booking support', $settings['why_feature_description_2'] ?? '', $settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg'],
+        [$settings['why_feature_3'] ?? 'Licensed, professional drivers', $settings['why_feature_description_3'] ?? '', $settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg'],
+        [$settings['why_feature_4'] ?? 'Comfortable, reliable journeys', $settings['why_feature_description_4'] ?? '', $settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg'],
+    ];
+    $whyShowcaseFeatures = array_values(array_filter(
+        $whyShowcaseFeatures,
+        static fn (array $feature): bool => filled($feature[0]) || filled($feature[1]),
+    ));
+    $whyShowcaseImage = filled($settings['why_video_image'] ?? null)
+        ? s3_asset($settings['why_video_image'])
+        : asset('assets/img/home4/why-choose-video-img.jpg');
+    $whyShowcasePhone = $settings['company_phone'] ?? '';
+@endphp
+
+<section class="why-showcase" aria-labelledby="why-showcase-title">
+    <div class="container">
+        <div class="why-showcase__heading">
+            <div class="why-showcase__intro">
+                <span class="why-showcase__eyebrow">Why choose us</span>
+                <h2 id="why-showcase-title">{{ $settings['why_section_title'] ?? 'Why Choose Us' }}</h2>
+                @if (filled($settings['why_section_description'] ?? null))
+                    <p>{{ $settings['why_section_description'] }}</p>
+                @elseif (filled($settings['offer_section_description'] ?? null))
+                    <p>{{ $settings['offer_section_description'] }}</p>
+                @endif
+            </div>
+
+            <a class="why-showcase__rating" href="https://www.tripadvisor.com/" aria-label="Tripadvisor rating {{ $settings['tripadvisor_review'] ?? '4.5' }} out of 5">
+                <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
+                <span class="why-showcase__rating-divider" aria-hidden="true"></span>
+                <span class="why-showcase__rating-copy">
+                    <span class="why-showcase__rating-brand">
+                        <img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}" alt="Tripadvisor">
+                        <img class="why-showcase__stars" src="{{ s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg') }}" alt="">
+                    </span>
+                    <small>Verified traveler reviews</small>
+                </span>
+            </a>
+        </div>
+
+        <div class="why-showcase__banner">
+            <img class="why-showcase__image" src="{{ $whyShowcaseImage }}" alt="{{ $settings['why_video_heading'] ?? 'Casons vehicle hire and chauffeur services' }}" width="1600" height="760" loading="lazy">
+            <div class="why-showcase__scrim" aria-hidden="true"></div>
+
+            @if (filled($settings['why_video_url'] ?? null))
+                <a class="why-showcase__play" href="{{ $settings['why_video_url'] }}" data-fancybox="video-player" aria-label="{{ $settings['why_video_heading'] ?? 'Play our service video' }}">
+                    <i class="bi bi-play-fill" aria-hidden="true"></i>
+                </a>
+            @endif
+
+            <div class="why-showcase__banner-content">
+                <div class="why-showcase__banner-copy">
+                    @if (filled($settings['why_banner_badge'] ?? null))
+                        <div class="why-showcase__status">
+                            <span aria-hidden="true"></span>
+                            {{ $settings['why_banner_badge'] }}
+                        </div>
+                    @endif
+                    @if (filled($settings['why_banner_heading'] ?? null))
+                        <h3>{{ $settings['why_banner_heading'] }}</h3>
+                    @endif
+                    <div class="why-showcase__actions">
+                        @if (filled($settings['why_banner_cta_primary_text'] ?? null))
+                            <a class="why-showcase__primary" href="{{ $settings['why_banner_cta_primary_link'] ?? '/booking/search' }}">
+                                {{ $settings['why_banner_cta_primary_text'] }}
+                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        @endif
+                        @if (filled($settings['why_banner_cta_secondary_text'] ?? null))
+                            <a class="why-showcase__secondary" href="{{ $settings['why_banner_cta_secondary_link'] ?? '/vehicles' }}">
+                                {{ $settings['why_banner_cta_secondary_text'] }}
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                @if (filled($whyShowcasePhone))
+                    <a class="why-showcase__hotline" href="tel:{{ preg_replace('/[^0-9+]/', '', $whyShowcasePhone) }}">
+                        <span class="why-showcase__hotline-icon" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
+                        <span class="why-showcase__hotline-copy">
+                            <small>{{ $settings['why_help_text'] ?? 'Need help? Our transport team is ready to assist.' }}</small>
+                            <strong>{{ $whyShowcasePhone }}</strong>
+                        </span>
+                        <i class="bi bi-arrow-up-right why-showcase__hotline-arrow" aria-hidden="true"></i>
+                    </a>
+                @endif
+            </div>
+        </div>
+
+        @if (count($whyShowcaseFeatures) > 0)
+            <ol class="why-showcase__features">
+                @foreach ($whyShowcaseFeatures as [$title, $description, $icon])
+                    <li>
+                        <span class="why-showcase__feature-icon"><img src="{{ s3_asset($icon) }}" alt="" loading="lazy"></span>
+                        <div>
+                            @if (filled($title))<h3>{{ $title }}</h3>@endif
+                            @if (filled($description))
+                                <p>{{ $description }}</p>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </div>
+</section>

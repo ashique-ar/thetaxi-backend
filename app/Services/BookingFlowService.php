@@ -9702,6 +9702,9 @@ class BookingFlowService
             'bookingItems.vehicleGroup',
             'bookingItems.serviceType',
         ])->findOrFail($bookingId);
+        $checkoutContact = is_array(data_get($booking->workflow_data, 'checkout_contact'))
+            ? data_get($booking->workflow_data, 'checkout_contact')
+            : [];
 
         // ---- helpers / safe getters from pricing_snapshot
         $pricingSnapshot = (array) ($booking->pricing_snapshot ?? []);
@@ -9929,8 +9932,8 @@ class BookingFlowService
                 'first_name' => $booking->customer?->user?->first_name ?? '',
                 'last_name' => $booking->customer?->user?->last_name ?? '',
                 'full_name' => trim(($booking->customer?->user?->first_name ?? '') . ' ' . ($booking->customer?->user?->last_name ?? '')),
-                'phone' => $booking->customer?->user?->phone ?? '',
-                'email' => $booking->customer?->user?->email ?? '',
+                'phone' => $checkoutContact['phone'] ?? $booking->customer?->user?->phone ?? '',
+                'email' => $checkoutContact['email'] ?? $booking->customer?->user?->email ?? '',
                 'code' => $booking->customer?->code ?? null,
             ],
             'corporate_details' => [
@@ -12052,11 +12055,14 @@ class BookingFlowService
         ];
 
         // customer
+        $checkoutContact = is_array(data_get($booking->workflow_data, 'checkout_contact'))
+            ? data_get($booking->workflow_data, 'checkout_contact')
+            : [];
         $customer = [
             'id' => (string) $booking->customer_id,
-            'name' => trim(($booking->customer?->user?->first_name ?? '') . ' ' . ($booking->customer?->user?->last_name ?? '')) ?: ($booking->customer?->user?->name ?? 'Customer'),
-            'email' => $booking->customer?->user?->email ?? '',
-            'phone' => $booking->customer?->user?->phone ?? '',
+            'name' => trim(($booking->customer?->user?->first_name ?? $checkoutContact['first_name'] ?? '') . ' ' . ($booking->customer?->user?->last_name ?? $checkoutContact['last_name'] ?? '')) ?: ($booking->customer?->user?->name ?? 'Customer'),
+            'email' => $checkoutContact['email'] ?? $booking->customer?->user?->email ?? '',
+            'phone' => $checkoutContact['phone'] ?? $booking->customer?->user?->phone ?? '',
             'code' => $booking->customer?->code ?? null,
         ];
 

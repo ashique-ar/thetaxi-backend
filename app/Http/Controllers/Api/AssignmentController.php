@@ -235,6 +235,9 @@ class AssignmentController extends Controller
                 : (is_array($booking->pricing_snapshot) ? $booking->pricing_snapshot : [])
             );
             $customerUser = $booking->customer?->user;
+            $checkoutContact = is_array($booking->workflow_data['checkout_contact'] ?? null)
+                ? $booking->workflow_data['checkout_contact']
+                : [];
             $hasSentQuotation = BookingActivity::query()->where('booking_id', $booking->id)
                 ->whereNull('deleted_at')->where('event_key', 'quotation_email_sent')->where('result_status', 'sent')->exists();
             $activeQuotation = (string) $booking->status === (string) config('booking.status.quotation_requested')
@@ -289,8 +292,8 @@ class AssignmentController extends Controller
                     'pickup_landmark' => $selectedBookingItem?->pickup_landmark,
                     'dropoff_landmark' => $selectedBookingItem?->dropoff_landmark,
                     'is_self_driven' => $selectedBookingItem?->is_self_driven,
-                    'customer_email' => $booking->customer?->email ?? $customerUser?->email,
-                    'customer_phone' => filled($customerUser?->phone) ? $customerUser->phone : ($booking->customer?->phone ?: $booking->customer?->mobile),
+                    'customer_email' => ($checkoutContact['email'] ?? null) ?: ($booking->customer?->email ?? $customerUser?->email),
+                    'customer_phone' => ($checkoutContact['phone'] ?? null) ?: (filled($customerUser?->phone) ? $customerUser->phone : ($booking->customer?->phone ?: $booking->customer?->mobile)),
                     'service_type_id' => $selectedBookingItem?->service_type_id ?? $selectedServiceType?->id,
                     'service_type' => $selectedServiceType ? [
                         'id' => $selectedServiceType->id,
@@ -523,7 +526,9 @@ class AssignmentController extends Controller
         ]);
         $booking = Booking::with(['customer.user', 'bookingItems.vehicleGroup', 'bookingItems.serviceType'])->findOrFail($bookingId);
         $sendEmail = (bool) ($data['send_email'] ?? false);
-        $email = $booking->customer?->email ?: $booking->customer?->user?->email;
+        $email = data_get($booking->workflow_data, 'checkout_contact.email')
+            ?: $booking->customer?->email
+            ?: $booking->customer?->user?->email;
         if ($sendEmail) abort_unless($email, 422, 'This booking has no customer email address.');
 
         if ((string) $booking->status === (string) config('booking.status.quotation_requested')) {
