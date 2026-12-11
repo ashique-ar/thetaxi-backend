@@ -87,9 +87,66 @@ class ResponsiveMediaVariantService
         $width = (int) ($mediaData['width'] ?? 0);
         $height = (int) ($mediaData['height'] ?? 0);
 
-        return $width > 0 && $height > 0
-            ? ['width' => $width, 'height' => $height]
-            : null;
+        if ($width > 0 && $height > 0) {
+            return ['width' => $width, 'height' => $height];
+        }
+
+        return $this->localAssetDimensions($this->sourcePath($source));
+    }
+
+    private function localAssetDimensions(?string $path): ?array
+    {
+        if (!$path) {
+            return null;
+        }
+
+        return Cache::remember(
+            InstallationCacheKey::make('responsive-static-image-dimensions:v1:' . sha1($path)),
+            now()->addDay(),
+            fn () => $this->readLocalAssetDimensions($path),
+        );
+    }
+
+    private function readLocalAssetDimensions(string $path): ?array
+    {
+        if (!str_starts_with($path, 'assets/')) {
+            return null;
+        }
+
+        $assetRoot = realpath(public_path('assets'));
+        $filePath = realpath(public_path($path));
+        if (!$assetRoot || !$filePath || !str_starts_with($filePath, $assetRoot . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        $imageSize = @getimagesize($filePath);
+        if (is_array($imageSize) && ($imageSize[0] ?? 0) > 0 && ($imageSize[1] ?? 0) > 0) {
+            return ['width' => (int) $imageSize[0], 'height' => (int) $imageSize[1]];
+        }
+
+        if (strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) !== 'svg' || filesize($filePath) > 1_048_576) {
+            return null;
+        }
+
+        $svg = @file_get_contents($filePath);
+        if (!is_string($svg)) {
+            return null;
+        }
+
+        preg_match('/\bwidth=["\']([0-9]+(?:\.[0-9]+)?)(?:px)?["\']/i', $svg, $widthMatch);
+        preg_match('/\bheight=["\']([0-9]+(?:\.[0-9]+)?)(?:px)?["\']/i', $svg, $heightMatch);
+        if (!empty($widthMatch[1]) && !empty($heightMatch[1])) {
+            return ['width' => (int) ceil((float) $widthMatch[1]), 'height' => (int) ceil((float) $heightMatch[1])];
+        }
+
+        if (preg_match('/\bviewBox=["\']\s*[-+0-9.]+[ ,]+[-+0-9.]+[ ,]+([0-9.]+)[ ,]+([0-9.]+)\s*["\']/i', $svg, $viewBoxMatch)) {
+            $width = (int) ceil((float) $viewBoxMatch[1]);
+            $height = (int) ceil((float) $viewBoxMatch[2]);
+
+            return $width > 0 && $height > 0 ? ['width' => $width, 'height' => $height] : null;
+        }
+
+        return null;
     }
 
     private function mediaData(string|array|null $source): ?array

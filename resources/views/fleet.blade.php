@@ -872,6 +872,7 @@
                                 $imageUrl = is_string($thumb) && $thumb !== ''
                                     ? s3_asset($thumb)
                                     : asset('assets/img/vehicle-placeholder.svg');
+                                $imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($thumb);
                                 $vehicleSlug = trim((string) ($group->seo_slug ?: \Illuminate\Support\Str::slug($group->name))) ?: (string) $group->id;
                                 $detailUrl = route('vehicle.details.seo', ['vehicleSlug' => $vehicleSlug, 'id' => $group->id]);
                                 $categoryName = $group->category?->name ?? '';
@@ -891,7 +892,7 @@
                                 data-seats="{{ (int) ($group->passengers_count ?? 0) }}"
                                 data-search="{{ $searchBlob }}">
                                 <div class="t4-showroom-card__media">
-                                    <img src="{{ $imageUrl }}" alt="{{ $group->name }}" loading="lazy">
+                                    <img src="{{ $imageUrl }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $group->name }}" loading="lazy">
                                     <div class="fleet-card__badges">
                                         @if ($categoryName !== '')
                                             <span class="fleet-card__badge">{{ $categoryName }}</span>
@@ -1031,6 +1032,7 @@
                                 $imageUrl = is_string($thumb) && $thumb !== ''
                                     ? s3_asset($thumb)
                                     : asset('assets/img/vehicle-placeholder.svg');
+                                $imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($thumb);
 
                                 $vehicleSlug = trim((string) ($group->seo_slug ?: \Illuminate\Support\Str::slug($group->name))) ?: (string) $group->id;
                                 $detailUrl = route('vehicle.details.seo', [
@@ -1055,7 +1057,7 @@
                                 data-seats="{{ (int) ($group->passengers_count ?? 0) }}"
                                 data-search="{{ $searchBlob }}">
                                 <div class="fleet-card__media">
-                                    <img src="{{ $imageUrl }}" alt="{{ $group->name }}" loading="lazy">
+                                    <img src="{{ $imageUrl }}" @if ($imageDimensions) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $group->name }}" loading="lazy">
                                     <div class="fleet-card__badges">
                                         @if ($categoryName !== '')
                                             <span class="fleet-card__badge">{{ $categoryName }}</span>
