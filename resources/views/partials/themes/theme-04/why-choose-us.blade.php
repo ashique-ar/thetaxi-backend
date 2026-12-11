@@ -10,6 +10,10 @@
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $theme04Phone = $settings['company_phone'] ?? '';
     $theme04MediaType = $settings['why_media_type'] ?? 'image';
+    $theme04RatingLogoUrl = s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg');
+    $theme04RatingStarsUrl = s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg');
+    $theme04RatingLogoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($theme04RatingLogoUrl);
+    $theme04RatingStarsDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($theme04RatingStarsUrl);
 @endphp
 
 <section class="t4-proof" aria-labelledby="t4-proof-title">
@@ -29,10 +33,10 @@
                                 <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
                                 <span class="t4-proof__review-details">
                                     <span class="t4-proof__review-brand">
-                                        <img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}" alt="Tripadvisor">
+                                        <img src="{{ $theme04RatingLogoUrl }}" @if ($theme04RatingLogoDimensions) width="{{ $theme04RatingLogoDimensions['width'] }}" height="{{ $theme04RatingLogoDimensions['height'] }}" @endif alt="Tripadvisor">
                                         <small>Traveler reviews</small>
                                     </span>
-                                    <img class="t4-proof__review-stars" src="{{ s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg') }}" alt="">
+                                    <img class="t4-proof__review-stars" src="{{ $theme04RatingStarsUrl }}" @if ($theme04RatingStarsDimensions) width="{{ $theme04RatingStarsDimensions['width'] }}" height="{{ $theme04RatingStarsDimensions['height'] }}" @endif alt="">
                                 </span>
                                 <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
                             </a>
@@ -74,8 +78,10 @@
 
             <ol class="t4-proof__features">
                 @foreach ($theme04Proofs as [$label, $icon, $description])
+                    @php($theme04IconUrl = s3_asset($icon))
+                    @php($theme04IconDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($theme04IconUrl))
                     <li>
-                        <span class="t4-proof__feature-icon"><img src="{{ s3_asset($icon) }}" alt="" loading="lazy"></span>
+                        <span class="t4-proof__feature-icon"><img src="{{ $theme04IconUrl }}" @if ($theme04IconDimensions) width="{{ $theme04IconDimensions['width'] }}" height="{{ $theme04IconDimensions['height'] }}" @endif alt="" loading="lazy"></span>
                         <div>
                             <h3>{{ $label }}</h3>
                             @if (filled($description))
