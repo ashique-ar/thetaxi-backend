@@ -8,9 +8,7 @@
         'package_id' => $packageId,
     ])) . '#home-booking';
     $bookingUrl = $bookingUrlFor($section['service_type'], $section['package_id'] ?? null);
-    $vehicleStyles = $settings['homepage_vehicle_section_styles'] ?? [];
-    $vehicleStyles = is_string($vehicleStyles) ? json_decode($vehicleStyles, true) : $vehicleStyles;
-    $style = is_array($vehicleStyles) ? ($vehicleStyles['theme-04'] ?? 'dark') : 'dark';
+    $style = $section['style'] ?? 'dark';
     $style = in_array($style, ['light', 'dark'], true) ? $style : 'dark';
 @endphp
 
@@ -41,11 +39,10 @@
                     <button type="button" aria-pressed="false" data-fleet-category="{{ $category }}">{{ $category === 'Luxury' ? 'Luxury & Vans' : $category }}</button>
                 @endforeach
             </div>
-            <label class="t4-home-fleet__search">
-                <span class="sr-only">Search vehicle models</span>
+            <div class="t4-home-fleet__search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"></circle><path d="m16 16 4.2 4.2"></path></svg>
-                <input type="search" placeholder="Search model (e.g. Axio, T2)" data-fleet-search>
-            </label>
+                <input type="search" aria-label="Search vehicle models" placeholder="Search model (e.g. Axio, T2)" data-fleet-search>
+            </div>
         </div>
 
         <div class="t4-home-fleet__grid">
@@ -112,7 +109,7 @@
 
         <footer class="t4-home-fleet__footer">
             <p><span aria-hidden="true"></span> Showing <strong data-fleet-count aria-live="polite">{{ count($section['vehicles']) }}</strong> featured {{ \Illuminate\Support\Str::plural('model', count($section['vehicles'])) }}</p>
-            <a href="{{ $bookingUrl }}" data-fleet-explore>{{ $settings['vehicles_view_all_text'] ?? 'Explore All Vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            <a href="{{ $bookingUrl }}" data-fleet-explore>{{ filled($section['view_all_text'] ?? null) ? $section['view_all_text'] : 'View all vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
         </footer>
     </div>
 </section>

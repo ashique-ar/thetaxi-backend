@@ -446,11 +446,11 @@ body.theme-theme-04 .t4-hero--light .t4-hero__copy {
 body.theme-theme-04 .t4-hero--light .t4-hero__copy::before {
     position: absolute;
     z-index: -1;
-    inset: -48px -64px;
+    inset: -72px -90px;
     border-radius: 50%;
-    background: radial-gradient(ellipse at center, rgb(255 255 255 / 68%) 0%, rgb(255 255 255 / 48%) 42%, rgb(255 255 255 / 0%) 78%);
+    background: radial-gradient(ellipse at center, rgb(255 255 255 / 76%) 0%, rgb(255 255 255 / 58%) 46%, rgb(255 255 255 / 0%) 84%);
     content: "";
-    filter: blur(14px);
+    filter: blur(18px);
     pointer-events: none;
 }
 
@@ -3111,6 +3111,10 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
         font-size: clamp(2rem, 5.2vw, 3rem);
         line-height: 1.06;
     }
+
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy::before {
+        inset: -58px -58px;
+    }
 }
 @media (max-width: 767px) {
     body.theme-theme-04 .t4-hero--light .t4-hero__copy {
@@ -3120,5 +3124,9 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
 
     body.theme-theme-04 .t4-hero--light .t4-hero__copy :where(h1, h2) {
         font-size: clamp(1.8rem, 9vw, 2.5rem);
+    }
+
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy::before {
+        inset: -44px -28px;
     }
 }

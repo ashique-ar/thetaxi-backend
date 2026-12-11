@@ -22,7 +22,7 @@ The product is used by Casons, TheTaxi, and customers in other countries. Shared
 | Shared customer-isolation changes | CORS and Sanctum use each installation's `APP_URL` and `PORTAL_URL`, with optional per-site extra hosts. Shared source no longer lists TheTaxi, Casons, or Casons staging domains. New corporate accounts no longer inherit a TheTaxi notification address. |
 | Shared admin-seeder safety | The optional admin seeder has no Casons email or fixed password. It only creates an account when that installation supplies a valid email and a password of at least 16 characters. Existing admin accounts are not changed. |
 | Shared code release | Read-only SSH recheck on 11 Dec: production `/home/bitnami/htdocs/casons-public` is on `c142c7c3` (`main`), matching GitHub `origin/main`. Five known untracked backup files remain; production source changes are committed, and no source file was edited directly. |
-| Current local source status | Local `main`, `origin/main`, and production are all at `c142c7c3`. The only current uncommitted file is this plan; no backend or Angular source change is waiting to be released. |
+| Current local source status | Local `main`, `origin/main`, and production are at `c142c7c3`. Production has no pending source changes. The local working tree currently has this plan plus edits in Theme 04 homepage CSS, the homepage vehicle section Blade partial, and its coverage test; I did not alter those edits. |
 | Casons portal setting | `PORTAL_URL=https://dash.casons.lk` is set on the server, and Laravel reports that effective value. A dated `.env` backup was made before the change. No application source was edited directly on the server. |
 | Live CORS check | The API preflight allows `https://dash.casons.lk`; it does not return an allow-origin header for `https://dev.casons.lk` or `https://thetaxi.lk`. Laravel's live CORS and Sanctum settings contain Casons hosts and localhost only. |
 | Server PHP | Casons runs PHP 8.5 through its web service. The default command-line `php` is PHP 8.3 and fails the app's PHP requirement; use `php8.5 artisan` for server checks. |
@@ -908,3 +908,22 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Several old image URLs and five old `cdnv3` thumbnails still return 404. To see if these were still affecting current pages, fetched all 69 current sitemap pages and checked image-related HTML attributes (`src`, `data-src`, `srcset`, `data-original`, `poster`) against the old image URLs: no matches. A source-code search also found no references in active Laravel views, app code, routes, or settings migrations. No replacement images were selected or written.
 - This is not a full browser crawl: CSS background images and media loaded from API/CMS content need a separate check. The report's Cloudflare email-obfuscation URL is also not treated as a normal broken page; it returned 404 and needs Cloudflare-specific review if email links are affected.
 - No source or production data was changed for this check. The crawl files are from 8 December, so rerun a full crawl after the next manual Git release and check live CMS media separately.
+
+## Tag Manager access and safe preview recheck (2026-12-11)
+
+- The signed-in account can open the Casons container `GTM-5BFGXTKV`. Live Version 4 still contains one Google Tag (`G-YWKH0ZTT2T`) firing on Initialization - All Pages. The connected preview showed that tag firing once, along with Clarity and the inquiry-attempt detector. The phone and direct-inquiry event tags did not fire on the homepage, as expected.
+- A new Tag Assistant preview attempt says the container cannot be fully debugged because it was loaded by an event sent to a destination, and the GTM workspace Settings page has no linked destination. The older connected preview still sees the container and the GA4 ID. This does not prove that GA4 data delivery is broken; the GA4 Events report already showed site events. It does mean this preview cannot verify the new success events cleanly.
+- Workspace 5 still has five unpublished additions created by `casonscarads@gmail.com`: inquiry success, a new phone-click tag, a WhatsApp-click tag, and related triggers. The live container remains Version 4. No tag, destination, event flag, or version was changed or published during this check.
+- Keep the draft unpublished until its tags are compared with the live tag set and can be tested without creating a real production inquiry or payment. The linked Ads account matters only before changing GA4 key-event flags, because those flags may be used for Ads conversion reporting or bidding. Ads access is not needed to keep the approved booking-confirmation event enabled.
+
+## Server certificate renewal recheck (2026-12-11)
+
+- Read-only SSH check: the correct Snap Certbot timer `snap.certbot.renew.timer` is enabled and active. Its renewal service last ran on 11 Dec at 01:40 UTC and exited successfully; the next run is scheduled for 16:30 UTC. The separate legacy `certbot.timer` unit is inactive, so do not enable it alongside the Snap timer.
+- The origin certificate for `casons.lk` is valid through 9 Mar 2027 (87 days remaining at this check). The prior dry run passed. No renewal has occurred yet because the certificate is not due; keep monitoring the scheduled Snap timer and Cloudflare edge certificate separately.
+- No server settings or certificate files were changed.
+
+## Cloudflare certificate and TLS recheck (2026-12-11)
+
+- Read-only Cloudflare dashboard check: the universal edge certificate for `*.casons.lk` and `casons.lk` is Active and managed through 16 Jan 2027; its managed backup is issued through 16 Feb 2027. Both cover the site's first-level subdomains.
+- The zone's default SSL mode is Full. The active first-order Configuration Rule named `Full strict for Casons web hosts` sets Strict for `casons.lk`, `www`, `dev`, `dash`, and `fleet`, so those customer-facing hosts validate the origin certificate. This matches the earlier observed per-host rule; no TLS mode was changed.
+- Always Use HTTPS is enabled and TLS 1.3 is enabled. Minimum TLS remains 1.0. Do not raise it until old-browser compatibility is checked. HSTS is still not enabled at Cloudflare; the live site sends HSTS from Laravel, so keep this separate from the certificate renewal setting.

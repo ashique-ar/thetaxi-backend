@@ -71,6 +71,7 @@ it('keeps light carousel copy on the right of the unchanged booking desk', funct
         ->toContain('body.theme-theme-04 .t4-hero--light .t4-hero__frame')
         ->toContain('.t4-hero--light .t4-hero__copy::before')
         ->toContain('radial-gradient(ellipse at center')
+        ->toContain('inset: -72px -90px;')
         ->toContain('width: min(700px, 86%);')
         ->toContain('font-size: clamp(2rem, 5.2vw, 3rem);')
         ->toContain('background: transparent;')

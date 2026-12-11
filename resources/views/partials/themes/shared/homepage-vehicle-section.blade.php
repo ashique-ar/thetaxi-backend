@@ -7,10 +7,7 @@
         'duration_days' => $section['duration_days'],
         'package_id' => $section['package_id'] ?? null,
     ])) . '#home-booking';
-    $activeTheme = get_active_theme();
-    $vehicleStyles = $settings['homepage_vehicle_section_styles'] ?? [];
-    $vehicleStyles = is_string($vehicleStyles) ? json_decode($vehicleStyles, true) : $vehicleStyles;
-    $style = is_array($vehicleStyles) ? ($vehicleStyles[$activeTheme] ?? 'dark') : 'dark';
+    $style = $section['style'] ?? 'dark';
     $style = in_array($style, ['light', 'dark'], true) ? $style : 'dark';
     $categoryLabel = static function ($category): string {
         return match (strtolower((string) $category)) {
