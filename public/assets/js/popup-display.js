@@ -94,6 +94,9 @@
                 const url = `${CONFIG.apiEndpoint}?page=${encodeURIComponent(this.currentPage)}`;
                 const response = await fetch(url, {
                     method: 'GET',
+                    // Popups are secondary to the page's main content. Keep this
+                    // request from competing with the hero image and other LCP assets.
+                    priority: 'low',
                     headers: {
                         'Accept': 'application/json',
                         'Content-Type': 'application/json'

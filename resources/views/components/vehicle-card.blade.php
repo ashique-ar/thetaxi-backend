@@ -1425,6 +1425,99 @@
                     grid-template-columns: 1fr 1fr !important;
                 }
             }
+
+            /* Keep vehicle cards compact and readable on phones across every theme. */
+            @media (max-width: 767px) {
+                .vehicle-card .vehicle-image-container {
+                    height: clamp(118px, 34vw, 154px) !important;
+                    min-height: 0 !important;
+                }
+
+                .vehicle-card .vehicle-card-content {
+                    display: flex !important;
+                    min-height: 0 !important;
+                    flex-direction: column !important;
+                    gap: 6px !important;
+                    padding: 9px 10px 10px !important;
+                }
+
+                .vehicle-card .vehicle-name {
+                    min-height: 0 !important;
+                    margin: 0 !important;
+                    font-size: clamp(14px, 3.8vw, 17px) !important;
+                    line-height: 1.2 !important;
+                    overflow-wrap: anywhere;
+                }
+
+                .vehicle-card .vehicle-specs,
+                .vehicle-card .vehicle-card-content .vehicle-specs,
+                .vehicle-card .vehicle-card-content .spec-item {
+                    gap: 5px !important;
+                    font-size: 10px !important;
+                    line-height: 1.35 !important;
+                }
+
+                .vehicle-card .vehicle-card-price-slot {
+                    min-height: 0 !important;
+                    padding: 3px 0 !important;
+                }
+
+                .vehicle-card .price-label,
+                .vehicle-card .price-unit {
+                    font-size: 10px !important;
+                    line-height: 1.25 !important;
+                }
+
+                .vehicle-card .price-amount {
+                    font-size: clamp(20px, 5.2vw, 24px) !important;
+                    line-height: 1.1 !important;
+                }
+
+                .vehicle-card .vehicle-amenities,
+                .vehicle-card .pricing-details {
+                    gap: 4px !important;
+                    padding: 4px 0 !important;
+                    font-size: 10px !important;
+                }
+
+                .vehicle-card .amenity-badge,
+                .vehicle-card .pricing-detail-item {
+                    font-size: 10px !important;
+                }
+
+                .vehicle-card .vehicle-actions {
+                    gap: 5px !important;
+                    margin-top: 2px !important;
+                }
+
+                .vehicle-card .vehicle-actions .btn {
+                    min-height: 35px !important;
+                    padding: 7px 9px !important;
+                    font-size: 12px !important;
+                    line-height: 1.2 !important;
+                }
+            }
+
+            @media (max-width: 380px) {
+                .vehicle-card .vehicle-image-container {
+                    height: 116px !important;
+                }
+
+                .vehicle-card .vehicle-card-content {
+                    gap: 5px !important;
+                    padding: 8px !important;
+                }
+
+                .vehicle-card .vehicle-name {
+                    font-size: 14px !important;
+                }
+
+                .vehicle-card .vehicle-actions .btn {
+                    padding-right: 6px !important;
+                    padding-left: 6px !important;
+                    font-size: 11px !important;
+                }
+            }
         </style>
     @endpush
 @endonce

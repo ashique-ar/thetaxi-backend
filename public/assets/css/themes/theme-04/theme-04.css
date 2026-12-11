@@ -446,7 +446,7 @@ body.theme-theme-04 .t4-hero--light .t4-hero__copy {
 body.theme-theme-04 .t4-hero--light .t4-hero__copy::before {
     position: absolute;
     z-index: -1;
-    inset: 0;
+    inset: 0 -48px;
     border-radius: 38% 62% 57% 43% / 47% 38% 62% 53%;
     background: rgb(255 255 255 / 58%);
     content: "";
@@ -3110,6 +3110,10 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
         padding: 16px 18px 44px;
     }
 
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy::before {
+        inset-inline: -36px;
+    }
+
     body.theme-theme-04 .t4-hero--light .t4-hero__copy :where(h1, h2) {
         font-size: clamp(2rem, 5.2vw, 3rem);
         line-height: 1.06;
@@ -3121,6 +3125,10 @@ body.theme-theme-04 .t4-hero .shared-hero-pagination .swiper-pagination-bullet-a
         width: 100%;
         margin: 0;
         padding: 14px 12px 38px;
+    }
+
+    body.theme-theme-04 .t4-hero--light .t4-hero__copy::before {
+        inset-inline: -18px;
     }
 
     body.theme-theme-04 .t4-hero--light .t4-hero__copy :where(h1, h2) {

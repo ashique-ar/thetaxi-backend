@@ -74,6 +74,8 @@ it('keeps light carousel copy on the right of the unchanged booking desk', funct
         ->toContain('border-radius: 38% 62% 57% 43% / 47% 38% 62% 53%;')
         ->toContain('background: rgb(255 255 255 / 58%);')
         ->toContain('filter: blur(30px);')
+        ->toContain('inset: 0 -48px;')
+        ->toContain('inset-inline: -36px;')
         ->toContain('width: min(700px, 86%);')
         ->toContain('font-size: clamp(2rem, 5.2vw, 3rem);')
         ->toContain('background: transparent;')
