@@ -957,3 +957,10 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 
 - The shared repository had one GitHub Actions workflow that ran automatically on pushes and pull requests and built two Docker images. This conflicts with the user's instruction to use manual Git pulls and no CI/Docker jobs.
 - Disabled the workflow in GitHub before sharing code; it reported `disabled_manually`, and there were no running jobs. Removed the workflow file in commit `8d63d952` and pushed it to `main`. GitHub now lists no active workflows and the push created no new workflow run. Production server files were not changed or pulled.
+
+## Live response and release state recheck (2026-12-11)
+
+- The live homepage returned `200`, canonical `https://casons.lk/`, ten `srcset` attributes, and no visible raw Blade/PHP snippet. This checks the homepage only.
+- A fresh request set returned `200` for both `/` and `/inquiry` through Cloudflare and directly to the origin; no 522 occurred in these four checks. Compressed HTML timings were: homepage Cloudflare TTFB 2.83 s / total 3.69 s (49.5 KB); homepage origin TTFB 2.11 s / total 2.22 s (49.9 KB); inquiry Cloudflare TTFB 1.11 s / total 1.31 s; inquiry origin TTFB 0.70 s / total 0.92 s. One uncompressed homepage request was much slower (4.53 s TTFB / 13.08 s total), so repeat measurements are needed. This points to a slow homepage response; it does not identify the cause.
+- Read-only SSH reports the production Laravel checkout at `f3e30f89`. It includes the earlier Artisan helper, popup-priority, and responsive-image commits. Main is at `869a0658`, including the shared cart-request change; it is not pulled into production, consistent with keeping it for review. The repository's only GitHub Actions workflow is disabled and removed from main; no job is running.
+- Next: investigate the homepage route's server timing without caching user-specific HTML, then repeat PageSpeed after any approved manual release. No source, database, or server change was made during this check.
