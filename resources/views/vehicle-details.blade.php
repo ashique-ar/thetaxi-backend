@@ -28,17 +28,17 @@
             : asset('assets/img/default-vehicle.jpg');
         $vehicleSchema = [
             '@context' => 'https://schema.org',
-            '@type' => $schemaPriceIsValid ? 'Product' : 'Vehicle',
+            '@type' => $schemaPriceIsValid ? 'Product' : 'Service',
             'name' => $vehicleGroup->name ?? 'Vehicle',
             'description' => strip_tags($vehicleGroup->description ?? ($vehicleGroup->name ?? 'Vehicle rental option')),
             'image' => [$schemaImage],
-            'brand' => [
-                '@type' => 'Brand',
-                'name' => $vehicleGroup->make->name ?? (config('app.name')),
-            ],
             'url' => $vehicleSeoUrl,
         ];
         if ($schemaPriceIsValid) {
+            $vehicleSchema['brand'] = [
+                '@type' => 'Brand',
+                'name' => $vehicleGroup->make->name ?? config('app.name'),
+            ];
             $vehicleSchema['offers'] = [
                 '@type' => 'Offer',
                 'priceCurrency' => $schemaCurrency,
@@ -46,6 +46,14 @@
                 'availability' => 'https://schema.org/InStock',
                 'url' => $vehicleSeoUrl,
             ];
+        } else {
+            $vehicleSchema['serviceType'] = 'Vehicle rental';
+            $vehicleSchema['provider'] = [
+                '@id' => rtrim((string) config('app.url'), '/') . '/#organization',
+            ];
+            if (!empty($settings['seo_service_area'])) {
+                $vehicleSchema['areaServed'] = $settings['seo_service_area'];
+            }
         }
     @endphp
     <script type="application/ld+json">{!! json_encode($vehicleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
