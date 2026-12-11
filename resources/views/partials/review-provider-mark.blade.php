@@ -5,7 +5,7 @@
     $reviewLegacyTripadvisorLogoUrl = filled($legacyTripadvisorLogo ?? null)
         ? s3_asset($legacyTripadvisorLogo)
         : asset('assets/img/home1/icon/tripadvisor-logo.svg');
-    $reviewRating = is_numeric($rating ?? null) ? min(5, max(0, (float) $rating)) : 4.5;
+    $reviewRating = is_numeric($rating ?? null) ? min(5, max(0, (float) $rating)) : null;
 @endphp
 
 @if ($reviewProvider === 'tripadvisor')
@@ -28,7 +28,7 @@
     <span class="review-provider-mark review-provider-mark--custom">{{ $reviewProviderName }}</span>
 @endif
 
-<span class="review-provider-stars review-provider-stars--{{ $reviewProvider }}" role="img" aria-label="{{ number_format($reviewRating, 1) }} out of 5 stars">
+@if ($reviewRating !== null)<span class="review-provider-stars review-provider-stars--{{ $reviewProvider }}" role="img" aria-label="{{ number_format($reviewRating, 1) }} out of 5 stars">
     <span aria-hidden="true">★★★★★</span>
     <span class="review-provider-stars__fill" aria-hidden="true" style="width: {{ $reviewRating * 20 }}%">★★★★★</span>
-</span>
+</span>@endif

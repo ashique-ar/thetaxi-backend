@@ -1,9 +1,9 @@
 @php
     $whyShowcaseFeatures = [
-        [$settings['why_feature_1'] ?? 'Local expertise and curated trips', $settings['why_feature_description_1'] ?? '', $settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg'],
-        [$settings['why_feature_2'] ?? '24/7 booking support', $settings['why_feature_description_2'] ?? '', $settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg'],
-        [$settings['why_feature_3'] ?? 'Licensed, professional drivers', $settings['why_feature_description_3'] ?? '', $settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg'],
-        [$settings['why_feature_4'] ?? 'Comfortable, reliable journeys', $settings['why_feature_description_4'] ?? '', $settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg'],
+        [$settings['why_feature_1'] ?? '', $settings['why_feature_description_1'] ?? '', $settings['why_feature_icon_1'] ?? 'assets/img/home3/icon/destination-feature-icon1.svg'],
+        [$settings['why_feature_2'] ?? '', $settings['why_feature_description_2'] ?? '', $settings['why_feature_icon_2'] ?? 'assets/img/home3/icon/destination-feature-icon2.svg'],
+        [$settings['why_feature_3'] ?? '', $settings['why_feature_description_3'] ?? '', $settings['why_feature_icon_3'] ?? 'assets/img/home3/icon/destination-feature-icon3.svg'],
+        [$settings['why_feature_4'] ?? '', $settings['why_feature_description_4'] ?? '', $settings['why_feature_icon_4'] ?? 'assets/img/home3/icon/destination-feature-icon4.svg'],
     ];
     $whyShowcaseFeatures = array_values(array_filter(
         $whyShowcaseFeatures,
@@ -14,14 +14,14 @@
         : asset('assets/img/home4/why-choose-video-img.jpg');
     $whyShowcasePhone = $settings['company_phone'] ?? '';
     $whyShowcaseMediaType = $settings['why_media_type'] ?? 'image';
-    $whyShowcaseProvider = in_array($settings['review_provider'] ?? 'tripadvisor', ['tripadvisor', 'google', 'trustpilot', 'facebook', 'custom'], true)
-        ? ($settings['review_provider'] ?? 'tripadvisor')
-        : 'tripadvisor';
+    $whyShowcaseProvider = in_array($settings['review_provider'] ?? '', ['tripadvisor', 'google', 'trustpilot', 'facebook', 'custom'], true)
+        ? $settings['review_provider']
+        : null;
     $whyShowcaseProviderNames = ['tripadvisor' => 'Tripadvisor', 'google' => 'Google', 'trustpilot' => 'Trustpilot', 'facebook' => 'Facebook'];
     $whyShowcaseProviderName = $whyShowcaseProvider === 'custom'
-        ? (trim((string) ($settings['review_provider_name'] ?? '')) ?: 'Reviews')
-        : $whyShowcaseProviderNames[$whyShowcaseProvider];
-    $whyShowcaseReviewRating = filled($settings['tripadvisor_review'] ?? null) ? $settings['tripadvisor_review'] : '4.5';
+        ? trim((string) ($settings['review_provider_name'] ?? ''))
+        : ($whyShowcaseProvider ? $whyShowcaseProviderNames[$whyShowcaseProvider] : '');
+    $whyShowcaseReviewRating = is_numeric($settings['tripadvisor_review'] ?? null) ? min(5, max(0, (float) $settings['tripadvisor_review'])) : null;
     $whyShowcaseReviewUrl = $settings['review_provider_url'] ?? '';
 @endphp
 
@@ -38,6 +38,7 @@
                 @endif
             </div>
 
+            @if ($whyShowcaseProvider && filled($whyShowcaseProviderName) && $whyShowcaseReviewRating !== null)
             @if (filled($whyShowcaseReviewUrl))
                 <a class="why-showcase__rating" href="{{ $whyShowcaseReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $whyShowcaseProviderName }} rating {{ $whyShowcaseReviewRating }} out of 5">
             @else
@@ -55,9 +56,10 @@
                             'rating' => $whyShowcaseReviewRating,
                         ])
                     </span>
-                    <small>Verified {{ $whyShowcaseProviderName }} reviews</small>
+                    <small>{{ $whyShowcaseProviderName }} reviews</small>
                 </span>
             @if (filled($whyShowcaseReviewUrl))</a>@else</div>@endif
+            @endif
         </div>
 
         <div class="why-showcase__banner {{ $whyShowcaseMediaType === 'video' ? 'why-showcase__banner--video' : '' }}">
@@ -65,7 +67,7 @@
                 'mediaType' => $whyShowcaseMediaType,
                 'videoUrl' => $settings['why_video_url'] ?? '',
                 'imageUrl' => $whyShowcaseImage,
-                'title' => $settings['why_video_heading'] ?? 'Casons vehicle hire and chauffeur services',
+                'title' => $settings['why_video_heading'] ?? config('app.name'),
                 'imageClass' => 'why-showcase__image',
                 'videoClass' => 'why-showcase__video',
                 'width' => 1600,
@@ -85,14 +87,14 @@
                         <h3>{{ $settings['why_banner_heading'] }}</h3>
                     @endif
                     <div class="why-showcase__actions">
-                        @if (filled($settings['why_banner_cta_primary_text'] ?? null))
-                            <a class="why-showcase__primary" href="{{ $settings['why_banner_cta_primary_link'] ?? '/booking/search' }}">
+                        @if (filled($settings['why_banner_cta_primary_text'] ?? null) && filled($settings['why_banner_cta_primary_link'] ?? null))
+                            <a class="why-showcase__primary" href="{{ $settings['why_banner_cta_primary_link'] }}">
                                 {{ $settings['why_banner_cta_primary_text'] }}
                                 <i class="bi bi-arrow-right" aria-hidden="true"></i>
                             </a>
                         @endif
-                        @if (filled($settings['why_banner_cta_secondary_text'] ?? null))
-                            <a class="why-showcase__secondary" href="{{ $settings['why_banner_cta_secondary_link'] ?? '/vehicles' }}">
+                        @if (filled($settings['why_banner_cta_secondary_text'] ?? null) && filled($settings['why_banner_cta_secondary_link'] ?? null))
+                            <a class="why-showcase__secondary" href="{{ $settings['why_banner_cta_secondary_link'] }}">
                                 {{ $settings['why_banner_cta_secondary_text'] }}
                             </a>
                         @endif
@@ -103,7 +105,7 @@
                     <a class="why-showcase__hotline" href="tel:{{ preg_replace('/[^0-9+]/', '', $whyShowcasePhone) }}">
                         <span class="why-showcase__hotline-icon" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
                         <span class="why-showcase__hotline-copy">
-                            <small>{{ $settings['why_help_text'] ?? 'Need help? Our transport team is ready to assist.' }}</small>
+                            @if (filled($settings['why_help_text'] ?? null))<small>{{ $settings['why_help_text'] }}</small>@endif
                             <strong>{{ $whyShowcasePhone }}</strong>
                         </span>
                         <i class="bi bi-arrow-up-right why-showcase__hotline-arrow" aria-hidden="true"></i>
