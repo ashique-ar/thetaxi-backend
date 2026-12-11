@@ -15,14 +15,13 @@ class CurrencyService
     private ?string $bookingBaseCurrencyCache = null;
     private ?string $selectedCurrencyCache = null;
     private array $fractionDigitsCache = [];
+    private ?array $currencyLookupCache = null;
 
     public function fractionDigits(string $currencyCode): int
     {
         $currencyCode = strtoupper(trim($currencyCode));
         if (!array_key_exists($currencyCode, $this->fractionDigitsCache)) {
-            $configuredDigits = Currency::query()
-                ->where('code', $currencyCode)
-                ->value('decimal_places');
+            $configuredDigits = $this->currencyData($currencyCode)['decimal_places'] ?? null;
             if ($configuredDigits !== null) {
                 $this->fractionDigitsCache[$currencyCode] = max(0, min(4, (int) $configuredDigits));
 
@@ -95,8 +94,8 @@ class CurrencyService
         $cacheKey = InstallationCacheKey::make("exchange_rate.v{$rateVersion}_{$fromCurrency}_{$toCurrency}");
         
         return Cache::remember($cacheKey, 3600, function () use ($fromCurrency, $toCurrency) {
-            $fromCurrencyData = Currency::where('code', $fromCurrency)->first();
-            $toCurrencyData = Currency::where('code', $toCurrency)->first();
+            $fromCurrencyData = $this->currencyData($fromCurrency);
+            $toCurrencyData = $this->currencyData($toCurrency);
 
             if (!$fromCurrencyData || !$toCurrencyData) {
                 Log::warning("Currency not found for conversion", [
@@ -107,8 +106,8 @@ class CurrencyService
             }
 
             // Currency exrates are maintained by the system against its configured base.
-            $fromRate = is_numeric($fromCurrencyData->exrate) ? (float) $fromCurrencyData->exrate : 0.0;
-            $toRate = is_numeric($toCurrencyData->exrate) ? (float) $toCurrencyData->exrate : 0.0;
+            $fromRate = is_numeric($fromCurrencyData['exrate']) ? (float) $fromCurrencyData['exrate'] : 0.0;
+            $toRate = is_numeric($toCurrencyData['exrate']) ? (float) $toCurrencyData['exrate'] : 0.0;
 
             if ($fromRate <= 0 || $toRate <= 0) {
                 Log::error('Invalid exchange rate for conversion', [
@@ -143,8 +142,8 @@ class CurrencyService
      */
     public function formatAmount(float $amount, string $currencyCode): string
     {
-        $currency = Currency::where('code', $currencyCode)->first();
-        $symbol = $currency ? $currency->symbol : $currencyCode;
+        $currencyCode = strtoupper(trim($currencyCode));
+        $symbol = $this->getCurrencySymbol($currencyCode);
         
         $digits = $this->fractionDigits($currencyCode);
         return $symbol . ' ' . number_format($this->roundAmount($amount, $currencyCode), $digits);
@@ -167,11 +166,15 @@ class CurrencyService
             return $this->defaultCurrencyCache = $configured;
         }
 
-        $available = Currency::query()
-            ->whereNotNull('exrate')
-            ->where('exrate', '>', 0)
-            ->orderBy('code')
-            ->value('code');
+        $availableCurrencies = $this->currencyLookup();
+        ksort($availableCurrencies);
+        $available = null;
+        foreach ($availableCurrencies as $code => $currency) {
+            if (is_numeric($currency['exrate'] ?? null) && (float) $currency['exrate'] > 0) {
+                $available = $code;
+                break;
+            }
+        }
         if ($available) {
             return $this->defaultCurrencyCache = strtoupper((string) $available);
         }
@@ -209,7 +212,7 @@ class CurrencyService
         }
 
         if (!array_key_exists($currencyCode, $this->currencyValidityCache)) {
-            $this->currencyValidityCache[$currencyCode] = Currency::where('code', $currencyCode)->exists();
+            $this->currencyValidityCache[$currencyCode] = $this->currencyData($currencyCode) !== null;
         }
 
         return $this->currencyValidityCache[$currencyCode];
@@ -219,11 +222,9 @@ class CurrencyService
     {
         $currencyCode = strtoupper(trim($currencyCode));
         if (!array_key_exists($currencyCode, $this->usableExchangeRateCache)) {
-            $this->usableExchangeRateCache[$currencyCode] = Currency::query()
-                ->where('code', $currencyCode)
-                ->whereNotNull('exrate')
-                ->where('exrate', '>', 0)
-                ->exists();
+            $currency = $this->currencyData($currencyCode);
+            $this->usableExchangeRateCache[$currencyCode] = is_numeric($currency['exrate'] ?? null)
+                && (float) $currency['exrate'] > 0;
         }
 
         return $this->usableExchangeRateCache[$currencyCode];
@@ -240,16 +241,16 @@ class CurrencyService
             return $this->roundAmount($lkrAmount, $targetCurrencyCode);
         }
 
-        $targetCurrency = Currency::where('code', $targetCurrencyCode)->first();
-        if (!$targetCurrency || !$targetCurrency->exrate || (float)$targetCurrency->exrate <= 0) {
+        $targetCurrency = $this->currencyData($targetCurrencyCode);
+        if (!$targetCurrency || !$targetCurrency['exrate'] || (float) $targetCurrency['exrate'] <= 0) {
             Log::warning("Invalid currency or exchange rate for conversion", [
                 'target_currency' => $targetCurrencyCode,
-                'exrate' => $targetCurrency?->exrate
+                'exrate' => $targetCurrency['exrate'] ?? null
             ]);
             throw new \RuntimeException("Exchange rate unavailable for LKR to {$targetCurrencyCode}");
         }
 
-        $exchangeRate = (float) $targetCurrency->exrate;
+        $exchangeRate = (float) $targetCurrency['exrate'];
         // Since exrate is "1 LKR = X foreign currency", multiply by the rate
         return $this->roundAmount($lkrAmount * $exchangeRate, $targetCurrencyCode);
     }
@@ -264,16 +265,16 @@ class CurrencyService
             return $this->roundAmount($amount, 'LKR');
         }
 
-        $fromCurrency = Currency::where('code', $fromCurrencyCode)->first();
-        if (!$fromCurrency || !$fromCurrency->exrate || (float)$fromCurrency->exrate <= 0) {
+        $fromCurrency = $this->currencyData($fromCurrencyCode);
+        if (!$fromCurrency || !$fromCurrency['exrate'] || (float) $fromCurrency['exrate'] <= 0) {
             Log::warning("Invalid currency or exchange rate for conversion", [
                 'from_currency' => $fromCurrencyCode,
-                'exrate' => $fromCurrency?->exrate
+                'exrate' => $fromCurrency['exrate'] ?? null
             ]);
             throw new \RuntimeException("Exchange rate unavailable for {$fromCurrencyCode} to LKR");
         }
 
-        $exchangeRate = (float) $fromCurrency->exrate;
+        $exchangeRate = (float) $fromCurrency['exrate'];
         // Since exrate is "1 LKR = X foreign currency", divide by the rate to get LKR
         return $this->roundAmount($amount / $exchangeRate, 'LKR');
     }
@@ -330,6 +331,62 @@ class CurrencyService
                 ->get()
                 ->toArray();
         });
+    }
+
+    public function getCurrencySymbol(?string $currencyCode = null): string
+    {
+        $currencyCode = strtoupper(trim((string) ($currencyCode ?: $this->getSelectedCurrency())));
+        $symbol = $this->currencyData($currencyCode)['symbol'] ?? null;
+
+        return is_string($symbol) && $symbol !== '' ? $symbol : $currencyCode;
+    }
+
+    /**
+     * Drop the per-request lookup after currency administration changes.
+     */
+    public function clearRequestCurrencyLookup(): void
+    {
+        $this->currencyLookupCache = null;
+        if (app()->bound('request')) {
+            request()->attributes->remove(InstallationCacheKey::make('currency.request_lookup'));
+        }
+    }
+
+    private function currencyData(string $currencyCode): ?array
+    {
+        $currencyCode = strtoupper(trim($currencyCode));
+
+        return $this->currencyLookup()[$currencyCode] ?? null;
+    }
+
+    private function currencyLookup(): array
+    {
+        $request = app()->bound('request') ? request() : null;
+        $requestKey = InstallationCacheKey::make('currency.request_lookup');
+        if ($request) {
+            if ($request->attributes->has($requestKey)) {
+                return $request->attributes->get($requestKey);
+            }
+        } elseif ($this->currencyLookupCache !== null) {
+            return $this->currencyLookupCache;
+        }
+
+        $lookup = Currency::query()
+            ->get(['code', 'symbol', 'exrate', 'decimal_places'])
+            ->mapWithKeys(static fn (Currency $currency) => [strtoupper((string) $currency->code) => [
+                'symbol' => $currency->symbol,
+                'exrate' => $currency->exrate,
+                'decimal_places' => $currency->decimal_places,
+            ]])
+            ->all();
+
+        if ($request) {
+            $request->attributes->set($requestKey, $lookup);
+        } else {
+            $this->currencyLookupCache = $lookup;
+        }
+
+        return $lookup;
     }
 
     /**

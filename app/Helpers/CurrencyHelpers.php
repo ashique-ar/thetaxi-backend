@@ -65,9 +65,9 @@ if (!function_exists('getCurrencySymbol')) {
      */
     function getCurrencySymbol(?string $currencyCode = null): string
     {
-        $currencyCode = $currencyCode ?: getSelectedCurrency();
-        $currency = \App\Models\Currency::where('code', $currencyCode)->first();
-        return $currency?->symbol ?: $currencyCode;
+        return app(\App\Services\CurrencyService::class)->getCurrencySymbol(
+            $currencyCode ?: getSelectedCurrency()
+        );
     }
 }
 

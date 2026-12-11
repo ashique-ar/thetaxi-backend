@@ -100,6 +100,8 @@ class CurrencyController extends Controller
 
     private function clearCurrencyCaches(): void
     {
+        app(\App\Services\CurrencyService::class)->clearRequestCurrencyLookup();
+
         $referenceVersionKey = InstallationCacheKey::make('ref.currencies.v');
         $exchangeRateVersionKey = InstallationCacheKey::make('currency.exchange_rates.v');
         Cache::put($referenceVersionKey, ((int) Cache::get($referenceVersionKey, 0)) + 1, 86400);
