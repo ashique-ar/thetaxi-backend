@@ -581,7 +581,7 @@
                         @endif
 
                         <div class="content-body mt-3" id="articleBody">
-                            {!! $content->renderable_body ?? '' !!}
+                            {!! app(\App\Services\ResponsiveMediaVariantService::class)->addDimensionsToHtml($content->renderable_body ?? '') !!}
                         </div>
 
                         @if ($content->gallery_images && count($content->gallery_images) > 0)

@@ -94,6 +94,48 @@ class ResponsiveMediaVariantService
         return $this->localAssetDimensions($this->sourcePath($source));
     }
 
+    public function addDimensionsToHtml(?string $html): ?string
+    {
+        if (!$html || stripos($html, '<img') === false) {
+            return $html;
+        }
+
+        return preg_replace_callback('/<img\b[^>]*>/i', function (array $match): string {
+            $tag = $match[0];
+            $hasWidth = preg_match('/\bwidth\s*=/i', $tag) === 1;
+            $hasHeight = preg_match('/\bheight\s*=/i', $tag) === 1;
+            if ($hasWidth && $hasHeight) {
+                return $tag;
+            }
+
+            if (!preg_match('/\bsrc\s*=\s*(["\'])(.*?)\1/i', $tag, $sourceMatch, PREG_OFFSET_CAPTURE)) {
+                return $tag;
+            }
+
+            $source = html_entity_decode($sourceMatch[2][0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (str_starts_with(strtolower(trim($source)), 'data:')) {
+                return $tag;
+            }
+
+            $dimensions = $this->dimensions($source);
+            if (!$dimensions) {
+                return $tag;
+            }
+
+            $attributes = '';
+            if (!$hasWidth) {
+                $attributes .= ' width="' . $dimensions['width'] . '"';
+            }
+            if (!$hasHeight) {
+                $attributes .= ' height="' . $dimensions['height'] . '"';
+            }
+
+            $insertAt = $sourceMatch[0][1] + strlen($sourceMatch[0][0]);
+
+            return substr_replace($tag, $attributes, $insertAt, 0);
+        }, $html) ?? $html;
+    }
+
     private function localAssetDimensions(?string $path): ?array
     {
         if (!$path) {
