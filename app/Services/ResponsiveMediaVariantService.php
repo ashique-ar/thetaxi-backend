@@ -119,10 +119,14 @@ class ResponsiveMediaVariantService
 
             $source = html_entity_decode($sourceMatch[2][0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
             if (str_starts_with(strtolower(trim($source)), 'data:')) {
-                return $tag;
+                $dimensions = $this->dataUriDimensions($source);
+                if (!$dimensions) {
+                    return $tag;
+                }
+            } else {
+                $dimensions = $this->dimensions($source);
             }
 
-            $dimensions = $this->dimensions($source);
             if (!$dimensions) {
                 return $tag;
             }
@@ -139,6 +143,54 @@ class ResponsiveMediaVariantService
 
             return substr_replace($tag, $attributes, $insertAt, 0);
         }, $html) ?? $html;
+    }
+
+    private function dataUriDimensions(string $source): ?array
+    {
+        // Keep work bounded: inline images should stay small and are only inspected in CMS body HTML.
+        if (strlen($source) > 2_800_000 || !preg_match('/^data:(image\/(?:png|jpeg|gif|webp|svg\+xml))((?:;[^,]*)*),(.*)$/is', $source, $matches)) {
+            return null;
+        }
+
+        $mime = strtolower($matches[1]);
+        $metadata = strtolower($matches[2]);
+        $payload = $matches[3];
+
+        if (str_contains($metadata, ';base64')) {
+            $content = base64_decode($payload, true);
+            if (!is_string($content)) {
+                return null;
+            }
+        } else {
+            $content = rawurldecode($payload);
+        }
+
+        if (strlen($content) > 2_000_000) {
+            return null;
+        }
+
+        if ($mime !== 'image/svg+xml') {
+            $size = @getimagesizefromstring($content);
+
+            return is_array($size) && ($size[0] ?? 0) > 0 && ($size[1] ?? 0) > 0
+                ? ['width' => (int) $size[0], 'height' => (int) $size[1]]
+                : null;
+        }
+
+        preg_match('/\bwidth=["\']([0-9]+(?:\.[0-9]+)?)(?:px)?["\']/i', $content, $widthMatch);
+        preg_match('/\bheight=["\']([0-9]+(?:\.[0-9]+)?)(?:px)?["\']/i', $content, $heightMatch);
+        if (!empty($widthMatch[1]) && !empty($heightMatch[1])) {
+            return ['width' => (int) ceil((float) $widthMatch[1]), 'height' => (int) ceil((float) $heightMatch[1])];
+        }
+
+        if (preg_match('/\bviewBox=["\']\s*[-+0-9.]+[ ,]+[-+0-9.]+[ ,]+([0-9.]+)[ ,]+([0-9.]+)\s*["\']/i', $content, $viewBoxMatch)) {
+            $width = (int) ceil((float) $viewBoxMatch[1]);
+            $height = (int) ceil((float) $viewBoxMatch[2]);
+
+            return $width > 0 && $height > 0 ? ['width' => $width, 'height' => $height] : null;
+        }
+
+        return null;
     }
 
     private function localAssetDimensions(?string $path): ?array
