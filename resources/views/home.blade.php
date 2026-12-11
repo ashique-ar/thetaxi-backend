@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-cms-sections.css') }}" media="print" data-async-stylesheet>
 <noscript>
     <link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-vehicle-sections.css') }}">
+<link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-vehicle-selector.css') }}">
     @if (is_theme('theme-04'))
         <link rel="stylesheet" href="{{ assetVersion('assets/css/themes/theme-04/homepage-vehicle-section.css') }}">
     @endif
@@ -236,6 +237,30 @@
 <script>
 const fleetSections = document.querySelectorAll('[data-theme04-fleet]');
 
+function selectSharedFleetRide(section, row) {
+    section.querySelectorAll('[data-fleet-ride]').forEach(function (ride) {
+        const active = ride === row;
+        ride.classList.toggle('is-selected', active);
+        ride.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    const image = section.querySelector('[data-fleet-spot-image]');
+    const tag = section.querySelector('[data-fleet-spot-tag]');
+    const title = section.querySelector('[data-fleet-spot-title]');
+    const description = section.querySelector('[data-fleet-spot-description]');
+    const capacity = section.querySelector('[data-fleet-spot-capacity]');
+    const specs = section.querySelector('[data-fleet-spot-specs]');
+    const price = section.querySelector('[data-fleet-spot-price]');
+    const book = section.querySelector('[data-fleet-book]');
+    if (image) { image.src = row.dataset.image; image.alt = row.dataset.imageAlt || row.dataset.title; }
+    if (tag) tag.textContent = row.dataset.tag;
+    if (title) title.textContent = row.dataset.title;
+    if (description) description.textContent = row.dataset.description;
+    if (capacity) capacity.textContent = row.dataset.capacity || row.dataset.tag;
+    if (specs) specs.textContent = row.dataset.specs || '';
+    if (price) price.textContent = row.dataset.price;
+    if (book) book.href = row.dataset.bookingUrl;
+}
+
 function renderTheme04Fleet(section) {
     const category = section.dataset.activeCategory || '';
     const query = (section.querySelector('[data-fleet-search]')?.value || '').trim().toLocaleLowerCase();
@@ -256,6 +281,26 @@ function renderTheme04Fleet(section) {
 }
 
 document.addEventListener('click', function (event) {
+    const routeButton = event.target.closest('[data-fleet-route]');
+    if (routeButton) {
+        const section = routeButton.closest('[data-shared-fleet]');
+        section.dataset.activeRoute = routeButton.dataset.fleetRoute;
+        section.querySelectorAll('[data-fleet-route]').forEach(function (button) {
+            const active = button === routeButton;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const routeLabel = section.querySelector('[data-fleet-spot-route]');
+        if (routeLabel) routeLabel.textContent = routeButton.textContent.trim();
+        return;
+    }
+
+    const rideRow = event.target.closest('[data-fleet-ride]');
+    if (rideRow) {
+        selectSharedFleetRide(rideRow.closest('[data-shared-fleet]'), rideRow);
+        return;
+    }
+
     const modeButton = event.target.closest('[data-fleet-mode]');
     if (modeButton) {
         const section = modeButton.closest('[data-theme04-fleet]');
@@ -280,14 +325,24 @@ document.addEventListener('click', function (event) {
 
     const fleetCategoryButton = event.target.closest('[data-fleet-category]');
     if (fleetCategoryButton) {
-        const section = fleetCategoryButton.closest('[data-theme04-fleet]');
+        const section = fleetCategoryButton.closest('[data-theme04-fleet], [data-shared-fleet]');
         section.dataset.activeCategory = fleetCategoryButton.dataset.fleetCategory || '';
         section.querySelectorAll('[data-fleet-category]').forEach(function (button) {
             const active = button === fleetCategoryButton;
             button.classList.toggle('is-active', active);
             button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-        renderTheme04Fleet(section);
+        if (section.matches('[data-theme04-fleet]')) {
+            renderTheme04Fleet(section);
+        } else {
+            let firstVisible = null;
+            section.querySelectorAll('[data-fleet-ride]').forEach(function (row) {
+                const visible = !section.dataset.activeCategory || row.dataset.category === section.dataset.activeCategory;
+                row.hidden = !visible;
+                if (visible && !firstVisible) firstVisible = row;
+            });
+            if (firstVisible) selectSharedFleetRide(section, firstVisible);
+        }
         return;
     }
 
