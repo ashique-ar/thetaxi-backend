@@ -3,11 +3,18 @@
 @include('partials.seo')
 @endpush
 @push('styles')
-<link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-vehicle-sections.css') }}">
+<link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-vehicle-sections.css') }}" media="print" data-async-stylesheet>
 @if (is_theme('theme-04'))
-<link rel="stylesheet" href="{{ assetVersion('assets/css/themes/theme-04/homepage-vehicle-section.css') }}">
+<link rel="stylesheet" href="{{ assetVersion('assets/css/themes/theme-04/homepage-vehicle-section.css') }}" media="print" data-async-stylesheet>
 @endif
-<link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-cms-sections.css') }}">
+<link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-cms-sections.css') }}" media="print" data-async-stylesheet>
+<noscript>
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-vehicle-sections.css') }}">
+    @if (is_theme('theme-04'))
+        <link rel="stylesheet" href="{{ assetVersion('assets/css/themes/theme-04/homepage-vehicle-section.css') }}">
+    @endif
+    <link rel="stylesheet" href="{{ assetVersion('assets/css/homepage-cms-sections.css') }}">
+</noscript>
 @endpush
 
 @section('content')
