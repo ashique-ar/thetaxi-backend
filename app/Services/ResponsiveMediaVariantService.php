@@ -216,7 +216,7 @@ class ResponsiveMediaVariantService
             return $request->attributes->get($requestKey);
         }
 
-        $mediaData = Cache::remember(InstallationCacheKey::make('responsive-media-metadata:v3:' . sha1($path)), now()->addMinutes(10), function () use ($path) {
+        $mediaData = Cache::remember(InstallationCacheKey::make('responsive-media-metadata:v4:' . sha1($path)), now()->addMinutes(10), function () use ($path) {
             $media = $this->findSource($path);
             if (!$media) {
                 return ['category' => null, 'width' => null, 'height' => null, 'variants' => []];
@@ -380,7 +380,7 @@ class ResponsiveMediaVariantService
 
     private function forgetMediaData(string $path): void
     {
-        Cache::forget(InstallationCacheKey::make('responsive-media-metadata:v3:' . sha1($path)));
+        Cache::forget(InstallationCacheKey::make('responsive-media-metadata:v4:' . sha1($path)));
 
         if (app()->bound('request')) {
             request()->attributes->remove('responsive-media-metadata:' . sha1($path));
