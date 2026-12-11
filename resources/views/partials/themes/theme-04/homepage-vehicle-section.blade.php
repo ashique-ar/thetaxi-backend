@@ -34,6 +34,7 @@
                 @php
                     $thumbnail = data_get($vehicle, 'thumbnail.path') ?: data_get($vehicle, 'thumbnail.0') ?: data_get($vehicle, 'images.0.path') ?: data_get($vehicle, 'images.0');
                     $thumbnailUrl = $thumbnail && is_string($thumbnail) ? s3_asset($thumbnail) : asset('assets/img/vehicle-placeholder.svg');
+                    $thumbnailSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset($thumbnailUrl);
                     $thumbnailDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($thumbnailUrl);
                     $amount = (float) data_get($vehicle, 'pricing_info.total_amount', 0);
                 @endphp
@@ -42,7 +43,7 @@
                         @include('partials.seasonal-accent', ['type' => 't4-card'])
                     @endif
                     <a href="{{ $bookingUrl }}" aria-label="Search {{ $vehicle['name'] }}">
-                        <img src="{{ $thumbnailUrl }}" @if ($thumbnailDimensions) width="{{ $thumbnailDimensions['width'] }}" height="{{ $thumbnailDimensions['height'] }}" @endif alt="{{ $vehicle['name'] }}" loading="lazy">
+                        <img src="{{ $thumbnailUrl }}" @if ($thumbnailSrcset) srcset="{{ $thumbnailSrcset }}" sizes="(max-width: 767px) 50vw, 33vw" @endif @if ($thumbnailDimensions) width="{{ $thumbnailDimensions['width'] }}" height="{{ $thumbnailDimensions['height'] }}" @endif alt="{{ $vehicle['name'] }}" loading="lazy">
                         <div class="home-vehicle-section__body">
                             <h3>{{ $vehicle['name'] }}</h3>
                             <span>{{ data_get($vehicle, 'category.name.name', $section['title']) }}</span>
