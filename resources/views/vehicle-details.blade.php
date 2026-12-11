@@ -25,15 +25,17 @@
             && empty($schemaPricingMetadata['default_structure']);
         $schemaImage = $vehicleGroup->thumbnail
             ? s3_asset($vehicleGroup->thumbnail['path'] ?? $vehicleGroup->thumbnail)
-            : asset('assets/img/default-vehicle.jpg');
+            : null;
         $vehicleSchema = [
             '@context' => 'https://schema.org',
             '@type' => $schemaPriceIsValid ? 'Product' : 'Service',
             'name' => $vehicleGroup->name ?? 'Vehicle',
             'description' => strip_tags($vehicleGroup->description ?? ($vehicleGroup->name ?? 'Vehicle rental option')),
-            'image' => [$schemaImage],
             'url' => $vehicleSeoUrl,
         ];
+        if ($schemaImage) {
+            $vehicleSchema['image'] = [$schemaImage];
+        }
         if ($schemaPriceIsValid) {
             $vehicleSchema['brand'] = [
                 '@type' => 'Brand',
@@ -106,7 +108,7 @@
 
         $mainImage = $vehicleGroup->thumbnail
             ? s3_asset($vehicleGroup->thumbnail['path'] ?? $vehicleGroup->thumbnail)
-            : asset('assets/img/default-vehicle.jpg');
+            : asset('assets/img/vehicle-placeholder.svg');
         $vehicleImages = [$mainImage];
         if (!empty($vehicleGroup->images)) {
             foreach ($vehicleGroup->images as $image) {

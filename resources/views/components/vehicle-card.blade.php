@@ -24,7 +24,7 @@
             $thumb = $thumbRaw;
         }
     }
-    $mainImage = $thumb ? s3_asset($thumb) : asset('assets/img/default-vehicle.jpg');
+    $mainImage = $thumb ? s3_asset($thumb) : asset('assets/img/vehicle-placeholder.svg');
     $galleryImages = collect($vehicle['images'] ?? [])
         ->map(fn ($image) => is_array($image) ? ($image['path'] ?? null) : $image)
         ->filter(fn ($image) => is_string($image) && $image !== '')

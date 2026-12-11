@@ -19,7 +19,7 @@
         $extraKmRateLabel = $requestData['extra_km_rate_label'] ?? null;
         $vehicleThumbnail = $vehicleGroup->thumbnail ?? null;
         $thumb = is_array($vehicleThumbnail) ? ($vehicleThumbnail['path'] ?? ($vehicleThumbnail[0] ?? null)) : $vehicleThumbnail;
-        $imageUrl = $thumb ? app(\App\Services\EmailImageVariantService::class)->url($thumb, 'vehicle') : asset('assets/img/default-vehicle.jpg');
+        $imageUrl = $thumb ? app(\App\Services\EmailImageVariantService::class)->url($thumb, 'vehicle') : null;
         $pickupDateTime = trim(($travelDate ?: 'To be confirmed') . ($travelTime ? ' ' . $travelTime : ''));
     @endphp
 

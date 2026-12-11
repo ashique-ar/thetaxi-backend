@@ -69,7 +69,7 @@
             $thumb = $thumbRaw;
         }
     }
-    $defaultImage = $thumb ? app(\App\Services\EmailImageVariantService::class)->url($thumb, 'vehicle') : asset('assets/img/default-vehicle.jpg');
+    $defaultImage = $thumb ? app(\App\Services\EmailImageVariantService::class)->url($thumb, 'vehicle') : null;
 
     $itemAddons = $item->addons ?? [];
     $addonsList = [];
@@ -413,7 +413,7 @@
                 ? $defaultImage
                 : (s3_asset($defaultImage) ?? app('url')->asset(ltrim($defaultImage, '/')));
         } else {
-            $imageUrl = asset('assets/img/default-vehicle.jpg');
+            $imageUrl = null;
         }
     @endphp
     <div class="booking-item-email t4-booking-item-card"
@@ -655,7 +655,7 @@
                     $imageUrl = s3_asset($defaultImage) ?? app('url')->asset(ltrim($defaultImage, '/'));
                 }
             } else {
-                $imageUrl = asset('assets/img/default-vehicle.jpg');
+                $imageUrl = null;
             }
         @endphp
 

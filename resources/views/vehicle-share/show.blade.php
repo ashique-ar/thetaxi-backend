@@ -80,7 +80,7 @@
         }
     }
 
-    $primaryImage = count($gallery) > 0 ? $gallery[0]['url'] : asset('assets/img/default-vehicle.jpg');
+    $primaryImage = count($gallery) > 0 ? $gallery[0]['url'] : asset('assets/img/vehicle-placeholder.svg');
     $categoryName = $vehicle->group?->category?->name ?? 'Vehicle';
     $makeName = $vehicle->make?->name ?? ($vehicle->group?->make?->name ?? '');
     $modelName = $vehicle->model?->name ?? ($vehicle->group?->model?->name ?? '');

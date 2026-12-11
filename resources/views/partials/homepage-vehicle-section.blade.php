@@ -36,7 +36,7 @@
                         @include('partials.seasonal-accent', ['type' => 't4-card'])
                     @endif
                     <a href="{{ $bookingUrl }}" aria-label="Search {{ $vehicle['name'] }}">
-                        <img src="{{ $thumbnail && is_string($thumbnail) ? s3_asset($thumbnail) : asset('assets/img/default-vehicle.jpg') }}" alt="{{ $vehicle['name'] }}" loading="lazy">
+                        <img src="{{ $thumbnail && is_string($thumbnail) ? s3_asset($thumbnail) : asset('assets/img/vehicle-placeholder.svg') }}" alt="{{ $vehicle['name'] }}" loading="lazy">
                         <div class="home-vehicle-section__body">
                             <h3>{{ $vehicle['name'] }}</h3>
                             <span>{{ data_get($vehicle, 'category.name.name', $section['title']) }}</span>

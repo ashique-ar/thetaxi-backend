@@ -7,7 +7,7 @@
             : (\Illuminate\Support\Str::startsWith($image, 'assets/')
                 ? asset($image)
                 : s3_asset($image)))
-        : asset('assets/img/home4/package-img.jpg');
+        : asset('assets/img/vehicle-placeholder.svg');
 @endphp
 
 <div class="package-section mb-100">

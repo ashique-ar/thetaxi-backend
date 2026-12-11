@@ -361,7 +361,7 @@
                 </div>
                 <div class="col-lg-6 wow animate fadeInRight" data-wow-delay="400ms" data-wow-duration="1500ms">
                     <div class="package-img-area">
-                        <img src="{{ !empty($settings['corporate_services_image']) ? s3_asset($settings['corporate_services_image']) : asset('assets/img/home4/package-img.jpg') }}"
+                        <img src="{{ !empty($settings['corporate_services_image']) ? s3_asset($settings['corporate_services_image']) : asset('assets/img/vehicle-placeholder.svg') }}"
                             alt="{{ $settings['corporate_services_heading'] ?? 'Corporate Transport Service' }}"
                             class="img-fluid">
                     </div>

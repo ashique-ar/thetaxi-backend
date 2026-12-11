@@ -871,7 +871,7 @@
                                 }
                                 $imageUrl = is_string($thumb) && $thumb !== ''
                                     ? s3_asset($thumb)
-                                    : asset('assets/img/default-vehicle.jpg');
+                                    : asset('assets/img/vehicle-placeholder.svg');
                                 $vehicleSlug = trim((string) ($group->seo_slug ?: \Illuminate\Support\Str::slug($group->name))) ?: (string) $group->id;
                                 $detailUrl = route('vehicle.details.seo', ['vehicleSlug' => $vehicleSlug, 'id' => $group->id]);
                                 $categoryName = $group->category?->name ?? '';
@@ -1030,7 +1030,7 @@
                                 }
                                 $imageUrl = is_string($thumb) && $thumb !== ''
                                     ? s3_asset($thumb)
-                                    : asset('assets/img/default-vehicle.jpg');
+                                    : asset('assets/img/vehicle-placeholder.svg');
 
                                 $vehicleSlug = trim((string) ($group->seo_slug ?: \Illuminate\Support\Str::slug($group->name))) ?: (string) $group->id;
                                 $detailUrl = route('vehicle.details.seo', [

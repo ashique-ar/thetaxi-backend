@@ -697,3 +697,11 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 
 - Certbot's scheduled renewal timer is active and ran recently. The current ECDSA certificate is valid through 9 March 2027 and includes `casons.lk`, `www`, `dev`, `dash`, and `fleet` hosts.
 - `sudo certbot renew --dry-run --cert-name casons.lk --non-interactive` succeeded for all certificate names using the configured webroot challenge paths. The live certificate was not changed by this dry run.
+
+## Crawl error recheck and missing image fallbacks (2026-12-11)
+
+- Rechecked all 38 URLs marked `404` in the 8 December audit inventory. The approved legal/service redirects, `/ride_now`, and `/tours` now reach live `200` pages. The www versions take an extra host redirect before their page redirect.
+- The inventory's old social/trademark/breakdown image links mostly came from retired `dev` pages. Five old `cdnv3` thumbnail files still return `404`; their original files were not found in the active S3 bucket, and they were linked only from old `/travel/` pages. Keep them documented as historical misses and do not substitute unrelated pictures.
+- Found one current broken image: `/point-to-point` returned `200` but referenced `/assets/img/home4/package-img.jpg`, which returns `404`. The shared source also referenced a missing `/assets/img/default-vehicle.jpg` as a fallback in vehicle cards, fleet/detail pages, shares, and email views.
+- Added a neutral, shared `vehicle-placeholder.svg` and changed public templates to use it instead of the missing fallback assets. Vehicle schema omits the image property when the vehicle has no real image, and email templates omit the thumbnail when no real image exists. These are generic source changes with no client name, host, or image URL; they are local and not deployed.
+- Remaining audit 404s are the five missing old media thumbnails and crawler-only paths such as Cloudflare's generated email-protection URL and an encoded-slash URL on the retired host. No generic redirect was added for these.

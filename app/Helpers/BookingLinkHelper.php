@@ -155,7 +155,7 @@ class BookingLinkHelper
                         : $item->vehicleGroup->thumbnail,
                     'vehicle'
                 )
-                : asset('assets/img/default-vehicle.jpg');
+                : null;
             $displayItem['pickup_label'] = formatLocationName($item->pickup_location, '');
             $displayItem['dropoff_label'] = formatLocationName($item->dropoff_location, '');
             $displayItem['is_return_trip'] = filter_var(data_get($item->metadata, 'is_return_trip', false), FILTER_VALIDATE_BOOLEAN);
@@ -248,7 +248,7 @@ class BookingLinkHelper
                 $thumbnail = is_array($thumbnail) ? ($thumbnail['path'] ?? $thumbnail['url'] ?? reset($thumbnail)) : $thumbnail;
                 $choice['image'] = $thumbnail
                     ? app(\App\Services\EmailImageVariantService::class)->url($thumbnail, 'vehicle')
-                    : asset('assets/img/default-vehicle.jpg');
+                    : null;
             }
             unset($choice);
         }

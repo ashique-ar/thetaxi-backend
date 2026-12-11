@@ -315,7 +315,7 @@
                 </div>
                 <div class="col-lg-6 wow animate fadeInRight" data-wow-delay="400ms" data-wow-duration="1500ms">
                     <div class="package-img-area">
-                        <img src="{{ asset('assets/img/home4/package-img.jpg') }}" alt="Point-to-Point Service"
+                        <img src="{{ asset('assets/img/vehicle-placeholder.svg') }}" alt="Point-to-Point Service"
                             class="img-fluid">
                     </div>
                 </div>
