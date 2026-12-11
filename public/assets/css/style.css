@@ -42250,6 +42250,18 @@ header.style-3.two .main-menu>ul>li.active>a i {
   color: #00b67a;
 }
 
+.homepage-offer-copy {
+  max-width: 900px;
+  padding-bottom: 20px;
+  color: var(--text-color, #596579);
+  text-align: center;
+}
+
+.homepage-offer-copy p {
+  margin: 0;
+  line-height: 1.65;
+}
+
 .why-showcase__rating-copy small {
   color: #687386;
   font-size: 9px;

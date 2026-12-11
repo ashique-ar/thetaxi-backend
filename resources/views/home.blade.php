@@ -169,7 +169,7 @@
 <x-cms-section :title="$settings['destinations_section_title'] ?? 'Top Destinations'" :description="$settings['destinations_section_description'] ??
             'Discover destinations and places worth exploring.'" :items="$destinations" type="taxi" :showPrice="false"
     :showDuration="false" :showRating="true" :viewAllText="$settings['destinations_view_all_text'] ?? 'View All Destinations'" sectionId="destinations-section"
-    :limit="6" />
+    :limit="6" :fallbackImage="$settings['fallback_destination_image'] ?? null" />
 @endif
 @endif
 
@@ -182,7 +182,7 @@
 <x-cms-section :title="$settings['packages_section_title'] ?? 'Things to Do'" :description="$settings['packages_section_description'] ??
             'Discover activities and experiences available to you.'" :items="$packages" type="things-to-do" :showPrice="true"
     :showDuration="true" :showRating="true" :viewAllText="$settings['packages_view_all_text'] ?? 'View All Activities'" sectionId="things-to-do-section"
-    :limit="6" />
+    :limit="6" :fallbackImage="$settings['fallback_package_image'] ?? null" />
 @endif
 @endif
 
@@ -226,6 +226,11 @@ document.addEventListener('click', function (event) {
         ->values();
 @endphp
 @if ($offerSlides->isNotEmpty())
+@if (filled($settings['promotional_section_description'] ?? null))
+<div class="homepage-offer-copy container">
+    <p>{{ $settings['promotional_section_description'] }}</p>
+</div>
+@endif
 @if (is_theme('theme-03'))
     @include('partials.themes.theme-03.offer-slider')
 @elseif (is_theme('theme-04'))

@@ -7,6 +7,7 @@
     'showRating' => false,
     'template' => null,
     'itemIndex' => null,
+    'fallbackImage' => null,
 ])
 
 @php
@@ -63,7 +64,7 @@
         : 'N/A';
 
     // Generate URLs
-    $cmsPlaceholderImage = $settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg';
+    $cmsPlaceholderImage = $fallbackImage ?: ($settings['cms_content_placeholder_image'] ?? 'assets/img/default-blog.jpg');
     $imageUrl = $thumbnail && s3_asset($thumbnail) ? s3_asset($thumbnail) : s3_asset($cmsPlaceholderImage);
     $imageSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset($imageUrl);
     $imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($imageUrl);

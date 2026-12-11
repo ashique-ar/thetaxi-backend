@@ -5,7 +5,7 @@
                 <span class="t3-kicker">Things to do</span>
                 <h2 id="t3-itinerary-title">{{ $settings['packages_section_title'] ?? 'Things to Do' }}</h2>
             </div>
-            <p>{{ $settings['packages_section_description'] ?? 'Discover activities and experiences available to you.' }}</p>
+            @if (filled($settings['packages_section_description'] ?? null))<p>{{ $settings['packages_section_description'] }}</p>@endif
         </header>
 
         <div class="t3-itinerary__list">
@@ -18,6 +18,7 @@
                     :showPrice="true"
                     :showDuration="true"
                     :showRating="true"
+                    :fallbackImage="$settings['fallback_package_image'] ?? null"
                     template="theme-03-itinerary" />
             @endforeach
         </div>

@@ -31,6 +31,10 @@ class SettingsViewComposer
             || !array_key_exists('why_video_image', $cached)
             || !array_key_exists('why_section_description', $cached)
             || !array_key_exists('why_help_cta_text', $cached)
+            || !array_key_exists('services_view_all_text', $cached)
+            || !array_key_exists('testimonials_section_image', $cached)
+            || !array_key_exists('fallback_destination_image', $cached)
+            || !array_key_exists('promotional_section_description', $cached)
             || !array_key_exists('tripadvisor_review', $cached)
             || !array_key_exists('review_provider', $cached)
         )) {
@@ -239,6 +243,26 @@ class SettingsViewComposer
                     'banner_image',
                     'search_hero_image',
                     'homepage_breadcrumb_image',
+                    'about_section_title',
+                    'about_section_description',
+                    'about_section_image',
+                    'features_section_title',
+                    'features_section_image',
+                    'feature_1_title',
+                    'feature_1_description',
+                    'feature_1_icon',
+                    'feature_2_title',
+                    'feature_2_description',
+                    'feature_2_icon',
+                    'feature_3_title',
+                    'feature_3_description',
+                    'feature_3_icon',
+                    'feature_cta_text',
+                    'feature_cta_link',
+                    'feature_cta_description',
+                    'feature_card_vector',
+                    'feature_section_vector1',
+                    'feature_section_vector2',
                     'hero_slides',
                     'hero_display_mode',
                     'hero_display_modes',
@@ -258,6 +282,10 @@ class SettingsViewComposer
                     'featured_vehicles_title',
                     'featured_vehicles_description',
                     'vehicles_view_all_text',
+                    'services_view_all_text',
+                    'destinations_view_all_text',
+                    'packages_view_all_text',
+                    'blog_view_all_text',
 
                     // Destinations section
                     'destinations_section_title',
@@ -271,6 +299,7 @@ class SettingsViewComposer
                     'offer_slider_img_1',
                     'offer_slider_img_2',
                     'offer_section_description',
+                    'promotional_section_description',
 
                     // Why section
                     'why_section_title',
@@ -308,6 +337,7 @@ class SettingsViewComposer
                     // Testimonials section
                     'testimonials_section_title',
                     'testimonials_section_description',
+                    'testimonials_section_image',
                     'testimonial_author_img_1',
                     'testimonial_author_img_2',
                     'testimonial_author_img_3',
@@ -330,7 +360,10 @@ class SettingsViewComposer
 
                     // FAQ section
                     'faq_section_title',
+                    'faq_section_description',
                     'faq_section_vector',
+                    'fallback_destination_image',
+                    'fallback_package_image',
 
                     // About page
                     'about_page_slug',
@@ -338,7 +371,6 @@ class SettingsViewComposer
                     'about_breadcrumb_image',
                     'about_hero_heading',
                     'about_hero_subheading',
-                    'about_section_title',
                     'about_section_subtitle',
                     'about_paragraph_1',
                     'about_paragraph_2',
@@ -417,7 +449,6 @@ class SettingsViewComposer
                     'faq_hero_heading',
                     'faq_hero_subheading',
                     'faq_section_title',
-                    'faq_section_description',
                     'faq_show_search',
                     'faq_search_placeholder',
                     'faq_show_categories',

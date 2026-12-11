@@ -378,6 +378,7 @@ class WebsiteSettingController extends Controller
                 'offer_slider_link_2' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._\~:/?#@!$&()*+,;=%-]+)$~i'],
                 'why_media_type' => ['nullable', 'in:image,video'],
                 'why_video_image' => ['nullable', 'string', 'max:2048'],
+                'promotional_section_description' => ['nullable', 'string', 'max:2000'],
                 'why_video_url' => ['required_if:why_media_type,video', 'nullable', 'string', 'max:2048', 'regex:~^https://(?:www\.)?(?:youtube\.com|youtu\.be)/[A-Za-z0-9_?=&/%.-]+$~i'],
                 'why_video_heading' => ['nullable', 'string', 'max:500'],
                 'why_section_description' => ['nullable', 'string', 'max:2000'],
@@ -403,6 +404,7 @@ class WebsiteSettingController extends Controller
                 'destinations_view_all_text' => ['nullable', 'string', 'max:120'],
                 'packages_view_all_text' => ['nullable', 'string', 'max:120'],
                 'blog_view_all_text' => ['nullable', 'string', 'max:120'],
+                'feature_cta_link' => ['nullable', 'string', 'max:2048', 'regex:~^(?:/(?!/)[a-zA-Z0-9/_#?=&%.-]*|https://[a-zA-Z0-9._~:/?#@!$&()*+,;=%-]+)$~i'],
             ]);
             if ($homepageValidator->fails()) {
                 return response()->json([

@@ -4,7 +4,7 @@
             <span class="t3-kicker">Destinations</span>
             <h2 id="t3-destinations-title">{{ $settings['destinations_section_title'] ?? 'Top Destinations' }}</h2>
             <div>
-                <p>{{ $settings['destinations_section_description'] ?? 'Discover destinations and places worth exploring.' }}</p>
+                @if (filled($settings['destinations_section_description'] ?? null))<p>{{ $settings['destinations_section_description'] }}</p>@endif
                 <a href="{{ route('cms.index', ['contentType' => 'taxi']) }}" class="primary-btn1 transparent">
                     {{ $settings['destinations_view_all_text'] ?? 'View All Destinations' }}
                 </a>
@@ -21,6 +21,7 @@
                     :showPrice="false"
                     :showDuration="false"
                     :showRating="true"
+                    :fallbackImage="$settings['fallback_destination_image'] ?? null"
                     template="theme-03-destination-index" />
             @endforeach
         </div>

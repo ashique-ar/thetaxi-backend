@@ -367,6 +367,7 @@ class WebsiteSettingsService
 
             // Offer section settings
             'offer_section_description',
+            'promotional_section_description',
             'offer_slider_img_1',
             'offer_slider_img_2',
             'offer_slider_link_1',
@@ -501,16 +502,16 @@ class WebsiteSettingsService
         $settings = $this->getMultiple($types);
         $defaults = [
             'featured_vehicles_title' => 'Featured Rental Vehicles',
-            'featured_vehicles_description' => 'Choose from our premium selection of vehicles for your rental needs. All vehicles come with flexible rental options and competitive pricing.',
+            'featured_vehicles_description' => '',
             'vehicles_view_all_text' => 'View All Rental Vehicles',
             'services_view_all_text' => 'View All Services',
             'inspirations_section_title' => 'Our Services',
             'inspirations_section_description' => 'Professional transportation and travel services designed to meet your unique needs.',
             'destinations_section_title' => 'Top Destinations',
-            'destinations_section_description' => 'Discover the most spectacular destinations Sri Lanka has to offer.',
+            'destinations_section_description' => '',
             'destinations_view_all_text' => 'View All Destinations',
             'packages_section_title' => 'Things to Do',
-            'packages_section_description' => 'Discover exciting activities and experiences Sri Lanka has to offer.',
+            'packages_section_description' => '',
             'packages_view_all_text' => 'View All Activities',
             'testimonials_section_title' => 'Hear It from Travelers',
             'testimonials_section_description' => 'We go beyond just booking trips—we create unforgettable travel experiences that match your dreams.',
@@ -521,6 +522,7 @@ class WebsiteSettingsService
             'faq_section_description' => 'Find answers to common questions about our services and bookings.',
             'partner_section_title' => 'Trusted by Our Partners',
             'why_section_title' => 'Why Choose Us',
+            'promotional_section_description' => '',
             'why_media_type' => 'image',
             'why_banner_badge' => '',
             'why_banner_heading' => '',
@@ -554,10 +556,7 @@ class WebsiteSettingsService
             $settings['partner_section_title'] = 'Trusted by Our Partners';
         }
         if (!$this->filled($settings['why_section_description'] ?? null)) {
-            $legacyDescription = $settings['offer_section_description'] ?? null;
-            $settings['why_section_description'] = $legacyDescription && $legacyDescription !== 'A curated list of the most popular travel packages based on different destinations.'
-                ? $legacyDescription
-                : 'Reliable rides, professional drivers, and flexible service to help you travel with confidence.';
+            $settings['why_section_description'] = $settings['offer_section_description'] ?? '';
         }
         $rawSlides = $settings['hero_slides'] ?? null;
         $slides = is_string($rawSlides) ? json_decode($rawSlides, true) : $rawSlides;

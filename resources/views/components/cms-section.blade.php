@@ -11,6 +11,7 @@
     'sectionId' => '',
     'limit' => 6,
     'fallbackItems' => [],
+    'fallbackImage' => null,
     'customTemplate' => null
 ])
 
@@ -47,6 +48,7 @@
                         :showDuration="$showDuration"
                         :showRating="$showRating"
                         :template="$customTemplate"
+                        :fallbackImage="$fallbackImage"
                     />
                 @endforeach
             @else
