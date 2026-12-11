@@ -2,18 +2,19 @@
     $categories = collect($section['vehicles'])
         ->map(fn ($vehicle) => data_get($vehicle, 'category.name.name'))
         ->filter()->unique()->values();
-    $bookingUrlFor = static fn (string $serviceType) => route('home', array_filter([
+    $bookingUrlFor = static fn (string $serviceType, ?string $packageId = null) => route('home', array_filter([
         'service_type' => $serviceType,
         'duration_days' => $section['duration_days'],
-        'package_id' => $section['package_id'] ?? null,
+        'package_id' => $packageId,
     ])) . '#home-booking';
     $modeServiceTypes = $section['mode_service_types'] ?? [];
     $hasModeSwitch = !empty($modeServiceTypes['self']) && !empty($modeServiceTypes['driver']);
     $activeMode = $hasModeSwitch && $section['service_type'] === $modeServiceTypes['self'] ? 'self' : 'driver';
-    $bookingUrl = $bookingUrlFor($section['service_type']);
+    $modePackageIds = $section['mode_package_ids'] ?? [];
+    $bookingUrl = $bookingUrlFor($section['service_type'], $section['package_id'] ?? null);
     $modeBookingUrls = $hasModeSwitch ? [
-        'self' => $bookingUrlFor($modeServiceTypes['self']),
-        'driver' => $bookingUrlFor($modeServiceTypes['driver']),
+        'self' => $bookingUrlFor($modeServiceTypes['self'], $modePackageIds['self'] ?? null),
+        'driver' => $bookingUrlFor($modeServiceTypes['driver'], $modePackageIds['driver'] ?? null),
     ] : [];
     $vehicleStyles = $settings['homepage_vehicle_section_styles'] ?? [];
     $vehicleStyles = is_string($vehicleStyles) ? json_decode($vehicleStyles, true) : $vehicleStyles;
@@ -144,7 +145,7 @@
 
         <footer class="t4-home-fleet__footer">
             <p><span aria-hidden="true"></span> Showing <strong data-fleet-count aria-live="polite">{{ count($section['vehicles']) }}</strong> featured {{ \Illuminate\Support\Str::plural('model', count($section['vehicles'])) }}</p>
-            <a href="{{ $modeBookingUrls[$activeMode] ?? $bookingUrl }}" data-fleet-explore>Explore All Vehicles <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            <a href="{{ $modeBookingUrls[$activeMode] ?? $bookingUrl }}" data-fleet-explore>{{ $settings['vehicles_view_all_text'] ?? 'Explore All Vehicles' }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
         </footer>
     </div>
 </section>

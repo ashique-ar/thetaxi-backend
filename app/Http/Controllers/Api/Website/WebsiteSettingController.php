@@ -573,6 +573,10 @@ class WebsiteSettingController extends Controller
                 'sections.*.section_id' => 'nullable|uuid',
                 'sections.*.enabled' => 'required|boolean',
                 'sections.*.service_type' => 'required|string|max:100',
+                'sections.*.self_drive_service_type' => 'nullable|string|max:100',
+                'sections.*.self_drive_package_id' => 'nullable|uuid',
+                'sections.*.chauffeur_service_type' => 'nullable|string|max:100',
+                'sections.*.chauffeur_package_id' => 'nullable|uuid',
                 'sections.*.title' => 'required|string|max:120',
                 'sections.*.eyebrow' => 'nullable|string|max:80',
                 'sections.*.description' => 'nullable|string|max:500',
@@ -586,10 +590,14 @@ class WebsiteSettingController extends Controller
             if ($sectionValidator->fails()) {
                 return response()->json(['status' => 'error', 'message' => 'Invalid vehicle sections', 'errors' => $sectionValidator->errors()], 422);
             }
+            $modeServiceCodes = collect($sections)->flatMap(fn ($section) => [
+                $section['self_drive_service_type'] ?? null,
+                $section['chauffeur_service_type'] ?? null,
+            ])->filter()->unique()->values()->all();
             $allowed = \App\Models\Service\ServiceType::publicContext()->active()
                 ->where(fn ($query) => $query->where('is_internal', false)->orWhereNull('is_internal'))
-                ->whereIn('code', array_column($sections, 'service_type'))->pluck('code')->all();
-            if (count(array_diff(array_column($sections, 'service_type'), $allowed))) {
+                ->whereIn('code', array_values(array_unique([...array_column($sections, 'service_type'), ...$modeServiceCodes])))->pluck('code')->all();
+            if (count(array_diff([...array_column($sections, 'service_type'), ...$modeServiceCodes], $allowed))) {
                 return response()->json(['status' => 'error', 'message' => 'Select an active public service type for every vehicle section.'], 422);
             }
             foreach ($sections as $section) {
@@ -598,6 +606,22 @@ class WebsiteSettingController extends Controller
                     ->whereHas('packages', fn ($query) => $query->where('id', $section['package_id'])->where('is_active', true))
                     ->exists()) {
                     return response()->json(['status' => 'error', 'message' => 'Select a package belonging to the chosen service type.'], 422);
+                }
+                foreach ([
+                    ['service' => 'self_drive_service_type', 'package' => 'self_drive_package_id'],
+                    ['service' => 'chauffeur_service_type', 'package' => 'chauffeur_package_id'],
+                ] as $mode) {
+                    $modeService = $section[$mode['service']] ?? null;
+                    $modePackage = $section[$mode['package']] ?? null;
+                    if ($modePackage && !$modeService) {
+                        return response()->json(['status' => 'error', 'message' => 'Choose a service before selecting its vehicle mode package.'], 422);
+                    }
+                    if ($modePackage && !\App\Models\Service\ServiceType::publicContext()
+                        ->where('code', $modeService)
+                        ->whereHas('packages', fn ($query) => $query->where('id', $modePackage)->where('is_active', true))
+                        ->exists()) {
+                        return response()->json(['status' => 'error', 'message' => 'Select a package belonging to its selected vehicle mode service.'], 422);
+                    }
                 }
             }
         }

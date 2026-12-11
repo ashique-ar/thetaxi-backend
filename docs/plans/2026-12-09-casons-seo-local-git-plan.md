@@ -887,4 +887,17 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - The report also contains one `website_call_click_new` and one `whatsapp_click_new`, although those are in the unpublished GTM workspace. Their source is not confirmed; check Preview/debug status before treating them as live tracking.
 - GA4 DebugView showed zero debug devices and zero events over the last 30 minutes. This means the current preview session did not prove event delivery to DebugView; it does not by itself show that normal reporting is broken.
 - The property has one linked Google Ads account (`627-572-1850`), linked 6 June 2023; personalised advertising is disabled. It was linked by `casonscarads@gmail.com`. Opening the link from GA4 under the current `ashique.arr@gmail.com` sign-in loads a different Ads account (`908-223-2694`) marked Closed. The linked account's conversion actions could not be inspected, so do not assume the GA4 key-event flags are or are not used for Ads bidding.
-- The safe next steps are to obtain read-only access to the exact linked Google Ads account, inspect its conversion actions, then review non-conversion key-event flags. Also identify a non-production inquiry test path, validate the success tag/trigger, and publish only the reviewed change. Do not submit a real production inquiry or alter GA4 settings until explicitly approved.
+- Remaining: obtain read-only access to the exact linked Google Ads account before reviewing key-event flags; identify a non-production inquiry test path; and validate/publish only the reviewed inquiry-success GTM change. The booking-confirmation setting was later enabled with user approval, as recorded below. No key-event flags were changed and no real production inquiry was submitted.
+
+## Paid booking GA4 setting enabled (2026-12-11)
+
+- The user approved sending paid booking confirmation data to Casons GA4. Confirmed the production Laravel checkout code already supports the generic `google_analytics_booking_events` setting. It sends `booking_confirmed` with the booking record ID, amount paid, and currency only after a full or advance payment succeeds.
+- The published GTM version has no booking/purchase event tag, so enabling the app event does not duplicate an existing published booking tag. The unrelated five-item GTM draft remains unpublished.
+- Turned on “Send booking confirmations to Google Analytics” in Casons Website Settings. The page showed “SEO & Search Visibility updated successfully” and cleared the unsaved marker. A read-only production DB check then confirmed `google_analytics_booking_events=true` and `google_analytics_via_tag_manager=true`. No direct DB write or server source edit was made.
+- Verification still needed: no real payment was created. GA4's 13 Nov–10 Dec event report had no `booking_confirmed` or `purchase` events, and DebugView had no active debug device. Confirm the next genuine paid booking in GA4, then decide whether `booking_confirmed` should be marked as a key event. The user should not create a test payment on production for this check.
+
+## Legacy 4x4 service URL redirected (2026-12-11)
+
+- Added `/services/4x4-suv-rentals` → `/services/discover-sri-lanka-with-casons-4x4-suv-rentals` in Casons' Website Settings, preserving all 10 existing redirect entries.
+- Reopened the settings and confirmed the redirect is saved. A live request to the old path returns `301` to the current service article. The target had already been checked as a live `200` page.
+- No production source files or database rows were edited directly. Remaining SEO checks are listed above; this does not close the broader SEO work.

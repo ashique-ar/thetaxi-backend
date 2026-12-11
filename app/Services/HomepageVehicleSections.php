@@ -80,32 +80,49 @@ class HomepageVehicleSections
             }
 
             $modeServiceTypes = [];
+            $modePackageIds = [];
             $modeVehicles = [];
-            if (in_array($service->code, ['self_drive', 'self_driven', 'with_driver', 'day_rental'], true)) {
+            $configuredSelfDriveCode = trim((string) ($section['self_drive_service_type'] ?? ''));
+            $configuredChauffeurCode = trim((string) ($section['chauffeur_service_type'] ?? ''));
+            if (in_array($service->code, ['self_drive', 'self_driven', 'with_driver', 'day_rental'], true)
+                || $configuredSelfDriveCode !== '' || $configuredChauffeurCode !== '') {
                 $rentalServices = ServiceType::publicContext()->active()
                     ->where(fn ($query) => $query->where('is_internal', false)->orWhereNull('is_internal'))
-                    ->whereIn('code', ['self_drive', 'self_driven', 'with_driver', 'day_rental'])
+                    ->whereIn('code', array_values(array_unique(array_filter([
+                        'self_drive', 'self_driven', 'with_driver', 'day_rental',
+                        $configuredSelfDriveCode, $configuredChauffeurCode,
+                    ]))))
                     ->orderBy('priority')->get();
                 $isSelfDriveSection = ServiceType::isSelfDriveType($service->type)
                     || in_array($service->code, ['self_drive', 'self_driven'], true);
-                $selfDriveService = $isSelfDriveSection
+                $selfDriveService = $configuredSelfDriveCode !== ''
+                    ? $rentalServices->firstWhere('code', $configuredSelfDriveCode)
+                    : ($isSelfDriveSection
                     ? $service
                     : $rentalServices->first(fn ($candidate) => ServiceType::isSelfDriveType($candidate->type)
-                        || in_array($candidate->code, ['self_drive', 'self_driven'], true));
-                $chauffeurService = !$isSelfDriveSection && in_array($service->code, ['with_driver', 'day_rental'], true)
+                        || in_array($candidate->code, ['self_drive', 'self_driven'], true)));
+                $chauffeurService = $configuredChauffeurCode !== ''
+                    ? $rentalServices->firstWhere('code', $configuredChauffeurCode)
+                    : (!$isSelfDriveSection && in_array($service->code, ['with_driver', 'day_rental'], true)
                     ? $service
                     : $rentalServices->first(fn ($candidate) => !ServiceType::isSelfDriveType($candidate->type)
-                        && in_array($candidate->code, ['with_driver', 'day_rental'], true));
+                        && in_array($candidate->code, ['with_driver', 'day_rental'], true)));
 
                 if ($selfDriveService && $chauffeurService) {
                     $modeServiceTypes = [
                         'self' => $selfDriveService->code,
                         'driver' => $chauffeurService->code,
                     ];
+                    $configuredSelfPackage = trim((string) ($section['self_drive_package_id'] ?? ''));
+                    $configuredChauffeurPackage = trim((string) ($section['chauffeur_package_id'] ?? ''));
+                    $modePackageIds = [
+                        'self' => $configuredSelfPackage !== '' ? $configuredSelfPackage : ($selfDriveService->code === $service->code ? ($section['package_id'] ?? null) : null),
+                        'driver' => $configuredChauffeurPackage !== '' ? $configuredChauffeurPackage : ($chauffeurService->code === $service->code ? ($section['package_id'] ?? null) : null),
+                    ];
                     foreach ($modeServiceTypes as $mode => $modeServiceCode) {
-                        $modeParams = [...$params, 'service_type' => $modeServiceCode];
+                        $modeParams = [...$params, 'service_type' => $modeServiceCode, 'package_id' => $modePackageIds[$mode]];
                         $modeCacheKey = InstallationCacheKey::make('homepage_vehicles_' . sha1(json_encode($modeParams)));
-                        $modeResult = $modeServiceCode === $service->code
+                        $modeResult = $modeServiceCode === $service->code && $modePackageIds[$mode] === ($params['package_id'] ?? null)
                             ? $result
                             : Cache::remember($modeCacheKey, now()->addMinutes(2), fn () => $this->vehicles->getFeaturedVehicles($modeParams));
                         $modeVehicles[$mode] = collect($modeResult['data'] ?? [])->keyBy('id');
@@ -133,6 +150,7 @@ class HomepageVehicleSections
                 'duration_days' => $days,
                 'package_id' => $section['package_id'] ?? null,
                 'mode_service_types' => $modeServiceTypes,
+                'mode_package_ids' => $modePackageIds,
                 'vehicles' => $vehicles,
             ];
         }
