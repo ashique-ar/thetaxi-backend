@@ -1045,3 +1045,17 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - Checked common secret-file probes by status only: `/.env` and `/vendor/.env` return 404; `/app/.env` returns a short 500 response. The live Apache vhost sends `/app` and `/apps` to the Reverb service on port 8080, so this probe appears to reach the WebSocket service; no response body or secret was read. Recommend blocking the exact `/app/.env` request at Cloudflare or the Apache vhost to stop the probe from creating an origin 500. No Cloudflare rule was changed.
 - The broader 500 bursts still need historical Laravel logs or the promised sanitized Grafana/Loki export with time, exception type, and route. Keep the changes local/in Git and do not edit production source directly.
 - For the manual release, first confirm the server checkout is still at `f3e30f89` and preserve its five backup files. Then fetch `casons-booking-tracking` and use `git merge --ff-only origin/casons-booking-tracking`; stop if the current commit or tracked working tree differs. This advances only the two reviewed commits, not `main`.
+
+## Cloudflare probe rule and approved fleet redirects (2026-12-11)
+
+- The approved `/vehicle/tuk-tuk-three-wheel-`, `/vehicle/lexus-rx-350`, and `/vehicle-fleet/cars` redirects each finish at `https://casons.lk/fleet` with HTTP 200.
+- Added an active Cloudflare custom rule named `Block exposed Reverb env probe`, matching only `http.request.uri.path eq "/app/.env"` and using the Block action. Cloudflare estimated 60 matching requests in the previous 30 days, under 0.1% of total traffic. A live request now receives Cloudflare's block page; the homepage still loads normally. The rule prevents this exact probe from reaching the Reverb proxy and does not expose or read a response body.
+- This addresses only the `/app/.env` scanner hits. It does not identify the cause of the other 500 responses; continue to wait for the sanitized Grafana/Loki export.
+
+## Manual source release verified (2026-12-11)
+
+- After checking that production was still on `main` at `f3e30f89`, with a clean tracked tree and only the five known backup files untracked, fast-forwarded the server checkout to `f139e10c` from the reviewed `casons-booking-tracking` Git branch. No production source was edited by hand and no database migration was needed.
+- Ran `bash scripts/artisan.sh optimize:clear`; all Laravel config, cache, compiled, event, route, and view caches cleared successfully. The wrapper selected the app's PHP version; it does not need the executable bit because it is called through Bash.
+- Verified the production checkout is at `f139e10c`, tracked files remain clean, and the homepage, legal/contact/self-drive pages, approved vehicle redirects, booking shortcut, and Things to Do redirect all finish at HTTP 200.
+- The production checkout used the local branch name `main` while the release branch was fast-forwarded into it. GitHub `main` remains a separate line of work; do not pull `origin/main` into production until the current release is integrated and reviewed. For the next hotfix in this release line, precheck the checkout and pull only `origin/casons-booking-tracking` with fast-forward-only.
+- After this code release, verify the paid booking event with Tag Manager Preview and GA4 from a genuine paid booking. Do not create a test charge. The remaining 500 bursts still need the sanitized Grafana/Loki export.
