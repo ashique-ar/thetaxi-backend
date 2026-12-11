@@ -811,3 +811,10 @@ These checks confirm the sampled live paths only. They do not replace a full rec
 - The old `/self-drive-rental` and `/services/self-drive-rental` paths both redirect to `/self-drive`; `/services/limousine-services` already redirects to the current limousine page. `/about/who-we-are` and `/company/recommendations` now return canonical pages.
 - One clear legacy route still needs an approved mapping: `/services/4x4-suv-rentals` returns `404`, while the sitemap contains the matching current service `/services/discover-sri-lanka-with-casons-4x4-suv-rentals` and it returns `200`. The per-site redirect setting supports this mapping, but its admin prompt says redirect destinations must be approved. No setting was changed pending approval.
 - The latest Core Web Vitals and Product snippets reports still show the 9 Dec data (1 poor and 12 needing improvement mobile URLs; 3 invalid Product items). The Search Console windows have not yet moved enough to prove SEO or speed improvement from the recent releases.
+
+## Theme 04 footer image loading update (2026-12-11)
+
+- Current live Casons pages use Theme 04. The footer CTA image was set as a CSS background, so the browser could fetch this below-the-fold image during the initial page load. The current live asset is about 205 KB WebP; this does not match the older 2.64 MB PNG finding.
+- Changed the shared Theme 04 footer to render its configured or default image as a lazy-loaded, async-decoded decorative image. It uses known dimensions and responsive WebP variants when available, while keeping each site's image setting and existing overlay.
+- `php artisan view:cache`, the design detector, and `git diff --check` ran. The Blade compile and whitespace check passed. The detector reported 14 existing `Inter` font warnings; no finding was suppressed. No tests were run.
+- Commit `423ba022` was pushed to `origin/main`. It has not been pulled to production. After the manual fast-forward release, confirm the footer image is lazy and compare page requests and mobile PSI when fresh data is available; no improvement is claimed yet.
