@@ -890,6 +890,7 @@
                             return;
                         }
 
+                        window.dispatchEvent(new CustomEvent('cartUpdated'));
                         $('.checkout-cart-item[data-cart-key="' + cartKey + '"]').slideUp(150, function() {
                             const removedExpandedItem = $(this).hasClass('is-expanded');
                             $(this).remove();

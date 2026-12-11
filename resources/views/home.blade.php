@@ -1340,11 +1340,11 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             success: function(response) {
                 if (response.success) {
-                    // Load updated cart from server
-                    loadCartFromServer();
-                    showCartFloat();
                     // Dispatch cart updated event
                     window.dispatchEvent(new CustomEvent('cartUpdated'));
+                    // Share the refreshed cart request with the header badge.
+                    loadCartFromServer();
+                    showCartFloat();
                 } else {
                     alert('Error: ' + response.message);
                 }
@@ -1366,12 +1366,11 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             success: function(response) {
                 if (response.success) {
+                    window.dispatchEvent(new CustomEvent('cartUpdated'));
                     loadCartFromServer();
                     if (cart.length === 0) {
                         $('#cartSummaryFloat').fadeOut();
                     }
-                    // Dispatch cart updated event
-                    window.dispatchEvent(new CustomEvent('cartUpdated'));
                 } else {
                     alert('Error: ' + response.message);
                 }
@@ -1384,10 +1383,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function loadCartFromServer() {
-        $.ajax({
-                url: '{{ route('cart.get') }}',
-            method: 'GET',
-            success: function(response) {
+        window.fetchCartSummary()
+            .then(function(response) {
                 if (response.success) {
                     cart = response.items || [];
                     cartCurrencySymbol = response.currency_symbol || (response.totals && response.totals.currency_symbol) || '{{ getCurrencySymbol() }}';
@@ -1396,11 +1393,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         showCartFloat();
                     }
                 }
-            },
-            error: function(xhr) {
-                console.error('Error loading cart:', xhr);
-            }
-        });
+            })
+            .catch(function(error) {
+                if (error.name === 'AbortError') return;
+                console.error('Error loading cart:', error);
+            });
     }
 
     function loadCart() {

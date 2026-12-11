@@ -597,10 +597,8 @@
          * Requirements: 1.13
          */
         function loadCartFromServer() {
-            $.ajax({
-                url: '{{ route('cart.get') }}',
-                method: 'GET',
-                success: function(response) {
+            window.fetchCartSummary()
+                .then(function(response) {
                     if (response.success) {
                         cart = response.items || [];
                         cartTotals = response.totals || {};
@@ -611,11 +609,11 @@
                             showCartFloat();
                         }
                     }
-                },
-                error: function(xhr) {
-                    console.error('Error loading cart:', xhr);
-                }
-            });
+                })
+                .catch(function(error) {
+                    if (error.name === 'AbortError') return;
+                    console.error('Error loading cart:', error);
+                });
         }
 
         /**
@@ -827,9 +825,8 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        loadCartFromServer();
-                        // Dispatch cart updated event
                         window.dispatchEvent(new CustomEvent('cartUpdated'));
+                        loadCartFromServer();
                         if (Object.keys(cart).length === 0) {
                             $('#cartSummaryFloat').fadeOut();
                         }

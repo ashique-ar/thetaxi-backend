@@ -534,28 +534,78 @@ $themeContentType = request()->route('contentType');
 
             // Listen for cart update events instead of polling
             window.addEventListener('cartUpdated', function () {
+                window.invalidateCartSummaryRequest();
                 updateCartIcon();
             });
 
             // Update cart on page focus (in case cart was updated in another tab)
             window.addEventListener('focus', function () {
+                window.invalidateCartSummaryRequest();
                 updateCartIcon();
             });
         });
+
+        let cartSummaryRequest = null;
+        let cartSummaryController = null;
+        let cartSummaryData = null;
+
+        window.fetchCartSummary = function () {
+            if (cartSummaryData) {
+                return Promise.resolve(cartSummaryData);
+            }
+
+            if (!cartSummaryRequest) {
+                const controller = new AbortController();
+                cartSummaryController = controller;
+                const request = fetch('{{ route('cart.get') }}', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    signal: controller.signal
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            cartSummaryData = data;
+                        }
+
+                        return data;
+                    });
+
+                cartSummaryRequest = request;
+                request.then(
+                    () => {
+                        if (cartSummaryRequest === request) {
+                            cartSummaryRequest = null;
+                            cartSummaryController = null;
+                        }
+                    },
+                    () => {
+                        if (cartSummaryRequest === request) {
+                            cartSummaryRequest = null;
+                            cartSummaryController = null;
+                        }
+                    }
+                );
+            }
+
+            return cartSummaryRequest;
+        };
+
+        window.invalidateCartSummaryRequest = function () {
+            cartSummaryController?.abort();
+            cartSummaryController = null;
+            cartSummaryRequest = null;
+            cartSummaryData = null;
+        };
 
         function updateCartIcon() {
             const cartBadge = document.getElementById('cartBadge');
             if (!cartBadge) return;
 
-            // Make AJAX request to get cart count
-            fetch('{{ route('cart.get') }}', {
-                method: 'GET',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            })
-                .then(response => response.json())
+            window.fetchCartSummary()
                 .then(data => {
                     if (data.success) {
                         const itemCount = data.count || 0;
@@ -563,6 +613,7 @@ $themeContentType = request()->route('contentType');
                     }
                 })
                 .catch(error => {
+                    if (error.name === 'AbortError') return;
                     console.warn('Failed to update cart icon:', error);
                 });
         }
@@ -613,7 +664,10 @@ $themeContentType = request()->route('contentType');
         }
 
         // Global function to trigger cart icon update (kept for backward compatibility)
-        window.refreshCartIcon = updateCartIcon;
+        window.refreshCartIcon = function () {
+            window.invalidateCartSummaryRequest();
+            updateCartIcon();
+        };
 
         // Global notification function
         window.showSuccessNotification = function (message, duration = 3000) {
