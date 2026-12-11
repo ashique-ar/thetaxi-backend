@@ -17,7 +17,7 @@
                 <div class="t4-proof__review">
                     <a href="https://www.tripadvisor.com/">
                         <strong>{{ $settings['tripadvisor_review'] ?? '4.5' }}</strong>
-                        <span><img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg'))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt=""><img src="{{ s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg') }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg'))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt=""><small>Reviews</small></span>
+                        <span><img src="{{ s3_asset($settings['tripadvisor_logo'] ?? 'assets/img/home1/icon/tripadvisor-logo.svg') }}" alt=""><img src="{{ s3_asset($settings['tripadvisor_stars'] ?? 'assets/img/home1/icon/tripadvisor-start.svg') }}" alt=""><small>Reviews</small></span>
                     </a>
                 </div>
             </div>
@@ -30,7 +30,7 @@
         </div>
         <ol class="t4-proof__features">
             @foreach ($theme04Proofs as [$label, $icon])
-                <li><img src="{{ s3_asset($icon) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($icon))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="" loading="lazy"><span>{{ $label }}</span></li>
+                <li><img src="{{ s3_asset($icon) }}" alt="" loading="lazy"><span>{{ $label }}</span></li>
             @endforeach
             <li class="t4-proof__help">
                 <span>{{ $settings['why_help_text'] ?? 'Need help? Our transport team is ready to assist.' }}</span>

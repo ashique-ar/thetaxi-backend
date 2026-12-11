@@ -226,9 +226,9 @@
                 </div>
             </div>
         </div>
-        <img src="{{ asset('assets/img/innerpages/vector/contact-page-vector1.svg') }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(asset('assets/img/innerpages/vector/contact-page-vector1.svg'))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="" class="vector1">
-        <img src="{{ asset('assets/img/innerpages/vector/contact-page-vector2.svg') }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(asset('assets/img/innerpages/vector/contact-page-vector2.svg'))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="" class="vector2">
-        <img src="{{ asset('assets/img/innerpages/vector/contact-page-vector3.svg') }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(asset('assets/img/innerpages/vector/contact-page-vector3.svg'))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="" class="vector3">
+        <img src="{{ asset('assets/img/innerpages/vector/contact-page-vector1.svg') }}" alt="" class="vector1">
+        <img src="{{ asset('assets/img/innerpages/vector/contact-page-vector2.svg') }}" alt="" class="vector2">
+        <img src="{{ asset('assets/img/innerpages/vector/contact-page-vector3.svg') }}" alt="" class="vector3">
     </div>
     <!--Contact Page End-->
 

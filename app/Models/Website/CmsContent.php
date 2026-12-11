@@ -113,8 +113,7 @@ class CmsContent extends BaseModel
 
     public function getRenderableBodyAttribute(): ?string
     {
-        return app(\App\Services\ResponsiveMediaVariantService::class)
-            ->addDimensionsToHtml(self::normalizeBodyHtml($this->body));
+        return self::normalizeBodyHtml($this->body);
     }
 
     private static function containsEncodedHtmlTag(string $value): bool
