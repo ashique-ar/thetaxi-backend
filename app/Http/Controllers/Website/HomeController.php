@@ -66,6 +66,7 @@ class HomeController extends Controller
                     'cms_contents.slug',
                     'cms_contents.excerpt',
                     'cms_contents.thumbnail',
+                    'cms_contents.featured_image',
                     'cms_contents.price',
                     'cms_contents.price_currency',
                     'cms_contents.duration',
