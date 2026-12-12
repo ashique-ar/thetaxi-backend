@@ -148,7 +148,11 @@
 
                     @foreach ($partners as $partner)
                     <a href="{{ $partner->link ?? '#' }}">
-                        @php($partnerLogo = $partner->thumbnail ?: ($partner->featured_image ?? null) ?: ($settings['partner_logo_' . (($loop->index % 6) + 1)] ?? $settings['partner_logo_1'] ?? null))
+                        @php
+                            $partnerLogo = $partner->thumbnail
+                                ?: ($partner->featured_image ?? null)
+                                ?: ($settings['partner_logo_' . (($loop->index % 6) + 1)] ?? $settings['partner_logo_1'] ?? null);
+                        @endphp
                         @if ($partnerLogo)<img src="{{ s3_asset($partnerLogo) }}"
                             alt="{{ $partner->title }}" loading="lazy">
                         @endif
