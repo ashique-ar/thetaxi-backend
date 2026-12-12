@@ -89,10 +89,18 @@ class MailDispatchService
             }
         }
 
-        $pending->send($mailable);
-        Log::info('Email dispatched', [
-            'mailable' => $mailable::class,
-        ]);
+        try {
+            $pending->send($mailable);
+            Log::info('Email dispatched', [
+                'mailable' => $mailable::class,
+            ]);
+        } catch (\Throwable $exception) {
+            Log::error('Email delivery failed', [
+                'mailable' => $mailable::class,
+                'exception' => $exception::class,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     protected function shouldIncludeSenderCopy(Mailable $mailable): bool
