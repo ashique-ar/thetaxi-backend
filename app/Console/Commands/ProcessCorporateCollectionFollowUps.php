@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 
 class ProcessCorporateCollectionFollowUps extends Command
 {
@@ -79,10 +80,23 @@ class ProcessCorporateCollectionFollowUps extends Command
         if (!data_get($settlement->billing_terms_snapshot, 'delivery_preferences.email_payment_reminders', false)) return;
         $recipients = collect(data_get($settlement->billing_terms_snapshot, 'recipients', []))->filter()->values();
         $template = NotificationTemplate::query()->where('code', 'corporate_payment_reminder')->where('channel', 'email')->where('is_active', true)->first();
-        if (!$template || $recipients->isEmpty()) throw new \RuntimeException('Corporate payment reminder template or recipients are not configured.');
+        if (!$template || $recipients->isEmpty()) {
+            Log::error('Corporate payment reminder email could not be sent; template or recipients are missing.', [
+                'settlement_id' => $settlement->id,
+            ]);
+            return;
+        }
         $variables = ['billing_name'=>data_get($settlement->billing_terms_snapshot, 'billing_name', 'Customer'),'invoice_number'=>$settlement->invoice_number ?: $settlement->settlement_number,'currency'=>data_get($settlement->billing_terms_snapshot, 'currency', 'LKR'),'outstanding_total'=>number_format((float)$settlement->outstanding_total, 2, '.', ','),'due_date'=>$settlement->due_date?->toDateString() ?: 'Not specified'];
         $render = fn (?string $value) => str_replace(collect($variables)->keys()->flatMap(fn ($key) => ["{{{$key}}}", "{{ {$key} }}"])->all(), collect($variables)->flatMap(fn ($value) => [$value, $value])->all(), $value ?? '');
-        Mail::html($render($template->body), fn ($message) => $message->to($recipients->all())->subject($render($template->subject)));
-        FinancialAuditEvent::create(['subject_type'=>'account_settlement','subject_id'=>$settlement->id,'event_type'=>'corporate_payment_reminder_sent','from_status'=>$settlement->status,'to_status'=>$settlement->status,'metadata'=>['sent_to'=>$recipients->all(),'template_code'=>$template->code],'occurred_at'=>now()]);
+        try {
+            Mail::html($render($template->body), fn ($message) => $message->to($recipients->all())->subject($render($template->subject)));
+            FinancialAuditEvent::create(['subject_type'=>'account_settlement','subject_id'=>$settlement->id,'event_type'=>'corporate_payment_reminder_sent','from_status'=>$settlement->status,'to_status'=>$settlement->status,'metadata'=>['sent_to'=>$recipients->all(),'template_code'=>$template->code],'occurred_at'=>now()]);
+        } catch (\Throwable $exception) {
+            Log::error('Corporate payment reminder email delivery failed.', [
+                'settlement_id' => $settlement->id,
+                'exception' => $exception::class,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 }

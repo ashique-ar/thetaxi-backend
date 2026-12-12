@@ -10,10 +10,12 @@
                 @foreach ($partners as $partner)
                     <a href="{{ $partner->link ?? '#' }}" class="t3-partner-register__item">
                         <span aria-hidden="true">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-                        <img
-                            src="{{ $partner->image ? s3_asset($partner->image) : s3_asset($settings['partner_logo_1']) }}"
+                        @php($partnerLogo = $partner->thumbnail ?: ($partner->featured_image ?? null) ?: ($settings['partner_logo_' . (($loop->index % 6) + 1)] ?? $settings['partner_logo_1'] ?? null))
+                        @if ($partnerLogo)<img
+                            src="{{ s3_asset($partnerLogo) }}"
                             alt="{{ $partner->title }}"
                             loading="lazy">
+                        @endif
                     </a>
                 @endforeach
             </div>

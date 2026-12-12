@@ -15,6 +15,7 @@ class HomepageCmsContentTypeSeeder extends Seeder
             'things-to-do' => ['Things to Do', 'Activities and experiences shown on the homepage.', 3],
             'blogs' => ['Travel Stories', 'Travel articles and guides shown on the homepage.', 4],
             'partners' => ['Partners', 'Partner profiles and logos shown on the homepage.', 5],
+            'testimonials' => ['Testimonials', 'Client reviews with the reviewer name, review text, portrait, and rating.', 6],
         ];
 
         foreach ($types as $slug => [$title, $description, $order]) {

@@ -191,14 +191,30 @@ class SmsService
         }
 
         if ($queueEnabled) {
-            SendSmsMessageJob::dispatch($message->id)
-                ->onQueue($this->queueForMessage($message))
-                ->afterCommit();
+            try {
+                SendSmsMessageJob::dispatch($message->id)
+                    ->onQueue($this->queueForMessage($message))
+                    ->afterCommit();
+            } catch (Throwable $exception) {
+                Log::error('SMS delivery could not be queued', [
+                    'sms_message_id' => $message->id,
+                    'exception' => $exception::class,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         } else {
             DB::afterCommit(function () use ($message): void {
-                $freshMessage = SmsMessage::query()->find($message->id);
-                if ($freshMessage) {
-                    $this->processQueuedMessage($freshMessage);
+                try {
+                    $freshMessage = SmsMessage::query()->find($message->id);
+                    if ($freshMessage) {
+                        $this->processQueuedMessage($freshMessage);
+                    }
+                } catch (Throwable $exception) {
+                    Log::error('SMS delivery failed', [
+                        'sms_message_id' => $message->id,
+                        'exception' => $exception::class,
+                        'error' => $exception->getMessage(),
+                    ]);
                 }
             });
         }
@@ -328,9 +344,26 @@ class SmsService
             ]);
 
             if ($this->settingsService->getSettings()['queue_enabled']) {
-                SendSmsMessageJob::dispatch($message->id)->onQueue('sms-campaigns');
+                try {
+                    SendSmsMessageJob::dispatch($message->id)->onQueue('sms-campaigns');
+                } catch (Throwable $exception) {
+                    Log::error('SMS delivery could not be queued', [
+                        'sms_message_id' => $message->id,
+                        'exception' => $exception::class,
+                        'error' => $exception->getMessage(),
+                    ]);
+                }
             } else {
-                $this->processQueuedMessage($message);
+                try {
+                    $this->processQueuedMessage($message);
+                } catch (Throwable $exception) {
+                    Log::error('SMS delivery failed', [
+                        'sms_message_id' => $message->id,
+                        'campaign_id' => $campaign->id,
+                        'exception' => $exception::class,
+                        'error' => $exception->getMessage(),
+                    ]);
+                }
             }
         }
 
@@ -532,11 +565,27 @@ class SmsService
         });
 
         if ($this->settingsService->getSettings()['queue_enabled']) {
-            SendSmsMessageJob::dispatch($message->id)
-                ->onQueue($this->queueForMessage($message))
-                ->afterCommit();
+            try {
+                SendSmsMessageJob::dispatch($message->id)
+                    ->onQueue($this->queueForMessage($message))
+                    ->afterCommit();
+            } catch (Throwable $exception) {
+                Log::error('SMS retry could not be queued', [
+                    'sms_message_id' => $message->id,
+                    'exception' => $exception::class,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         } else {
-            $this->processQueuedMessage($message);
+            try {
+                $this->processQueuedMessage($message);
+            } catch (Throwable $exception) {
+                Log::error('SMS retry delivery failed', [
+                    'sms_message_id' => $message->id,
+                    'exception' => $exception::class,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
 
         return $message->fresh();

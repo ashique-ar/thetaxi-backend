@@ -76,23 +76,31 @@ class MailDispatchService
      */
     protected function dispatch(PendingMail $pending, Mailable $mailable, bool $includeSenderReplyTo = true): void
     {
-        $mailer = config('mail.default');
-        if (!app()->environment('local', 'testing') && in_array($mailer, ['log', 'array'], true)) {
-            throw new \RuntimeException("Mail delivery is disabled because the active mailer is [{$mailer}]. Configure a delivery mailer.");
-        }
-
-        if ($includeSenderReplyTo) {
-            $replyTo = $this->fromAddressRecipients();
-
-            if (!empty($replyTo)) {
-                $mailable->replyTo($replyTo);
+        try {
+            $mailer = config('mail.default');
+            if (!app()->environment('local', 'testing') && in_array($mailer, ['log', 'array'], true)) {
+                throw new \RuntimeException("Mail delivery is disabled because the active mailer is [{$mailer}]. Configure a delivery mailer.");
             }
-        }
 
-        $pending->send($mailable);
-        Log::info('Email dispatched', [
-            'mailable' => $mailable::class,
-        ]);
+            if ($includeSenderReplyTo) {
+                $replyTo = $this->fromAddressRecipients();
+
+                if (!empty($replyTo)) {
+                    $mailable->replyTo($replyTo);
+                }
+            }
+
+            $pending->send($mailable);
+            Log::info('Email dispatched', [
+                'mailable' => $mailable::class,
+            ]);
+        } catch (\Throwable $exception) {
+            Log::error('Email delivery failed', [
+                'mailable' => $mailable::class,
+                'exception' => $exception::class,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     protected function shouldIncludeSenderCopy(Mailable $mailable): bool

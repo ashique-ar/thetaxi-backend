@@ -9,7 +9,9 @@ use App\Models\DriverAssignment;
 use App\Models\Inquiry;
 use App\Models\Sms\SmsMessage;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Throwable;
 
 class SmsAutomationService
 {
@@ -41,7 +43,7 @@ class SmsAutomationService
             str_replace('_', ' ', $status)
         );
 
-        $this->smsService->queueSingleMessage([
+        $this->queueMessageSafely([
             'recipient'    => $recipientNumber,
             'message'      => $message,
             'channel'      => 'transactional',
@@ -267,7 +269,7 @@ class SmsAutomationService
             'inquiry_type' => (string) ($inquiry->inquiry_type ?: 'general'),
         ]);
 
-        $messageRecord = $this->smsService->queueSingleMessage([
+        $messageRecord = $this->queueMessageSafely([
             'recipient' => $recipient,
             'message' => $message,
             'channel' => 'transactional',
@@ -288,6 +290,9 @@ class SmsAutomationService
                 'source' => 'website',
             ],
         ]);
+        if (!$messageRecord) {
+            return;
+        }
         $this->activityService?->recordMessage(
             $messageRecord,
             $messageRecord->status === 'dry_run'
@@ -314,7 +319,7 @@ class SmsAutomationService
         }
 
         $vehicle = $vehiclePlate ? " in vehicle {$vehiclePlate}" : '';
-        $this->smsService->queueSingleMessage([
+        $this->queueMessageSafely([
             'recipient'    => $phone,
             'message'      => sprintf(
                 'Driver %s has been assigned to your booking #%s%s.',
@@ -436,7 +441,7 @@ class SmsAutomationService
             return null;
         }
 
-        $message = $this->smsService->queueSingleMessage([
+        $message = $this->queueMessageSafely([
             'recipient' => $driverPhone,
             'message' => $this->render(
                 $settings['driver_assignment_fallback_template'],
@@ -455,7 +460,9 @@ class SmsAutomationService
             'triggered_at' => now(),
             'meta' => ['audience' => 'driver', 'driver_id' => $assignment->driver_id],
         ]);
-        $this->activityService?->recordMessage($message, $message->status === 'dry_run' ? 'dry_run' : ($message->wasRecentlyCreated ? 'queued' : 'duplicate'));
+        if ($message) {
+            $this->activityService?->recordMessage($message, $message->status === 'dry_run' ? 'dry_run' : ($message->wasRecentlyCreated ? 'queued' : 'duplicate'));
+        }
 
         return $message;
     }
@@ -613,7 +620,7 @@ class SmsAutomationService
             $normalizedRecipient = '94' . substr($normalizedRecipient, 1);
         }
 
-        $messageRecord = $this->smsService->queueSingleMessage([
+        $messageRecord = $this->queueMessageSafely([
             'recipient' => $recipient,
             'message' => $message,
             'channel' => 'transactional',
@@ -639,6 +646,9 @@ class SmsAutomationService
             ]),
         ]);
 
+        if (!$messageRecord) {
+            return;
+        }
         $this->activityService?->recordMessage(
             $messageRecord,
             $messageRecord->status === 'dry_run'
@@ -656,6 +666,23 @@ class SmsAutomationService
         }
 
         return tap($booking)->loadMissing(['customer.user', 'bookingItems']);
+    }
+
+    private function queueMessageSafely(array $payload): ?SmsMessage
+    {
+        try {
+            return $this->smsService->queueSingleMessage($payload);
+        } catch (Throwable $exception) {
+            Log::error('Transactional SMS could not be queued', [
+                'event_key' => $payload['event_key'] ?? $payload['template_key'] ?? null,
+                'context_type' => $payload['context_type'] ?? null,
+                'context_id' => $payload['context_id'] ?? null,
+                'exception' => $exception::class,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 
     private function bookingCustomerPhone(Booking $booking): ?string

@@ -8,7 +8,8 @@
             <div class="t4-partners__items marquee__group">
                 @foreach ($partners as $partner)
                     <a href="{{ $partner->link ?? '#' }}">
-                        <img src="{{ $partner->image ? s3_asset($partner->image) : s3_asset($settings['partner_logo_1']) }}" alt="{{ $partner->title }}" loading="lazy">
+                        @php($partnerLogo = $partner->thumbnail ?: ($partner->featured_image ?? null) ?: ($settings['partner_logo_' . (($loop->index % 6) + 1)] ?? $settings['partner_logo_1'] ?? null))
+                        @if ($partnerLogo)<img src="{{ s3_asset($partnerLogo) }}" alt="{{ $partner->title }}" loading="lazy">@endif
                     </a>
                 @endforeach
             </div>
