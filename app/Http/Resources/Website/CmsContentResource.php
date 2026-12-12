@@ -23,6 +23,8 @@ class CmsContentResource extends JsonResource
             'title' => $this->title,
             'slug' => $this->slug,
             'author' => $this->author,
+            'rating' => $this->rating,
+            'location' => $this->location,
             'thumbnail' => proxy_s3_urls($this->thumbnail),
             'body' => proxy_s3_urls($this->renderable_body),
             'published_at' => $this->published_at,

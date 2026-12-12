@@ -17,6 +17,8 @@ class CreateCmsContentRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'unique:cms_contents,slug'],
             'author' => ['nullable', 'string', 'max:255'],
+            'rating' => ['nullable', 'numeric', 'min:1', 'max:5'],
+            'location' => ['nullable', 'string', 'max:255'],
             'thumbnail' => ['nullable', 'string', 'max:255'],
             'body' => ['nullable', 'string'],
             'published_at' => ['nullable', 'date'],

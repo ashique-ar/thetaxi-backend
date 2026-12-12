@@ -19,6 +19,8 @@ class UpdateCmsContentRequest extends FormRequest
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'slug' => ['sometimes', 'required', 'string', 'max:255', "unique:cms_contents,slug,{$id}"],
             'author' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'rating' => ['sometimes', 'nullable', 'numeric', 'min:1', 'max:5'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:255'],
             'thumbnail' => ['sometimes', 'nullable', 'string', 'max:255'],
             'body' => ['sometimes', 'nullable', 'string'],
             'published_at' => ['sometimes', 'nullable', 'date'],
