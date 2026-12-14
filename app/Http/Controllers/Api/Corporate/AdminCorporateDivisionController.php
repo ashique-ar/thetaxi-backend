@@ -30,7 +30,7 @@ class AdminCorporateDivisionController extends Controller
             ], 404);
         }
 
-        $query = $department->divisions();
+        $query = $department->divisions()->withInactive();
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');

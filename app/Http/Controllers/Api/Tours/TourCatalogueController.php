@@ -794,12 +794,14 @@ class TourCatalogueController extends Controller
             'success' => true,
             'data' => [
                 'form_fields' => TourFormConfiguration::fields($service),
-                'locations' => PredefinedLocation::query()->where('type', 'tour')->orderBy('sort_order')->orderBy('name')
+                'locations' => PredefinedLocation::withInactive()->where('type', 'tour')->orderBy('sort_order')->orderBy('name')
                     ->get(['id', 'name', 'code', 'type', 'city', 'country', 'is_active', 'sort_order', 'description', 'google_place_id']),
                 'destinations' => TourDestination::withInactive()
                     ->with([
-                        'location:id,name,code,city,country,is_active,description,google_place_id',
-                        'activities' => fn($query) => $query->withInactive()->with('location:id,name,code,city,country,is_active,description,google_place_id'),
+                        'location' => fn ($query) => $query->withInactive()->select(['id', 'name', 'code', 'city', 'country', 'is_active', 'description', 'google_place_id']),
+                        'activities' => fn($query) => $query->withInactive()->with([
+                            'location' => fn ($locationQuery) => $locationQuery->withInactive()->select(['id', 'name', 'code', 'city', 'country', 'is_active', 'description', 'google_place_id']),
+                        ]),
                     ])
                     ->where('service_type_id', $service->id)
                     ->orderBy('sort_order')
@@ -821,7 +823,7 @@ class TourCatalogueController extends Controller
         abort_unless($location->type === 'tour', 404);
         $location->update($this->validateLocation($request, true));
 
-        return response()->json(['success' => true, 'data' => $location->fresh()]);
+        return response()->json(['success' => true, 'data' => PredefinedLocation::withInactive()->findOrFail($location->id)]);
     }
 
     public function storeDestination(Request $request): JsonResponse
@@ -876,17 +878,20 @@ class TourCatalogueController extends Controller
         $data = $request->validate([
             'name' => [$required, 'string', 'max:255'],
             'code' => [$required, 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('predefined_locations', 'code')->ignore($request->route('location'))],
-            'google_place_id' => ['required', 'string', 'max:255'],
+            'google_place_id' => [$required, 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:255'],
-            'country' => ['required', 'string', 'max:255'],
+            'country' => [$required, 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
         $data['type'] = 'tour';
-        $data['is_active'] = true;
-        $data['address'] = null;
-        $data['latitude'] = 0;
-        $data['longitude'] = 0;
+        if (!$partial) {
+            $data['is_active'] = $data['is_active'] ?? true;
+            $data['address'] = null;
+            $data['latitude'] = 0;
+            $data['longitude'] = 0;
+        }
 
         return $data;
     }

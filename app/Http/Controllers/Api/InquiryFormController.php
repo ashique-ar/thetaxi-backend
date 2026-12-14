@@ -27,7 +27,9 @@ class InquiryFormController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = InquiryForm::withInactive()->withCount('cmsServices');
+        $query = InquiryForm::withInactive()->withCount([
+            'cmsServices' => fn ($query) => $query->withInactive(),
+        ]);
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
@@ -48,7 +50,12 @@ class InquiryFormController extends Controller
 
     public function show(InquiryForm $inquiry_form): JsonResponse
     {
-        $inquiry_form->load(['fields', 'cmsServices.contentType']);
+        $inquiry_form->load([
+            'fields' => fn ($query) => $query->withInactive(),
+            'cmsServices' => fn ($query) => $query->withInactive()->with([
+                'contentType' => fn ($contentTypeQuery) => $contentTypeQuery->withInactive(),
+            ]),
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -82,7 +89,9 @@ class InquiryFormController extends Controller
                 'status' => 'success',
                 'message' => 'Inquiry form created',
                 'data' => [
-                    'form' => new InquiryFormResource($form->load('fields')),
+                    'form' => new InquiryFormResource($form->load([
+                        'fields' => fn ($query) => $query->withInactive(),
+                    ])),
                 ],
             ], 201);
         });
@@ -112,7 +121,9 @@ class InquiryFormController extends Controller
                 'status' => 'success',
                 'message' => 'Inquiry form updated',
                 'data' => [
-                    'form' => new InquiryFormResource($inquiry_form->load('fields')),
+                    'form' => new InquiryFormResource($inquiry_form->load([
+                        'fields' => fn ($query) => $query->withInactive(),
+                    ])),
                 ],
             ]);
         });

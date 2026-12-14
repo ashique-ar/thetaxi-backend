@@ -22,7 +22,7 @@ class VehicleCommissionController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $vehicle->commissions()
+            'data' => $vehicle->commissions()->withInactive()
                 ->orderByDesc('effective_from')
                 ->get(),
         ]);

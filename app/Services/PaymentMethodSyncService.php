@@ -18,7 +18,7 @@ class PaymentMethodSyncService
             $payload['updated_user_id'] = $actorUserId;
 
             if (!empty($payload['id'])) {
-                $paymentMethod = $payable->paymentMethods()->whereKey($payload['id'])->firstOrFail();
+                $paymentMethod = $payable->paymentMethods()->withInactive()->whereKey($payload['id'])->firstOrFail();
                 unset($payload['id']);
                 $paymentMethod->update($payload);
                 $seenIds[] = $paymentMethod->id;
@@ -33,7 +33,7 @@ class PaymentMethodSyncService
             }
         }
 
-        $payable->paymentMethods()->whereNotIn('id', $seenIds)->update(['is_active' => false]);
+        $payable->paymentMethods()->withInactive()->whereNotIn('id', $seenIds)->update(['is_active' => false]);
     }
 
     public function syncOne(Driver $driver, ?array $method, string $actorUserId): void
@@ -46,7 +46,7 @@ class PaymentMethodSyncService
         $payload['is_default'] = true;
         $payload['is_active'] = $payload['is_active'] ?? true;
 
-        $existing = $driver->paymentMethod()->first();
+        $existing = $driver->paymentMethod()->withInactive()->first();
 
         if ($existing) {
             unset($payload['id']);
@@ -88,7 +88,7 @@ class PaymentMethodSyncService
 
     private function clearOtherDefaults(PaymentMethod $method): void
     {
-        PaymentMethod::where('payable_type', $method->payable_type)
+        PaymentMethod::withInactive()->where('payable_type', $method->payable_type)
             ->where('payable_id', $method->payable_id)
             ->where('id', '!=', $method->id)
             ->update(['is_default' => false]);

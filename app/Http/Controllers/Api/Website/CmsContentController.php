@@ -31,7 +31,12 @@ class CmsContentController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = CmsContent::withInactive()->with(['contentType', 'inquiryForm', 'createdBy', 'updatedBy']);
+        $q = CmsContent::withInactive()->with([
+            'contentType' => fn ($query) => $query->withInactive(),
+            'inquiryForm' => fn ($query) => $query->withInactive(),
+            'createdBy',
+            'updatedBy',
+        ]);
         $contentTable = $q->getModel()->getTable();
 
         if ($request->filled('search')) {
@@ -141,13 +146,21 @@ class CmsContentController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Content created',
-            'data' => ['content' => new CmsContentResource($content->load(['contentType', 'inquiryForm']))],
+            'data' => ['content' => new CmsContentResource($content->load([
+                'contentType' => fn ($query) => $query->withInactive(),
+                'inquiryForm' => fn ($query) => $query->withInactive(),
+            ]))],
         ], 201);
     }
 
     public function show(CmsContent $cms_content): JsonResponse
     {
-        $cms_content->load(['contentType', 'inquiryForm', 'createdBy', 'updatedBy']);
+        $cms_content->load([
+            'contentType' => fn ($query) => $query->withInactive(),
+            'inquiryForm' => fn ($query) => $query->withInactive(),
+            'createdBy',
+            'updatedBy',
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -165,7 +178,12 @@ class CmsContentController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Content updated',
-            'data' => ['content' => new CmsContentResource($cms_content->fresh(['contentType', 'inquiryForm', 'createdBy', 'updatedBy']))],
+            'data' => ['content' => new CmsContentResource($cms_content->fresh()->load([
+                'contentType' => fn ($query) => $query->withInactive(),
+                'inquiryForm' => fn ($query) => $query->withInactive(),
+                'createdBy',
+                'updatedBy',
+            ]))],
         ]);
     }
 
@@ -213,7 +231,12 @@ class CmsContentController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Content published',
-            'data' => ['content' => new CmsContentResource($cms_content->fresh(['contentType', 'inquiryForm', 'createdBy', 'updatedBy']))],
+            'data' => ['content' => new CmsContentResource($cms_content->fresh()->load([
+                'contentType' => fn ($query) => $query->withInactive(),
+                'inquiryForm' => fn ($query) => $query->withInactive(),
+                'createdBy',
+                'updatedBy',
+            ]))],
         ]);
     }
 
@@ -228,7 +251,12 @@ class CmsContentController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Content unpublished',
-            'data' => ['content' => new CmsContentResource($cms_content->fresh(['contentType', 'inquiryForm', 'createdBy', 'updatedBy']))],
+            'data' => ['content' => new CmsContentResource($cms_content->fresh()->load([
+                'contentType' => fn ($query) => $query->withInactive(),
+                'inquiryForm' => fn ($query) => $query->withInactive(),
+                'createdBy',
+                'updatedBy',
+            ]))],
         ]);
     }
 

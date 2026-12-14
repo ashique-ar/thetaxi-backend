@@ -105,7 +105,9 @@ class ServicePackageController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = ServicePackage::with(['serviceType'])
+        $query = ServicePackage::withInactive()->with([
+            'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+        ])
             ->withCount(['returnRules' => function ($q) {
                 $q->where('is_active', true);
             }])
@@ -115,12 +117,12 @@ class ServicePackageController extends Controller
         if ($this->pricingContextPolicy->internalUsesWebsitePricing()) {
             $query->whereHas(
                 'serviceType',
-                fn ($serviceQuery) => $serviceQuery->where('context', '!=', 'portal')
+                fn ($serviceQuery) => $serviceQuery->withInactive()->where('context', '!=', 'portal')
             );
         }
 
         if ($request->filled('context') && $request->context !== 'all') {
-            $query->whereHas('serviceType', fn ($serviceQuery) => $serviceQuery->where('context', $request->context));
+            $query->whereHas('serviceType', fn ($serviceQuery) => $serviceQuery->withInactive()->where('context', $request->context));
         }
 
         if ($request->filled('search')) {
@@ -214,7 +216,10 @@ class ServicePackageController extends Controller
     {
         $servicePackage = $this->pricingContextPolicy
             ->effectiveServicePackage($servicePackage)
-            ->load(['serviceType', 'returnRules']);
+            ->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'returnRules' => fn ($query) => $query->withInactive(),
+            ]);
 
         return response()->json([
             'status' => 'success',
@@ -267,7 +272,7 @@ class ServicePackageController extends Controller
             'tour_itinerary_template.days.*.stops.*.arrival_time' => 'nullable|date_format:H:i',
         ]);
         $this->assertPositiveDefaultDuration($validated);
-        $serviceType = ServiceType::findOrFail($validated['service_type_id']);
+        $serviceType = ServiceType::withInactive()->findOrFail($validated['service_type_id']);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $this->assertPackageVehicleClasses($serviceType, $validated);
         $this->assertTourItineraryTemplate($serviceType, $validated['tour_itinerary_template'] ?? null);
@@ -286,7 +291,9 @@ class ServicePackageController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Service package updated successfully',
-            'data' => ['package' => $servicePackage->load('serviceType')],
+            'data' => ['package' => $servicePackage->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+            ])],
         ]);
     }
 
@@ -439,8 +446,8 @@ class ServicePackageController extends Controller
     public function getReturnRules(ServicePackage $servicePackage): JsonResponse
     {
         $servicePackage = $this->pricingContextPolicy->effectiveServicePackage($servicePackage);
-        $rules = $servicePackage->returnRules()
-            ->with('vehicleGroup:id,name')
+        $rules = $servicePackage->returnRules()->withInactive()
+            ->with(['vehicleGroup' => fn ($query) => $query->withInactive()->select(['id', 'name'])])
             ->orderBy('day_offset_min')
             ->orderByDesc('priority')
             ->get()
@@ -528,7 +535,7 @@ class ServicePackageController extends Controller
             'status' => 'success',
             'message' => 'Return rule created successfully',
             'data' => [
-                'rule' => $rule->load('vehicleGroup:id,name'),
+                'rule' => $rule->load(['vehicleGroup' => fn ($query) => $query->withInactive()->select(['id', 'name'])]),
             ],
         ], 201);
     }
@@ -575,7 +582,7 @@ class ServicePackageController extends Controller
             'status' => 'success',
             'message' => 'Return rule updated successfully',
             'data' => [
-                'rule' => $returnRule->fresh()->load('vehicleGroup:id,name'),
+                'rule' => $returnRule->refresh()->load(['vehicleGroup' => fn ($query) => $query->withInactive()->select(['id', 'name'])]),
             ],
         ]);
     }

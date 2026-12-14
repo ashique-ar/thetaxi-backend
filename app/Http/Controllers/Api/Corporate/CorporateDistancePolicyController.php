@@ -59,7 +59,7 @@ class CorporateDistancePolicyController extends Controller
 
     public function locations(Corporate $corporate): JsonResponse
     {
-        $locations = CorporateContractLocation::query()->where('is_active', true)
+        $locations = CorporateContractLocation::withInactive()
             ->where(fn ($query) => $query->where('corporate_id', $corporate->id)->orWhere(fn ($operator) => $operator->whereNull('corporate_id')->where('owner_type', 'operator')))
             ->orderBy('owner_type')->orderBy('name')->get()->map->only(['id', 'corporate_id', 'owner_type', 'name', 'address', 'latitude', 'longitude', 'is_active']);
         return response()->json(['status' => 'success', 'data' => ['locations' => $locations]]);
@@ -72,7 +72,7 @@ class CorporateDistancePolicyController extends Controller
             'search' => ['nullable', 'string', 'max:120'], 'selected_id' => ['nullable', 'uuid'],
             'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        $query = CorporateContractLocation::query();
+        $query = CorporateContractLocation::withInactive();
         if ($data['record_type'] === 'operator_location') {
             $query->where('owner_type', 'operator')->whereNull('corporate_id');
         } else {
@@ -108,7 +108,7 @@ class CorporateDistancePolicyController extends Controller
     {
         abort_unless($location->corporate_id === $corporate->id, 404);
         $location->update($this->locationData($request, $corporate));
-        return response()->json(['status' => 'success', 'data' => ['location' => $location->fresh()->only(['id', 'corporate_id', 'owner_type', 'name', 'address', 'latitude', 'longitude', 'is_active'])]]);
+        return response()->json(['status' => 'success', 'data' => ['location' => $location->only(['id', 'corporate_id', 'owner_type', 'name', 'address', 'latitude', 'longitude', 'is_active'])]]);
     }
 
     private function locationData(\Illuminate\Http\Request $request, Corporate $corporate): array

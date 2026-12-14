@@ -253,7 +253,7 @@ class LoyaltyController extends Controller
      */
     public function getLoyaltyRewards(): JsonResponse
     {
-        $rewards = LoyaltyReward::orderBy('points_required')->orderBy('name')->get();
+        $rewards = LoyaltyReward::withInactive()->orderBy('points_required')->orderBy('name')->get();
         
         return response()->json([
             'status' => 'success',
@@ -280,7 +280,7 @@ class LoyaltyController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Reward updated',
-            'data' => $reward->fresh(),
+            'data' => $reward->refresh(),
         ]);
     }
 
@@ -305,7 +305,7 @@ class LoyaltyController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => $reward->is_active ? 'Reward activated' : 'Reward deactivated',
-            'data' => $reward->fresh(),
+            'data' => $reward->refresh(),
         ]);
     }
 

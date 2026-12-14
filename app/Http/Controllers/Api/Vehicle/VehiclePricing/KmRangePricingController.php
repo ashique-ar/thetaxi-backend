@@ -55,7 +55,10 @@ class KmRangePricingController extends Controller
         }
 
         try {
-            $query = KmRangePricingRule::withInactive()->with(['serviceType', 'vehicleGroup']);
+            $query = KmRangePricingRule::withInactive()->with([
+                'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+                'vehicleGroup' => fn ($vehicleGroupQuery) => $vehicleGroupQuery->withInactive(),
+            ]);
 
             // Apply filters
             if ($request->filled('search')) {
@@ -146,7 +149,10 @@ class KmRangePricingController extends Controller
 
         try {
             $rule = KmRangePricingRule::create($validator->validated());
-            $rule->load(['serviceType', 'vehicleGroup']);
+            $rule->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ]);
 
 
             return response()->json([
@@ -171,7 +177,10 @@ class KmRangePricingController extends Controller
     public function show(string $id): JsonResponse
     {
         try {
-            $rule = KmRangePricingRule::with(['serviceType', 'vehicleGroup'])
+            $rule = KmRangePricingRule::withInactive()->with([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ])
                 ->findOrFail($id);
 
             return response()->json([
@@ -210,7 +219,10 @@ class KmRangePricingController extends Controller
         try {
             $rule = KmRangePricingRule::withInactive()->findOrFail($id);
             $rule->update($validator->validated());
-            $rule->load(['serviceType', 'vehicleGroup']);
+            $rule->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ]);
 
 
             return response()->json([

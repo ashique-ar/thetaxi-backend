@@ -30,8 +30,15 @@ class CorporateEmployeeController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = CorporateEmployee::where('corporate_id', $request->corporate_id)
-            ->with(['user', 'department', 'division', 'userContext.roles', 'locations']);
+        $query = CorporateEmployee::withInactive()
+            ->where('corporate_id', $request->corporate_id)
+            ->with([
+                'user',
+                'department' => fn ($query) => $query->withInactive(),
+                'division' => fn ($query) => $query->withInactive(),
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ]);
 
         if ($request->filled('search')) {
             $query->whereHas('user', function ($q) use ($request) {
@@ -50,8 +57,10 @@ class CorporateEmployeeController extends Controller
         }
 
         if ($request->filled('role')) {
-            $query->whereHas('userContext.roles', function ($roleQuery) use ($request) {
-                $roleQuery->where('roles.name', $request->role);
+            $query->whereHas('userContext', function ($contextQuery) use ($request) {
+                $contextQuery->withInactive()->whereHas('roles', function ($roleQuery) use ($request) {
+                    $roleQuery->where('roles.name', $request->role);
+                });
             });
         }
 
@@ -83,7 +92,7 @@ class CorporateEmployeeController extends Controller
         $selectedId = $filters['selected_id'] ?? null;
 
         if ($filters['record_type'] === 'department') {
-            $query = CorporateDepartment::where('corporate_id', $request->corporate_id)
+            $query = CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)
                 ->when($selectedId, fn ($query) => $query->whereKey($selectedId), fn ($query) => $query->where('is_active', true))
                 ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'))
                 ->orderBy('name');
@@ -96,14 +105,14 @@ class CorporateEmployeeController extends Controller
         } else {
             $departmentId = $filters['department_id'] ?? null;
             $department = $departmentId
-                ? CorporateDepartment::where('corporate_id', $request->corporate_id)->find($departmentId)
+                ? CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)->find($departmentId)
                 : null;
 
             if (!$department) {
                 return response()->json(['status' => 'success', 'data' => ['data' => []]]);
             }
 
-            $query = CorporateDivision::where('department_id', $department->id)
+            $query = CorporateDivision::withInactive()->where('department_id', $department->id)
                 ->when($selectedId, fn ($query) => $query->whereKey($selectedId), fn ($query) => $query->where('is_active', true))
                 ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'))
                 ->orderBy('name');
@@ -130,7 +139,13 @@ class CorporateEmployeeController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Employee added successfully',
-            'data'    => ['employee' => $employee->load(['user', 'department', 'division', 'userContext.roles', 'locations'])],
+            'data'    => ['employee' => $employee->load([
+                'user',
+                'department' => fn ($query) => $query->withInactive(),
+                'division' => fn ($query) => $query->withInactive(),
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])],
         ], 201);
     }
 
@@ -234,8 +249,14 @@ class CorporateEmployeeController extends Controller
 
     public function show(Request $request, string $id): JsonResponse
     {
-        $employee = CorporateEmployee::where('corporate_id', $request->corporate_id)
-            ->with(['user', 'department', 'division', 'userContext.roles', 'locations'])
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $request->corporate_id)
+            ->with([
+                'user',
+                'department' => fn ($query) => $query->withInactive(),
+                'division' => fn ($query) => $query->withInactive(),
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])
             ->findOrFail($id);
 
         return response()->json([
@@ -246,7 +267,7 @@ class CorporateEmployeeController extends Controller
 
     public function update(Request $request, string $id): JsonResponse
     {
-        $employee = CorporateEmployee::where('corporate_id', $request->corporate_id)->findOrFail($id);
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $request->corporate_id)->findOrFail($id);
         $request->validate([
             'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($employee->user_id)],
             'password' => ['sometimes', 'required', 'string', 'min:8', 'confirmed'],
@@ -279,13 +300,19 @@ class CorporateEmployeeController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Employee updated successfully',
-            'data'    => ['employee' => $employee->load(['user', 'department', 'division', 'userContext.roles', 'locations'])],
+            'data'    => ['employee' => $employee->load([
+                'user',
+                'department' => fn ($query) => $query->withInactive(),
+                'division' => fn ($query) => $query->withInactive(),
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])],
         ]);
     }
 
     public function activate(Request $request, string $id): JsonResponse
     {
-        $employee = CorporateEmployee::where('corporate_id', $request->corporate_id)
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($id);
 
         if ($employee->is_active) {
@@ -306,7 +333,7 @@ class CorporateEmployeeController extends Controller
 
     public function deactivate(Request $request, string $id): JsonResponse
     {
-        $employee = CorporateEmployee::where('corporate_id', $request->corporate_id)
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($id);
 
         if (!$employee->is_active) {
@@ -331,7 +358,7 @@ class CorporateEmployeeController extends Controller
             'role' => ['required', 'string'],
         ]);
 
-        $employee = CorporateEmployee::where('corporate_id', $request->corporate_id)
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($id);
 
         $this->corporateService->assignEmployeeRole($employee, $request->role);
@@ -339,13 +366,19 @@ class CorporateEmployeeController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Role assigned successfully',
-            'data'    => ['employee' => $employee->load(['user', 'department', 'division', 'userContext.roles', 'locations'])],
+            'data'    => ['employee' => $employee->load([
+                'user',
+                'department' => fn ($query) => $query->withInactive(),
+                'division' => fn ($query) => $query->withInactive(),
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])],
         ]);
     }
 
     public function sendAccessLink(Request $request, string $id, CorporateAccessLinkService $access): JsonResponse
     {
-        $employee = CorporateEmployee::where('corporate_id', $request->corporate_id)->findOrFail($id);
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $request->corporate_id)->findOrFail($id);
         $access->send($employee);
 
         return response()->json(['status' => 'success', 'message' => 'Password setup link queued for delivery.']);

@@ -23,9 +23,12 @@ class VehicleContractTypeController extends Controller
 
     public function index(Request $request)
     {
-        $q = VehicleContractType::query()->withCount('vehicles');
+        $q = VehicleContractType::withInactive()->withCount('vehicles');
         if ($request->filled('search')) {
             $q->whereLikeInsensitive('name', $request->search);
+        }
+        if ($request->filled('is_active') && $request->is_active !== '' && $request->is_active !== 'all') {
+            $q->where('is_active', $request->boolean('is_active'));
         }
         return VehicleContractTypeResource::collection($q->paginate($request->per_page ?? 15));
     }

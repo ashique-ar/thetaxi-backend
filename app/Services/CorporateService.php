@@ -83,15 +83,25 @@ class CorporateService
             ]);
         }
 
-        $activeVehicleGroupCount = DB::table('vehicle_groups')
-            ->whereIn('id', $vehicleGroupIds)
+        $existingVehicleGroupIds = DB::table('corporate_vehicle_groups')
+            ->where('corporate_id', $corporate->id)
+            ->pluck('vehicle_group_id')
+            ->all();
+        $retainedVehicleGroupIds = array_values(array_intersect($vehicleGroupIds, $existingVehicleGroupIds));
+        $newVehicleGroupIds = array_values(array_diff($vehicleGroupIds, $existingVehicleGroupIds));
+        $validRetainedCount = empty($retainedVehicleGroupIds) ? 0 : DB::table('vehicle_groups')
+            ->whereIn('id', $retainedVehicleGroupIds)
+            ->whereNull('deleted_at')
+            ->count();
+        $activeNewCount = empty($newVehicleGroupIds) ? 0 : DB::table('vehicle_groups')
+            ->whereIn('id', $newVehicleGroupIds)
             ->where('is_active', true)
             ->whereNull('deleted_at')
             ->count();
 
-        if ($activeVehicleGroupCount !== count($vehicleGroupIds)) {
+        if ($validRetainedCount !== count($retainedVehicleGroupIds) || $activeNewCount !== count($newVehicleGroupIds)) {
             throw ValidationException::withMessages([
-                'vehicle_group_ids' => 'All selected vehicle groups must exist and be active.',
+                'vehicle_group_ids' => 'Existing inactive assignments may be kept or removed; new vehicle groups must be active.',
             ]);
         }
 
@@ -187,17 +197,32 @@ class CorporateService
             ]);
         }
 
+        $existingServiceTypeIds = $corporate->allServiceTypes()->pluck('service_types.id')->all();
         $validIds = DB::table('service_types')
             ->whereIn('id', $serviceTypeIds)
             ->where('context', 'corporate')
-            ->where('is_active', true)
             ->whereNull('deleted_at')
             ->pluck('id');
 
         if ($validIds->count() !== $serviceTypeIds->count()) {
             throw ValidationException::withMessages([
-                'service_type_ids' => 'Only active shared corporate service types can be assigned.',
+                'service_type_ids' => 'Selected services must be available shared corporate service types.',
             ]);
+        }
+
+        $newServiceTypeIds = array_values(array_diff($serviceTypeIds->all(), $existingServiceTypeIds));
+        if ($newServiceTypeIds) {
+            $activeNewCount = DB::table('service_types')
+                ->whereIn('id', $newServiceTypeIds)
+                ->where('context', 'corporate')
+                ->where('is_active', true)
+                ->whereNull('deleted_at')
+                ->count();
+            if ($activeNewCount !== count($newServiceTypeIds)) {
+                throw ValidationException::withMessages([
+                    'service_type_ids' => 'Existing inactive assignments may be kept or removed; new services must be active.',
+                ]);
+            }
         }
 
         $timestamp = now();
@@ -383,7 +408,7 @@ class CorporateService
     {
         return DB::transaction(function () use ($employee, $data) {
             $user = $this->lockContextUser($employee->user_id);
-            $employee = CorporateEmployee::query()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $employee = CorporateEmployee::withInactive()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
 
             if (array_key_exists('department_id', $data) || array_key_exists('division_id', $data)) {
                 $departmentId = $data['department_id'] ?? $employee->department_id;
@@ -435,7 +460,11 @@ class CorporateService
                 $this->syncEmployeeLocations($employee, $data['locations'] ?? []);
             }
 
-            $employee->refresh()->load(['user', 'department', 'division', 'userContext.roles', 'locations']);
+            $employee->refresh()->load([
+                'user', 'department', 'division',
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ]);
 
             $this->logAudit('update', 'CorporateEmployee', $employee->id, [
                 'before' => $before,
@@ -454,7 +483,7 @@ class CorporateService
     {
         return DB::transaction(function () use ($employee) {
             $this->lockContextUser($employee->user_id);
-            $employee = CorporateEmployee::query()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $employee = CorporateEmployee::withInactive()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
             $employee->is_active = !$employee->is_active;
             $employee->save();
 
@@ -485,7 +514,7 @@ class CorporateService
     {
         DB::transaction(function () use ($employee) {
             $this->lockContextUser($employee->user_id);
-            $employee = CorporateEmployee::query()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $employee = CorporateEmployee::withInactive()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
             $userContext = UserContext::withInactive()
                 ->where('context_type', 'corporate')
                 ->where('user_id', $employee->user_id)
@@ -509,7 +538,7 @@ class CorporateService
     {
         DB::transaction(function () use ($employee, $roleName): void {
             $this->lockContextUser($employee->user_id);
-            $employee = CorporateEmployee::query()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            $employee = CorporateEmployee::withInactive()->whereKey($employee->id)->lockForUpdate()->firstOrFail();
             $role = $this->resolveCorporateRole($roleName, $employee->corporate_id);
             $userContext = UserContext::withInactive()
                 ->where('user_id', $employee->user_id)
@@ -611,7 +640,7 @@ class CorporateService
 
             $locationId = $location['id'] ?? null;
             if ($locationId) {
-                $employeeLocation = CorporateEmployeeLocation::where('corporate_employee_id', $employee->id)
+                $employeeLocation = CorporateEmployeeLocation::withInactive()->where('corporate_employee_id', $employee->id)
                     ->find($locationId);
 
                 if ($employeeLocation) {
@@ -628,7 +657,7 @@ class CorporateService
             $seenIds[] = $created->id;
         }
 
-        $employee->locations()
+        $employee->locations()->withInactive()
             ->when(!empty($seenIds), fn ($query) => $query->whereNotIn('id', $seenIds))
             ->delete();
     }

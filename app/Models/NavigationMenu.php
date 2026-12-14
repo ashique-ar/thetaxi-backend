@@ -60,7 +60,6 @@ class NavigationMenu extends BaseModel
     public function children(): HasMany
     {
         return $this->hasMany(NavigationMenu::class, 'parent_id')
-            ->where('is_active', true)
             ->orderBy('sort_order');
     }
 

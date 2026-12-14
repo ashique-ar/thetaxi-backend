@@ -47,10 +47,35 @@ class VehicleController extends Controller
 
     public function index(Request $request)
     {
-        $q = Vehicle::with(['owner.driver.user', 'owner.paymentMethods', 'ownerPaymentMethod', 'grade', 'group.class', 'group.fuelType', 'group.transmission', 'group.category', 'group.make', 'group.model', 'group.grade', 'contractType', 'activeCommission', 'insurances.provider', 'insurances.insuranceType', 'revenueLicenses', 'activeInsurance.provider', 'activeInsurance.insuranceType', 'activeRevenueLicense']);
-        if ($request->filled('is_active')) {
-            $q->withInactive();
-        }
+        $q = Vehicle::withInactive()->with([
+            'owner' => fn ($query) => $query->withInactive()->with([
+                'driver' => fn ($driverQuery) => $driverQuery->withInactive()->with('user'),
+                'paymentMethods' => fn ($paymentMethodQuery) => $paymentMethodQuery->withInactive(),
+            ]),
+            'ownerPaymentMethod' => fn ($query) => $query->withInactive(),
+            'grade' => fn ($query) => $query->withInactive(),
+            'group' => fn ($query) => $query->withInactive()->with([
+                'class' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'fuelType' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'transmission' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'category' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'make' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'model' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'grade' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+            ]),
+            'contractType' => fn ($query) => $query->withInactive(),
+            'activeCommission' => fn ($query) => $query->withInactive(),
+            'insurances' => fn ($query) => $query->withInactive()->with([
+                'provider' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'insuranceType' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+            ]),
+            'revenueLicenses' => fn ($query) => $query->withInactive(),
+            'activeInsurance' => fn ($query) => $query->withInactive()->with([
+                'provider' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'insuranceType' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+            ]),
+            'activeRevenueLicense' => fn ($query) => $query->withInactive(),
+        ]);
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {
                 $query->whereLikeInsensitive('title', $request->search)
@@ -86,7 +111,7 @@ class VehicleController extends Controller
 
                 if (in_array($field, ['class_id', 'make_id', 'fuel_type_id', 'transmission_id', 'category_id', 'model_id', 'grade_id'])) {
                     $q->whereHas('group', function ($query) use ($field, $value) {
-                        $query->where($field, $value);
+                        $query->withInactive()->where($field, $value);
                     });
                 } else {
                     $q->where($field, $value);
@@ -138,8 +163,8 @@ class VehicleController extends Controller
     public function filterOptions(): JsonResponse
     {
         return response()->json(['status' => 'success', 'data' => [
-            'categories' => VehicleCategory::query()->orderBy('name')->get(['id', 'name']),
-            'makes' => VehicleMake::query()->orderBy('name')->get(['id', 'name']),
+            'categories' => VehicleCategory::withInactive()->orderBy('name')->get(['id', 'name', 'is_active']),
+            'makes' => VehicleMake::withInactive()->orderBy('name')->get(['id', 'name', 'is_active']),
         ]]);
     }
 
@@ -180,26 +205,34 @@ class VehicleController extends Controller
     public function show(Vehicle $vehicle): JsonResponse
     {
         $vehicle->load([
-            'defaultDriver.user',
-            'owner.driver.user',
-            'owner.paymentMethods',
-            'ownerPaymentMethod',
-            'grade',
-            'group.class',
-            'group.fuelType',
-            'group.transmission',
-            'group.category',
-            'group.make',
-            'group.model',
-            'group.grade',
-            'contractType',
-            'activeCommission',
-            'insurances.provider',
-            'insurances.insuranceType',
-            'revenueLicenses',
-            'activeInsurance.provider',
-            'activeInsurance.insuranceType',
-            'activeRevenueLicense',
+            'defaultDriver' => fn ($query) => $query->withInactive()->with('user'),
+            'owner' => fn ($query) => $query->withInactive()->with([
+                'driver' => fn ($driverQuery) => $driverQuery->withInactive()->with('user'),
+                'paymentMethods' => fn ($paymentMethodQuery) => $paymentMethodQuery->withInactive(),
+            ]),
+            'ownerPaymentMethod' => fn ($query) => $query->withInactive(),
+            'grade' => fn ($query) => $query->withInactive(),
+            'group' => fn ($query) => $query->withInactive()->with([
+                'class' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'fuelType' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'transmission' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'category' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'make' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'model' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'grade' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+            ]),
+            'contractType' => fn ($query) => $query->withInactive(),
+            'activeCommission' => fn ($query) => $query->withInactive(),
+            'insurances' => fn ($query) => $query->withInactive()->with([
+                'provider' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'insuranceType' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+            ]),
+            'revenueLicenses' => fn ($query) => $query->withInactive(),
+            'activeInsurance' => fn ($query) => $query->withInactive()->with([
+                'provider' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+                'insuranceType' => fn ($relatedQuery) => $relatedQuery->withInactive(),
+            ]),
+            'activeRevenueLicense' => fn ($query) => $query->withInactive(),
             'currentLease.financeProvider',
             'ownershipHistory.fromOwner.user',
             'ownershipHistory.toOwner.user',

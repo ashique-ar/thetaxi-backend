@@ -38,7 +38,7 @@ class CorporateController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Corporate::query();
+        $query = Corporate::withInactive();
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -74,7 +74,10 @@ class CorporateController extends Controller
 
     public function show(Corporate $corporate): JsonResponse
     {
-        $corporate->load(['departments', 'vehicleGroups']);
+        $corporate->load([
+            'departments' => fn ($query) => $query->withInactive(),
+            'vehicleGroups' => fn ($query) => $query->withInactive(),
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -141,12 +144,12 @@ class CorporateController extends Controller
                 'uuid',
                 'distinct',
                 Rule::exists('vehicle_groups', 'id')
-                    ->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at')),
+                    ->where(fn ($query) => $query->whereNull('deleted_at')),
             ],
         ], [
             'vehicle_group_ids.min' => 'At least one active vehicle group must be assigned.',
             'vehicle_group_ids.*.distinct' => 'Each vehicle group may only be selected once.',
-            'vehicle_group_ids.*.exists' => 'A selected vehicle group is inactive, deleted, or no longer available.',
+            'vehicle_group_ids.*.exists' => 'A selected vehicle group is deleted or no longer available.',
         ]);
 
         $this->corporateService->assignVehicleGroups($corporate, $request->vehicle_group_ids);
@@ -200,7 +203,6 @@ class CorporateController extends Controller
                 Rule::exists('service_types', 'id')->where(
                     fn ($query) => $query
                         ->where('context', 'corporate')
-                        ->where('is_active', true)
                         ->whereNull('deleted_at')
                 ),
             ],

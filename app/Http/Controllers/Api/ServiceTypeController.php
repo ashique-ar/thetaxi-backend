@@ -50,7 +50,7 @@ class ServiceTypeController extends Controller
             'workflow_config.handover_checklist_required' => ['nullable', 'boolean'],
         ]);
         if (! empty($data['service_type_id'])) {
-            $serviceType = ServiceType::query()->findOrFail($data['service_type_id']);
+            $serviceType = ServiceType::withInactive()->findOrFail($data['service_type_id']);
             $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         }
 
@@ -164,7 +164,7 @@ class ServiceTypeController extends Controller
         $data['context'] = $context;
         $data['updated_user_id'] = $request->user()->id;
         $serviceType = DB::transaction(function () use ($serviceType, $data, $request): ServiceType {
-            $locked = ServiceType::query()->whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
+            $locked = ServiceType::withInactive()->whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
             if (isset($data['pricing_basis'])) {
                 $locked->assertPricingBasisCanChange($data['pricing_basis']);
             }
@@ -215,7 +215,7 @@ class ServiceTypeController extends Controller
             'note' => ['nullable', 'string', 'max:2000'],
         ]);
         $result = DB::transaction(function () use ($serviceType, $revision, $data, $request): ServiceTypeWorkflowRevision {
-            $lockedService = ServiceType::query()->whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
+            $lockedService = ServiceType::withInactive()->whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
             $change = ServiceTypeWorkflowRevision::query()->where('service_type_id', $lockedService->id)->where('revision', $revision)->lockForUpdate()->firstOrFail();
             abort_unless($change->status === 'pending', 409, 'This workflow proposal is no longer awaiting review.');
             if ($data['decision'] === 'approve') {

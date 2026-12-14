@@ -25,7 +25,7 @@ class BookingChannelController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = BookingChannel::query()->when(!$request->boolean('include_inactive'), fn ($query) => $query->where('is_active', true));
+        $q = BookingChannel::withInactive()->when(!$request->boolean('include_inactive'), fn ($query) => $query->where('is_active', true));
         return BookingChannelResource::collection($q->orderBy('name')->paginate($request->per_page ?? 15));
     }
 

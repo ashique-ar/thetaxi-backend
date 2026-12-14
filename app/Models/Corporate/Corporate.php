@@ -86,6 +86,7 @@ class Corporate extends BaseModel
     public function allServiceTypes()
     {
         return $this->belongsToMany(ServiceType::class, 'corporate_service_types', 'corporate_id', 'service_type_id')
+            ->withInactive()
             ->wherePivotNull('deleted_at')
             ->withPivot(['is_active'])
             ->withTimestamps();

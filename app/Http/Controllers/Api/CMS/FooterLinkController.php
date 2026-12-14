@@ -15,7 +15,8 @@ class FooterLinkController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = FooterLink::query();
+        // Management filters must be able to list inactive footer links.
+        $query = FooterLink::withInactive();
 
         // Filter by footer section
         if ($request->filled('footer_section')) {
@@ -149,7 +150,7 @@ class FooterLinkController extends Controller
         ]);
 
         foreach ($validatedData['items'] as $item) {
-            FooterLink::where('id', $item['id'])->update([
+            FooterLink::withInactive()->where('id', $item['id'])->update([
                 'sort_order' => $item['sort_order'],
                 'footer_section' => $item['footer_section']
             ]);
@@ -165,7 +166,15 @@ class FooterLinkController extends Controller
      */
     public function grouped(Request $request): JsonResponse
     {
-        $query = FooterLink::where('is_active', true);
+        $query = FooterLink::withInactive();
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        } elseif (!$request->boolean('include_inactive')) {
+            // Public callers receive active links only. The management screen
+            // opts into inactive rows so they can be reactivated.
+            $query->where('is_active', true);
+        }
 
         if ($request->filled('sections')) {
             $sections = explode(',', $request->sections);

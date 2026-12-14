@@ -23,7 +23,20 @@ class UserService
      */
     public function getAllUsers(array $filters = []): LengthAwarePaginator
     {
-        $query = User::with(['role', 'agent', 'permissions', 'roles', 'contexts.corporateEmployee.corporate', 'corporateEmployees.corporate']);
+        $query = User::with([
+            'role',
+            'agent' => fn ($query) => $query->withInactive(),
+            'permissions',
+            'roles',
+            'contexts' => fn ($query) => $query->withInactive()->with([
+                'corporateEmployee' => fn ($employeeQuery) => $employeeQuery->withInactive()->with([
+                    'corporate' => fn ($corporateQuery) => $corporateQuery->withInactive(),
+                ]),
+            ]),
+            'corporateEmployees' => fn ($query) => $query->withInactive()->with([
+                'corporate' => fn ($corporateQuery) => $corporateQuery->withInactive(),
+            ]),
+        ]);
 
         // Apply filters
         if (!empty($filters['search'])) {

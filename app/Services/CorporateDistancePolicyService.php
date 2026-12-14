@@ -20,6 +20,7 @@ class CorporateDistancePolicyService
     public function defaultPolicy(Corporate $corporate): ?CorporateDistancePricingPolicy
     {
         return $corporate->distancePricingPolicies()
+            ->withInactive()
             ->where('is_default', true)
             ->orderByDesc('effective_from')
             ->latest('created_at')
@@ -51,6 +52,7 @@ class CorporateDistancePolicyService
             ->map(function (ServiceType $service) use ($corporate) {
                 $resolved = $this->resolver->resolve($corporate->id, $service->id);
                 $latestOverride = $corporate->serviceDistancePolicies()
+                    ->withInactive()
                     ->where('service_type_id', $service->id)
                     ->orderByDesc('effective_from')
                     ->latest('created_at')
@@ -109,6 +111,7 @@ class CorporateDistancePolicyService
 
         return DB::transaction(function () use ($corporate, $serviceType, $data) {
             $override = $corporate->serviceDistancePolicies()
+                ->withInactive()
                 ->where('service_type_id', $serviceType->id)
                 ->orderByDesc('effective_from')
                 ->latest('created_at')
@@ -122,7 +125,7 @@ class CorporateDistancePolicyService
 
             $this->audit($override->wasRecentlyCreated ? 'create' : 'update', $override, $before);
 
-            return $override->load('policy');
+            return $override->load(['policy' => fn ($query) => $query->withInactive()]);
         });
     }
 
@@ -137,7 +140,7 @@ class CorporateDistancePolicyService
             'details' => [
                 'corporate_id' => $model->corporate_id,
                 'before' => $before,
-                'after' => $model->fresh()->toArray(),
+                'after' => $model->refresh()->toArray(),
             ],
         ]);
     }
@@ -146,7 +149,7 @@ class CorporateDistancePolicyService
     {
         foreach ($anchors as $index => $anchor) {
             if (empty($anchor['location_id'])) continue;
-            $location = CorporateContractLocation::find($anchor['location_id']);
+            $location = CorporateContractLocation::withInactive()->find($anchor['location_id']);
             $type = $anchor['type'] ?? null;
             $valid = $location && ($type === 'operator_location'
                 ? $location->owner_type === 'operator' && $location->corporate_id === null

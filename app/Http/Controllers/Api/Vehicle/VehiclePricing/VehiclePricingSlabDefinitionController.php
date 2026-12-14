@@ -32,7 +32,11 @@ class VehiclePricingSlabDefinitionController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = VehiclePricingSlabDefinition::withInactive()->with(['serviceType', 'servicePackage:id,service_type_id,name,code,is_active']);
+        $query = VehiclePricingSlabDefinition::withInactive()->with([
+            'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+            'servicePackage' => fn ($packageQuery) => $packageQuery->withInactive()
+                ->select(['id', 'service_type_id', 'name', 'code', 'is_active']),
+        ]);
 
         // Filter by service type if provided
         if ($request->has('service_type_id')) {
@@ -41,7 +45,7 @@ class VehiclePricingSlabDefinitionController extends Controller
 
         if ($request->filled('context')) {
             $query->whereHas('serviceType', function ($serviceQuery) use ($request) {
-                $serviceQuery->where('context', $request->input('context'));
+                $serviceQuery->withInactive()->where('context', $request->input('context'));
             });
         }
 
@@ -85,7 +89,6 @@ class VehiclePricingSlabDefinitionController extends Controller
 
         $serviceTypes = ServiceType::withInactive()
             ->forContext($context)
-            ->where('is_active', true)
             ->select([
                 'id',
                 'name',
@@ -107,13 +110,12 @@ class VehiclePricingSlabDefinitionController extends Controller
 
     public function getServicePackages(string $serviceTypeId): JsonResponse
     {
-        ServiceType::findOrFail($serviceTypeId);
+        ServiceType::withInactive()->findOrFail($serviceTypeId);
 
         return response()->json([
             'success' => true,
             'data' => ServicePackage::withInactive()
                 ->where('service_type_id', $serviceTypeId)
-                ->where('is_active', true)
                 ->select(['id', 'service_type_id', 'name', 'code', 'is_active'])
                 ->orderBy('sort_order')
                 ->orderBy('name')
@@ -163,7 +165,7 @@ class VehiclePricingSlabDefinitionController extends Controller
                 $this->findNameConflict($data['service_type_id'], $data['name'])
             );
         }
-        $slabDefinition->load('serviceType');
+        $slabDefinition->load(['serviceType' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'success' => true,
@@ -178,7 +180,9 @@ class VehiclePricingSlabDefinitionController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $slabDefinition = VehiclePricingSlabDefinition::withInactive()->with('serviceType')->find($id);
+        $slabDefinition = VehiclePricingSlabDefinition::withInactive()->with([
+            'serviceType' => fn ($query) => $query->withInactive(),
+        ])->find($id);
 
         if (!$slabDefinition) {
             return response()->json([
@@ -258,7 +262,7 @@ class VehiclePricingSlabDefinitionController extends Controller
                 )
             );
         }
-        $slabDefinition->load('serviceType');
+        $slabDefinition->load(['serviceType' => fn ($query) => $query->withInactive()]);
         return response()->json([
             'success' => true,
             'data' => $slabDefinition,
@@ -388,7 +392,7 @@ class VehiclePricingSlabDefinitionController extends Controller
                 }
 
                 $slabDefinition = VehiclePricingSlabDefinition::create($definitionData);
-                $slabDefinition->load('serviceType');
+                $slabDefinition->load(['serviceType' => fn ($query) => $query->withInactive()]);
                 $createdDefinitions[] = $slabDefinition;
             }
 
@@ -483,7 +487,7 @@ class VehiclePricingSlabDefinitionController extends Controller
         }
 
         $definition->update(['is_active' => !$definition->is_active]);
-        $definition->load('serviceType');
+        $definition->load(['serviceType' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'success' => true,

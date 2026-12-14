@@ -20,7 +20,7 @@ class VehicleUnavailabilityRuleController extends Controller
 
     public function index(): JsonResponse
     {
-        return response()->json(['data' => VehicleUnavailabilityRule::query()->latest()->get()]);
+        return response()->json(['data' => VehicleUnavailabilityRule::withInactive()->latest()->get()]);
     }
 
     public function store(Request $request): JsonResponse
@@ -32,23 +32,23 @@ class VehicleUnavailabilityRuleController extends Controller
 
     public function update(Request $request, string $id): JsonResponse
     {
-        $rule = VehicleUnavailabilityRule::findOrFail($id);
+        $rule = VehicleUnavailabilityRule::withInactive()->findOrFail($id);
         $data = $this->validated($request);
         $data['updated_user_id'] = auth()->id();
         $rule->update($data);
-        return response()->json(['data' => $rule->fresh()]);
+        return response()->json(['data' => $rule->refresh()]);
     }
 
     public function toggleStatus(string $id): JsonResponse
     {
-        $rule = VehicleUnavailabilityRule::findOrFail($id);
+        $rule = VehicleUnavailabilityRule::withInactive()->findOrFail($id);
         $rule->update(['is_active' => !$rule->is_active, 'updated_user_id' => auth()->id()]);
-        return response()->json(['data' => $rule->fresh()]);
+        return response()->json(['data' => $rule->refresh()]);
     }
 
     public function destroy(string $id): JsonResponse
     {
-        VehicleUnavailabilityRule::findOrFail($id)->delete();
+        VehicleUnavailabilityRule::withInactive()->findOrFail($id)->delete();
         return response()->json(['message' => 'Availability rule deleted']);
     }
 

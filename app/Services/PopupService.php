@@ -26,7 +26,7 @@ class PopupService
      */
     public function getAll(array $filters = []): Collection
     {
-        $query = Popup::query();
+        $query = Popup::withInactive();
 
         if (isset($filters['is_active'])) {
             $query->where('is_active', $filters['is_active']);
@@ -65,7 +65,7 @@ class PopupService
      */
     public function getPopupById(string $id): ?Popup
     {
-        return Popup::find($id);
+        return Popup::withInactive()->find($id);
     }
 
     /**
@@ -113,7 +113,7 @@ class PopupService
      */
     public function updatePopup(string $id, array $data): Popup
     {
-        $popup = Popup::findOrFail($id);
+        $popup = Popup::withInactive()->findOrFail($id);
 
         $this->validatePopupData($data, $popup);
 
@@ -151,7 +151,7 @@ class PopupService
      */
     public function deletePopup(string $id): bool
     {
-        $popup = Popup::findOrFail($id);
+        $popup = Popup::withInactive()->findOrFail($id);
 
         DB::beginTransaction();
 
@@ -175,7 +175,7 @@ class PopupService
      */
     public function toggleStatus(string $id): Popup
     {
-        $popup = Popup::findOrFail($id);
+        $popup = Popup::withInactive()->findOrFail($id);
 
         DB::beginTransaction();
 
@@ -302,9 +302,9 @@ class PopupService
     public function getStatistics(): array
     {
         return [
-            'total' => Popup::count(),
-            'active' => Popup::where('is_active', true)->count(),
-            'inactive' => Popup::where('is_active', false)->count(),
+            'total' => Popup::withInactive()->count(),
+            'active' => Popup::withInactive()->where('is_active', true)->count(),
+            'inactive' => Popup::withInactive()->where('is_active', false)->count(),
             'currently_displayed' => Popup::active()->count(),
         ];
     }

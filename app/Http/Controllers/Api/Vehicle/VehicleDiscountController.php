@@ -33,7 +33,11 @@ class VehicleDiscountController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = VehicleDiscount::withInactive()->with(['serviceType', 'vehicleGroup', 'createdBy']);
+        $query = VehicleDiscount::withInactive()->with([
+            'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+            'vehicleGroup' => fn ($vehicleGroupQuery) => $vehicleGroupQuery->withInactive(),
+            'createdBy',
+        ]);
 
         // Search filter
         if ($request->filled('search')) {
@@ -125,7 +129,11 @@ class VehicleDiscountController extends Controller
         $data['created_user_id'] = $request->user()->id;
 
         $discount = VehicleDiscount::create($data);
-        $discount->load(['serviceType', 'vehicleGroup', 'createdBy']);
+        $discount->load([
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'vehicleGroup' => fn ($query) => $query->withInactive(),
+            'createdBy',
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -139,7 +147,12 @@ class VehicleDiscountController extends Controller
      */
     public function show(VehicleDiscount $vehicleDiscount): JsonResponse
     {
-        $vehicleDiscount->load(['serviceType', 'vehicleGroup', 'createdBy', 'updatedBy']);
+        $vehicleDiscount->load([
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'vehicleGroup' => fn ($query) => $query->withInactive(),
+            'createdBy',
+            'updatedBy',
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -182,7 +195,12 @@ class VehicleDiscountController extends Controller
         $data['updated_user_id'] = $request->user()->id;
 
         $vehicleDiscount->update($data);
-        $vehicleDiscount->load(['serviceType', 'vehicleGroup', 'createdBy', 'updatedBy']);
+        $vehicleDiscount->load([
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'vehicleGroup' => fn ($query) => $query->withInactive(),
+            'createdBy',
+            'updatedBy',
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -214,7 +232,10 @@ class VehicleDiscountController extends Controller
             'updated_user_id' => request()->user()->id
         ]);
 
-        $vehicleDiscount->load(['serviceType', 'vehicleGroup']);
+        $vehicleDiscount->load([
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'vehicleGroup' => fn ($query) => $query->withInactive(),
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -285,24 +306,25 @@ class VehicleDiscountController extends Controller
         $now = Carbon::now();
 
         $stats = [
-            'total_discounts' => VehicleDiscount::count(),
-            'active_discounts' => VehicleDiscount::where('is_active', true)->count(),
+            'total_discounts' => VehicleDiscount::withInactive()->count(),
+            'active_discounts' => VehicleDiscount::withInactive()->where('is_active', true)->count(),
+            'inactive_discounts' => VehicleDiscount::withInactive()->where('is_active', false)->count(),
             'valid_discounts' => VehicleDiscount::valid()->count(),
             'expired_discounts' => VehicleDiscount::where('valid_to', '<', $now)->count(),
             'usage_stats' => [
-                'total_usage' => VehicleDiscount::sum('usage_count'),
-                'unlimited_discounts' => VehicleDiscount::whereNull('usage_limit')->count(),
-                'limited_discounts' => VehicleDiscount::whereNotNull('usage_limit')->count()
+                'total_usage' => VehicleDiscount::withInactive()->sum('usage_count'),
+                'unlimited_discounts' => VehicleDiscount::withInactive()->whereNull('usage_limit')->count(),
+                'limited_discounts' => VehicleDiscount::withInactive()->whereNotNull('usage_limit')->count()
             ],
             'by_precedence' => [
-                'service_group' => VehicleDiscount::whereNotNull('service_type_id')->whereNotNull('vehicle_group_id')->count(),
-                'service_only' => VehicleDiscount::whereNotNull('service_type_id')->whereNull('vehicle_group_id')->count(),
-                'group_only' => VehicleDiscount::whereNull('service_type_id')->whereNotNull('vehicle_group_id')->count(),
-                'global' => VehicleDiscount::whereNull('service_type_id')->whereNull('vehicle_group_id')->count()
+                'service_group' => VehicleDiscount::withInactive()->whereNotNull('service_type_id')->whereNotNull('vehicle_group_id')->count(),
+                'service_only' => VehicleDiscount::withInactive()->whereNotNull('service_type_id')->whereNull('vehicle_group_id')->count(),
+                'group_only' => VehicleDiscount::withInactive()->whereNull('service_type_id')->whereNotNull('vehicle_group_id')->count(),
+                'global' => VehicleDiscount::withInactive()->whereNull('service_type_id')->whereNull('vehicle_group_id')->count()
             ],
             'by_type' => [
-                'percentage' => VehicleDiscount::where('is_percentage', true)->count(),
-                'fixed' => VehicleDiscount::where('is_percentage', false)->count()
+                'percentage' => VehicleDiscount::withInactive()->where('is_percentage', true)->count(),
+                'fixed' => VehicleDiscount::withInactive()->where('is_percentage', false)->count()
             ]
         ];
 

@@ -52,7 +52,7 @@ class DeviceService
             $existingDevice = null;
 
             if ($deviceUuid) {
-                $existingDevice = CustomerDevice::withTrashed()
+                $existingDevice = CustomerDevice::withTrashed()->withInactive()
                     ->where('customer_id', $customer->id)
                     ->where('device_uuid', $deviceUuid)
                     ->lockForUpdate()
@@ -60,7 +60,7 @@ class DeviceService
             }
 
             if (!$existingDevice && $deviceFingerprint) {
-                $existingDevice = CustomerDevice::withTrashed()
+                $existingDevice = CustomerDevice::withTrashed()->withInactive()
                     ->where('customer_id', $customer->id)
                     ->where('device_fingerprint', $deviceFingerprint)
                     ->lockForUpdate()
@@ -96,7 +96,7 @@ class DeviceService
         string $pushToken,
         ?string $pushProvider = null
     ): ?CustomerDevice {
-        $device = CustomerDevice::where('customer_id', $customer->id)
+        $device = CustomerDevice::withInactive()->where('customer_id', $customer->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
 
@@ -123,7 +123,7 @@ class DeviceService
      */
     public function deactivateDevice(Customer $customer, string $deviceUuid): bool
     {
-        $device = CustomerDevice::where('customer_id', $customer->id)
+        $device = CustomerDevice::withInactive()->where('customer_id', $customer->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
 
@@ -144,7 +144,7 @@ class DeviceService
      */
     public function getCustomerDevices(Customer $customer, bool $activeOnly = false)
     {
-        $query = CustomerDevice::where('customer_id', $customer->id)
+        $query = CustomerDevice::withInactive()->where('customer_id', $customer->id)
             ->orderBy('last_active_at', 'desc');
 
         if ($activeOnly) {
@@ -159,7 +159,7 @@ class DeviceService
      */
     public function removeDevice(Customer $customer, string $deviceUuid): bool
     {
-        $device = CustomerDevice::where('customer_id', $customer->id)
+        $device = CustomerDevice::withInactive()->where('customer_id', $customer->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
 

@@ -26,8 +26,14 @@ class CmsContentTypeController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $q = CmsContentType::withInactive()
-            ->with(['createdBy', 'parent'])
-            ->withCount(['contents', 'children']);
+            ->with([
+                'createdBy',
+                'parent' => fn ($query) => $query->withInactive(),
+            ])
+            ->withCount([
+                'contents' => fn ($query) => $query->withInactive(),
+                'children' => fn ($query) => $query->withInactive(),
+            ]);
             
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {
@@ -72,7 +78,15 @@ class CmsContentTypeController extends Controller
 
     public function show(CmsContentType $cms_content_type): JsonResponse
     {
-        $cms_content_type->load(['createdBy', 'updatedBy', 'parent', 'children'])->loadCount(['contents', 'children']);
+        $cms_content_type->load([
+            'createdBy',
+            'updatedBy',
+            'parent' => fn ($query) => $query->withInactive(),
+            'children' => fn ($query) => $query->withInactive(),
+        ])->loadCount([
+            'contents' => fn ($query) => $query->withInactive(),
+            'children' => fn ($query) => $query->withInactive(),
+        ]);
         
         return response()->json([
             'status' => 'success',
@@ -83,7 +97,7 @@ class CmsContentTypeController extends Controller
     public function update(UpdateCmsContentTypeRequest $request, CmsContentType $cms_content_type): JsonResponse
     {
         $data = $request->validated();
-        if (!empty($data['parent_id']) && $cms_content_type->children()->exists()) {
+        if (!empty($data['parent_id']) && $cms_content_type->children()->withInactive()->exists()) {
             return response()->json(['message' => 'A content type with children cannot become a child.'], 422);
         }
         $data['updated_user_id'] = $request->user()->id;
@@ -99,7 +113,8 @@ class CmsContentTypeController extends Controller
 
     public function destroy(CmsContentType $cms_content_type): JsonResponse
     {
-        if ($cms_content_type->children()->exists()) {
+        if ($cms_content_type->children()->withInactive()->exists()
+            || $cms_content_type->contents()->withInactive()->exists()) {
             return response()->json(['message' => 'Move or delete child content types before deleting this parent.'], 422);
         }
         $cms_content_type->delete();

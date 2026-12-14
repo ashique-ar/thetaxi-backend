@@ -15,7 +15,9 @@ class NavigationMenuController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = NavigationMenu::query();
+        // This is also the management list: its status filter must be able to
+        // reach inactive records despite the model's active-only global scope.
+        $query = NavigationMenu::withInactive();
 
         // Filter by parent_id
         if ($request->has('parent_id')) {
@@ -52,8 +54,12 @@ class NavigationMenuController extends Controller
 
         // Include children if requested
         if ($request->boolean('with_children')) {
-            $query->with(['children' => function ($q) {
-                $q->where('is_active', true)->orderBy('sort_order');
+            $query->with(['children' => function ($q) use ($request) {
+                $q->withInactive();
+                if ($request->has('is_active')) {
+                    $q->where('is_active', $request->boolean('is_active'));
+                }
+                $q->orderBy('sort_order');
             }]);
         }
 
@@ -101,7 +107,7 @@ class NavigationMenuController extends Controller
 
         // Set default sort order if not provided
         if (!isset($validatedData['sort_order'])) {
-            $maxOrder = NavigationMenu::query()->where('parent_id', $validatedData['parent_id'] ?? null)->max('sort_order');
+            $maxOrder = NavigationMenu::withInactive()->where('parent_id', $validatedData['parent_id'] ?? null)->max('sort_order');
             $validatedData['sort_order'] = ($maxOrder ?? 0) + 1;
         }
 
@@ -119,9 +125,10 @@ class NavigationMenuController extends Controller
      */
     public function show(NavigationMenu $navigationMenu): JsonResponse
     {
-        $navigationMenu->load(['parent', 'children' => function ($q) {
-            $q->where('is_active', true)->orderBy('sort_order');
-        }]);
+        $navigationMenu->load([
+            'parent' => fn ($q) => $q->withInactive(),
+            'children' => fn ($q) => $q->withInactive()->orderBy('sort_order'),
+        ]);
 
         return response()->json(['data' => $navigationMenu]);
     }
@@ -159,7 +166,10 @@ class NavigationMenuController extends Controller
 
         return response()->json([
             'message' => 'Navigation menu updated successfully',
-            'data' => $navigationMenu->load('parent', 'children')
+            'data' => $navigationMenu->load([
+                'parent' => fn ($q) => $q->withInactive(),
+                'children' => fn ($q) => $q->withInactive(),
+            ])
         ]);
     }
 
@@ -196,7 +206,7 @@ class NavigationMenuController extends Controller
         ]);
 
         foreach ($validatedData['items'] as $item) {
-            NavigationMenu::query()->where('id', $item['id'])->update([
+            NavigationMenu::withInactive()->where('id', $item['id'])->update([
                 'sort_order' => $item['sort_order'],
                 'parent_id' => $item['parent_id'] ?? null
             ]);
@@ -215,9 +225,17 @@ class NavigationMenuController extends Controller
     {
         $location = $request->get('location'); // header, footer, or all
 
-        $query = NavigationMenu::query()->with(['children' => function ($q) {
-            $q->where('is_active', true)->orderBy('sort_order');
-        }])->where('is_active', true)->whereNull('parent_id');
+        $query = NavigationMenu::withInactive()->with(['children' => function ($q) use ($request) {
+            $q->withInactive();
+            if ($request->has('is_active')) {
+                $q->where('is_active', $request->boolean('is_active'));
+            }
+            $q->orderBy('sort_order');
+        }])->whereNull('parent_id');
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
 
         if ($location === 'header') {
             $query->where('show_in_header', true);

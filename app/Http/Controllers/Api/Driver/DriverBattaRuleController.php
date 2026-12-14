@@ -20,7 +20,7 @@ class DriverBattaRuleController extends Controller
 
     public function index(Request $request)
     {
-        $query = DriverBattaRule::with('vehicleGroup')
+        $query = DriverBattaRule::withInactive()->with('vehicleGroup')
             ->when($request->filled('vehicle_group_id'), fn ($q) => $q->where('vehicle_group_id', $request->vehicle_group_id))
             ->when($request->filled('batta_category'), fn ($q) => $q->where('batta_category', $request->batta_category))
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOL)))

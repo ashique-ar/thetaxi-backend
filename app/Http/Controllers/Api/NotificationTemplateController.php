@@ -24,7 +24,10 @@ class NotificationTemplateController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = NotificationTemplate::query();
+        $q = NotificationTemplate::withInactive();
+        if ($request->filled('is_active') && ! in_array((string) $request->input('is_active'), ['all', ''], true)) {
+            $q->where('is_active', $request->boolean('is_active'));
+        }
         return NotificationTemplateResource::collection($q->paginate($request->per_page ?? 15));
     }
 

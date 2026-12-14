@@ -95,7 +95,7 @@ class AgreementController extends Controller
         ]);
     }
 
-    public function templates(): JsonResponse { return response()->json(AgreementTemplate::latest()->get()); }
+    public function templates(): JsonResponse { return response()->json(AgreementTemplate::withInactive()->latest()->get()); }
     public function showTemplate(AgreementTemplate $template): JsonResponse { return response()->json($template); }
     public function storeTemplate(Request $request): JsonResponse { return response()->json(AgreementTemplate::create($this->validatedTemplate($request)), Response::HTTP_CREATED); }
     public function updateTemplate(Request $request, AgreementTemplate $template): JsonResponse { $template->update($this->validatedTemplate($request, true)); return response()->json($template->fresh()); }

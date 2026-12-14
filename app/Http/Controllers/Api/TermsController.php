@@ -25,7 +25,10 @@ class TermsController extends Controller
         $paymentType = $request->query('payment_type');
         $scope = $request->query('scope');
 
-        $query = TermsAndCondition::with('serviceType');
+        $query = TermsAndCondition::withInactive()->with('serviceType');
+        if (!$request->boolean('include_inactive')) {
+            $query->where('is_active', true);
+        }
 
         if ($scope === 'service') {
             $query->whereNull('payment_type');
@@ -50,7 +53,7 @@ class TermsController extends Controller
 
     public function show($id)
     {
-        $term = TermsAndCondition::findOrFail($id);
+        $term = TermsAndCondition::withInactive()->findOrFail($id);
         return response()->json(['success' => true, 'data' => $term]);
     }
 
@@ -102,7 +105,7 @@ class TermsController extends Controller
 
     public function update(Request $request, $id)
     {
-        $term = TermsAndCondition::findOrFail($id);
+        $term = TermsAndCondition::withInactive()->findOrFail($id);
 
         $validator = Validator::make($request->all(), [
             'title' => 'sometimes|required|string|max:255',
@@ -152,7 +155,7 @@ class TermsController extends Controller
 
     public function destroy($id)
     {
-        $term = TermsAndCondition::findOrFail($id);
+        $term = TermsAndCondition::withInactive()->findOrFail($id);
         $term->delete();
         return response()->json(['success' => true]);
     }

@@ -35,7 +35,11 @@ class VehicleOwnerController extends Controller
 
     public function index(Request $request)
     {
-        $q = VehicleOwner::with(['user', 'type', 'paymentMethods'])->withCount('vehicles');
+        $q = VehicleOwner::withInactive()->with([
+            'user',
+            'type',
+            'paymentMethods' => fn ($query) => $query->withInactive(),
+        ])->withCount('vehicles');
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {
                 $query->whereLikeInsensitive('nic', $request->get('search'))
@@ -88,13 +92,16 @@ class VehicleOwnerController extends Controller
                     $this->buildOwnerContextData($data, $request->user()->id)
                 );
 
-                $vehicleOwner = VehicleOwner::with(['user', 'paymentMethods'])->findOrFail(
+                $vehicleOwner = VehicleOwner::with([
+                    'user',
+                    'paymentMethods' => fn ($query) => $query->withInactive(),
+                ])->findOrFail(
                     $ownerContext->getAttribute('context_id')
                 );
 
                 if (array_key_exists('payment_methods', $data)) {
                     app(PaymentMethodSyncService::class)->syncMany($vehicleOwner, $data['payment_methods'] ?? [], $request->user()->id);
-                    $vehicleOwner->load('paymentMethods');
+                    $vehicleOwner->load(['paymentMethods' => fn ($query) => $query->withInactive()]);
                 }
 
                 $driver = null;
@@ -135,6 +142,7 @@ class VehicleOwnerController extends Controller
 
     public function show(VehicleOwner $vehicleOwner): JsonResponse
     {
+        $vehicleOwner->load(['user', 'type', 'paymentMethods' => fn ($query) => $query->withInactive()]);
         return response()->json(['status' => 'success', 'data' => ['owner' => new VehicleOwnerResource($vehicleOwner)]]);
     }
 
@@ -178,7 +186,11 @@ class VehicleOwnerController extends Controller
                     $vehicleOwner->update(['driver_id' => $driver->id]);
                 }
 
-                $vehicleOwner->load(['user', 'driver.user', 'paymentMethods']);
+                $vehicleOwner->load([
+                    'user',
+                    'driver.user',
+                    'paymentMethods' => fn ($query) => $query->withInactive(),
+                ]);
 
                 return [
                     'owner' => $vehicleOwner,

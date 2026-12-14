@@ -102,7 +102,10 @@ class PriceAdjustmentController extends Controller
         }
 
         try {
-            $query = PriceAdjustment::withInactive()->with(['serviceType', 'vehicleGroup']);
+            $query = PriceAdjustment::withInactive()->with([
+                'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+                'vehicleGroup' => fn ($vehicleGroupQuery) => $vehicleGroupQuery->withInactive(),
+            ]);
 
             // Apply filters
             if ($request->filled('search')) {
@@ -117,12 +120,16 @@ class PriceAdjustmentController extends Controller
                         $sub->where('name', 'like', "%{$search}%")
                             ->orWhere('description', 'like', "%{$search}%")
                             ->orWhereHas('serviceType', function (Builder $serviceQuery) use ($search) {
-                                $serviceQuery->where('name', 'like', "%{$search}%")
-                                    ->orWhere('code', 'like', "%{$search}%");
+                                $serviceQuery->withInactive()->where(function (Builder $nameQuery) use ($search) {
+                                    $nameQuery->where('name', 'like', "%{$search}%")
+                                        ->orWhere('code', 'like', "%{$search}%");
+                                });
                             })
                             ->orWhereHas('vehicleGroup', function (Builder $groupQuery) use ($search) {
-                                $groupQuery->where('name', 'like', "%{$search}%")
-                                    ->orWhere('description', 'like', "%{$search}%");
+                                $groupQuery->withInactive()->where(function (Builder $nameQuery) use ($search) {
+                                    $nameQuery->where('name', 'like', "%{$search}%")
+                                        ->orWhere('description', 'like', "%{$search}%");
+                                });
                             });
                     });
 
@@ -268,7 +275,10 @@ class PriceAdjustmentController extends Controller
 
         try {
             $adjustment = PriceAdjustment::create($validator->validated());
-            $adjustment->load(['serviceType', 'vehicleGroup']);
+            $adjustment->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ]);
 
 
             return response()->json([
@@ -293,7 +303,10 @@ class PriceAdjustmentController extends Controller
     public function show(string $id): JsonResponse
     {
         try {
-            $adjustment = PriceAdjustment::withInactive()->with(['serviceType', 'vehicleGroup'])
+            $adjustment = PriceAdjustment::withInactive()->with([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ])
                 ->findOrFail($id);
 
             return response()->json([
@@ -327,7 +340,10 @@ class PriceAdjustmentController extends Controller
         try {
             $adjustment = PriceAdjustment::withInactive()->findOrFail($id);
             $adjustment->update($validator->validated());
-            $adjustment->load(['serviceType', 'vehicleGroup']);
+            $adjustment->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ]);
 
 
             return response()->json([
@@ -382,6 +398,10 @@ class PriceAdjustmentController extends Controller
             $adjustment = PriceAdjustment::withInactive()->findOrFail($id);
             $adjustment->is_active = !$adjustment->is_active;
             $adjustment->save();
+            $adjustment->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ]);
 
 
             return response()->json([

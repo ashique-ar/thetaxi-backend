@@ -110,9 +110,14 @@ class CustomerController extends Controller
 
         abort_unless($evaluator->userHasAnyForRequest($request->user(), ['customers.view'], $contextType, $contextId), 403);
 
-        $q = Customer::query()->select('customers.*')
+        $q = Customer::withInactive()->select('customers.*')
             ->leftJoin('users as customer_phone', 'customer_phone.id', '=', 'customers.user_id')
-            ->with(['user', 'paymentMethods', 'addresses.country', 'addresses.state']);
+            ->with([
+                'user',
+                'paymentMethods' => fn ($query) => $query->withInactive(),
+                'addresses.country',
+                'addresses.state',
+            ]);
         $phoneCallingCode = null;
         $completedBookingCount = DB::table('bookings as completed_booking')->selectRaw('COUNT(*)')
             ->whereColumn('completed_booking.customer_id', 'customers.id')->whereNotNull('completed_booking.completed_at')
@@ -196,10 +201,12 @@ class CustomerController extends Controller
             $search = trim((string) $request->get('search'));
             $q->where(function ($builder) use ($search) {
                 $builder->whereHas('user', function ($query) use ($search) {
-                    $query->whereLikeInsensitive('first_name', $search)
-                        ->orWhereLikeInsensitive('last_name', $search)
-                        ->orWhereLikeInsensitive('email', $search)
-                        ->orWhereLikeInsensitive('phone', $search);
+                    $query->where(function ($identity) use ($search) {
+                            $identity->whereLikeInsensitive('first_name', $search)
+                                ->orWhereLikeInsensitive('last_name', $search)
+                                ->orWhereLikeInsensitive('email', $search)
+                                ->orWhereLikeInsensitive('phone', $search);
+                        });
                 })
                     ->orWhereExists(function ($alias) use ($search): void {
                         $alias->selectRaw('1')->from('customer_user_aliases as customer_alias')
@@ -235,9 +242,9 @@ class CustomerController extends Controller
             $verified = filter_var($request->get('is_verified'), FILTER_VALIDATE_BOOLEAN);
             $q->whereHas('user', function ($query) use ($verified) {
                 if ($verified) {
-                    $query->where(fn ($verifiedBy) => $verifiedBy->whereNotNull('email_verified_at')->orWhereNotNull('phone_verified_at'));
+                $query->where(fn ($verifiedBy) => $verifiedBy->whereNotNull('email_verified_at')->orWhereNotNull('phone_verified_at'));
                 } else {
-                    $query->whereNull('email_verified_at')->whereNull('phone_verified_at');
+                $query->whereNull('email_verified_at')->whereNull('phone_verified_at');
                 }
             });
         }
@@ -281,13 +288,17 @@ class CustomerController extends Controller
         $search = $request->get('q', '');
         $limit = (int) $request->get('limit', 20);
 
-        $customers = Customer::with(['user', 'addresses'])
+        $customers = Customer::withInactive()->with([
+            'user',
+            'addresses' => fn ($query) => $query->withInactive(),
+        ])
             ->when($search !== '', function ($query) use ($search) {
                 $query->whereHas('user', function ($userQuery) use ($search) {
-                    $userQuery->whereLikeInsensitive('first_name', $search)
+                    $userQuery->where(fn ($identity) => $identity
+                        ->whereLikeInsensitive('first_name', $search)
                         ->orWhereLikeInsensitive('last_name', $search)
                         ->orWhereLikeInsensitive('email', $search)
-                        ->orWhereLikeInsensitive('phone', $search);
+                        ->orWhereLikeInsensitive('phone', $search));
                 })
                     ->orWhereLikeInsensitive('code', $search)
                     ->orWhereLikeInsensitive('nic', $search)
@@ -312,7 +323,7 @@ class CustomerController extends Controller
 
         $email = strtolower(trim($data['email']));
 
-        $customerQuery = Customer::with('user')
+        $customerQuery = Customer::withInactive()->with('user')
             ->whereHas('user', fn ($query) => $query->whereRaw('LOWER(email) = ?', [$email]))
             ->when(!empty($data['except_customer_id']), fn ($query) => $query->where('id', '!=', $data['except_customer_id']));
         $customer = $customerQuery->first();
@@ -387,12 +398,12 @@ class CustomerController extends Controller
                 ];
 
                 $context = $this->contextService->switchContext($existingUser, 'customer', $contextData);
-                $customer = Customer::with(['user', 'paymentMethods'])->find($context->getAttribute('context_id'));
+                $customer = Customer::with(['user', 'paymentMethods' => fn ($query) => $query->withInactive()])->find($context->getAttribute('context_id'));
                 if ($addresses !== null) $this->syncCustomerAddresses($customer, $addresses);
                 $customer->load('addresses');
                 if (array_key_exists('payment_methods', $data)) {
                     app(PaymentMethodSyncService::class)->syncMany($customer, $data['payment_methods'] ?? [], $data['created_user_id']);
-                    $customer->load('paymentMethods');
+                    $customer->load(['paymentMethods' => fn ($query) => $query->withInactive()]);
                 }
 
                 return response()->json([
@@ -432,12 +443,12 @@ class CustomerController extends Controller
                 ];
 
                 $context = $this->contextService->switchContext($user, 'customer', $contextData);
-                $customer = Customer::with(['user', 'paymentMethods'])->find($context->getAttribute('context_id'));
+                $customer = Customer::with(['user', 'paymentMethods' => fn ($query) => $query->withInactive()])->find($context->getAttribute('context_id'));
                 if ($addresses !== null) $this->syncCustomerAddresses($customer, $addresses);
                 $customer->load('addresses');
                 if (array_key_exists('payment_methods', $data)) {
                     app(PaymentMethodSyncService::class)->syncMany($customer, $data['payment_methods'] ?? [], $data['created_user_id']);
-                    $customer->load('paymentMethods');
+                    $customer->load(['paymentMethods' => fn ($query) => $query->withInactive()]);
                 }
 
                 return response()->json([
@@ -463,7 +474,12 @@ class CustomerController extends Controller
         $completedBookings = DB::table('bookings as booking')->where('booking.customer_id', $customer->id)
             ->whereNotNull('booking.completed_at')->whereNull('booking.deleted_at');
         $completedBookingCount = $completedBookings->count();
-        $customer->load(['user', 'paymentMethods', 'addresses.country', 'addresses.state']);
+        $customer->load([
+            'user',
+            'paymentMethods' => fn ($query) => $query->withInactive(),
+            'addresses.country',
+            'addresses.state',
+        ]);
         $customer->setAttribute('completed_booking_count', $completedBookingCount);
         $customer->setAttribute('customer_lifecycle', $completedBookingCount > 0 ? 'returning' : 'no_completed_booking');
         $customer->setAttribute('relationship_owner', $this->currentRelationshipOwner($customer));
@@ -483,7 +499,7 @@ class CustomerController extends Controller
         $phones = $currentIdentities->pluck('phone')->map(fn ($value) => PhoneNumberMatch::normalized((string) $value, $phoneCallingCode))->filter()->unique()->values()->all();
         if (! $emails && ! $phones) return response()->json(['status' => 'success', 'data' => []]);
 
-        $matches = Customer::query()->with('user')
+        $matches = Customer::withInactive()->with('user')
             ->where('customers.id', '!=', $customer->id)
             ->where(function ($identities) use ($emails, $phones, $phoneCallingCode): void {
                 $identities->whereHas('user', fn ($user) => $this->matchCustomerIdentityQuery($user, $emails, $phones, $phoneCallingCode))
@@ -672,7 +688,12 @@ class CustomerController extends Controller
                     ->withProperties(['customer_id' => $locked->id, 'verified_email' => (bool) $user->email_verified_at, 'verified_phone' => (bool) $user->phone_verified_at])
                     ->log('customer_portal_activated');
             }
-            return $locked->load(['user', 'paymentMethods', 'addresses.country', 'addresses.state']);
+            return $locked->load([
+                'user',
+                'paymentMethods' => fn ($query) => $query->withInactive(),
+                'addresses.country',
+                'addresses.state',
+            ]);
         });
 
         return response()->json(['status' => 'success', 'data' => new CustomerResource($customer)]);
@@ -753,7 +774,12 @@ class CustomerController extends Controller
                 app(PaymentMethodSyncService::class)->syncMany($customer, $data['payment_methods'] ?? [], $request->user()->id);
             }
 
-            $customer->load(['user', 'paymentMethods', 'addresses.country', 'addresses.state']);
+            $customer->load([
+                'user',
+                'paymentMethods' => fn ($query) => $query->withInactive(),
+                'addresses.country',
+                'addresses.state',
+            ]);
 
             return response()->json([
                 'status' => 'success',
@@ -1507,16 +1533,17 @@ class CustomerController extends Controller
             'is_verified' => ['nullable', 'boolean'],
         ]);
 
-        $query = Customer::query()->with('user');
+        $query = Customer::withInactive()->with('user');
 
         if ($request->filled('search')) {
             $search = trim((string) $request->get('search'));
             $query->where(function ($builder) use ($search) {
                 $builder->whereHas('user', function ($userQuery) use ($search) {
-                    $userQuery->whereLikeInsensitive('first_name', $search)
+                    $userQuery->where(fn ($identity) => $identity
+                        ->whereLikeInsensitive('first_name', $search)
                         ->orWhereLikeInsensitive('last_name', $search)
                         ->orWhereLikeInsensitive('email', $search)
-                        ->orWhereLikeInsensitive('phone', $search);
+                        ->orWhereLikeInsensitive('phone', $search));
                 })
                     ->orWhereLikeInsensitive('code', $search)
                     ->orWhereLikeInsensitive('nic', $search)

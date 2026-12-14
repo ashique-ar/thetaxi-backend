@@ -15,7 +15,7 @@ class StoreDivisionRequest extends FormRequest
     public function rules(): array
     {
         $departmentRoute = $this->route('department');
-        $divisionRoute = $this->route('division');
+        $divisionRoute = $this->route('division') ?? $this->route('id');
         $departmentId = is_object($departmentRoute)
             ? $departmentRoute->id
             : ($departmentRoute ?? (is_object($divisionRoute) ? $divisionRoute->department_id : $this->input('department_id')));
@@ -32,6 +32,7 @@ class StoreDivisionRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'description' => ['nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

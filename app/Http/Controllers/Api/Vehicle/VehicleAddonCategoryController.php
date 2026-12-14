@@ -21,7 +21,7 @@ class VehicleAddonCategoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $categories = VehicleAddonCategory::query()
+        $categories = VehicleAddonCategory::withInactive()
             ->withCount('addons')
             ->when($request->filled('is_active'), fn ($query) => $query->where('is_active', $request->boolean('is_active')))
             ->orderBy('sort_order')

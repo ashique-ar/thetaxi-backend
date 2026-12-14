@@ -36,7 +36,7 @@ class PromoCodeService
      */
     public function getAll(array $filters = []): Collection
     {
-        $query = PromoCode::query();
+        $query = PromoCode::withInactive();
 
         if (isset($filters['is_active'])) {
             $query->where('is_active', $filters['is_active']);
@@ -66,7 +66,7 @@ class PromoCodeService
      */
     public function getById(string $id): ?PromoCode
     {
-        return PromoCode::find($id);
+        return PromoCode::withInactive()->find($id);
     }
 
     /**
@@ -132,7 +132,7 @@ class PromoCodeService
      */
     public function update(string $id, array $data): PromoCode
     {
-        $promoCode = PromoCode::findOrFail($id);
+        $promoCode = PromoCode::withInactive()->findOrFail($id);
 
         $this->validatePromoCodeData($data, $promoCode);
 
@@ -200,7 +200,7 @@ class PromoCodeService
      */
     public function softDelete(string $id): bool
     {
-        $promoCode = PromoCode::findOrFail($id);
+        $promoCode = PromoCode::withInactive()->findOrFail($id);
 
         DB::beginTransaction();
 
@@ -227,7 +227,7 @@ class PromoCodeService
      */
     public function toggleStatus(string $id): PromoCode
     {
-        $promoCode = PromoCode::findOrFail($id);
+        $promoCode = PromoCode::withInactive()->findOrFail($id);
 
         DB::beginTransaction();
 
@@ -504,9 +504,9 @@ class PromoCodeService
     public function getStatistics(): array
     {
         return [
-            'total' => PromoCode::count(),
-            'active' => PromoCode::where('is_active', true)->count(),
-            'inactive' => PromoCode::where('is_active', false)->count(),
+            'total' => PromoCode::withInactive()->count(),
+            'active' => PromoCode::withInactive()->where('is_active', true)->count(),
+            'inactive' => PromoCode::withInactive()->where('is_active', false)->count(),
             'currently_valid' => PromoCode::active()->available()->count(),
             'total_redemptions' => PromoCodeUsage::count(),
             'total_discount_given' => PromoCodeUsage::sum('discount_amount'),

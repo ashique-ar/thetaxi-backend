@@ -29,7 +29,7 @@ class VehicleFinanceProviderController extends Controller
             'is_active' => ['nullable', 'boolean'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
-        $providers = VehicleFinanceProvider::query()
+        $providers = VehicleFinanceProvider::withInactive()
             ->withCount('leases')
             ->when(array_key_exists('is_active', $filters), fn ($q) => $q->where('is_active', $filters['is_active']))
             ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(function ($nested) use ($search) {

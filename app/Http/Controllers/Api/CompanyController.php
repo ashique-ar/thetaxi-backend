@@ -25,7 +25,11 @@ class CompanyController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = Company::with(['region', 'country', 'state']);
+        $q = Company::withInactive()->with([
+            'region' => fn ($query) => $query->withInactive(),
+            'country' => fn ($query) => $query->withInactive(),
+            'state' => fn ($query) => $query->withInactive(),
+        ]);
         if ($request->filled('search')) {
             $search = $request->search;
             $q->where(function ($query) use ($search) {
@@ -82,8 +86,8 @@ class CompanyController extends Controller
 
     public function stats(): JsonResponse
     {
-        $totalCompanies = Company::count();
-        $activeCompanies = Company::where('is_active', true)->count();
+        $totalCompanies = Company::withInactive()->count();
+        $activeCompanies = Company::withInactive()->where('is_active', true)->count();
 
         return response()->json([
             'status' => 'success',
@@ -120,7 +124,11 @@ class CompanyController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => new CompanyResource($company->load(['region', 'country', 'state']))
+            'data' => new CompanyResource($company->load([
+                'region' => fn ($query) => $query->withInactive(),
+                'country' => fn ($query) => $query->withInactive(),
+                'state' => fn ($query) => $query->withInactive(),
+            ]))
         ]);
     }
 

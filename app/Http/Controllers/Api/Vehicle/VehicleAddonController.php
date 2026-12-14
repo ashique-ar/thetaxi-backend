@@ -28,7 +28,10 @@ class VehicleAddonController extends Controller
      */
     public function index(Request $request)
     {
-        $query = VehicleAddon::withInactive()->with(['serviceType', 'category']);
+        $query = VehicleAddon::withInactive()->with([
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'category' => fn ($query) => $query->withInactive(),
+        ]);
         $this->applyManagedPricingScope($query);
 
         // Search filter
@@ -103,7 +106,10 @@ class VehicleAddonController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Addon created successfully',
-            'data' => new VehicleAddonResource($addon->load(['serviceType', 'category']))
+            'data' => new VehicleAddonResource($addon->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'category' => fn ($query) => $query->withInactive(),
+            ]))
         ], 201);
     }
 
@@ -149,7 +155,10 @@ class VehicleAddonController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Addon updated successfully',
-            'data' => new VehicleAddonResource($vehicleAddon->load(['serviceType', 'category']))
+            'data' => new VehicleAddonResource($vehicleAddon->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'category' => fn ($query) => $query->withInactive(),
+            ]))
         ]);
     }
 
@@ -185,7 +194,10 @@ class VehicleAddonController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => $request->is_active ? 'Addon activated' : 'Addon deactivated',
-            'data' => new VehicleAddonResource($vehicleAddon->load(['serviceType', 'category']))
+            'data' => new VehicleAddonResource($vehicleAddon->load([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'category' => fn ($query) => $query->withInactive(),
+            ]))
         ]);
     }
 
@@ -200,12 +212,12 @@ class VehicleAddonController extends Controller
             'is_active' => ['required', 'boolean']
         ]);
 
-        VehicleAddon::whereIn('id', $request->addon_ids)
-            ->with('serviceType')
+        VehicleAddon::withInactive()->whereIn('id', $request->addon_ids)
+            ->with(['serviceType' => fn ($query) => $query->withInactive()])
             ->get()
             ->each(fn (VehicleAddon $addon) => $this->pricingContextPolicy->assertVehicleAddonIsWritable($addon));
 
-        VehicleAddon::whereIn('id', $request->addon_ids)->update([
+        VehicleAddon::withInactive()->whereIn('id', $request->addon_ids)->update([
             'is_active' => $request->is_active,
             'updated_user_id' => $request->user()->id,
         ]);
@@ -285,12 +297,13 @@ class VehicleAddonController extends Controller
      */
     public function stats(): JsonResponse
     {
-        $baseQuery = VehicleAddon::query();
+        $baseQuery = VehicleAddon::withInactive();
         $this->applyManagedPricingScope($baseQuery);
 
         $stats = [
             'totalAddOns' => (clone $baseQuery)->count(),
             'activeAddOns' => (clone $baseQuery)->where('is_active', true)->count(),
+            'inactiveAddOns' => (clone $baseQuery)->where('is_active', false)->count(),
             'categories' => (clone $baseQuery)->whereNotNull('category_id')
                 ->distinct('category_id')
                 ->count('category_id'),
@@ -461,7 +474,7 @@ class VehicleAddonController extends Controller
             $scopeQuery->whereNull('service_type_id')
                 ->orWhereHas(
                     'serviceType',
-                    fn ($serviceQuery) => $serviceQuery->where('context', '!=', 'portal')
+                    fn ($serviceQuery) => $serviceQuery->withInactive()->where('context', '!=', 'portal')
                 );
         });
     }

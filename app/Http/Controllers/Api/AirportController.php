@@ -35,14 +35,14 @@ class AirportController extends Controller
                 $v = (int) Cache::get($versionKey, 0);
                 $key = InstallationCacheKey::make("ref.airports.v{$v}.active" . ($isActive === null ? 'all' : ($isActive ? '1' : '0')));
                 $airports = Cache::remember($key, 3600, function () use ($isActive) {
-                    $query = Airport::query()->ordered();
+                    $query = Airport::withInactive()->ordered();
                     if ($isActive !== null) {
                         $query->where('is_active', $isActive);
                     }
                     return $query->get();
                 });
             } else {
-                $query = Airport::query()->ordered();
+                $query = Airport::withInactive()->ordered();
                 if ($isActive !== null) {
                     $query->where('is_active', $isActive);
                 }
@@ -118,7 +118,7 @@ class AirportController extends Controller
     public function show(string $id): JsonResponse
     {
         try {
-            $airport = Airport::findOrFail($id);
+            $airport = Airport::withInactive()->findOrFail($id);
 
             return response()->json([
                 'status' => 'success',
@@ -138,7 +138,7 @@ class AirportController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         try {
-            $airport = Airport::findOrFail($id);
+            $airport = Airport::withInactive()->findOrFail($id);
 
             $validator = Validator::make($request->all(), [
                 'name' => 'sometimes|required|string|max:255',
@@ -185,7 +185,7 @@ class AirportController extends Controller
     public function destroy(string $id): JsonResponse
     {
         try {
-            $airport = Airport::findOrFail($id);
+            $airport = Airport::withInactive()->findOrFail($id);
             $airport->delete();
             $versionKey = InstallationCacheKey::make('ref.airports.v');
             Cache::put($versionKey, ((int) Cache::get($versionKey, 0)) + 1, 86400);

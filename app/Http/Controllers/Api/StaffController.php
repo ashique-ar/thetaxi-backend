@@ -39,7 +39,7 @@ class StaffController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = $this->accessService->scope(Staff::with(['user', 'addresses.country', 'addresses.state']), $request->user());
+        $q = $this->accessService->scope(Staff::withInactive()->with(['user', 'addresses.country', 'addresses.state']), $request->user());
         $canSearchSensitivePersonal = $request->user()->can('staff-sensitive-personal.view');
         if ($request->filled('search')) {
             $search = trim((string) $request->get('search'));
@@ -215,7 +215,12 @@ class StaffController extends Controller
     public function show(Request $request, Staff $staff): JsonResponse
     {
         $this->accessService->authorize($request->user(), $staff, 'view');
-        $staff->load(['user', 'addresses.country', 'addresses.state']);
+        $staff->load([
+            'user',
+            'paymentMethods' => fn ($query) => $query->withInactive(),
+            'addresses.country',
+            'addresses.state',
+        ]);
         $viewer = $request->user();
         if ($viewer->id !== $staff->user_id && $viewer->can('staff-sensitive-personal.view')) {
             activity('staff-sensitive-data')
@@ -247,7 +252,7 @@ class StaffController extends Controller
         unset($data['first_name'], $data['last_name'], $data['email'], $data['phone'], $data['status'], $data['user_id']);
         abort_unless($addresses === null || $request->user()->id === $staff->user_id || $request->user()->can('staff-sensitive-personal.view'), 403, 'Sensitive personal permission is required to manage staff addresses.');
         $staff = DB::transaction(function () use ($staff, $data, $userData, $addresses): Staff {
-            $staff = Staff::query()->lockForUpdate()->findOrFail($staff->id);
+            $staff = Staff::withInactive()->lockForUpdate()->findOrFail($staff->id);
             if ($userData !== []) $staff->user()->update($userData);
             $staff->update($data);
             if ($addresses !== null) app(\App\Services\AddressSyncService::class)->sync($staff, $addresses);
@@ -257,7 +262,12 @@ class StaffController extends Controller
         if ($paymentMethods !== null) {
             app(PaymentMethodSyncService::class)->syncMany($staff, $paymentMethods, $request->user()->id);
         }
-        $staff->load(['user', 'paymentMethods', 'addresses.country', 'addresses.state']);
+        $staff->load([
+            'user',
+            'paymentMethods' => fn ($query) => $query->withInactive(),
+            'addresses.country',
+            'addresses.state',
+        ]);
 
         return response()->json([
             'status' => 'success',

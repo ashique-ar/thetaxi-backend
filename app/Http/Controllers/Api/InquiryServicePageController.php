@@ -25,7 +25,10 @@ class InquiryServicePageController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = InquiryServicePage::withInactive()->with(['form', 'serviceType']);
+        $query = InquiryServicePage::withInactive()->with([
+            'form' => fn ($query) => $query->withInactive(),
+            'serviceType' => fn ($query) => $query->withInactive(),
+        ]);
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
@@ -51,7 +54,13 @@ class InquiryServicePageController extends Controller
 
     public function show(InquiryServicePage $inquiry_service_page): JsonResponse
     {
-        $inquiry_service_page->load(['form.fields', 'serviceType', 'sections']);
+        $inquiry_service_page->load([
+            'form' => fn ($query) => $query->withInactive()->with([
+                'fields' => fn ($fieldQuery) => $fieldQuery->withInactive(),
+            ]),
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'sections' => fn ($query) => $query->withInactive(),
+        ]);
 
         return response()->json([
             'status' => 'success',
@@ -80,7 +89,10 @@ class InquiryServicePageController extends Controller
             'status' => 'success',
             'message' => 'Inquiry service page created',
             'data' => [
-                'page' => new InquiryServicePageResource($page->load(['form', 'serviceType'])),
+                'page' => new InquiryServicePageResource($page->load([
+                    'form' => fn ($query) => $query->withInactive(),
+                    'serviceType' => fn ($query) => $query->withInactive(),
+                ])),
             ],
         ], 201);
     }
@@ -105,7 +117,10 @@ class InquiryServicePageController extends Controller
             'status' => 'success',
             'message' => 'Inquiry service page updated',
             'data' => [
-                'page' => new InquiryServicePageResource($inquiry_service_page->load(['form', 'serviceType'])),
+                'page' => new InquiryServicePageResource($inquiry_service_page->load([
+                    'form' => fn ($query) => $query->withInactive(),
+                    'serviceType' => fn ($query) => $query->withInactive(),
+                ])),
             ],
         ]);
     }

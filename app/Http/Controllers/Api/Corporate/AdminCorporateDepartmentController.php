@@ -22,7 +22,7 @@ class AdminCorporateDepartmentController extends Controller
 
     public function index(Request $request, Corporate $corporate): JsonResponse
     {
-        $query = CorporateDepartment::where('corporate_id', $corporate->id);
+        $query = CorporateDepartment::withInactive()->where('corporate_id', $corporate->id);
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');

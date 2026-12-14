@@ -43,7 +43,11 @@ class VehiclePricingCommonRateDefinitionController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = VehiclePricingCommonRateDefinition::withInactive()->with(['serviceType', 'createdBy', 'updatedBy']);
+        $query = VehiclePricingCommonRateDefinition::withInactive()->with([
+            'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+            'createdBy',
+            'updatedBy',
+        ]);
 
         // Apply filters
         if ($request->filled('search')) {
@@ -66,7 +70,7 @@ class VehiclePricingCommonRateDefinitionController extends Controller
             $query->where(function ($contextQuery) use ($request) {
                 $contextQuery->whereNull('service_type_id')
                     ->orWhereHas('serviceType', function ($serviceQuery) use ($request) {
-                        $serviceQuery->where('context', $request->input('context'));
+                        $serviceQuery->withInactive()->where('context', $request->input('context'));
                     });
             });
         }
@@ -132,7 +136,10 @@ class VehiclePricingCommonRateDefinitionController extends Controller
                 'status' => 'success',
                 'message' => 'Common rate definition created successfully',
                 'data' => [
-                    'common_rate' => new VehiclePricingCommonRateDefinitionResource($commonRate->load(['serviceType', 'createdBy']))
+                    'common_rate' => new VehiclePricingCommonRateDefinitionResource($commonRate->load([
+                        'serviceType' => fn ($query) => $query->withInactive(),
+                        'createdBy',
+                    ]))
                 ]
             ], 201);
 
@@ -156,7 +163,11 @@ class VehiclePricingCommonRateDefinitionController extends Controller
     public function show(string $id): JsonResponse
     {
         try {
-            $commonRate = VehiclePricingCommonRateDefinition::withInactive()->with(['serviceType', 'createdBy', 'updatedBy'])
+            $commonRate = VehiclePricingCommonRateDefinition::withInactive()->with([
+                'serviceType' => fn ($query) => $query->withInactive(),
+                'createdBy',
+                'updatedBy',
+            ])
                 ->findOrFail($id);
 
             return response()->json([
@@ -199,7 +210,10 @@ class VehiclePricingCommonRateDefinitionController extends Controller
                 'status' => 'success',
                 'message' => 'Common rate definition updated successfully',
                 'data' => [
-                    'common_rate' => new VehiclePricingCommonRateDefinitionResource($commonRate->load(['serviceType', 'updatedBy']))
+                    'common_rate' => new VehiclePricingCommonRateDefinitionResource($commonRate->load([
+                        'serviceType' => fn ($query) => $query->withInactive(),
+                        'updatedBy',
+                    ]))
                 ]
             ]);
 
@@ -287,6 +301,7 @@ class VehiclePricingCommonRateDefinitionController extends Controller
                 'is_active' => !$commonRate->is_active,
                 'updated_user_id' => $request->user()->id
             ]);
+            $commonRate->load(['serviceType' => fn ($query) => $query->withInactive()]);
 
             $status = $commonRate->is_active ? 'activated' : 'deactivated';
 
@@ -364,7 +379,7 @@ class VehiclePricingCommonRateDefinitionController extends Controller
             DB::beginTransaction();
 
             foreach ($request->items as $item) {
-                VehiclePricingCommonRateDefinition::where('id', $item['id'])
+                VehiclePricingCommonRateDefinition::withInactive()->where('id', $item['id'])
                     ->update([
                         'sort_order' => $item['sort_order'],
                         'updated_user_id' => $request->user()->id
@@ -394,15 +409,17 @@ class VehiclePricingCommonRateDefinitionController extends Controller
     {
         try {
             $stats = [
-                'total' => VehiclePricingCommonRateDefinition::count(),
-                'active' => VehiclePricingCommonRateDefinition::where('is_active', true)->count(),
-                'inactive' => VehiclePricingCommonRateDefinition::where('is_active', false)->count(),
-                'mandatory' => VehiclePricingCommonRateDefinition::where('is_mandatory', true)->count(),
-                'by_type' => VehiclePricingCommonRateDefinition::select('common_rate_type')
+                'total' => VehiclePricingCommonRateDefinition::withInactive()->count(),
+                'active' => VehiclePricingCommonRateDefinition::withInactive()->where('is_active', true)->count(),
+                'inactive' => VehiclePricingCommonRateDefinition::withInactive()->where('is_active', false)->count(),
+                'mandatory' => VehiclePricingCommonRateDefinition::withInactive()->where('is_mandatory', true)->count(),
+                'by_type' => VehiclePricingCommonRateDefinition::withInactive()->select('common_rate_type')
                     ->selectRaw('count(*) as count')
                     ->groupBy('common_rate_type')
                     ->pluck('count', 'common_rate_type'),
-                'by_service_type' => VehiclePricingCommonRateDefinition::with('serviceType')
+                'by_service_type' => VehiclePricingCommonRateDefinition::withInactive()->with([
+                    'serviceType' => fn ($query) => $query->withInactive(),
+                ])
                     ->get()
                     ->groupBy(function ($item) {
                         return $item->serviceType ? $item->serviceType->name : 'Global';

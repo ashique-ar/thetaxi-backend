@@ -35,6 +35,7 @@ class VehicleModel extends BaseModel
         'make_id',
         'name',
         'description',
+        'is_active',
         'created_user_id',
         'updated_user_id'
     ];

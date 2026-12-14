@@ -73,7 +73,7 @@ class DeviceService
                 
                 // Strategy 1: Try to find by device_uuid if provided
                 if ($deviceUuid) {
-                    $existingDevice = DriverDevice::withTrashed()
+                    $existingDevice = DriverDevice::withTrashed()->withInactive()
                         ->where('driver_id', $driver->id)
                         ->where('device_uuid', $deviceUuid)
                         ->lockForUpdate()
@@ -82,7 +82,7 @@ class DeviceService
                 
                 // Strategy 2: Try to find by fingerprint if no UUID match
                 if (!$existingDevice && $deviceFingerprint) {
-                    $existingDevice = DriverDevice::withTrashed()
+                    $existingDevice = DriverDevice::withTrashed()->withInactive()
                         ->where('driver_id', $driver->id)
                         ->where('device_fingerprint', $deviceFingerprint)
                         ->lockForUpdate()
@@ -142,7 +142,7 @@ class DeviceService
         ?string $pushProvider = null,
         array $deviceData = [],
     ): ?DriverDevice {
-        $device = DriverDevice::where('driver_id', $driver->id)
+        $device = DriverDevice::withInactive()->where('driver_id', $driver->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
         
@@ -169,6 +169,7 @@ class DeviceService
             ...$details,
             'push_token' => $pushToken,
             'push_provider' => $pushProvider ?? $device->push_provider,
+            'is_active' => true,
             'last_active_at' => now(),
         ]);
         
@@ -238,7 +239,7 @@ class DeviceService
         $updateData['is_active'] = true;
         $updateData['last_active_at'] = now();
 
-        $device = DriverDevice::withTrashed()
+        $device = DriverDevice::withTrashed()->withInactive()
             ->where('driver_id', $driver->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
@@ -269,7 +270,7 @@ class DeviceService
      */
     public function deactivateDevice(Driver $driver, string $deviceUuid): bool
     {
-        $device = DriverDevice::where('driver_id', $driver->id)
+        $device = DriverDevice::withInactive()->where('driver_id', $driver->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
         
@@ -296,7 +297,7 @@ class DeviceService
      */
     public function deactivateOtherDevices(Driver $driver, ?string $exceptDeviceUuid = null): int
     {
-        $query = DriverDevice::where('driver_id', $driver->id)
+        $query = DriverDevice::withInactive()->where('driver_id', $driver->id)
             ->where('is_active', true);
         
         if ($exceptDeviceUuid) {
@@ -321,7 +322,7 @@ class DeviceService
      */
     public function getDriverDevices(Driver $driver, bool $activeOnly = false)
     {
-        $query = DriverDevice::where('driver_id', $driver->id)
+        $query = DriverDevice::withInactive()->where('driver_id', $driver->id)
             ->orderBy('last_active_at', 'desc');
         
         if ($activeOnly) {
@@ -368,7 +369,7 @@ class DeviceService
      */
     public function removeDevice(Driver $driver, string $deviceUuid): bool
     {
-        $device = DriverDevice::where('driver_id', $driver->id)
+        $device = DriverDevice::withInactive()->where('driver_id', $driver->id)
             ->where('device_uuid', $deviceUuid)
             ->first();
         

@@ -23,7 +23,10 @@ class VehicleMakeController extends Controller
 
     public function index(Request $request)
     {
-        $q = VehicleMake::withInactive()->withCount(['vehicles', 'models']);
+        $q = VehicleMake::withInactive()->withCount([
+            'vehicles' => fn ($query) => $query->withInactive(),
+            'models' => fn ($query) => $query->withInactive(),
+        ]);
         if ($request->filled('search')) {
             $q->whereLikeInsensitive('name', $request->search);
         }

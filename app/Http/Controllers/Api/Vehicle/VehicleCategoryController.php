@@ -23,7 +23,7 @@ class VehicleCategoryController extends Controller
 
     public function index(Request $request)
     {
-        $q = VehicleCategory::withInactive()->withCount('vehicles');
+        $q = VehicleCategory::withInactive()->withCount(['vehicles' => fn ($query) => $query->withInactive()]);
         if ($request->filled('search')) {
             $q->whereLikeInsensitive('name', $request->search);
         }

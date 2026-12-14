@@ -13,6 +13,7 @@ class UpdateVehicleMakeRequest extends FormRequest
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

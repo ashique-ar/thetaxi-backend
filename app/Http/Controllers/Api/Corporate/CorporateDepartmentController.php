@@ -25,7 +25,7 @@ class CorporateDepartmentController extends Controller
     {
         $corporateId = $request->corporate_id;
 
-        $query = CorporateDepartment::where('corporate_id', $corporateId);
+        $query = CorporateDepartment::withInactive()->where('corporate_id', $corporateId);
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -64,12 +64,13 @@ class CorporateDepartmentController extends Controller
 
     public function update(StoreDepartmentRequest $request, string $id): JsonResponse
     {
-        $department = CorporateDepartment::where('corporate_id', $request->corporate_id)
+        $department = CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($id);
 
         $department = $this->corporateService->updateDepartment($department, [
             'name'            => $request->name,
             'description'     => $request->description,
+            'is_active'       => $request->validated()['is_active'] ?? $department->is_active,
             'updated_user_id' => $request->user()->id,
         ]);
 
@@ -82,7 +83,7 @@ class CorporateDepartmentController extends Controller
 
     public function destroy(Request $request, string $id): JsonResponse
     {
-        $department = CorporateDepartment::where('corporate_id', $request->corporate_id)
+        $department = CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($id);
 
         try {

@@ -26,7 +26,7 @@ class ServiceFormConfigController extends Controller
      */
     public function index(): JsonResponse
     {
-        $configs = ServiceFormConfig::orderBy('service_code')->get();
+        $configs = ServiceFormConfig::withInactive()->orderBy('service_code')->get();
 
         return response()->json([
             'status' => 'success',

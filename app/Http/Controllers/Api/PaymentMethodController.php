@@ -43,7 +43,7 @@ class PaymentMethodController extends Controller
 
         abort_if(($validated['payable_type'] ?? null) === 'staff', Response::HTTP_FORBIDDEN, 'Staff payment methods use the protected Staff banking endpoint.');
 
-        $query = PaymentMethod::query()
+        $query = PaymentMethod::withInactive()
             ->whereNotIn('payable_type', ['staff', Staff::class])
             ->when(isset($validated['payable_type']), function ($q) use ($validated) {
                 $payable = self::PAYABLES[$validated['payable_type']];

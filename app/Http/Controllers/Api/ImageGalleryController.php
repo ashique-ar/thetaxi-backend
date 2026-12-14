@@ -23,7 +23,7 @@ class ImageGalleryController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = ImageGallery::query();
+        $q = ImageGallery::withInactive();
         if ($request->filled('search')) {
             $q->where('title','like','%'.$request->search.'%');
         }
@@ -37,16 +37,16 @@ class ImageGalleryController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'total' => ImageGallery::count(),
-                'active' => ImageGallery::where('is_active', true)->count(),
-                'inactive' => ImageGallery::where('is_active', false)->count(),
+                'total' => ImageGallery::withInactive()->count(),
+                'active' => ImageGallery::withInactive()->where('is_active', true)->count(),
+                'inactive' => ImageGallery::withInactive()->where('is_active', false)->count(),
             ],
         ]);
     }
 
     public function search(Request $request): AnonymousResourceCollection
     {
-        $q = ImageGallery::query();
+        $q = ImageGallery::withInactive();
         if ($request->filled('q')) {
             $q->where('title', 'like', '%' . $request->q . '%');
         }

@@ -43,10 +43,22 @@ class VehicleGroupPricingController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = VehicleGroupPricing::with(['slabDefinition.serviceType', 'vehicleGroup']);
+        $includeInactive = $request->boolean('include_inactive', false);
+        $query = VehicleGroupPricing::withInactive()->with([
+            'slabDefinition' => fn ($query) => $query->withInactive()->with([
+                'serviceType' => fn ($query) => $query->withInactive(),
+            ]),
+            'vehicleGroup' => fn ($query) => $query->withInactive(),
+        ]);
+
+        if ($request->filled('is_active') && ! in_array((string) $request->input('is_active'), ['all', ''], true)) {
+            $query->where('vehicle_group_pricing.is_active', $request->boolean('is_active'));
+        } elseif (! $includeInactive) {
+            $query->where('vehicle_group_pricing.is_active', true);
+        }
 
         if ($request->filled('service_type_id')) {
-            $query->whereHas('slabDefinition', fn ($q) => $q->where('service_type_id', $request->service_type_id));
+            $query->whereHas('slabDefinition', fn ($q) => $q->withInactive()->where('service_type_id', $request->service_type_id));
         }
 
         if ($request->filled('vehicle_group_id')) {
@@ -54,7 +66,9 @@ class VehicleGroupPricingController extends Controller
         }
 
         if ($request->filled('context')) {
-            $query->whereHas('slabDefinition.serviceType', fn ($q) => $q->where('context', $request->context));
+            $query->whereHas('slabDefinition', fn ($q) => $q->withInactive()->whereHas(
+                'serviceType', fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive()->where('context', $request->context)
+            ));
         }
 
         if ($request->filled('owner_type')) {
@@ -76,7 +90,12 @@ class VehicleGroupPricingController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $pricing->load(['slabDefinition.serviceType', 'vehicleGroup']),
+            'data' => $pricing->load([
+                'slabDefinition' => fn ($query) => $query->withInactive()->with([
+                    'serviceType' => fn ($query) => $query->withInactive(),
+                ]),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ]),
             'message' => 'Vehicle group pricing created successfully',
         ], 201);
     }
@@ -85,25 +104,35 @@ class VehicleGroupPricingController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => VehicleGroupPricing::with(['slabDefinition.serviceType', 'vehicleGroup'])->findOrFail($id),
+            'data' => VehicleGroupPricing::withInactive()->with([
+                'slabDefinition' => fn ($query) => $query->withInactive()->with([
+                    'serviceType' => fn ($query) => $query->withInactive(),
+                ]),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ])->findOrFail($id),
         ]);
     }
 
     public function update(Request $request, string $id): JsonResponse
     {
-        $pricing = VehicleGroupPricing::findOrFail($id);
+        $pricing = VehicleGroupPricing::withInactive()->findOrFail($id);
         $pricing->update($this->validateVehicleGroupPricing($request, true, $pricing));
 
         return response()->json([
             'success' => true,
-            'data' => $pricing->fresh(['slabDefinition.serviceType', 'vehicleGroup']),
+            'data' => VehicleGroupPricing::withInactive()->with([
+                'slabDefinition' => fn ($query) => $query->withInactive()->with([
+                    'serviceType' => fn ($query) => $query->withInactive(),
+                ]),
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+            ])->findOrFail($pricing->id),
             'message' => 'Vehicle group pricing updated successfully',
         ]);
     }
 
     public function destroy(string $id): JsonResponse
     {
-        VehicleGroupPricing::findOrFail($id)->delete();
+        VehicleGroupPricing::withInactive()->findOrFail($id)->delete();
 
         return response()->json([
             'success' => true,
@@ -177,8 +206,9 @@ class VehicleGroupPricingController extends Controller
         try {
             // Get all service types with optimized query (no pagination for service types)
             if ($context === 'corporate' && $ownerId !== '') {
-                $serviceTypes = Corporate::findOrFail($ownerId)
+                $serviceTypes = Corporate::withInactive()->findOrFail($ownerId)
                     ->serviceTypes()
+                    ->withInactive()
                     ->when($serviceTypeId, fn($q) => $q->where('service_types.id', $serviceTypeId))
                     ->when(!$includeInactive, fn($q) => $q->where('service_types.is_active', true))
                     ->where('service_types.context', 'corporate')
@@ -188,6 +218,7 @@ class VehicleGroupPricingController extends Controller
                     ->get();
             } else {
                 $serviceTypes = ServiceType::forContext($context)
+                    ->withInactive()
                     ->when($serviceTypeId, fn($q) => $q->where('id', $serviceTypeId))
                     ->when(!$includeInactive, fn($q) => $q->where('is_active', true))
                     ->where(fn ($q) => $q->where('pricing_basis', 'vehicle_group')->orWhereNull('pricing_basis'))
@@ -197,8 +228,12 @@ class VehicleGroupPricingController extends Controller
             }
 
             // Get paginated vehicle groups with optimized query
-            $vehicleGroupQuery = VehicleGroup::query()
-                ->with(['grade:id,name', 'make:id,name', 'model:id,name'])
+            $vehicleGroupQuery = VehicleGroup::withInactive()
+                ->with([
+                    'grade' => fn ($query) => $query->withInactive()->select(['id', 'name']),
+                    'make' => fn ($query) => $query->withInactive()->select(['id', 'name']),
+                    'model' => fn ($query) => $query->withInactive()->select(['id', 'name']),
+                ])
                 ->when($context === 'corporate' && $ownerType === 'corporate' && $ownerId !== '', function ($q) use ($ownerId) {
                     $q->whereIn('id', function ($subQuery) use ($ownerId) {
                         $subQuery->select('vehicle_group_id')
@@ -266,8 +301,8 @@ class VehicleGroupPricingController extends Controller
             $vehicleGroupIds = $vehicleGroups->pluck('id');
 
             // Bulk load all slab definitions
-            $allSlabDefinitions = VehiclePricingSlabDefinition::query()
-                ->with(['serviceType:id,name'])
+            $allSlabDefinitions = VehiclePricingSlabDefinition::withInactive()
+                ->with(['serviceType' => fn ($query) => $query->withInactive()->select(['id', 'name'])])
                 ->whereIn('service_type_id', $serviceTypeIds)
                 ->when($ownerType && $ownerId, function ($q) use ($ownerType, $ownerId) {
                     $q->forOwner($ownerType, $ownerId);
@@ -282,8 +317,8 @@ class VehicleGroupPricingController extends Controller
                 ->groupBy('service_type_id');
 
             // Bulk load all common rate definitions
-            $allCommonRateDefinitions = VehiclePricingCommonRateDefinition::query()
-                ->with(['serviceType:id,name'])
+            $allCommonRateDefinitions = VehiclePricingCommonRateDefinition::withInactive()
+                ->with(['serviceType' => fn ($query) => $query->withInactive()->select(['id', 'name'])])
                 ->where(function ($q) use ($serviceTypeIds) {
                     $q->whereIn('service_type_id', $serviceTypeIds)
                         ->orWhereNull('service_type_id'); // Global rates
@@ -319,8 +354,8 @@ class VehicleGroupPricingController extends Controller
                 });
 
             // Bulk load all existing slab pricing
-            $allSlabPricing = VehicleGroupPricing::query()
-                ->with(['slabDefinition:id,name,service_type_id'])
+            $allSlabPricing = VehicleGroupPricing::withInactive()
+                ->with(['slabDefinition' => fn ($query) => $query->withInactive()->select(['id', 'name', 'service_type_id'])])
                 ->whereIn('slab_definition_id', $allSlabDefinitions->flatten()->pluck('id'))
                 ->whereIn('vehicle_group_id', $vehicleGroupIds)
                 ->when($ownerType && $ownerId, function ($q) use ($ownerType, $ownerId) {
@@ -336,8 +371,8 @@ class VehicleGroupPricingController extends Controller
                 });
 
             // Bulk load all existing common rate pricing
-            $allCommonRatePricing = VehicleGroupCommonRatePricing::query()
-                ->with(['commonRateDefinition:id,name,service_type_id'])
+            $allCommonRatePricing = VehicleGroupCommonRatePricing::withInactive()
+                ->with(['commonRateDefinition' => fn ($query) => $query->withInactive()->select(['id', 'name', 'service_type_id'])])
                 ->whereIn('common_rate_definition_id', $allCommonRateDefinitions->flatten()->pluck('id'))
                 ->whereIn('vehicle_group_id', $vehicleGroupIds)
                 ->when($ownerType && $ownerId, function ($q) use ($ownerType, $ownerId) {
@@ -356,9 +391,10 @@ class VehicleGroupPricingController extends Controller
                     return $item->vehicle_group_id . '_' . $item->common_rate_definition_id;
                 });
 
-            $serviceSettings = VehicleGroupServicePricingSetting::query()
+            $serviceSettings = VehicleGroupServicePricingSetting::withInactive()
                 ->whereIn('vehicle_group_id', $vehicleGroupIds)
                 ->whereIn('service_type_id', $serviceTypeIds)
+                ->when(!$includeInactive, fn ($q) => $q->where('is_active', true))
                 ->get()
                 ->keyBy(fn($item) => $item->vehicle_group_id . '_' . $item->service_type_id);
 
@@ -1379,7 +1415,10 @@ class VehicleGroupPricingController extends Controller
         ]);
 
         $slabId = $data['slab_definition_id'] ?? $existing?->slab_definition_id;
-        $service = VehiclePricingSlabDefinition::findOrFail($slabId)->serviceType;
+        $slab = VehiclePricingSlabDefinition::withInactive()->with([
+            'serviceType' => fn ($query) => $query->withInactive(),
+        ])->findOrFail($slabId);
+        $service = $slab->serviceType;
         $classId = array_key_exists('vehicle_class_id', $data) ? $data['vehicle_class_id'] : $existing?->vehicle_class_id;
         $groupId = array_key_exists('vehicle_group_id', $data) ? $data['vehicle_group_id'] : $existing?->vehicle_group_id;
         $classPriced = $service?->pricing_basis === 'vehicle_class';

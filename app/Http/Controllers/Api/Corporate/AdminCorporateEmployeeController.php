@@ -24,7 +24,7 @@ class AdminCorporateEmployeeController extends Controller
 
     public function sendAccessLink(Corporate $corporate, string $id, CorporateAccessLinkService $access): JsonResponse
     {
-        $employee = CorporateEmployee::where('corporate_id', $corporate->id)->findOrFail($id);
+        $employee = CorporateEmployee::withInactive()->where('corporate_id', $corporate->id)->findOrFail($id);
         $access->send($employee);
 
         return response()->json(['status' => 'success', 'message' => 'Password setup link queued for delivery.']);
@@ -34,7 +34,11 @@ class AdminCorporateEmployeeController extends Controller
     {
         $query = CorporateEmployee::withInactive()
             ->where('corporate_id', $corporate->id)
-            ->with(['user', 'department', 'division', 'userContext.roles', 'locations']);
+            ->with([
+                'user', 'department', 'division',
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ]);
 
         if ($request->filled('search')) {
             $query->whereHas('user', function ($q) use ($request) {
@@ -53,8 +57,10 @@ class AdminCorporateEmployeeController extends Controller
         }
 
         if ($request->filled('role')) {
-            $query->whereHas('userContext.roles', function ($roleQuery) use ($request) {
-                $roleQuery->where('roles.name', $request->role);
+            $query->whereHas('userContext', function ($contextQuery) use ($request) {
+                $contextQuery->withInactive()->whereHas('roles', function ($roleQuery) use ($request) {
+                    $roleQuery->where('roles.name', $request->role);
+                });
             });
         }
 
@@ -79,7 +85,11 @@ class AdminCorporateEmployeeController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Employee added successfully',
-            'data'    => ['employee' => $employee->load(['user', 'department', 'division', 'userContext.roles', 'locations'])],
+            'data'    => ['employee' => $employee->load([
+                'user', 'department', 'division',
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])],
         ], 201);
     }
 
@@ -87,7 +97,11 @@ class AdminCorporateEmployeeController extends Controller
     {
         $employee = CorporateEmployee::withInactive()
             ->where('corporate_id', $corporate->id)
-            ->with(['user', 'department', 'division', 'userContext.roles', 'locations'])
+            ->with([
+                'user', 'department', 'division',
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])
             ->findOrFail($id);
 
         return response()->json([
@@ -131,7 +145,11 @@ class AdminCorporateEmployeeController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Employee updated successfully',
-            'data'    => ['employee' => $employee->load(['user', 'department', 'division', 'userContext.roles', 'locations'])],
+            'data'    => ['employee' => $employee->load([
+                'user', 'department', 'division',
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])],
         ]);
     }
 
@@ -194,7 +212,11 @@ class AdminCorporateEmployeeController extends Controller
         return response()->json([
             'status'  => 'success',
             'message' => 'Role assigned successfully',
-            'data'    => ['employee' => $employee->load(['user', 'department', 'division', 'userContext.roles', 'locations'])],
+            'data'    => ['employee' => $employee->load([
+                'user', 'department', 'division',
+                'userContext' => fn ($query) => $query->withInactive()->with('roles'),
+                'locations' => fn ($query) => $query->withInactive(),
+            ])],
         ]);
     }
 

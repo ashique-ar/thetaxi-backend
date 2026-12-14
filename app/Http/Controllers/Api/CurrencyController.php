@@ -26,7 +26,10 @@ class CurrencyController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = Currency::with('country');
+        $q = Currency::withInactive()->with('country');
+        if ($request->has('is_active') && $request->input('is_active') !== '') {
+            $q->where('is_active', $request->boolean('is_active'));
+        }
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {
                 $query->whereLikeInsensitive('name', $request->search)
@@ -38,7 +41,10 @@ class CurrencyController extends Controller
             $perPage  = (int) ($request->per_page ?? 15);
             $page     = (int) ($request->page ?? 1);
             $v        = (int) Cache::get(InstallationCacheKey::make('ref.currencies.v'), 0);
-            $cacheKey = InstallationCacheKey::make("ref.currencies.v{$v}.p{$perPage}.pg{$page}");
+            $statusKey = $request->has('is_active') && $request->input('is_active') !== ''
+                ? ($request->boolean('is_active') ? 'active' : 'inactive')
+                : 'all';
+            $cacheKey = InstallationCacheKey::make("ref.currencies.v{$v}.s{$statusKey}.p{$perPage}.pg{$page}");
             $results  = Cache::remember($cacheKey, 3600, fn () => $q->paginate($perPage));
 
             return CurrencyResource::collection($results);

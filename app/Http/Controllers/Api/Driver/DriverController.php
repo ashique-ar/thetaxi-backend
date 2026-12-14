@@ -62,7 +62,11 @@ class DriverController extends Controller
                 'paymentMethod',
                 'defaultVehicle',
                 'profilePhotoDocument',
-                'devices:id,driver_id,device_uuid,device_name,device_model,device_manufacturer,platform,os_version,app_version,app_build,push_token,push_provider,is_active,last_active_at,registered_at,locale,timezone,created_at,updated_at',
+                'devices' => fn ($query) => $query->withInactive()->select([
+                    'id', 'driver_id', 'device_uuid', 'device_name', 'device_model', 'device_manufacturer',
+                    'platform', 'os_version', 'app_version', 'app_build', 'push_token', 'push_provider',
+                    'is_active', 'last_active_at', 'registered_at', 'locale', 'timezone', 'created_at', 'updated_at',
+                ]),
                 'realtimeStatusAssignments' => fn ($query) => $this->currentAssignmentForResource($query),
             ])
             ->withCount(['assignments as total_trips' => function ($query) {
@@ -122,7 +126,7 @@ class DriverController extends Controller
 
     private function driverListQuery(Request $request)
     {
-        $q = Driver::query()->with(['addresses.country', 'addresses.state']);
+        $q = Driver::withInactive()->with(['addresses.country', 'addresses.state']);
         if ($request->filled('search')) {
             $search = trim((string) $request->get('search'));
             $q->where(function ($query) use ($search) {
@@ -141,13 +145,15 @@ class DriverController extends Controller
                     ->orWhereLikeInsensitive('current_latitude', $search)
                     ->orWhereLikeInsensitive('current_longitude', $search)
                     ->orWhereHas('devices', function ($deviceQuery) use ($search) {
-                        $deviceQuery->whereLikeInsensitive('device_name', $search)
+                        $deviceQuery->withInactive()->where(function ($query) use ($search) {
+                            $query->whereLikeInsensitive('device_name', $search)
                             ->orWhereLikeInsensitive('device_model', $search)
                             ->orWhereLikeInsensitive('device_manufacturer', $search)
                             ->orWhereLikeInsensitive('platform', $search)
                             ->orWhereLikeInsensitive('os_version', $search)
                             ->orWhereLikeInsensitive('app_version', $search)
                             ->orWhereLikeInsensitive('app_build', $search);
+                        });
                     })
                     ->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->whereLikeInsensitive('first_name', $search)
@@ -186,12 +192,12 @@ class DriverController extends Controller
         if ($request->filled('hire_date_to')) $q->whereDate('hire_date', '<=', $request->hire_date_to);
         if ($request->filled('has_device')) {
             filter_var($request->has_device, FILTER_VALIDATE_BOOLEAN)
-                ? $q->whereHas('devices')
-                : $q->whereDoesntHave('devices');
+                ? $q->whereHas('devices', fn ($deviceQuery) => $deviceQuery->withInactive())
+                : $q->whereDoesntHave('devices', fn ($deviceQuery) => $deviceQuery->withInactive());
         }
-        if ($request->filled('device_active')) $q->whereHas('devices', fn ($device) => $device->where('is_active', filter_var($request->device_active, FILTER_VALIDATE_BOOLEAN)));
-        if ($request->filled('device_platform')) $q->whereHas('devices', fn ($device) => $device->where('platform', $request->device_platform));
-        if ($request->filled('app_version')) $q->whereHas('devices', fn ($device) => $device->whereLikeInsensitive('app_version', trim($request->app_version)));
+        if ($request->filled('device_active')) $q->whereHas('devices', fn ($device) => $device->withInactive()->where('is_active', filter_var($request->device_active, FILTER_VALIDATE_BOOLEAN)));
+        if ($request->filled('device_platform')) $q->whereHas('devices', fn ($device) => $device->withInactive()->where('platform', $request->device_platform));
+        if ($request->filled('app_version')) $q->whereHas('devices', fn ($device) => $device->withInactive()->whereLikeInsensitive('app_version', trim($request->app_version)));
         if ($request->input('app_version_status') === 'outdated') {
             $latestVersion = trim((string) $this->websiteSettingsService->get('driver_mobile_latest_version', ''));
             $outdatedVersions = DriverDevice::query()
@@ -1337,8 +1343,8 @@ class DriverController extends Controller
             ? Carbon::parse($validated['date_to'])->endOfDay()
             : now()->endOfDay();
 
-        $totalDrivers = Driver::count();
-        $activeDrivers = Driver::where('is_active', true)->count();
+        $totalDrivers = Driver::withInactive()->count();
+        $activeDrivers = Driver::withInactive()->where('is_active', true)->count();
         $availableDrivers = $this->websiteSettingsService->isDriverMobileAppEnabled()
             ? Driver::where('availability_status', 'available')->count()
             : 0;
@@ -1510,7 +1516,7 @@ class DriverController extends Controller
             ]]);
         }
 
-        $query = $driver->devices()->orderBy('last_active_at', 'desc');
+        $query = $driver->devices()->withInactive()->orderBy('last_active_at', 'desc');
         
         // Optional filter by active status - only if explicitly set (not 'all')
         if ($request->filled('is_active') && $request->is_active !== 'all') {
@@ -1542,7 +1548,7 @@ class DriverController extends Controller
      */
     public function deactivateDevice(Driver $driver, string $deviceUuid): JsonResponse
     {
-        $device = $driver->devices()->where('device_uuid', $deviceUuid)->first();
+        $device = $driver->devices()->withInactive()->where('device_uuid', $deviceUuid)->first();
         
         if (!$device) {
             return response()->json([
@@ -1567,7 +1573,7 @@ class DriverController extends Controller
      */
     public function removeDevice(Driver $driver, string $deviceUuid): JsonResponse
     {
-        $device = $driver->devices()->where('device_uuid', $deviceUuid)->first();
+        $device = $driver->devices()->withInactive()->where('device_uuid', $deviceUuid)->first();
         
         if (!$device) {
             return response()->json([

@@ -14,6 +14,7 @@ class UpdateVehicleModelRequest extends FormRequest
             'make_id' => ['sometimes', 'required', 'exists:vehicle_makes,id'],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

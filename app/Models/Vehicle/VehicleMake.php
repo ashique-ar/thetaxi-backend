@@ -33,6 +33,7 @@ class VehicleMake extends BaseModel
     protected $fillable = [
         'name',
         'description',
+        'is_active',
         'created_user_id',
         'updated_user_id'
     ];

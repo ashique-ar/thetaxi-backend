@@ -15,7 +15,9 @@ class FAQCategoryController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = FAQCategory::query()->withCount('faqs');
+        $query = FAQCategory::withInactive()->withCount([
+            'faqs' => fn ($faqsQuery) => $faqsQuery->withInactive(),
+        ]);
 
         // Search functionality
         if ($request->has('search') && $request->search) {
@@ -72,7 +74,7 @@ class FAQCategoryController extends Controller
         $validated['is_active'] = $validated['is_active'] ?? true;
 
         $category = FAQCategory::create($validated);
-        $category->loadCount('faqs');
+        $category->loadCount(['faqs' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'message' => 'FAQ Category created successfully',
@@ -85,7 +87,7 @@ class FAQCategoryController extends Controller
      */
     public function show(FAQCategory $faqCategory): JsonResponse
     {
-        $faqCategory->loadCount('faqs');
+        $faqCategory->loadCount(['faqs' => fn ($query) => $query->withInactive()]);
         
         return response()->json([
             'data' => $faqCategory
@@ -111,7 +113,7 @@ class FAQCategoryController extends Controller
         }
 
         $faqCategory->update($validated);
-        $faqCategory->loadCount('faqs');
+        $faqCategory->loadCount(['faqs' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'message' => 'FAQ Category updated successfully',
@@ -125,7 +127,7 @@ class FAQCategoryController extends Controller
     public function destroy(FAQCategory $faqCategory): JsonResponse
     {
         // Check if category has FAQs
-        if ($faqCategory->faqs()->count() > 0) {
+        if ($faqCategory->faqs()->withInactive()->count() > 0) {
             return response()->json([
                 'message' => 'Cannot delete category that contains FAQs. Please move or delete the FAQs first.'
             ], 422);
@@ -150,7 +152,7 @@ class FAQCategoryController extends Controller
         ]);
 
         foreach ($validated['categories'] as $categoryData) {
-            FAQCategory::where('id', $categoryData['id'])
+            FAQCategory::withInactive()->where('id', $categoryData['id'])
                 ->update(['sort_order' => $categoryData['sort_order']]);
         }
 
@@ -164,7 +166,7 @@ class FAQCategoryController extends Controller
      */
     public function faqs(FAQCategory $faqCategory, Request $request): JsonResponse
     {
-        $query = $faqCategory->faqs();
+        $query = $faqCategory->faqs()->withInactive();
 
         // Filter by active status
         if ($request->has('active')) {

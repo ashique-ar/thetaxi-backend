@@ -28,8 +28,8 @@ class AgentController extends Controller
 
     public function dashboardStats(): JsonResponse
     {
-        $totalAgents = Agent::count();
-        $activeAgents = Agent::whereHas('user', fn ($query) => $query->where('is_active', true))->count();
+        $totalAgents = Agent::withInactive()->count();
+        $activeAgents = Agent::withInactive()->whereHas('user', fn ($query) => $query->where('is_active', true))->count();
 
         return response()->json([
             'status' => 'success',
@@ -38,8 +38,8 @@ class AgentController extends Controller
                 'activeAgents' => $activeAgents,
                 'totalCommissions' => (float) AgentCommission::sum('amount'),
                 'pendingCommissions' => (float) AgentCommission::where('paid', false)->sum('amount'),
-                'totalBookings' => Agent::withCount('bookings')->get()->sum('bookings_count'),
-                'avgCommissionRate' => round((float) Agent::avg('commission_rate'), 2),
+                'totalBookings' => Agent::withInactive()->withCount('bookings')->get()->sum('bookings_count'),
+                'avgCommissionRate' => round((float) Agent::withInactive()->avg('commission_rate'), 2),
             ],
         ]);
     }
@@ -71,7 +71,7 @@ class AgentController extends Controller
 
     public function export(Request $request)
     {
-        $agents = Agent::with('user')->withCount('bookings')->withSum('commissions', 'amount')
+        $agents = Agent::withInactive()->with('user')->withCount('bookings')->withSum('commissions', 'amount')
             ->when($request->filled('status'), fn ($query) => $query->whereHas('user', fn ($user) => $user->where('is_active', $request->input('status') === 'active')))
             ->orderBy('code')->get();
         $rows = [['code', 'name', 'email', 'commission_rate', 'bookings', 'commissions', 'status']];
@@ -99,12 +99,12 @@ class AgentController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $q = Agent::with('user');
+        $q = Agent::withInactive()->with('user');
         if ($request->filled('search')) {
             $search = $request->search;
             $q->where(function ($query) use ($search) {
                 $query->where('code', 'like', '%'.$search.'%')
-                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        ->orWhereHas('user', function ($userQuery) use ($search) {
                         $userQuery->where('first_name', 'like', '%'.$search.'%')
                             ->orWhere('last_name', 'like', '%'.$search.'%')
                             ->orWhere('email', 'like', '%'.$search.'%')

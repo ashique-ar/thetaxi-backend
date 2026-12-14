@@ -17,7 +17,9 @@ class FAQController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = FAQ::query()->with('category');
+        $query = FAQ::withInactive()->with([
+            'category' => fn ($categoryQuery) => $categoryQuery->withInactive(),
+        ]);
 
         // Search functionality
         if ($request->has('search') && $request->search) {
@@ -78,7 +80,7 @@ class FAQController extends Controller
 
         $faq = FAQ::create($validated);
         $this->clearPublicHomepageCache();
-        $faq->load('category');
+        $faq->load(['category' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'message' => 'FAQ created successfully',
@@ -91,7 +93,7 @@ class FAQController extends Controller
      */
     public function show(FAQ $faq): JsonResponse
     {
-        $faq->load('category');
+        $faq->load(['category' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'data' => $faq
@@ -114,7 +116,7 @@ class FAQController extends Controller
 
         $faq->update($validated);
         $this->clearPublicHomepageCache();
-        $faq->load('category');
+        $faq->load(['category' => fn ($query) => $query->withInactive()]);
 
         return response()->json([
             'message' => 'FAQ updated successfully',
@@ -149,7 +151,7 @@ class FAQController extends Controller
         ]);
 
         foreach ($validated['faqs'] as $faqData) {
-            FAQ::where('id', $faqData['id'])->update([
+            FAQ::withInactive()->where('id', $faqData['id'])->update([
                 'sort_order' => $faqData['sort_order'] ?? 0,
                 'is_active' => $faqData['is_active'] ?? true,
                 'is_featured' => $faqData['is_featured'] ?? false,
@@ -165,9 +167,10 @@ class FAQController extends Controller
     /**
      * Get FAQ categories for dropdown
      */
-    public function getCategories(): JsonResponse
+    public function getCategories(Request $request): JsonResponse
     {
-        $categories = FAQCategory::active()->get(['id', 'name', 'slug']);
+        $categories = FAQCategory::withInactive()->orderBy('sort_order')
+            ->get(['id', 'name', 'slug', 'is_active']);
 
         return response()->json([
             'data' => $categories
@@ -179,10 +182,10 @@ class FAQController extends Controller
      */
     public function stats(): JsonResponse
     {
-        $total = FAQ::count();
+        $total = FAQ::withInactive()->count();
         $active = FAQ::active()->count();
-        $featured = FAQ::where('is_featured', true)->count();
-        $categories = FAQCategory::count();
+        $featured = FAQ::withInactive()->where('is_featured', true)->count();
+        $categories = FAQCategory::withInactive()->count();
 
         return response()->json([
             'data' => [

@@ -23,10 +23,10 @@ class CorporateDivisionController extends Controller
 
     public function index(Request $request, string $departmentId): JsonResponse
     {
-        $department = CorporateDepartment::where('corporate_id', $request->corporate_id)
+        $department = CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($departmentId);
 
-        $query = $department->divisions();
+        $query = $department->divisions()->withInactive();
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -48,7 +48,7 @@ class CorporateDivisionController extends Controller
 
     public function store(StoreDivisionRequest $request, string $departmentId): JsonResponse
     {
-        $department = CorporateDepartment::where('corporate_id', $request->corporate_id)
+        $department = CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)
             ->findOrFail($departmentId);
 
         $division = $this->corporateService->createDivision($department, [
@@ -66,13 +66,14 @@ class CorporateDivisionController extends Controller
 
     public function update(StoreDivisionRequest $request, string $id): JsonResponse
     {
-        $division = CorporateDivision::whereHas('department', function ($q) use ($request) {
-            $q->where('corporate_id', $request->corporate_id);
+        $division = CorporateDivision::withInactive()->whereHas('department', function ($q) use ($request) {
+            $q->withInactive()->where('corporate_id', $request->corporate_id);
         })->findOrFail($id);
 
         $division = $this->corporateService->updateDivision($division, [
             'name'            => $request->name,
             'description'     => $request->description,
+            'is_active'       => $request->validated()['is_active'] ?? $division->is_active,
             'updated_user_id' => $request->user()->id,
         ]);
 
@@ -85,8 +86,8 @@ class CorporateDivisionController extends Controller
 
     public function destroy(Request $request, string $id): JsonResponse
     {
-        $division = CorporateDivision::whereHas('department', function ($q) use ($request) {
-            $q->where('corporate_id', $request->corporate_id);
+        $division = CorporateDivision::withInactive()->whereHas('department', function ($q) use ($request) {
+            $q->withInactive()->where('corporate_id', $request->corporate_id);
         })->findOrFail($id);
 
         try {

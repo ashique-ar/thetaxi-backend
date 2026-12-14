@@ -31,4 +31,23 @@ class UserListFiltersTest extends TestCase
 
         $this->assertSame([$match->id], $users->pluck('id')->all());
     }
+
+    public function test_inactive_users_remain_visible_in_the_management_list(): void
+    {
+        $inactive = User::create([
+            'first_name' => 'Inactive', 'email' => 'inactive@example.test',
+            'password' => bcrypt('password'), 'is_active' => false,
+        ]);
+        User::create([
+            'first_name' => 'Active', 'email' => 'active@example.test',
+            'password' => bcrypt('password'), 'is_active' => true,
+        ]);
+
+        $allUsers = app(UserService::class)->getAllUsers(['per_page' => 100]);
+        $inactiveUsers = app(UserService::class)->getAllUsers(['status' => 'inactive', 'per_page' => 100]);
+
+        $this->assertContains($inactive->id, $allUsers->pluck('id')->all());
+        $this->assertSame([$inactive->id], $inactiveUsers->pluck('id')->all());
+        $this->assertNotNull($inactive->resolveRouteBinding($inactive->id));
+    }
 }

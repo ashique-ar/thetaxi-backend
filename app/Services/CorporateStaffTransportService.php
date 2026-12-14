@@ -26,9 +26,12 @@ class CorporateStaffTransportService
 
     public function programs(string $corporateId, array $filters = []): LengthAwarePaginator
     {
-        return CorporateTransportProgram::where('corporate_id', $corporateId)
+        return CorporateTransportProgram::withInactive()->where('corporate_id', $corporateId)
             ->when(isset($filters['is_active']), fn ($q) => $q->where('is_active', filter_var($filters['is_active'], FILTER_VALIDATE_BOOL)))
-            ->withCount(['routes', 'shifts'])
+            ->withCount([
+                'routes' => fn ($query) => $query->withInactive(),
+                'shifts' => fn ($query) => $query->withInactive(),
+            ])
             ->orderByDesc('created_at')
             ->paginate((int) ($filters['per_page'] ?? 25));
     }
@@ -42,22 +45,22 @@ class CorporateStaffTransportService
     {
         $program = $this->findProgram($corporateId, $programId);
         $program->update($data);
-        return $program->fresh();
+        return $program->refresh();
     }
 
     public function shifts(string $corporateId, string $programId): Collection
     {
         $program = $this->findProgram($corporateId, $programId);
-        return $program->shifts()->orderBy('pickup_time')->get();
+        return $program->shifts()->withInactive()->orderBy('pickup_time')->get();
     }
 
     public function saveShift(string $corporateId, string $programId, array $data, ?string $shiftId = null): CorporateTransportShift
     {
         $program = $this->findProgram($corporateId, $programId);
         if ($shiftId) {
-            $shift = $program->shifts()->findOrFail($shiftId);
+            $shift = $program->shifts()->withInactive()->findOrFail($shiftId);
             $shift->update($data);
-            return $shift->fresh();
+            return $shift->refresh();
         }
 
         return $program->shifts()->create($data);
@@ -65,14 +68,18 @@ class CorporateStaffTransportService
 
     public function deleteShift(string $corporateId, string $programId, string $shiftId): void
     {
-        $this->findProgram($corporateId, $programId)->shifts()->findOrFail($shiftId)->delete();
+        $this->findProgram($corporateId, $programId)->shifts()->withInactive()->findOrFail($shiftId)->delete();
     }
 
     public function routes(string $corporateId, string $programId): Collection
     {
         return $this->findProgram($corporateId, $programId)
             ->routes()
-            ->with(['vehicleGroup', 'serviceType'])
+            ->withInactive()
+            ->with([
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+                'serviceType' => fn ($query) => $query->withInactive(),
+            ])
             ->orderBy('name')
             ->get();
     }
@@ -86,9 +93,12 @@ class CorporateStaffTransportService
             }
         }
         if ($routeId) {
-            $route = $program->routes()->findOrFail($routeId);
+            $route = $program->routes()->withInactive()->findOrFail($routeId);
             $route->update($data);
-            return $route->fresh(['vehicleGroup', 'serviceType']);
+            return $route->refresh()->load([
+                'vehicleGroup' => fn ($query) => $query->withInactive(),
+                'serviceType' => fn ($query) => $query->withInactive(),
+            ]);
         }
 
         return $program->routes()->create($data)->fresh(['vehicleGroup', 'serviceType']);
@@ -96,14 +106,24 @@ class CorporateStaffTransportService
 
     public function deleteRoute(string $corporateId, string $programId, string $routeId): void
     {
-        $this->findProgram($corporateId, $programId)->routes()->findOrFail($routeId)->delete();
+        $this->findProgram($corporateId, $programId)->routes()->withInactive()->findOrFail($routeId)->delete();
     }
 
     public function members(string $corporateId, string $programId, string $routeId): Collection
     {
         $route = $this->findRoute($corporateId, $programId, $routeId);
         return $route->members()
-            ->with(['employee.user', 'employee.department', 'employee.division', 'shift', 'pickupLocation', 'dropoffLocation'])
+            ->withInactive()
+            ->with([
+                'employee' => fn ($query) => $query->withInactive()->with([
+                    'user',
+                    'department' => fn ($q) => $q->withInactive(),
+                    'division' => fn ($q) => $q->withInactive(),
+                ]),
+                'shift' => fn ($query) => $query->withInactive(),
+                'pickupLocation' => fn ($query) => $query->withInactive(),
+                'dropoffLocation' => fn ($query) => $query->withInactive(),
+            ])
             ->orderBy('route_order')
             ->get();
     }
@@ -111,15 +131,15 @@ class CorporateStaffTransportService
     public function saveMember(string $corporateId, string $programId, string $routeId, array $data, ?string $memberId = null): CorporateTransportRouteMember
     {
         $route = $this->findRoute($corporateId, $programId, $routeId);
-        $member = $memberId ? $route->members()->findOrFail($memberId) : null;
+        $member = $memberId ? $route->members()->withInactive()->findOrFail($memberId) : null;
         $data = array_merge($member?->only(['corporate_employee_id', 'shift_id', 'pickup_location_id', 'dropoff_location_id']) ?? [], $data);
         $employee = CorporateEmployee::where('corporate_id', $corporateId)->where('is_active', true)->findOrFail($data['corporate_employee_id']);
-        if (!empty($data['shift_id'])) $route->program->shifts()->findOrFail($data['shift_id']);
+        if (!empty($data['shift_id'])) $route->program->shifts()->withInactive()->findOrFail($data['shift_id']);
         foreach (['pickup_location_id', 'dropoff_location_id'] as $field) {
             if (!empty($data[$field])) CorporateEmployeeLocation::where('corporate_employee_id', $employee->id)->where('is_active', true)->findOrFail($data[$field]);
         }
         $data['corporate_employee_id'] = $employee->id;
-        $duplicate = $route->members()
+        $duplicate = $route->members()->withInactive()
             ->where('corporate_employee_id', $employee->id)
             ->where(fn ($query) => empty($data['shift_id']) ? $query->whereNull('shift_id') : $query->where('shift_id', $data['shift_id']))
             ->when($memberId, fn ($query) => $query->where('id', '!=', $memberId))
@@ -129,9 +149,18 @@ class CorporateStaffTransportService
         }
 
         if ($memberId) {
-            $member = $route->members()->findOrFail($memberId);
+            $member = $route->members()->withInactive()->findOrFail($memberId);
             $member->update($data);
-            return $member->fresh(['employee.user', 'shift', 'pickupLocation', 'dropoffLocation']);
+            return $member->refresh()->load([
+                'employee' => fn ($query) => $query->withInactive()->with([
+                    'user',
+                    'department' => fn ($q) => $q->withInactive(),
+                    'division' => fn ($q) => $q->withInactive(),
+                ]),
+                'shift' => fn ($query) => $query->withInactive(),
+                'pickupLocation' => fn ($query) => $query->withInactive(),
+                'dropoffLocation' => fn ($query) => $query->withInactive(),
+            ]);
         }
 
         return $route->members()->create($data)->fresh(['employee.user', 'shift', 'pickupLocation', 'dropoffLocation']);
@@ -139,7 +168,7 @@ class CorporateStaffTransportService
 
     public function deleteMember(string $corporateId, string $programId, string $routeId, string $memberId): void
     {
-        $this->findRoute($corporateId, $programId, $routeId)->members()->findOrFail($memberId)->delete();
+        $this->findRoute($corporateId, $programId, $routeId)->members()->withInactive()->findOrFail($memberId)->delete();
     }
 
     public function roster(string $corporateId, array $filters): array
@@ -644,12 +673,12 @@ class CorporateStaffTransportService
 
     private function findProgram(string $corporateId, string $programId): CorporateTransportProgram
     {
-        return CorporateTransportProgram::where('corporate_id', $corporateId)->findOrFail($programId);
+        return CorporateTransportProgram::withInactive()->where('corporate_id', $corporateId)->findOrFail($programId);
     }
 
     private function findRoute(string $corporateId, string $programId, string $routeId): CorporateTransportRoute
     {
-        return $this->findProgram($corporateId, $programId)->routes()->findOrFail($routeId);
+        return $this->findProgram($corporateId, $programId)->routes()->withInactive()->findOrFail($routeId);
     }
 
     private function shiftRunsOn(CorporateTransportShift $shift, string $date): bool

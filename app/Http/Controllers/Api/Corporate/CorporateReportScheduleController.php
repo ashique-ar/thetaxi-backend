@@ -24,7 +24,7 @@ class CorporateReportScheduleController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => CorporateReportSchedule::where('corporate_id', $request->corporate_id)->orderBy('name')->get()->map(fn (CorporateReportSchedule $schedule) => $this->present($schedule)),
+            'data' => CorporateReportSchedule::withInactive()->where('corporate_id', $request->corporate_id)->orderBy('name')->get()->map(fn (CorporateReportSchedule $schedule) => $this->present($schedule)),
             'delivery_enabled' => config('corporate_portal.scheduled_reports_enabled'),
         ]);
     }
@@ -35,7 +35,7 @@ class CorporateReportScheduleController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
         ]);
-        CorporateReportSchedule::withTrashed()->where('corporate_id', $request->corporate_id)->findOrFail($schedule);
+        CorporateReportSchedule::withInactive()->withTrashed()->where('corporate_id', $request->corporate_id)->findOrFail($schedule);
         $runs = CorporateReportDeliveryRun::query()
             ->where('corporate_id', $request->corporate_id)
             ->where('schedule_id', $schedule)
@@ -79,14 +79,14 @@ class CorporateReportScheduleController extends Controller
 
     public function update(Request $request, string $schedule): JsonResponse
     {
-        $record = CorporateReportSchedule::where('corporate_id', $request->corporate_id)->findOrFail($schedule);
+        $record = CorporateReportSchedule::withInactive()->where('corporate_id', $request->corporate_id)->findOrFail($schedule);
         $record->update($this->validated($request, $record->id));
-        return response()->json(['status' => 'success', 'data' => $this->present($record->fresh())]);
+        return response()->json(['status' => 'success', 'data' => $this->present($record->refresh())]);
     }
 
     public function destroy(Request $request, string $schedule): JsonResponse
     {
-        CorporateReportSchedule::where('corporate_id', $request->corporate_id)->findOrFail($schedule)->delete();
+        CorporateReportSchedule::withInactive()->where('corporate_id', $request->corporate_id)->findOrFail($schedule)->delete();
         return response()->json(['status' => 'success']);
     }
 

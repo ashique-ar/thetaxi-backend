@@ -36,12 +36,14 @@ class ServiceVehicleClassController extends Controller
                 ->map(fn (VehicleClass $class) => [
                     'id' => $class->id, 'name' => $class->name, 'description' => $class->description,
                     'settings' => $settings->get($class->id),
-                    'vehicle_groups' => $isTourService ? VehicleGroup::query()->with('class:id,name')
-                        ->where('is_active', true)->orderBy('name')
+                    'vehicle_groups' => $isTourService ? VehicleGroup::withInactive()->with([
+                        'class' => fn ($query) => $query->withInactive()->select(['id', 'name']),
+                    ])->orderBy('name')
                         ->get(['id', 'class_id', 'name', 'passengers_count', 'hand_luggages'])
                         ->map(fn (VehicleGroup $group) => [
                             'id' => $group->id, 'name' => $group->name, 'class_name' => $group->class?->name,
                             'passengers_count' => $group->passengers_count, 'hand_luggages' => $group->hand_luggages,
+                            'is_active' => (bool) $group->is_active,
                         ]) : [],
                 ]),
         ]]);
@@ -70,17 +72,25 @@ class ServiceVehicleClassController extends Controller
             unset($data['customer_display_name'], $data['eligible_vehicle_group_ids']);
         }
         $setting = DB::transaction(function () use ($serviceType, $vehicleClass, $data): ServiceVehicleClassSetting {
-            $service = ServiceType::query()->whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
+            $service = ServiceType::withInactive()->whereKey($serviceType->id)->lockForUpdate()->firstOrFail();
             $this->assertClassPriced($service);
 
+            $existingGroupIds = ServiceVehicleClassSetting::withInactive()
+                ->where('service_type_id', $service->id)
+                ->where('vehicle_class_id', $vehicleClass->id)
+                ->first()?->eligible_vehicle_group_ids ?? [];
             $groupIds = $data['eligible_vehicle_group_ids'] ?? [];
             if ($groupIds) {
-                $valid = VehicleGroup::query()->where('is_active', true)
+                $valid = VehicleGroup::withInactive()
                     ->whereNotNull('passengers_count')->where('passengers_count', '>=', $data['max_passengers'])
                     ->whereNotNull('hand_luggages')->where('hand_luggages', '>=', $data['max_luggage'])
                     ->whereIn('id', $groupIds)->count();
                 if ($valid !== count($groupIds)) {
-                    throw ValidationException::withMessages(['eligible_vehicle_group_ids' => 'Choose active fleet groups with verified capacity for the Tours customer promise.']);
+                    throw ValidationException::withMessages(['eligible_vehicle_group_ids' => 'Choose fleet groups with verified capacity for the Tours customer promise.']);
+                }
+                $newGroupIds = array_values(array_diff($groupIds, $existingGroupIds));
+                if ($newGroupIds && VehicleGroup::query()->where('is_active', true)->whereIn('id', $newGroupIds)->count() !== count($newGroupIds)) {
+                    throw ValidationException::withMessages(['eligible_vehicle_group_ids' => 'Newly selected fleet groups must be active. Existing inactive assignments can be retained or removed.']);
                 }
             }
             if (($data['is_active'] ?? false) && !($data['is_inquiry_only'] ?? false) && array_key_exists('eligible_vehicle_group_ids', $data) && !$groupIds) {

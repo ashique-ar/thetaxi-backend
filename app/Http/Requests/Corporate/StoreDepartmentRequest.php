@@ -15,7 +15,7 @@ class StoreDepartmentRequest extends FormRequest
     public function rules(): array
     {
         $corporateRoute = $this->route('corporate');
-        $departmentRoute = $this->route('department');
+        $departmentRoute = $this->route('department') ?? $this->route('id');
         $corporateId = $this->input('corporate_id') ?? (is_object($corporateRoute) ? $corporateRoute->id : $corporateRoute);
         $departmentId = is_object($departmentRoute) ? $departmentRoute->id : $departmentRoute;
 
@@ -30,6 +30,7 @@ class StoreDepartmentRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'description' => ['nullable', 'string'],
+            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

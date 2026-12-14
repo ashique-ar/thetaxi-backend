@@ -51,15 +51,15 @@ class VehicleGroupController extends Controller
 
         abort_unless($evaluator->userHasAnyForRequest($request->user(), ['vehicle-groups.view'], $contextType, $contextId), 403);
 
-        $q = VehicleGroup::withInactive()->with(
-            'grade',
-            'make',
-            'model',
-            'transmission',
-            'fuelType',
-            'category',
-            'class'
-        );
+        $q = VehicleGroup::withInactive()->with([
+            'grade' => fn ($query) => $query->withInactive(),
+            'make' => fn ($query) => $query->withInactive(),
+            'model' => fn ($query) => $query->withInactive(),
+            'transmission' => fn ($query) => $query->withInactive(),
+            'fuelType' => fn ($query) => $query->withInactive(),
+            'category' => fn ($query) => $query->withInactive(),
+            'class' => fn ($query) => $query->withInactive(),
+        ]);
 
         // The admin table only needs the group fields it displays. Avoid sending
         // SEO metadata and gallery images for every row in every list response.
@@ -75,7 +75,7 @@ class VehicleGroupController extends Controller
             ]);
         }
 
-        $q->withCount('vehicles');
+        $q->withCount(['vehicles' => fn ($query) => $query->withInactive()]);
 
         if ($request->filled('search')) {
             $search = trim((string) $request->search);
@@ -84,19 +84,19 @@ class VehicleGroupController extends Controller
                 $query->whereLikeInsensitive('name', $search)
                     ->orWhereLikeInsensitive('description', $search)
                     ->orWhereHas('grade', function ($gradeQuery) use ($search) {
-                        $gradeQuery->whereLikeInsensitive('name', $search);
+                        $gradeQuery->withInactive()->whereLikeInsensitive('name', $search);
                     })
                     ->orWhereHas('make', function ($makeQuery) use ($search) {
-                        $makeQuery->whereLikeInsensitive('name', $search);
+                        $makeQuery->withInactive()->whereLikeInsensitive('name', $search);
                     })
                     ->orWhereHas('model', function ($modelQuery) use ($search) {
-                        $modelQuery->whereLikeInsensitive('name', $search);
+                        $modelQuery->withInactive()->whereLikeInsensitive('name', $search);
                     })
                     ->orWhereHas('category', function ($categoryQuery) use ($search) {
-                        $categoryQuery->whereLikeInsensitive('name', $search);
+                        $categoryQuery->withInactive()->whereLikeInsensitive('name', $search);
                     })
                     ->orWhereHas('class', function ($classQuery) use ($search) {
-                        $classQuery->whereLikeInsensitive('name', $search);
+                        $classQuery->withInactive()->whereLikeInsensitive('name', $search);
                     });
             });
         }
@@ -180,21 +180,24 @@ class VehicleGroupController extends Controller
     public function show(string $vehicleGroup): JsonResponse
     {
         $vehicleGroup = Str::isUuid($vehicleGroup)
-            ? VehicleGroup::findOrFail($vehicleGroup)
+            ? VehicleGroup::withInactive()->findOrFail($vehicleGroup)
             : VehicleGroup::where('seo_slug', $vehicleGroup)->firstOrFail();
+
+        $relatedManagementData = [
+            'grade' => fn ($query) => $query->withInactive(),
+            'make' => fn ($query) => $query->withInactive(),
+            'model' => fn ($query) => $query->withInactive(),
+            'transmission' => fn ($query) => $query->withInactive(),
+            'fuelType' => fn ($query) => $query->withInactive(),
+            'category' => fn ($query) => $query->withInactive(),
+            'class' => fn ($query) => $query->withInactive(),
+        ];
+        $vehicleGroup->load($relatedManagementData);
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'group' => new VehicleGroupResource($vehicleGroup->with(
-                    'grade',
-                    'make',
-                    'model',
-                    'transmission',
-                    'fuelType',
-                    'category',
-                    'class'
-                ))
+                'group' => new VehicleGroupResource($vehicleGroup)
             ]
         ]);
     }
@@ -239,15 +242,15 @@ class VehicleGroupController extends Controller
             'status' => 'success',
             'message' => 'Group updated',
             'data' => [
-                'group' => new VehicleGroupResource($vehicleGroup->load(
-                    'grade',
-                    'make',
-                    'model',
-                    'transmission',
-                    'fuelType',
-                    'category',
-                    'class'
-                ))
+                'group' => new VehicleGroupResource($vehicleGroup->load([
+                    'grade' => fn ($query) => $query->withInactive(),
+                    'make' => fn ($query) => $query->withInactive(),
+                    'model' => fn ($query) => $query->withInactive(),
+                    'transmission' => fn ($query) => $query->withInactive(),
+                    'fuelType' => fn ($query) => $query->withInactive(),
+                    'category' => fn ($query) => $query->withInactive(),
+                    'class' => fn ($query) => $query->withInactive(),
+                ]))
             ]
         ]);
     }
