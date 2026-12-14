@@ -120,7 +120,7 @@ body.theme-theme-04 .t4-header__frame {
     grid-template-columns: minmax(170px, 250px) minmax(0, 1fr);
     align-items: stretch;
     width: min(100% - (2 * var(--t4-gutter)), var(--t4-content));
-    min-height: 76px;
+    min-height: 64px;
     margin-inline: auto;
 }
 
@@ -133,8 +133,8 @@ body.theme-theme-04 .t4-header__logo {
 body.theme-theme-04 .t4-header__logo img {
     display: block;
     width: auto;
-    max-width: 220px;
-    max-height: 52px;
+    max-width: 190px;
+    max-height: 44px;
 }
 
 body.theme-theme-04 .t4-header__menu-toggle,
@@ -2479,7 +2479,7 @@ body.theme-theme-04 .t4-error-page__card p {
 @media (max-width: 1199px) {
     body.theme-theme-04 .t4-header__frame {
         grid-template-columns: 1fr auto;
-        min-height: 76px;
+        min-height: 64px;
     }
 
     body.theme-theme-04 .t4-header__menu-toggle {

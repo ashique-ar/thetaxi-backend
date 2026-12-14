@@ -33,21 +33,23 @@
 
     <div class="faq-page pt-100 mb-100">
         <div class="container">
-            <div class="row justify-content-center mb-50 wow animate fadeInDown" data-wow-delay="200ms"
-                data-wow-duration="1500ms">
-                <div class="col-xl-7 col-lg-9">
-                    <div class="section-title text-center">
-                        <h2>{{ $category->name ?? ($settings['faq_section_title'] ?? 'General Questions') }}</h2>
-                        @if ((isset($category) && !empty($category->description)) || !empty($settings['faq_section_description']))
-                            <p>{{ isset($category) && !empty($category->description) ? $category->description : $settings['faq_section_description'] }}</p>
-                        @endif
+            @if (isset($category))
+                <div class="row justify-content-center mb-50 wow animate fadeInDown" data-wow-delay="200ms"
+                    data-wow-duration="1500ms">
+                    <div class="col-xl-7 col-lg-9">
+                        <div class="section-title text-center">
+                            <h2>{{ $category->name }}</h2>
+                            @if (!empty($category->description))
+                                <p>{{ $category->description }}</p>
+                            @endif
+                        </div>
                     </div>
                 </div>
-            </div>
+            @endif
 
             @if ($settings['faq_show_search'] ?? true)
                 <div class="row justify-content-center mb-40">
-                    <div class="col-xl-8 col-lg-10">
+                    <div class="col-xl-10 col-lg-11">
                         <div class="faq-search-wrap">
                             <form method="GET" action="{{ route('faq') }}" class="faq-search-form">
                                 <div class="row g-3 align-items-end">
@@ -89,7 +91,7 @@
 
             @if ($featuredFaqs->isNotEmpty())
                 <section class="row justify-content-center mb-50" aria-labelledby="featured-faq-title">
-                    <div class="col-xl-8 col-lg-10">
+                    <div class="col-xl-10 col-lg-11">
                         <div class="section-title text-center mb-30">
                             <h2 id="featured-faq-title">{{ $settings['faq_featured_title'] ?? 'Featured Questions' }}</h2>
                             @if (!empty($settings['faq_featured_subtitle']))
@@ -106,7 +108,7 @@
             @endif
 
             <section class="row justify-content-center" aria-label="Frequently asked questions">
-                <div class="col-xl-8 col-lg-10">
+                <div class="col-xl-10 col-lg-11">
                     @if ($faqs->isNotEmpty())
                         @include('partials.faq-accordion', [
                             'faqItems' => $faqs,
