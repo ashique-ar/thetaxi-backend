@@ -32,4 +32,9 @@
 
 <IfModule mod_headers.c>
     Header set Cache-Control "public, max-age=31536000, immutable" env=versioned_static_asset
+
+    # Keep browsers from interpreting shared script and stylesheet assets as another MIME type.
+    <FilesMatch "\.(css|js|mjs)$">
+        Header set X-Content-Type-Options "nosniff"
+    </FilesMatch>
 </IfModule>
