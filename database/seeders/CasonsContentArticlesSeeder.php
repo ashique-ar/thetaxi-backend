@@ -34,6 +34,7 @@ class CasonsContentArticlesSeeder extends Seeder
         DB::transaction(function () use ($articles, $categoryIds): void {
             foreach ($articles as $index => $article) {
                 $existing = CmsContent::withInactive()->withTrashed()->where('slug', $article['slug'])->first();
+                $publishedAt = $existing?->published_at ?? now();
                 $customFields = array_merge($existing?->custom_fields ?? [], [
                     'casons_seo_source' => self::SOURCE_KEY,
                     'casons_seo_article_slug' => $article['slug'],
@@ -55,6 +56,9 @@ class CasonsContentArticlesSeeder extends Seeder
                     'custom_fields' => $customFields,
                     'author' => 'Casons Rent A Car',
                     'display_order' => $index + 1,
+                    'status' => 'published',
+                    'is_active' => true,
+                    'published_at' => $publishedAt,
                 ];
 
                 if ($existing && data_get($existing->custom_fields, 'casons_seo_source') !== self::SOURCE_KEY) {
@@ -63,18 +67,12 @@ class CasonsContentArticlesSeeder extends Seeder
 
                 if ($existing?->trashed()) {
                     $existing->restore();
-                    $existing->status = 'draft';
-                    $existing->published_at = null;
-                    $existing->is_active = false;
                 }
 
                 if ($existing) {
                     $existing->fill($content)->save();
                 } else {
                     CmsContent::create($content + [
-                        'status' => 'draft',
-                        'is_active' => true,
-                        'published_at' => null,
                         'is_featured' => false,
                         'allow_comments' => false,
                     ]);
@@ -82,7 +80,7 @@ class CasonsContentArticlesSeeder extends Seeder
             }
         });
 
-        $this->command?->info(sprintf('Imported %d Casons categorized article drafts.', count($articles)));
+        $this->command?->info(sprintf('Imported %d published Casons articles.', count($articles)));
     }
 
     private function assertCasonsInstallation(): void
