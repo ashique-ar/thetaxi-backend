@@ -9,6 +9,20 @@ use Tests\TestCase;
 
 class AIContentServiceTourSuggestionTest extends TestCase
 {
+    public function test_international_content_prompts_use_the_supplied_business_profile_without_a_fixed_country(): void
+    {
+        $service = app(AIContentService::class);
+        $audienceMethod = new \ReflectionMethod(AIContentService::class, 'defaultTargetAudience');
+        $systemMethod = new \ReflectionMethod(AIContentService::class, 'buildSystemPrompt');
+
+        $audience = $audienceMethod->invoke($service, 'international');
+        $prompt = $systemMethod->invoke($service, 'A travel business in its configured markets', $audience, 'en', [], 'international');
+
+        self::assertSame('international customers and relevant partners supported by the business profile', $audience);
+        self::assertStringNotContainsString('Sri Lanka', $prompt);
+        self::assertStringContainsString('verified destinations and services from the supplied facts', $prompt);
+    }
+
     public function test_tour_helper_sends_only_trip_preferences_and_catalogue_and_parses_json_days(): void
     {
         config(['services.openai.api_key' => 'test-key']);

@@ -21,7 +21,15 @@
                     <div class="swiper-slide">
                         <article class="t4-testimonial-card">
                             <span class="t4-testimonial-card__quote" aria-hidden="true">“</span>
-                            <ul aria-label="{{ (int) $testimonial->rating }} out of 5 stars">@for ($i = 1; $i <= 5; $i++)<li><i class="bi {{ $i <= $testimonial->rating ? 'bi-circle-fill' : 'bi-circle-half' }}" aria-hidden="true"></i></li>@endfor</ul>
+                            @php
+                                $testimonialRating = is_numeric($testimonial->rating ?? null) ? (float) $testimonial->rating : null;
+                                $testimonialRating = $testimonialRating !== null && $testimonialRating >= 1 && $testimonialRating <= 5 && floor($testimonialRating) === $testimonialRating
+                                    ? (int) $testimonialRating
+                                    : null;
+                            @endphp
+                            @if ($testimonialRating !== null)
+                                <ul aria-label="{{ $testimonialRating }} out of 5 stars">@for ($i = 1; $i <= 5; $i++)<li><i class="bi {{ $i <= $testimonialRating ? 'bi-circle-fill' : 'bi-circle-half' }}" aria-hidden="true"></i></li>@endfor</ul>
+                            @endif
                             <p>{{ $testimonial->content }}</p>
                             <footer>
                                 <img src="{{ s3_asset($theme04AuthorImages[$loop->index % count($theme04AuthorImages)]) }}" alt="" width="96" height="96" loading="lazy">

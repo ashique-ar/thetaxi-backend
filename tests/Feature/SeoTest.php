@@ -8,9 +8,22 @@ use Illuminate\Support\Facades\Http;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    // Ensure database seeded for known content like 'corporate-transfers'
-    Artisan::call('db:seed', ['--class' => 'CorporateTransferInquirySeeder']);
-    Artisan::call('db:seed', ['--class' => 'WebsiteContentSeeder']);
+    \App\Models\Currency::create([
+        'code' => 'USD',
+        'name' => 'US Dollar',
+        'symbol' => '$',
+        'exrate' => '1',
+        'decimal_places' => 2,
+    ]);
+
+    \App\Models\InquiryServicePage::withoutEvents(fn () => \App\Models\InquiryServicePage::create([
+        'name' => 'Corporate Transfers',
+        'slug' => 'corporate-transfers',
+        'code' => 'corporate-transfers',
+        'status' => 'published',
+        'is_active' => true,
+        'seo_description' => 'Professional corporate transport solutions with tailored business services',
+    ]));
 });
 
 it('renders meta tags and JSON-LD on inquiry service page', function () {
@@ -26,6 +39,89 @@ it('renders meta tags and JSON-LD on inquiry service page', function () {
 
     // Check JSON-LD
     $response->assertSee('application/ld+json', false);
+});
+
+it('keeps testimonial ratings optional without a default', function () {
+    $ratingColumn = collect(\Illuminate\Support\Facades\Schema::getColumns('testimonials'))
+        ->firstWhere('name', 'rating');
+
+    expect($ratingColumn)->not->toBeNull()
+        ->and($ratingColumn['nullable'])->toBeTrue()
+        ->and($ratingColumn['default'])->toBeNull();
+});
+
+it('does not show testimonial stars for missing or invalid ratings', function () {
+    $testimonial = new \App\Models\Website\Testimonial(['rating' => null]);
+    expect($testimonial->rating_stars)->toBe([]);
+
+    $testimonial->rating = 0;
+    expect($testimonial->rating_stars)->toBe([]);
+
+    $testimonial->rating = 6;
+    expect($testimonial->rating_stars)->toBe([]);
+
+    $testimonial->rating = 3;
+    expect($testimonial->rating_stars)->toBe(['filled', 'filled', 'filled', 'empty', 'empty']);
+});
+
+it('demotes embedded CMS h1 headings only in the public article body', function () {
+    $content = new \App\Models\Website\CmsContent([
+        'body' => '<H1 class="article-heading">Section heading</H1><p>Article copy.</p>',
+    ]);
+
+    expect($content->renderable_body)->toContain('<H1 class="article-heading">Section heading</H1>')
+        ->and($content->public_renderable_body)->toContain('<h2 class="article-heading">Section heading</h2>')
+        ->and($content->public_renderable_body)->not->toContain('<H1');
+});
+
+it('uses the configured site country instead of a fixed country in quotation forms', function () {
+    foreach ([
+        resource_path('views/search.blade.php'),
+        resource_path('views/rate-chart.blade.php'),
+        resource_path('views/cms/show.blade.php'),
+    ] as $templatePath) {
+        $template = file_get_contents($templatePath);
+
+        expect($template)->toContain('$settings[\'default_country_code\']')
+            ->and($template)->toContain('$defaultPhoneCountryCode')
+            ->and($template)->not->toContain("=== 'lk'");
+    }
+
+    $inquiryFormTemplate = file_get_contents(resource_path('views/inquiry/partials/form.blade.php'));
+    expect($inquiryFormTemplate)->toContain('$settings[\'default_country_code\']')
+        ->and($inquiryFormTemplate)->toContain('$formSettings[\'phone_initial_country\']')
+        ->and($inquiryFormTemplate)->not->toContain("?? 'lk'")
+        ->and($inquiryFormTemplate)->not->toContain("['lk', 'us', 'gb', 'au']");
+});
+
+it('keeps filtered CMS listings out of search and gives paginated listings their own canonical', function () {
+    $contentType = \App\Models\Website\CmsContentType::create([
+        'title' => 'SEO Test Archive',
+        'slug' => 'seo-test-archive',
+        'description' => 'A generic archive used by the SEO feature test.',
+        'is_active' => true,
+    ]);
+    \App\Models\Website\CmsContent::withoutEvents(fn () => \App\Models\Website\CmsContent::create([
+        'cms_content_type_id' => $contentType->id,
+        'title' => 'Verified Airport Transfers',
+        'slug' => 'verified-airport-transfers',
+        'body' => 'Test content for descriptive links.',
+        'status' => 'published',
+        'is_active' => true,
+        'published_at' => now()->subDay(),
+    ]));
+
+    $filtered = get(route('cms.index', $contentType->slug) . '?sort=oldest');
+    $filtered->assertStatus(200)
+        ->assertSee('<meta name="robots" content="noindex, follow">', false)
+        ->assertSee('<link rel="canonical" href="' . route('cms.index', $contentType->slug) . '">', false)
+        ->assertSee('<h2 class="card-title">', false)
+        ->assertSee('Read more: Verified Airport Transfers');
+
+    $pageTwo = get(route('cms.index', $contentType->slug) . '?page=2');
+    $pageTwo->assertStatus(200)
+        ->assertDontSee('<meta name="robots" content="noindex, follow">', false)
+        ->assertSee('<link rel="canonical" href="' . route('cms.index', $contentType->slug) . '?page=2">', false);
 });
 
 it('serves sitemap.xml and contains key urls', function () {

@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 class CorporateStaffTransportService
 {
+    public function __construct(private WebsiteSettingsService $websiteSettings) {}
+
     public function programs(string $corporateId, array $filters = []): LengthAwarePaginator
     {
         return CorporateTransportProgram::where('corporate_id', $corporateId)
@@ -628,7 +630,12 @@ class CorporateStaffTransportService
 
     public function journeyTimes(CorporateTransportProgram $program, CorporateTransportShift $shift, string $date): array
     {
-        $timezone = $program->timezone ?: 'Asia/Colombo';
+        $timezone = $program->timezone;
+        if (!$timezone) {
+            $timezone = $this->websiteSettings->get('site_timezone', config('app.timezone', 'UTC'));
+        }
+        $timezone = trim((string) ($timezone ?: config('app.timezone', 'UTC')));
+        $timezone = $timezone !== '' ? $timezone : 'UTC';
         $from = Carbon::parse($date . ' ' . $shift->pickup_time, $timezone);
         $to = $shift->dropoff_time ? Carbon::parse($date . ' ' . $shift->dropoff_time, $timezone) : $from->copy()->addHour();
         if ($to->lte($from)) $to->addDay();

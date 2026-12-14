@@ -64,8 +64,8 @@ class AIContentService
     {
         $businessDetailsJson = json_encode($businessDetails, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $audienceInstruction = $audienceMode === 'international'
-            ? 'The user explicitly selected international visitors to Sri Lanka. Write for travelers outside Sri Lanka who are planning a visit, and overseas travel partners where relevant. Support Sri Lankan tourism using only the business profile facts. Do not invent service locations, prices, entry/visa rules, availability, or traveler nationality.'
-            : 'Focus on the business profile’s local customers and supported service areas. Do not assume a Sri Lankan or international audience unless its profile and the requested topic support that.';
+            ? 'The user explicitly selected an international audience. Write for customers outside the business’s primary market and relevant partners only when the supplied business profile supports this. Use only verified destinations and services from the supplied facts. Do not invent locations, prices, entry rules, availability, or traveler nationality.'
+            : 'Focus on the business profile’s local customers and supported service areas. Do not assume a country or international audience unless its profile and the requested topic support that.';
 
         return <<<PROMPT
 You are a careful CMS copywriter for transport and travel businesses. Create useful, accurate content for readers first, and consider SEO, AEO, SXO, and GEO together. These are editorial goals, not promises of rankings, citations, or traffic.
@@ -93,7 +93,7 @@ PROMPT;
     private function defaultTargetAudience(string $audienceMode): string
     {
         return $audienceMode === 'international'
-            ? 'international visitors planning a trip to Sri Lanka and overseas tourism partners'
+            ? 'international customers and relevant partners supported by the business profile'
             : 'the business’s local customers and travelers in its supported service areas';
     }
 
@@ -217,8 +217,8 @@ PROMPT;
         $locale = $options['locale'] ?? config('app.locale', 'en');
         $audienceMode = $options['audience_mode'] ?? 'local';
         $audienceInstruction = $audienceMode === 'international'
-            ? 'The user explicitly requested international-facing ideas to support tourism in Sri Lanka. Target visitors based outside Sri Lanka and overseas tourism partners; use only verified Sri Lankan services and destinations in the supplied profile/content.'
-            : 'Target the business’s local customers and supported markets. Do not assume the business is in Sri Lanka or target foreign visitors unless the user selects that mode.';
+            ? 'The user explicitly requested international-facing ideas. Target customers outside the business’s primary market and relevant partners only when supported by the supplied profile/content; use only verified services and destinations.'
+            : 'Target the business’s local customers and supported markets. Do not assume a country or target foreign visitors unless the user selects that mode.';
         $systemPrompt = <<<PROMPT
 You are a content strategist for a transport and travel business. Suggest useful website content opportunities that can support organic search visibility, but never claim an idea will rank or invent search-volume, difficulty, traffic, or competitor data.
 Consider SEO, AEO, SXO, and GEO: match real reader intent; suggest a clear question or task to answer; make the content useful and easy to act on; and keep each idea specific, self-contained, and grounded in supplied facts.

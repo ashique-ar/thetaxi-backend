@@ -854,7 +854,7 @@
 
                 @if ($vehicleGroups->isEmpty())
                     <div class="fleet-filter-empty is-visible">
-                        <h3>No vehicles are currently listed in the fleet</h3>
+                        <h2 class="h3">No vehicles are currently listed in the fleet</h2>
                         <p>Check back soon or search directly from our booking form.</p>
                     </div>
                 @else
@@ -908,7 +908,7 @@
 
                                 <div class="t4-showroom-card__body">
                                     <div>
-                                        <h3 class="t4-showroom-card__title">{{ $group->name }}</h3>
+                                        <h2 class="t4-showroom-card__title">{{ $group->name }}</h2>
                                         @if ($group->make?->name || $group->model?->name || $group->class?->name)
                                             <p class="fleet-card__subtitle">{{ collect([$group->make?->name, $group->model?->name, $group->class?->name])->filter()->implode(' · ') }}</p>
                                         @endif
@@ -945,7 +945,7 @@
                     </div>
 
                     <div class="fleet-filter-empty" data-fleet-empty>
-                        <h3>No matching vehicles found</h3>
+                        <h2 class="h3">No matching vehicles found</h2>
                         <p class="mb-3">Try clearing your search or switching category and seat filters.</p>
                         <button type="button" class="fleet-filter-btn is-active" data-fleet-reset>Reset Filters</button>
                     </div>

@@ -37,9 +37,9 @@
                         @if ($theme04Provider && filled($theme04ProviderName) && $theme04ReviewRating !== null)
                         <div class="t4-proof__review">
                             @if (filled($theme04ReviewUrl))
-                                <a href="{{ $theme04ReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $theme04ProviderName }} rating {{ $theme04ReviewRating }} out of 5">
+                                <a href="{{ $theme04ReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $theme04ReviewRating }} {{ $theme04ProviderName }} Reviews">
                             @else
-                                <div role="group" aria-label="{{ $theme04ProviderName }} rating {{ $theme04ReviewRating }} out of 5">
+                                <div role="group" aria-label="{{ $theme04ReviewRating }} {{ $theme04ProviderName }} Reviews">
                             @endif
                                 <strong>{{ $theme04ReviewRating }}</strong>
                                 <span class="t4-proof__review-details">

@@ -3,7 +3,7 @@
     $currencyChoices = getAvailableCurrencies();
 @endphp
 <details class="header-currency">
-    <summary aria-label="Change currency, currently {{ $selectedCurrencyCode }}">
+    <summary>
         <i class="bi bi-globe2" aria-hidden="true"></i>
         <span class="header-currency__selection">
             <span class="header-currency__label">Currency</span>

@@ -12,6 +12,8 @@
 
 @php
     $quotationCountries = $countries ?? \App\Models\Country::orderBy('name')->get(['id', 'name', 'code', 'callcode']);
+    $defaultPhoneCountryCode = strtolower(trim((string) ($settings['default_country_code'] ?? '')));
+    $defaultPhoneCountryCode = preg_match('/^[a-z]{2}$/', $defaultPhoneCountryCode) ? $defaultPhoneCountryCode : '';
 @endphp
 
 @section('content')
@@ -418,7 +420,7 @@
                                     <option value="">Select Country</option>
                                     @foreach ($quotationCountries as $country)
                                         <option value="{{ strtolower($country->code ?? '') }}"
-                                            {{ strtolower($country->code ?? '') === 'lk' ? 'selected' : '' }}>
+                                            {{ $defaultPhoneCountryCode !== '' && strtolower($country->code ?? '') === $defaultPhoneCountryCode ? 'selected' : '' }}>
                                             {{ $country->name }}
                                             @if ($country->callcode)
                                                 (+{{ $country->callcode }})

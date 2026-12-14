@@ -8,20 +8,20 @@
         'package_id' => $section['package_id'] ?? null,
     ])) . '#home-booking';
     $style = in_array($section['style'] ?? null, ['light', 'dark'], true) ? $section['style'] : 'dark';
+    $siteName = trim((string) ($settings['site_name'] ?? $settings['brand_name'] ?? ''));
+    $serviceLabel = \Illuminate\Support\Str::headline((string) ($section['service_type'] ?? '')) ?: 'Vehicle service';
+    $durationDays = max(1, (int) ($section['duration_days'] ?? 1));
+    $durationLabel = $durationDays === 1 ? '1 day' : $durationDays . ' days';
     $categoryLabel = static function ($category): string {
         return match (strtolower((string) $category)) {
             'compact', 'mini', 'hatchback' => 'Budget & Mini',
             'sedan' => 'Executive Sedan',
             'suv' => 'SUV & 4WD',
-            'van', 'vans', 'luxury' => 'Vans & Accessible',
+            'van', 'vans' => 'Vans',
+            'luxury' => 'Luxury',
             default => (string) $category,
         };
     };
-    $routeOptions = [
-        'cmb_colombo' => 'CMB → Colombo',
-        'cmb_kandy' => 'CMB → Kandy',
-        'full_day' => 'Full-Day Hire',
-    ];
     $phone = trim((string) ($settings['company_phone'] ?? $settings['footer_whatsapp_number'] ?? ''));
     $phoneHref = preg_replace('/[^0-9+]/', '', $phone);
 @endphp
@@ -38,12 +38,11 @@
     data-checkout-url="{{ route('checkout') }}"
     data-csrf-token="{{ csrf_token() }}"
     data-active-category=""
-    data-active-route="cmb_colombo"
 >
     <div class="container t1-fleet__panel">
         <header class="t1-fleet__header">
             <div class="t1-fleet__intro">
-                <span class="t1-fleet__eyebrow"><i aria-hidden="true"></i>TheTaxi.lk · Instant Cab &amp; Transfer Fleet</span>
+                <span class="t1-fleet__eyebrow"><i aria-hidden="true"></i>{{ $siteName !== '' ? $siteName : 'Vehicle fleet' }}</span>
                 <h2 id="home-vehicle-title-{{ $sectionIndex }}">{{ $section['title'] ?: 'Pick your cab. Lock your fare.' }}</h2>
                 @if ($section['description'])
                     <p>{{ $section['description'] }}</p>
@@ -51,10 +50,9 @@
                     <p>Compare available vehicles and starting prices for your selected service.</p>
                 @endif
             </div>
-            <div class="t1-fleet__routes" role="group" aria-label="Trip type preview">
-                @foreach ($routeOptions as $routeKey => $routeLabel)
-                    <button type="button" data-fleet-route="{{ $routeKey }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" class="{{ $loop->first ? 'is-active' : '' }}">{{ $routeLabel }}</button>
-                @endforeach
+            <div class="t1-fleet__routes" aria-label="Configured service and duration">
+                <span>{{ $serviceLabel }}</span>
+                <span>{{ $durationLabel }}</span>
             </div>
         </header>
 
@@ -147,7 +145,7 @@
                             @if ($firstSpecs->count() > 1)<small data-fleet-spot-specs>{{ $firstSpecs->slice(1)->implode(' · ') }}</small>@else<small data-fleet-spot-specs></small>@endif
                         </div>
                         <div>
-                            <span class="t1-fleet__summary-label" data-fleet-spot-route>CMB → Colombo</span>
+                            <span class="t1-fleet__summary-label">{{ $serviceLabel }}</span>
                             <strong data-fleet-spot-price>{{ $firstAmount > 0 ? getCurrencySymbol() . ' ' . number_format(convertPrice($firstAmount), 0) : 'Request a quote' }}</strong>
                             <small>Indicative service rate</small>
                         </div>
@@ -155,7 +153,7 @@
                     <p class="t1-fleet__pricing-note">The selected trip option is a preview. Confirm pickup, destination, and final fare in booking.</p>
                     <a class="t1-fleet__book" href="{{ route('checkout') }}" data-fleet-book data-vehicle-group-id="{{ $firstVehicle['id'] ?? '' }}">Book This Ride Now <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
                     @if ($phone !== '')
-                        <a class="t1-fleet__dispatch" href="tel:{{ $phoneHref }}">24/7 Dispatch: <strong>{{ $phone }}</strong></a>
+                        <a class="t1-fleet__dispatch" href="tel:{{ $phoneHref }}">Call: <strong>{{ $phone }}</strong></a>
                     @endif
                 </div>
             </aside>

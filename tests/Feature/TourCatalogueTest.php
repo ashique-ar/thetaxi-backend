@@ -13,6 +13,7 @@ use App\Services\CurrencyService;
 use App\Services\Tours\TourRoutePlanner;
 use App\Services\WebsiteSettingsService;
 use App\Services\AIContentService;
+use App\Services\TurnstileVerification;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -116,6 +117,38 @@ class TourCatalogueTest extends TestCase
             $table->timestamps();
             $table->softDeletes();
         });
+        Schema::create('website_settings', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type')->nullable();
+            $table->text('value')->nullable();
+            $table->uuid('created_user_id')->nullable();
+            $table->uuid('updated_user_id')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('currencies', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('code', 3)->unique();
+            $table->string('name');
+            $table->string('symbol')->nullable();
+            $table->string('exrate')->nullable();
+            $table->unsignedTinyInteger('decimal_places')->default(2);
+            $table->uuid('country_id')->nullable();
+            $table->uuid('created_user_id')->nullable();
+            $table->uuid('updated_user_id')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('faq_categories', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->text('description')->nullable();
+            $table->integer('sort_order')->default(0);
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+            $table->softDeletes();
+        });
         Schema::create('companies', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
@@ -126,6 +159,7 @@ class TourCatalogueTest extends TestCase
             $table->softDeletes();
         });
         $this->migration()->up();
+        (require database_path('migrations/2026_11_28_000001_add_is_selectable_to_tour_activities.php'))->up();
         (require database_path('migrations/2026_11_02_000007_add_tour_templates_to_service_packages.php'))->up();
         (require database_path('migrations/2026_11_02_000008_version_tour_package_templates.php'))->up();
         Schema::create('migrations', function (Blueprint $table): void {
@@ -155,6 +189,10 @@ class TourCatalogueTest extends TestCase
         DB::table('business_settings')->insert([
             ['id' => 'tours-enabled', 'type' => 'tours_enabled', 'value' => 'true'],
             ['id' => 'tour-service', 'type' => 'tour_service_type_id', 'value' => 'c2c58e96-7a3d-4974-81b8-2f6fef280947'],
+        ]);
+        DB::table('currencies')->insert([
+            'id' => '7f0844b8-9953-46a0-a640-9be1c0afab19', 'code' => 'LKR', 'name' => 'Test currency',
+            'symbol' => 'LKR', 'exrate' => '1', 'decimal_places' => 2,
         ]);
     }
 
@@ -193,7 +231,10 @@ class TourCatalogueTest extends TestCase
             'google_place' => ['type' => 'location', 'label' => 'Arbitrary location'],
         ]])]);
 
-        $response = (new TourCatalogueController)->publishedServices()->getData(true);
+        $response = (new TourCatalogueController)->publishedServices(
+            Request::create('/api/public/tours/services', 'GET'),
+            $this->createMock(\App\Services\Tours\TourItineraryQuoteService::class)
+        )->getData(true);
 
         self::assertCount(1, $response['data']['services']);
         self::assertArrayHasKey('description', $response['data']['services'][0]);
@@ -204,7 +245,11 @@ class TourCatalogueTest extends TestCase
         self::assertFalse($response['data']['services'][0]['ai_itinerary_helper_enabled']);
         self::assertTrue($response['data']['services'][0]['round_trip_required']);
         self::assertSame('pickup_note', $response['data']['services'][0]['form_fields'][0]['name']);
-        self::assertCount(1, $response['data']['services'][0]['form_fields']);
+        self::assertCount(3, $response['data']['services'][0]['form_fields']);
+        self::assertSame(
+            ['pickup_note', 'contact_whatsapp', 'special_requests'],
+            array_column($response['data']['services'][0]['form_fields'], 'name')
+        );
         self::assertArrayNotHasKey('tour_booking_enabled', $response['data']['services'][0]);
         $this->getJson('/api/public/tours/catalogue?service_type_id=50f31c02-93e5-4fb7-bb5a-a70a53b88f44')
             ->assertOk()->assertJsonCount(0, 'data.destinations');
@@ -214,7 +259,10 @@ class TourCatalogueTest extends TestCase
         $enabledSettings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
         $enabledSettings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail($serviceId));
         app()->instance(WebsiteSettingsService::class, $enabledSettings);
-        $enabled = (new TourCatalogueController)->publishedServices()->getData(true);
+        $enabled = (new TourCatalogueController)->publishedServices(
+            Request::create('/api/public/tours/services', 'GET'),
+            $this->createMock(\App\Services\Tours\TourItineraryQuoteService::class)
+        )->getData(true);
         self::assertTrue($enabled['data']['services'][0]['ai_itinerary_helper_enabled']);
         self::assertFalse($enabled['data']['services'][0]['round_trip_required']);
     }
@@ -234,9 +282,10 @@ class TourCatalogueTest extends TestCase
 
     public function test_public_tour_planner_is_a_laravel_blade_page(): void
     {
-        $view = app(WebsiteTourController::class)->index();
+        $view = app(WebsiteTourController::class)->index(app(CurrencyService::class));
 
         self::assertSame('tours.index', $view->name());
+        self::assertSame('Plan a Private Tour | Build Your Itinerary', $view->getData()['tourPageTitle']);
         $routes = collect(app('router')->getRoutes()->getRoutes());
         self::assertTrue($routes->contains(
             fn ($route) => $route->uri() === 'tours' && $route->getName() === 'tours.index'
@@ -247,11 +296,58 @@ class TourCatalogueTest extends TestCase
             'tours.drafts.quote',
             'tours.drafts.accept',
             'tours.drafts.booking',
-            'tours.drafts.request-review',
+            'tours.drafts.request-quotation',
             'tours.confirmation',
         ] as $routeName) {
             self::assertTrue($routes->contains(fn ($route) => $route->getName() === $routeName), "Missing Tour website route {$routeName}.");
         }
+    }
+
+    public function test_tour_planner_uses_neutral_location_copy_and_the_site_timezone_fallback(): void
+    {
+        $blade = file_get_contents(resource_path('views/tours/index.blade.php'));
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('get')
+            ->with('site_timezone', config('app.timezone', 'UTC'))
+            ->twice()
+            ->andReturn('Europe/London');
+        app()->instance(WebsiteSettingsService::class, $settings);
+
+        $siteTimezone = new \ReflectionMethod(WebsiteTourController::class, 'siteTimezone');
+        $defaultTimezone = $siteTimezone->invoke(null);
+        $normalize = new \ReflectionMethod(WebsiteTourController::class, 'normalizeTourDayTimezones');
+        $days = $normalize->invoke(null, [['timezone' => '']]);
+
+        self::assertSame('Europe/London', $defaultTimezone);
+        self::assertSame($defaultTimezone, $days[0]['timezone']);
+        self::assertStringNotContainsString('Sri Lanka', $blade);
+        self::assertStringNotContainsString('Colombo', $blade);
+        self::assertStringContainsString("get('site_timezone'", file_get_contents(app_path('Http/Controllers/Website/TourController.php')));
+    }
+
+    public function test_tour_page_market_name_comes_from_one_configured_published_destination_country(): void
+    {
+        $serviceTypeId = '7f0844b8-9953-46a0-a640-9be1c0afab15';
+        DB::table('service_types')->insert(['id' => $serviceTypeId, 'name' => 'Configured Tour Service']);
+        DB::table('predefined_locations')->insert([
+            ['id' => '7f0844b8-9953-46a0-a640-9be1c0afab12', 'name' => 'Configured City', 'code' => 'configured-city', 'type' => 'tour', 'country' => 'Exampleland', 'latitude' => 1, 'longitude' => 1],
+            ['id' => '7f0844b8-9953-46a0-a640-9be1c0afab13', 'name' => 'Other City', 'code' => 'other-city', 'type' => 'tour', 'country' => 'Otherland', 'latitude' => 2, 'longitude' => 2],
+        ]);
+        DB::table('tour_destinations')->insert([
+            ['id' => '7f0844b8-9953-46a0-a640-9be1c0afab14', 'service_type_id' => $serviceTypeId, 'predefined_location_id' => '7f0844b8-9953-46a0-a640-9be1c0afab12', 'code' => 'configured-city', 'name' => 'Configured City', 'is_published' => true],
+            ['id' => '7f0844b8-9953-46a0-a640-9be1c0afab16', 'service_type_id' => $serviceTypeId, 'predefined_location_id' => '7f0844b8-9953-46a0-a640-9be1c0afab13', 'code' => 'other-city', 'name' => 'Other City', 'is_published' => false],
+        ]);
+
+        $countryName = new \ReflectionMethod(WebsiteTourController::class, 'tourCountryName');
+
+        self::assertSame('Exampleland', $countryName->invoke(null, $serviceTypeId));
+        self::assertNull($countryName->invoke(null, '7f0844b8-9953-46a0-a640-9be1c0afab17'));
+        DB::table('tour_destinations')->insert([
+            'id' => '7f0844b8-9953-46a0-a640-9be1c0afab18', 'service_type_id' => $serviceTypeId,
+            'predefined_location_id' => '7f0844b8-9953-46a0-a640-9be1c0afab13', 'code' => 'otherland-city',
+            'name' => 'Otherland City', 'is_published' => true,
+        ]);
+        self::assertNull($countryName->invoke(null, $serviceTypeId));
     }
 
     public function test_package_template_allows_activity_access_point_without_parent_stop_and_rejects_unpublished_destinations(): void
@@ -358,8 +454,8 @@ class TourCatalogueTest extends TestCase
         self::assertSame($destination['id'], $catalogue['data']['destinations'][0]['id']);
         self::assertSame(90, $catalogue['data']['destinations'][0]['activities'][0]['visit_duration_minutes']);
         self::assertArrayNotHasKey('google_place_id', $catalogue['data']['destinations'][0]['activities'][0]['location']);
-        self::assertArrayNotHasKey('latitude', $catalogue['data']['destinations'][0]['activities'][0]['location']);
-        self::assertArrayNotHasKey('longitude', $catalogue['data']['destinations'][0]['activities'][0]['location']);
+        self::assertNull($catalogue['data']['destinations'][0]['activities'][0]['location']['latitude']);
+        self::assertNull($catalogue['data']['destinations'][0]['activities'][0]['location']['longitude']);
         self::assertStringContainsString('Tickets, entry fees and activity reservations are not included', $catalogue['activity_visit_note']);
         self::assertArrayNotHasKey('ticket_price', $activity);
     }
@@ -422,6 +518,10 @@ class TourCatalogueTest extends TestCase
 
     public function test_public_ai_suggestion_uses_only_the_published_tour_catalogue(): void
     {
+        $turnstile = \Mockery::mock(TurnstileVerification::class);
+        $turnstile->shouldReceive('accepts')->once()->andReturn(true);
+        app()->instance(TurnstileVerification::class, $turnstile);
+
         $controller = new TourCatalogueController;
         $location = $controller->storeLocation(Request::create('/tours/locations', 'POST', [
             'name' => 'Kandy', 'code' => 'ai-flow-kandy', 'google_place_id' => 'google-ai-flow-kandy',
@@ -434,12 +534,13 @@ class TourCatalogueTest extends TestCase
         $activity = $controller->storeActivity(Request::create('/tours/activities', 'POST', [
             'tour_destination_id' => $destination['id'], 'predefined_location_id' => $location['id'],
             'code' => 'ai-flow-garden', 'name' => 'Garden visit', 'visit_duration_minutes' => 60,
-            'is_published' => true,
+            'is_published' => true, 'is_selectable' => true,
         ]))->getData(true)['data'];
 
         $settings = \Mockery::mock(WebsiteSettingsService::class);
         $settings->shouldReceive('get')->with('tour_ai_itinerary_enabled', true)->andReturn(true);
         $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(true);
+        $settings->shouldReceive('get')->with('site_timezone', config('app.timezone', 'UTC'))->andReturn('Europe/London');
         $settings->shouldReceive('getTourService')->with(true)->andReturn(ServiceType::findOrFail('c2c58e96-7a3d-4974-81b8-2f6fef280947'));
         app()->instance(WebsiteSettingsService::class, $settings);
         $requestedDate = today()->addDays(2)->toDateString();
@@ -451,6 +552,8 @@ class TourCatalogueTest extends TestCase
                 && $trip['interests'] === 'gardens'
                 && $trip['request'] === ''
                 && $trip['start_time'] === '09:00'
+                && $trip['timezone'] === 'Europe/London'
+                && $trip['today'] === today('Europe/London')->toDateString()
                 && $trip['round_trip'] === true),
             \Mockery::on(fn(array $catalogue): bool => count($catalogue) === 1 && $catalogue[0]['id'] === $destination['id'] && !array_key_exists('latitude', $catalogue[0]))
         )->andReturn([
@@ -470,7 +573,7 @@ class TourCatalogueTest extends TestCase
         ]);
         $result = $controller->suggestPublicItinerary($request, $ai)->getData(true);
 
-        self::assertTrue($result['success']);
+        self::assertTrue($result['success'], json_encode($result));
         self::assertSame([
             ['kind' => 'activity', 'catalogue_id' => $activity['id']],
         ], $result['data']['days'][0]['stops']);
@@ -544,7 +647,8 @@ class TourCatalogueTest extends TestCase
         ]))->getData(true)['data'];
         $activity = $controller->storeActivity(Request::create('/tours/activities', 'POST', [
             'tour_destination_id' => $destination['id'], 'predefined_location_id' => $activityLocation['id'],
-            'code' => 'route-garden', 'name' => 'Garden visit', 'visit_duration_minutes' => 75, 'is_published' => true,
+            'code' => 'route-garden', 'name' => 'Garden visit', 'visit_duration_minutes' => 75,
+            'is_published' => true, 'is_selectable' => true,
         ]))->getData(true)['data'];
 
         $classId = 'ad150b30-e73c-43c8-8b46-884c5297caf9';

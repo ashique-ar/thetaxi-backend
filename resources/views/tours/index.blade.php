@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Private Sri Lanka Tours | Plan Your Tour')
+@section('title', $tourPageTitle)
 
 @push('meta')
     @include('partials.seo', [
-        'pageTitle' => 'Plan a Private Sri Lanka Tour',
-        'metaDescription' => 'Create a private Sri Lanka tour itinerary. Choose your travel dates, destinations, activities and vehicle, then review direct pricing or book your tour.',
+        'pageTitle' => $tourMetaTitle,
+        'metaDescription' => $tourMetaDescription,
         'canonicalUrl' => route('tours.index'),
         'faqItems' => $tourFaqs,
     ])
@@ -426,7 +426,6 @@
         .tour-category-chip { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; white-space: nowrap; flex-shrink: 0; min-height: 34px; padding: 0.25rem 0.6rem; line-height: 1.2; font-size: 0.78rem; font-weight: 600; }
         .tour-category-chip.active { background: #14213d; border-color: #14213d; color: #fff; }
         .tour-highlight-category { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tour-primary); }
-        .tour-season-hint { font-size: 0.62rem; font-weight: 600; color: var(--tour-muted); }
         .tour-card-day-status .tour-stop-chip,
         .tour-other-day-badge { display: inline-block; border: 0; border-radius: 0; padding: 0; background: transparent; font-size: 0.65rem; font-weight: 700; }
         .tour-card-day-status .tour-stop-chip { color: #155f4b; }
@@ -907,7 +906,7 @@
                         <div class="tour-ai-prompt-row">
                             <i class="bi bi-stars" aria-hidden="true"></i>
                             <textarea id="tour-prompt" class="form-control" rows="1" maxlength="2000"
-                                placeholder="Or describe your trip in plain words (e.g. 5 days from Colombo, safari &amp; quiet beaches)"></textarea>
+                                placeholder="Or describe your trip in plain words (e.g. 5 days with wildlife and quiet beaches)"></textarea>
                             <button id="tour-ai-suggest" class="btn tour-btn-primary" type="button"><span id="tour-ai-button-label">Plan My Trip</span></button>
                         </div>
                         @if (config('services.turnstile.enabled'))
@@ -1274,6 +1273,7 @@
             if (Number.isInteger(requestedTourAdults) && requestedTourAdults >= 1 && requestedTourAdults <= 100) document.getElementById('tour-adults').value = requestedTourAdults;
             const whatsappSupportNumber = @json($supportWhatsapp);
             const tourCurrencyFractionDigits = @json($currencyFractionDigits);
+            const defaultTimezone = @json($defaultTimezone);
             const formatTourMoney = (amount, currency) => Number(amount).toLocaleString(undefined, { minimumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2, maximumFractionDigits: tourCurrencyFractionDigits[String(currency || 'LKR').toUpperCase()] ?? 2 });
             const formatTourDuration = days => {
                 const count = Math.max(1, Number(days) || 1);
@@ -2803,18 +2803,11 @@
                 const destinations = data.destinations || [];
                 startSelect.innerHTML += destinations.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
                 if (destinations.some(item => item.id === previousStart)) startSelect.value = previousStart;
-                else {
-                    const colombo = destinations.find(item => String(item.code || '').toLowerCase() === 'colombo'
-                        || String(item.name || '').trim().toLowerCase() === 'colombo');
-                    if (colombo) startSelect.value = colombo.id;
-                }
                 lastTourStart = startSelect.value;
                 destinationList.innerHTML = destinations.map((item, index) => {
                     const searchBlob = [item.name, item.category, item.description, item.location?.city, ...(item.activities || []).map(a => a.name)].filter(Boolean).join(' ').toLowerCase();
-                    const cat = (item.category || '').toLowerCase();
-                    const seasonHint = cat.includes('east') ? 'Best May–Sep' : cat.includes('south') || cat.includes('west') ? 'Best Dec–Apr' : '';
                     return `<div class="col-xl-4 col-md-6 tour-highlight-item" data-category="${escapeHtml(item.category || 'Other')}" data-search-text="${escapeHtml(searchBlob)}"><div class="tour-option d-flex flex-column">
-                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span>${seasonHint ? `<span class="tour-season-hint">${seasonHint}</span>` : ''}</div><span class="tour-card-day-status"></span></div>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1"><div class="d-flex flex-wrap align-items-center gap-2"><span class="tour-highlight-category">${escapeHtml(item.category || 'Explore')}</span></div><span class="tour-card-day-status"></span></div>
                         <label class="form-check-label d-flex gap-2 align-items-start" style="cursor: pointer;"><input class="form-check-input mt-1 tour-destination" type="checkbox" value="${escapeHtml(item.id)}" id="tour-destination-${index}" ${previousDestinations.has(item.id) ? 'checked' : ''}><span><strong>Visit ${escapeHtml(item.name)}</strong><br><span class="small tour-muted tour-place-desc">${escapeHtml(item.description || item.location?.city || item.location?.address || '')}</span></span></label>
                         <select class="tour-place-day no-nice" id="tour-place-day-${index}" required disabled hidden><option value="">Choose a day</option>${Array.from({ length: Number(document.getElementById('tour-days').value) || 1 }, (_, day) => `<option value="${day + 1}" ${Number(previousDays.get(String(index))) === day + 1 ? 'selected' : ''}>Day ${day + 1}</option>`).join('')}</select>
                         ${(item.activities || []).length ? `<div class="border-top mt-1 pt-1 tour-destination-activities"><p class="small fw-bold text-uppercase tour-muted mb-0" style="letter-spacing: 0.04em; font-size: 0.68rem;">Activities at this place</p>${item.activities.map(activity => renderTourActivity(activity, index, item.id, previousActivities.has(activity.id), previousDays.get(String(index)))).join('')}</div>` : ''}
@@ -2914,7 +2907,7 @@
                         const preset = templateStop(stop.kind, stop.id);
                         stops.push({ kind: stop.kind, catalogue_id: stop.id, is_locked: !!preset.is_locked, arrival_time: tourArrivalTime(preset.arrival_time) });
                     });
-                    return { day_number: day, timezone: templateDay?.timezone || startEndpoint.destination?.timezone || 'Asia/Colombo', start_time: templateDay?.start_time || document.getElementById('tour-time').value, ...endpointRequestFields(startEndpoint, 'start'), ...endpointRequestFields(endEndpoint, 'end'), overnight_destination_id: day < count ? endEndpoint.id : null, is_locked: !!templateDay?.is_locked, stops };
+                    return { day_number: day, timezone: templateDay?.timezone || startEndpoint.destination?.timezone || defaultTimezone, start_time: templateDay?.start_time || document.getElementById('tour-time').value, ...endpointRequestFields(startEndpoint, 'start'), ...endpointRequestFields(endEndpoint, 'end'), overnight_destination_id: day < count ? endEndpoint.id : null, is_locked: !!templateDay?.is_locked, stops };
                 });
             }
             function renderRoute(data) {

@@ -116,6 +116,19 @@ class CmsContent extends BaseModel
         return self::normalizeBodyHtml($this->body);
     }
 
+    /**
+     * Return article HTML with embedded headings below the page title.
+     */
+    public function getPublicRenderableBodyAttribute(): ?string
+    {
+        $body = $this->renderable_body;
+        if (!is_string($body) || $body === '') {
+            return $body;
+        }
+
+        return preg_replace('/(<\/?)(h1)(?=[\s>])/i', '$1h2', $body) ?? $body;
+    }
+
     private static function containsEncodedHtmlTag(string $value): bool
     {
         return (bool) preg_match('/&lt;\/?[a-z][a-z0-9-]*(?:\s.*?)?&gt;/i', $value);

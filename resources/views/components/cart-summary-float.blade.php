@@ -89,7 +89,7 @@
         flex-shrink: 0;
     }
 
-    .cart-summary-float .cart-float-header h6 {
+    .cart-summary-float .cart-float-header h2 {
         margin: 0;
         font-size: 15px;
         font-weight: 700;
@@ -456,7 +456,7 @@
                 <span class="cart-float-icon-badge" aria-hidden="true">
                     <i class="bi bi-cart-fill"></i>
                 </span>
-                <h6>Cart</h6>
+                <h2>Cart</h2>
             </div>
             <div class="cart-float-actions">
                 <button type="button" id="clearCartFloat">

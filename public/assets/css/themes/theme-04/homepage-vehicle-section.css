@@ -41,7 +41,7 @@ body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__price{displa
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__price[hidden]{display:none}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__price span{color:#68707a;font-size:.62rem;font-weight:700;letter-spacing:.045em;text-transform:uppercase}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__price strong{color:#17181b;font-size:1.15rem;font-weight:800;line-height:1.2}
-body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__price small{color:#777e87;font-size:.67rem;font-weight:550}
+body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__price small{color:#626a73;font-size:.67rem;font-weight:550}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__book{display:inline-flex;min-height:31px;flex:none;align-items:center;justify-content:center;gap:6px;padding:0 9px;border:1px solid var(--t4-accent);border-radius:5px;background:var(--t4-accent);color:#fff;font-size:.66rem;font-weight:750;text-decoration:none;transition:filter .18s,transform .18s}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__book:hover{filter:brightness(.88);transform:translateY(-1px);color:#fff}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__book svg,body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__footer a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
@@ -51,7 +51,7 @@ body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__empty h3{mar
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__empty p{margin:0;color:#8b9098;font-size:.83rem}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:21px;padding-top:17px;border-top:1px solid rgb(128 128 128 / 23%)}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__footer p{display:flex;align-items:center;gap:8px;margin:0;color:#8f959e;font-size:.76rem}
-body.theme-theme-04 .home-vehicle-section--theme-04.home-vehicle-section--light .t4-home-fleet__footer p{color:#77716c}
+body.theme-theme-04 .home-vehicle-section--theme-04.home-vehicle-section--light .t4-home-fleet__footer p{color:#6a625c}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__footer p>span{width:8px;height:8px;border-radius:50%;background:#27bd72}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__footer strong{color:inherit}
 body.theme-theme-04 .home-vehicle-section--theme-04 .t4-home-fleet__footer a{display:inline-flex;min-height:41px;align-items:center;gap:9px;padding:0 15px;border:1px solid transparent;border-radius:10px;background:#fff;color:#17181b;font-size:.74rem;font-weight:750;text-decoration:none;transition:background .18s,color .18s}

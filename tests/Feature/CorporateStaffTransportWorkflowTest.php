@@ -6,6 +6,7 @@ use App\Models\Corporate\CorporateTransportProgram;
 use App\Models\Corporate\CorporateTransportShift;
 use App\Services\CorporateBookingService;
 use App\Services\CorporateStaffTransportService;
+use App\Services\WebsiteSettingsService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -33,6 +34,7 @@ beforeEach(function () {
             if ($name === 'driver_assignment_stops') { $t->string('booking_stop_id'); $t->string('status'); $t->timestamp('completed_at')->nullable(); $t->string('skip_reason')->nullable(); }
         });
     }
+    (require database_path('migrations/2026_11_20_000001_create_booking_history_events_table.php'))->up();
     (require database_path('migrations/2026_09_14_000001_add_staff_transport_occurrence_key.php'))->up();
     $this->ids = array_combine(['company','program','route','shift','employee','user','location','group','service'], array_map(fn () => (string) Str::uuid(), range(1,9)));
     $id = $this->ids;
@@ -46,7 +48,16 @@ beforeEach(function () {
     DB::table('corporate_transport_shifts')->insert(['id'=>$id['shift'], 'program_id'=>$id['program'], 'name'=>'Morning', 'pickup_time'=>'08:00', 'dropoff_time'=>'09:00']);
     DB::table('corporate_transport_routes')->insert(['id'=>$id['route'], 'program_id'=>$id['program'], 'name'=>'Home to office', 'vehicle_group_id'=>$id['group'], 'service_type_id'=>$id['service'], 'capacity'=>10, 'destination_location'=>json_encode(['address'=>'Office','latitude'=>6.95,'longitude'=>79.95])]);
     DB::table('corporate_transport_route_members')->insert(['id'=>(string) Str::uuid(), 'route_id'=>$id['route'], 'corporate_employee_id'=>$id['employee'], 'pickup_location_id'=>$id['location']]);
-    $this->service = new CorporateStaffTransportService;
+    $this->websiteSettings = Mockery::mock(WebsiteSettingsService::class);
+    $this->websiteSettings->shouldReceive('get')
+        ->with('site_timezone')
+        ->byDefault()
+        ->andReturn(config('app.timezone', 'UTC'));
+    $this->websiteSettings->shouldReceive('get')
+        ->with('site_timezone', config('app.timezone', 'UTC'))
+        ->byDefault()
+        ->andReturn(config('app.timezone', 'UTC'));
+    $this->service = new CorporateStaffTransportService($this->websiteSettings);
     $this->travelTo(now()->setDate(2026,9,14)->setTime(22,0));
 });
 
@@ -73,7 +84,8 @@ it('generates a priced corporate trip once and preserves completed trips and pri
         return Booking::findOrFail($bookingId);
     });
     app()->instance(CorporateBookingService::class, $mock);
-    expect($this->service->generateForDate('2026-09-15', $this->ids['company'], false, true)['created'])->toBe(1);
+    $result = $this->service->generateForDate('2026-09-15', $this->ids['company'], false, true);
+    expect($result['created'])->toBe(1);
     DB::table('booking_items')->update(['status'=>'completed']);
     expect($this->service->generateForDate('2026-09-15', $this->ids['company'], false, true)['skipped'])->toBe(1);
     expect(DB::table('bookings')->count())->toBe(1);
@@ -111,6 +123,20 @@ it('converts program local times to UTC and advances overnight arrival', functio
     [$from,$to] = $this->service->journeyTimes($program,$shift,'2026-09-15');
     expect($from->toDateTimeString())->toBe('2026-09-15 18:00:00');
     expect($to->toDateTimeString())->toBe('2026-09-15 19:30:00');
+});
+
+it('uses the installation timezone when a transport program has none', function () {
+    $this->websiteSettings->shouldReceive('get')
+        ->once()
+        ->with('site_timezone', config('app.timezone', 'UTC'))
+        ->andReturn('America/New_York');
+    $program = new CorporateTransportProgram(['timezone' => null]);
+    $shift = new CorporateTransportShift(['pickup_time' => '23:30', 'dropoff_time' => '01:00']);
+
+    [$from, $to] = $this->service->journeyTimes($program, $shift, '2026-09-15');
+
+    expect($from->toDateTimeString())->toBe('2026-09-16 03:30:00')
+        ->and($to->toDateTimeString())->toBe('2026-09-16 05:00:00');
 });
 
 it('returns employee attendance without leaking raw booking data', function () {

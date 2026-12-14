@@ -2286,7 +2286,8 @@ body.theme-theme-04 .t4-footer__bottom p {
 
 body.theme-theme-04 .t4-footer__bottom p a {
     color: #fff;
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: .15em;
 }
 
 body.theme-theme-04 .t4-footer__bottom ul {

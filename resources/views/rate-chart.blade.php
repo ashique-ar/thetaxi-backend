@@ -4,6 +4,13 @@
 
 @php
     $quotationCountries = $countries ?? \App\Models\Country::orderBy('name')->get(['id', 'name', 'code', 'callcode']);
+    $defaultPhoneCountryCode = strtolower(trim((string) ($settings['default_country_code'] ?? '')));
+    $defaultPhoneCountryCode = preg_match('/^[a-z]{2}$/', $defaultPhoneCountryCode) ? $defaultPhoneCountryCode : '';
+    $rateChartHeading = trim((string) ($settings['seo_rate_chart_title'] ?? ''));
+    if ($rateChartHeading === '') {
+        $rateChartBrand = trim((string) ($settings['site_name'] ?? $settings['brand_name'] ?? ''));
+        $rateChartHeading = $rateChartBrand !== '' ? $rateChartBrand . ' vehicle rates' : 'Vehicle rental rates';
+    }
 @endphp
 
 @push('meta')
@@ -470,7 +477,7 @@
 <!-- Hero Section -->
 <div class="rate-chart-hero">
     <div class="container">
-        <h1 class="text-white">Sri Lanka Airport Taxi Rates</h1>
+        <h1 class="text-white">{{ $rateChartHeading }}</h1>
         @php
             $selectedCurrency = getSelectedCurrency();
             $currencyData = \App\Models\Currency::where('code', $selectedCurrency)->first();
@@ -811,7 +818,7 @@
             @endif
 
             <!-- Info Section -->
-            <div style="margin-top: 40px; padding: 25px; background: white; border-radius: 12px; border-left: 4px solid #BF2629;">
+            <div style="margin-top: 40px; padding: 25px; background: white; border-radius: 12px;">
                 <h5 style="margin-bottom: 15px; color: #2c3e50;">
                     <i class="bi bi-info-circle"></i> Important Information
                 </h5>
@@ -848,13 +855,13 @@
 </div>
 
 <div id="zoom-hover-popup" class="zoom-hover-popup" aria-hidden="true">
-    <img id="zoom-hover-image" src="" alt="Vehicle image preview">
+    <img id="zoom-hover-image" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Vehicle image preview">
 </div>
 
 <div id="zoom-modal" class="zoom-modal" aria-hidden="true" role="dialog" aria-label="Vehicle image preview">
     <button type="button" class="zoom-modal-close" id="zoom-modal-close" aria-label="Close image preview">&times;</button>
     <div class="zoom-modal-content">
-        <img id="zoom-modal-image" src="" alt="Vehicle image preview">
+        <img id="zoom-modal-image" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Vehicle image preview">
     </div>
 </div>
 
@@ -908,7 +915,7 @@
                                 <option value="">Select Country</option>
                                 @foreach ($quotationCountries as $country)
                                     <option value="{{ strtolower($country->code ?? '') }}"
-                                        {{ strtolower($country->code ?? '') === 'lk' ? 'selected' : '' }}>
+                                        {{ $defaultPhoneCountryCode !== '' && strtolower($country->code ?? '') === $defaultPhoneCountryCode ? 'selected' : '' }}>
                                         {{ $country->name }}
                                         @if ($country->callcode)
                                             (+{{ $country->callcode }})
@@ -1060,7 +1067,7 @@
         function closeModal() {
             modal.classList.remove('show');
             modal.setAttribute('aria-hidden', 'true');
-            modalImage.src = '';
+            modalImage.removeAttribute('src');
             document.body.style.overflow = '';
         }
 
@@ -1085,6 +1092,7 @@
                 el.addEventListener('mouseleave', () => {
                     hoverPopup.classList.remove('show');
                     hoverPopup.setAttribute('aria-hidden', 'true');
+                    hoverImage.removeAttribute('src');
                 });
             }
         });

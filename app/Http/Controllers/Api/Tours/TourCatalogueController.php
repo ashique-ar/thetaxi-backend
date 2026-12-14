@@ -207,11 +207,31 @@ class TourCatalogueController extends Controller
             ])->values()->all(),
         ])->values()->all();
 
+        $applicationTimezone = trim((string) config('app.timezone', 'UTC'));
+        try {
+            new \DateTimeZone($applicationTimezone);
+        } catch (\Throwable) {
+            $applicationTimezone = 'UTC';
+        }
+        $siteTimezone = trim((string) app(WebsiteSettingsService::class)->get('site_timezone', $applicationTimezone));
+        try {
+            new \DateTimeZone($siteTimezone);
+        } catch (\Throwable) {
+            $siteTimezone = $applicationTimezone;
+        }
+        $startDestination = $destinations->firstWhere('id', (string) ($data['start_destination_id'] ?? ''));
+        $tripTimezone = trim((string) ($startDestination?->timezone ?: $siteTimezone));
+        try {
+            new \DateTimeZone($tripTimezone);
+        } catch (\Throwable) {
+            $tripTimezone = $siteTimezone;
+        }
+
         try {
             $suggestion = $ai->suggestTourItinerary([
                 'duration_days' => (int) $data['duration_days'],
-                'today' => today()->toDateString(),
-                'timezone' => 'Asia/Colombo',
+                'today' => today($tripTimezone)->toDateString(),
+                'timezone' => $tripTimezone,
                 'start_date' => $data['start_date'] ?? null,
                 'interests' => trim((string) ($data['interests'] ?? '')),
                 'request' => trim((string) ($data['prompt'] ?? '')),

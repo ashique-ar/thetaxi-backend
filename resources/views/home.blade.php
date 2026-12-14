@@ -368,20 +368,6 @@ document.addEventListener('click', function (event) {
         return;
     }
 
-    const routeButton = event.target.closest('[data-fleet-route]');
-    if (routeButton) {
-        const section = routeButton.closest('[data-shared-fleet]');
-        section.dataset.activeRoute = routeButton.dataset.fleetRoute;
-        section.querySelectorAll('[data-fleet-route]').forEach(function (button) {
-            const active = button === routeButton;
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        const routeLabel = section.querySelector('[data-fleet-spot-route]');
-        if (routeLabel) routeLabel.textContent = routeButton.textContent.trim();
-        return;
-    }
-
     const rideRow = event.target.closest('[data-fleet-ride]');
     if (rideRow) {
         selectSharedFleetRide(rideRow.closest('[data-shared-fleet]'), rideRow);
@@ -526,15 +512,19 @@ document.addEventListener('input', function (event) {
                                 @foreach ($testimonials as $testimonial)
                                 <div class="swiper-slide">
                                     <div class="testimonial-card five">
-                                        <ul class="rating-area">
-                                            @for ($i = 1; $i <= 5; $i++)
-                                                @if ($i <=$testimonial->rating)
-                                                <li><i class="bi bi-circle-fill"></i></li>
-                                                @else
-                                                <li><i class="bi bi-circle-half"></i></li>
-                                                @endif
+                                        @php
+                                            $testimonialRating = is_numeric($testimonial->rating ?? null) ? (float) $testimonial->rating : null;
+                                            $testimonialRating = $testimonialRating !== null && $testimonialRating >= 1 && $testimonialRating <= 5 && floor($testimonialRating) === $testimonialRating
+                                                ? (int) $testimonialRating
+                                                : null;
+                                        @endphp
+                                        @if ($testimonialRating !== null)
+                                            <ul class="rating-area" aria-label="{{ $testimonialRating }} out of 5 stars">
+                                                @for ($i = 1; $i <= 5; $i++)
+                                                    <li><i class="bi {{ $i <= $testimonialRating ? 'bi-circle-fill' : 'bi-circle-half' }}" aria-hidden="true"></i></li>
                                                 @endfor
-                                        </ul>
+                                            </ul>
+                                        @endif
                                         <h5>{{ $testimonial->position ?? 'Customer Review' }}</h5>
                                         <p>{{ $testimonial->content }}</p>
                                         <div class="author-area">

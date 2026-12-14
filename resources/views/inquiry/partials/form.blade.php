@@ -1,10 +1,21 @@
 @php
     $formSettings = $form->settings ?? [];
-    $phoneInitialCountry = $formSettings['phone_initial_country'] ?? 'lk';
-    $phonePreferredCountries = $formSettings['phone_preferred_countries'] ?? ['lk', 'us', 'gb', 'au'];
+    $siteDefaultCountryCode = strtolower(trim((string) ($settings['default_country_code'] ?? '')));
+    $siteDefaultCountryCode = preg_match('/^[a-z]{2}$/', $siteDefaultCountryCode) ? $siteDefaultCountryCode : '';
+    $phoneInitialCountry = strtolower(trim((string) ($formSettings['phone_initial_country'] ?? $siteDefaultCountryCode)));
+    if (!preg_match('/^[a-z]{2}$/', $phoneInitialCountry)) {
+        $phoneInitialCountry = $siteDefaultCountryCode;
+    }
+    $phonePreferredCountries = $formSettings['phone_preferred_countries'] ?? [];
     if (is_string($phonePreferredCountries)) {
         $phonePreferredCountries = array_filter(array_map('trim', explode(',', $phonePreferredCountries)));
     }
+    $phonePreferredCountries = is_array($phonePreferredCountries)
+        ? array_values(array_unique(array_filter(array_map(
+            static fn ($country): string => strtolower(trim((string) $country)),
+            $phonePreferredCountries,
+        ), static fn (string $country): bool => preg_match('/^[a-z]{2}$/', $country) === 1)))
+        : [];
     $isCmsService = $servicePage instanceof \App\Models\Website\CmsContent;
     $formAction = $isCmsService ? 'booking.enquiry' : (($servicePage->settings ?? [])['form_action'] ?? 'booking.enquiry');
     $showIntro = $showIntro ?? true;

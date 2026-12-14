@@ -50,7 +50,10 @@
     $canonicalParts = parse_url((string) $canonical);
     if (in_array(strtolower((string) ($canonicalParts['host'] ?? '')), $canonicalHosts, true)) {
         $canonicalPath = $canonicalParts['path'] ?? '/';
-        $canonical = $canonicalOrigin . ($canonicalPath === '' ? '/' : '/' . ltrim($canonicalPath, '/'));
+        $canonicalQuery = !empty($preserveCanonicalQuery) && !empty($canonicalParts['query'])
+            ? '?' . $canonicalParts['query']
+            : '';
+        $canonical = $canonicalOrigin . ($canonicalPath === '' ? '/' : '/' . ltrim($canonicalPath, '/')) . $canonicalQuery;
     }
 
     $siteName = $settings['site_name'] ?? ($settings['brand_name'] ?? config('app.name'));
@@ -274,5 +277,5 @@
             ], static fn ($value) => $value !== null && $value !== '');
         }
     @endphp
-    <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @endif

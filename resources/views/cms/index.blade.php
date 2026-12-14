@@ -4,11 +4,22 @@
 @section('seo_exact_title', 'true')
 
 @push('meta')
+    @php
+        $hasFilteredCmsListing = request()->hasAny(['search', 'featured', 'sort']);
+        $cmsPageNumber = max(1, (int) request()->query('page', 1));
+        $cmsCanonicalUrl = route('cms.index', $contentType->slug);
+
+        if (!$hasFilteredCmsListing && $cmsPageNumber > 1) {
+            $cmsCanonicalUrl .= '?' . http_build_query(['page' => $cmsPageNumber]);
+        }
+    @endphp
     @include('partials.seo', [
         'pageTitle' => $contentType->title,
         'metaDescription' => $contentType->description ?? '',
-        'seoOverride' => ['is_indexable' => !(request()->filled('search') || request()->filled('featured'))],
+        'seoOverride' => ['is_indexable' => !$hasFilteredCmsListing],
         'managedSeo' => true,
+        'canonicalUrl' => $cmsCanonicalUrl,
+        'preserveCanonicalQuery' => true,
     ])
 @endpush
 
@@ -300,6 +311,14 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
+            max-width: 100%;
+        }
+
+        .enhanced-blog-card .read-more-label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .enhanced-blog-card .read-more:hover {
@@ -785,19 +804,19 @@
                                                 {{ $content->views_count ?? 0 }}
                                             </span>
                                         </div>
-                                        <h3 class="card-title">
+                                        <h2 class="card-title">
                                             <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}">
                                                 {{ $content->title }}
                                             </a>
-                                        </h3>
+                                        </h2>
                                         <p class="card-excerpt">
                                             {{ $content->excerpt ?? Str::limit(strip_tags($content->content), 120) }}
                                         </p>
                                         <div class="card-footer">
                                             <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
                                                 class="read-more">
-                                                Read More
-                                                <i class="bi bi-arrow-right"></i>
+                                                <span class="read-more-label">Read more: {{ $content->title }}</span>
+                                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
                                             </a>
                                             @if ($content->author)
                                                 <small class="author">By {{ $content->author }}</small>
@@ -812,7 +831,7 @@
                                     <div class="icon">
                                         <i class="bi bi-search"></i>
                                     </div>
-                                    <h3>No {{ strtolower($contentType->title) }} found</h3>
+                                    <h2 class="h3">No {{ strtolower($contentType->title) }} found</h2>
                                     <p>
                                         @if (request('search'))
                                             No results found for "<strong>{{ request('search') }}</strong>". Try

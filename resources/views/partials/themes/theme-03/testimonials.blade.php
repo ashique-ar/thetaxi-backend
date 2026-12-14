@@ -28,15 +28,19 @@
                             <div class="swiper-slide">
                                 <article class="t3-testimonials__quote testimonial-card five">
                                     <div class="t3-testimonials__quote-meta">
-                                        <ul class="rating-area" aria-label="{{ (int) $testimonial->rating }} out of 5 stars">
-                                            @for ($i = 1; $i <= 5; $i++)
-                                                @if ($i <= $testimonial->rating)
-                                                    <li><i class="bi bi-circle-fill" aria-hidden="true"></i></li>
-                                                @else
-                                                    <li><i class="bi bi-circle-half" aria-hidden="true"></i></li>
-                                                @endif
-                                            @endfor
-                                        </ul>
+                                        @php
+                                            $testimonialRating = is_numeric($testimonial->rating ?? null) ? (float) $testimonial->rating : null;
+                                            $testimonialRating = $testimonialRating !== null && $testimonialRating >= 1 && $testimonialRating <= 5 && floor($testimonialRating) === $testimonialRating
+                                                ? (int) $testimonialRating
+                                                : null;
+                                        @endphp
+                                        @if ($testimonialRating !== null)
+                                            <ul class="rating-area" aria-label="{{ $testimonialRating }} out of 5 stars">
+                                                @for ($i = 1; $i <= 5; $i++)
+                                                    <li><i class="bi {{ $i <= $testimonialRating ? 'bi-circle-fill' : 'bi-circle-half' }}" aria-hidden="true"></i></li>
+                                                @endfor
+                                            </ul>
+                                        @endif
                                         <span>{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                                     </div>
 

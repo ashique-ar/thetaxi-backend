@@ -63,6 +63,10 @@ class Testimonial extends BaseModel
      */
     public function getRatingStarsAttribute()
     {
+        if ($this->rating === null || $this->rating < 1 || $this->rating > 5) {
+            return [];
+        }
+
         $stars = [];
         for ($i = 1; $i <= 5; $i++) {
             $stars[] = $i <= $this->rating ? 'filled' : 'empty';

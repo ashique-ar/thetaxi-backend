@@ -43,7 +43,14 @@
                     <article class="home-cms-section__review">
                         @if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy">@endif
                         <div>
-                            <span class="home-cms-section__stars" aria-label="{{ min(5, max(0, (int) round($item->rating ?? 5))) }} out of 5 stars">@for ($star = 1; $star <= min(5, max(0, (int) round($item->rating ?? 5))); $star++)★@endfor</span>
+                            @php
+                            $itemRating = is_numeric($item->rating ?? null) ? (float) $item->rating : null;
+                            $itemRating = $itemRating !== null && $itemRating >= 1 && $itemRating <= 5 ? $itemRating : null;
+                            @endphp
+                            @if ($itemRating !== null && $itemRating >= 1 && $itemRating <= 5)
+                                <span class="home-cms-section__stars" aria-label="{{ number_format($itemRating, 1) }} out of 5 stars">@for ($star = 1; $star <= floor($itemRating); $star++)★@endfor</span>
+                                <small>{{ number_format($itemRating, 1) }} / 5</small>
+                            @endif
                             <p>{{ $item->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($item->body ?? ''), 180) }}</p>
                             <strong>{{ $item->author ?: $item->title }}</strong>@if ($item->location)<small> | {{ $item->location }}</small>@endif
                         </div>

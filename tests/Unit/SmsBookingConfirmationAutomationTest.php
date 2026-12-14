@@ -16,16 +16,28 @@ use App\Services\Sms\BookingCommunicationActivityService;
 use App\Services\Sms\SmsService;
 use App\Services\Sms\SmsSettingsService;
 use App\Services\Sms\SmsSegmentCalculator;
+use App\Services\WebsiteSettingsService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
+beforeEach(function (): void {
+    $websiteSettings = Mockery::mock(WebsiteSettingsService::class);
+    $websiteSettings->shouldReceive('getMultiple')->byDefault()->andReturn([]);
+    $websiteSettings->shouldReceive('get')->with('site_timezone')->byDefault()->andReturn(config('app.timezone', 'UTC'));
+    app()->instance(WebsiteSettingsService::class, $websiteSettings);
+});
 
 it('fills SMS identity tokens from business settings', function (): void {
-    $websiteSettings = Mockery::mock(\App\Services\WebsiteSettingsService::class);
-    $websiteSettings->shouldReceive('get')->with('company_name', config('app.name'))->andReturn('Casons');
-    $websiteSettings->shouldReceive('get')->with('company_phone', '')->andReturn('+94 11 123 4567');
-    $websiteSettings->shouldReceive('get')->with('company_website', config('app.url'))->andReturn('https://example.com');
-    app()->instance(\App\Services\WebsiteSettingsService::class, $websiteSettings);
+    $websiteSettings = Mockery::mock(WebsiteSettingsService::class);
+    $websiteSettings->shouldReceive('getMultiple')
+        ->once()
+        ->with(['company_name', 'company_phone', 'company_website'], null)
+        ->andReturn([
+            'company_name' => 'Casons',
+            'company_phone' => '+94 11 123 4567',
+            'company_website' => 'https://example.com',
+        ]);
+    app()->instance(WebsiteSettingsService::class, $websiteSettings);
 
     $service = new SmsAutomationService(Mockery::mock(SmsSettingsService::class), Mockery::mock(SmsService::class));
     $render = new ReflectionMethod($service, 'render');
@@ -47,7 +59,9 @@ it('previews the admin summary with example data without queueing an SMS', funct
 
     expect($preview['source'])->toBe('example')
         ->and($preview['booking_id'])->toBeNull()
-        ->and($preview['message'])->toBe('PREVIEW BK-EXAMPLE-001 Example Customer 8,500.00');
+        ->and($preview['message'])->toBe('PREVIEW BK-EXAMPLE-001 Example Customer Example total')
+        ->and($preview['variables']['origin'])->toBe('Example pickup location')
+        ->and($preview['variables']['currency'])->toBe('Example currency');
 });
 
 it('previews any transactional template with the production segment and cost rules', function (): void {
@@ -632,10 +646,10 @@ it('calculates GSM and Unicode SMS segments at multipart boundaries', function (
 
     expect($calculator->calculate(str_repeat('A', 160))['segments'])->toBe(1)
         ->and($calculator->calculate(str_repeat('A', 161))['segments'])->toBe(2)
-        ->and($calculator->calculate(str_repeat('à¶…', 70))['segments'])->toBe(1)
-        ->and($calculator->calculate(str_repeat('à¶…', 71))['segments'])->toBe(2)
+        ->and($calculator->calculate(str_repeat("\u{0DC3}", 70))['segments'])->toBe(1)
+        ->and($calculator->calculate(str_repeat("\u{0DC3}", 71))['segments'])->toBe(2)
         ->and($calculator->calculate('Hello')['encoding'])->toBe('gsm7')
-        ->and($calculator->calculate('à¶†à¶ºà·”à¶¶à·à·€à¶±à·Š')['encoding'])->toBe('unicode');
+        ->and($calculator->calculate("\u{0DC3}\u{0DD2}\u{0D82}\u{0DC4}\u{0DBD}")['encoding'])->toBe('unicode');
 });
 
 it('matches delivery callbacks only by exact provider identity and redacts secrets', function (): void {

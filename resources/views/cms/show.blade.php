@@ -5,6 +5,8 @@
 
 @php
     $quotationCountries = $countries ?? \App\Models\Country::orderBy('name')->get(['id', 'name', 'code', 'callcode']);
+    $defaultPhoneCountryCode = strtolower(trim((string) ($settings['default_country_code'] ?? '')));
+    $defaultPhoneCountryCode = preg_match('/^[a-z]{2}$/', $defaultPhoneCountryCode) ? $defaultPhoneCountryCode : '';
     $hasContentBookingLocations = !empty($content->pickup_location) || !empty($content->dropoff_location);
     $serviceInquiryForm = $content->inquiryForm?->is_active
         ? $content->inquiryForm
@@ -114,8 +116,7 @@
         .cms-article-page .lead {
             margin: 28px 0;
             padding: 22px 24px;
-            border-left: 4px solid var(--primary-color1, #BF2629);
-            border-radius: 0 12px 12px 0;
+            border-radius: 12px;
             background: #fff7f7;
             color: #4b5563 !important;
             font-size: 1.1rem;
@@ -210,7 +211,7 @@
             margin-bottom: 20px;
         }
 
-        .sidebar-widget h6 {
+        .sidebar-widget h2 {
             margin-bottom: 16px !important;
             color: #111827;
             font-size: 0.95rem;
@@ -274,7 +275,6 @@
         blockquote.custom-quote {
             background: #f8f9fa;
             padding: 20px;
-            border-left: 4px solid #BF2629;
             border-radius: 6px;
             margin: 25px 0;
         }
@@ -386,7 +386,7 @@
         .cms-pdf-pages { overflow:auto; padding:24px; }
         .cms-pdf-page { display:block; width:var(--cms-pdf-zoom, 100%); max-width:none; height:auto; margin:0 auto 20px; background:#fff; box-shadow:0 5px 16px rgba(15,23,42,.16); transition:width .15s ease; }
         .cms-pdf-page:last-child { margin-bottom:0; }
-        .cms-pdf-error { margin:18px; padding:14px 16px; border-left:3px solid var(--cms-pdf-accent); border-radius:0 8px 8px 0; background:#fff; color:#475569; }
+        .cms-pdf-error { margin:18px; padding:14px 16px; border-radius:8px; background:#f8fafc; color:#475569; }
         .cms-pdf-magazine-stage { display:grid; min-height:340px; overflow:auto; place-items:center; padding:28px 16px; }
         .cms-pdf-magazine .cms-pdf-loading-card { width:min(100%, 244px) !important; margin:0 auto !important; }
         .cms-pdf-cover,.cms-pdf-cover-placeholder { display:grid; width:100%; height:164px; object-fit:cover; place-items:center; background:#e8eaf5; color:var(--cms-pdf-accent); font-size:2rem; }
@@ -581,7 +581,7 @@
                         @endif
 
                         <div class="content-body mt-3" id="articleBody">
-                            {!! app(\App\Services\ResponsiveMediaVariantService::class)->addDimensionsToHtml($content->renderable_body ?? '') !!}
+                            {!! app(\App\Services\ResponsiveMediaVariantService::class)->addDimensionsToHtml($content->public_renderable_body ?? '') !!}
                         </div>
 
                         @if ($content->gallery_images && count($content->gallery_images) > 0)
@@ -662,7 +662,7 @@
 
                         <div class="{{ $fullWidthArticle ? 'article-sidebar-widgets--bottom' : 'article-sidebar-widgets' }}">
                         <div class="sidebar-widget share-widget">
-                            <h6 class="mb-3">Share this article</h6>
+                            <h2 class="mb-3">Share this article</h2>
                             <div class="share-btns d-flex">
                                 <a class="facebook"
                                     href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(request()->fullUrl()) }}"
@@ -680,7 +680,7 @@
                         </div>
 
                         <div class="sidebar-widget">
-                            <h6 class="mb-3">Article info</h6>
+                            <h2 class="mb-3">Article info</h2>
                             <ul class="list-unstyled mb-0 small text-muted">
                                 <li><strong>Published:</strong>
                                     {{ $content->published_at ? $content->published_at->format('F d, Y') : $content->created_at->format('F d, Y') }}
@@ -696,7 +696,7 @@
 
                         @if ($relatedContents && $relatedContents->count() > 0)
                             <div class="sidebar-widget related-content-widget">
-                                <h6 class="mb-3">Related {{ $contentType->title }}</h6>
+                                <h2 class="mb-3">Related {{ $contentType->title }}</h2>
                                 @foreach ($relatedContents as $related)
                                     <a href="{{ route('cms.show', [$contentType->slug, $related->slug]) }}"
                                         class="d-block text-decoration-none text-dark mb-2">
@@ -731,7 +731,7 @@
 
             @if ($hasContentBookingLocations && isset($suggestedVehicles) && count($suggestedVehicles) > 0)
                 <div class="suggested-vehicles mt-5">
-                    <h4 class="mb-4">Recommended Vehicles for Your Journey</h4>
+                    <h2 class="h4 mb-4">Recommended Vehicles for Your Journey</h2>
                     <div class="row g-4">
                         @foreach ($suggestedVehicles as $vehicleData)
                             <div class="col-lg-3 col-md-4 col-sm-6">
@@ -761,8 +761,8 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header bg-warning text-dark">
-                    <h5 class="modal-title" id="requestQuotationModalLabel"><i class="bi bi-calculator"></i> Request
-                        Quotation</h5>
+                    <h2 class="modal-title" id="requestQuotationModalLabel"><i class="bi bi-calculator"></i> Request
+                        Quotation</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="quotationRequestForm" method="POST" action="{{ route('quotation.request') }}">
@@ -789,7 +789,7 @@
                                 <option value="">Select Country</option>
                                 @foreach ($quotationCountries as $country)
                                     <option value="{{ strtolower($country->code ?? '') }}"
-                                        {{ strtolower($country->code ?? '') === 'lk' ? 'selected' : '' }}>
+                                        {{ $defaultPhoneCountryCode !== '' && strtolower($country->code ?? '') === $defaultPhoneCountryCode ? 'selected' : '' }}>
                                         {{ $country->name }}
                                         @if ($country->callcode)
                                             (+{{ $country->callcode }})

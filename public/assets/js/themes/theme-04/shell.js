@@ -23,8 +23,13 @@
 
         function sync(open) {
             openButton.setAttribute('aria-expanded', String(open));
-            if (desktopQuery.matches) navigation.removeAttribute('aria-hidden');
-            else navigation.setAttribute('aria-hidden', String(!open));
+            if (desktopQuery.matches) {
+                navigation.removeAttribute('aria-hidden');
+                navigation.removeAttribute('inert');
+            } else {
+                navigation.setAttribute('aria-hidden', String(!open));
+                navigation.toggleAttribute('inert', !open);
+            }
         }
 
         function openMenu() {
@@ -72,6 +77,7 @@
             if (event.matches) {
                 closeMenu(false);
                 navigation.removeAttribute('aria-hidden');
+                navigation.removeAttribute('inert');
             } else sync(false);
         }
 
@@ -101,37 +107,36 @@
         if (!desk || desk.dataset.t4Ready === 'true') return;
 
         const tabList = desk.querySelector('.filter-item-list');
+        const tabPanel = desk.querySelector('.filter-input-wrap');
         const tabs = Array.from(desk.querySelectorAll('.filter-item-list > .single-item'));
         const forms = Array.from(desk.querySelectorAll('.filter-input-wrap > form.filter-input'));
-        if (!tabList || tabs.length === 0 || forms.length === 0) return;
+        if (!tabList || !tabPanel || tabs.length === 0 || forms.length === 0) return;
 
         desk.dataset.t4Ready = 'true';
         tabList.setAttribute('role', 'tablist');
         tabList.setAttribute('aria-label', 'Journey service types');
-
-        function formForTab(tab) {
-            const serviceCode = tab.dataset.formService || tab.dataset.service;
-            return forms.find((form) => form.dataset.service === serviceCode) || null;
-        }
+        tabPanel.id = tabPanel.id || `${forms[0].id}-tab-panel`;
+        tabPanel.setAttribute('role', 'tabpanel');
 
         function syncState() {
+            const activeTab = tabs.find((tab) => tab.classList.contains('active')) || tabs[0];
             tabs.forEach((tab) => {
                 const active = tab.classList.contains('active');
                 tab.setAttribute('aria-selected', String(active));
                 tab.setAttribute('tabindex', active ? '0' : '-1');
+                tab.setAttribute('aria-controls', tabPanel.id);
             });
-            forms.forEach((form) => form.setAttribute('aria-hidden', String(!form.classList.contains('show'))));
+            tabPanel.setAttribute('aria-labelledby', activeTab.id);
+            forms.forEach((form) => {
+                form.removeAttribute('role');
+                form.removeAttribute('aria-labelledby');
+                form.removeAttribute('aria-hidden');
+            });
         }
 
         tabs.forEach((tab, index) => {
-            const form = formForTab(tab);
             tab.id = tab.id || `t4-journey-tab-${index + 1}`;
             tab.setAttribute('role', 'tab');
-            if (form) {
-                tab.setAttribute('aria-controls', form.id);
-                form.setAttribute('role', 'tabpanel');
-                form.setAttribute('aria-labelledby', tab.id);
-            }
 
             tab.addEventListener('click', function () { window.requestAnimationFrame(syncState); });
             tab.addEventListener('keydown', function (event) {

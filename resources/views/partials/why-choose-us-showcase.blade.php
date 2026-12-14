@@ -40,9 +40,9 @@
 
             @if ($whyShowcaseProvider && filled($whyShowcaseProviderName) && $whyShowcaseReviewRating !== null)
             @if (filled($whyShowcaseReviewUrl))
-                <a class="why-showcase__rating" href="{{ $whyShowcaseReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $whyShowcaseProviderName }} rating {{ $whyShowcaseReviewRating }} out of 5">
+                <a class="why-showcase__rating" href="{{ $whyShowcaseReviewUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $whyShowcaseReviewRating }} {{ $whyShowcaseProviderName }} Reviews">
             @else
-                <div class="why-showcase__rating" role="group" aria-label="{{ $whyShowcaseProviderName }} rating {{ $whyShowcaseReviewRating }} out of 5">
+                <div class="why-showcase__rating" role="group" aria-label="{{ $whyShowcaseReviewRating }} {{ $whyShowcaseProviderName }} Reviews">
             @endif
                 <strong>{{ $whyShowcaseReviewRating }}</strong>
                 <span class="why-showcase__rating-divider" aria-hidden="true"></span>

@@ -35,7 +35,19 @@ class TourController extends Controller
     public function index(CurrencyService $currency): View
     {
         $settings = app(WebsiteSettingsService::class);
-        abort_unless($settings->getTourService(true), 404);
+        $tourService = $settings->getTourService(true);
+        abort_unless($tourService, 404);
+
+        $tourCountry = self::tourCountryName((string) $tourService->id);
+        $tourPageTitle = $tourCountry
+            ? "Private {$tourCountry} Tours | Plan Your Tour"
+            : 'Plan a Private Tour | Build Your Itinerary';
+        $tourMetaTitle = $tourCountry ? "Plan a Private {$tourCountry} Tour" : 'Plan a Private Tour';
+        $tourMetaDescription = $tourCountry
+            ? "Create a private {$tourCountry} tour itinerary. Choose your travel dates, destinations, activities and vehicle, then review pricing or send an enquiry."
+            : 'Create a tour itinerary. Choose your travel dates, destinations, activities and vehicle, then review pricing or send an enquiry.';
+
+        $siteTimezone = self::siteTimezone();
 
         $bookingSettings = $settings->getBookingSettings();
         $paymentSettings = $settings->getPaymentSettings();
@@ -68,6 +80,10 @@ class TourController extends Controller
             'guestBookingEnabled' => filter_var($bookingSettings['guest_booking_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN),
             'customerLookupEnabled' => filter_var($bookingSettings['checkout_returning_customer_lookup_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN),
             'tourFaqs' => $tourFaqs,
+            'tourPageTitle' => $tourPageTitle,
+            'tourMetaTitle' => $tourMetaTitle,
+            'tourMetaDescription' => $tourMetaDescription,
+            'defaultTimezone' => $siteTimezone,
             'advancePaymentEnabled' => $advancePaymentEnabled,
             'advancePercentage' => $advancePercentage,
             'advanceMinAmount' => $advanceMinAmount,
@@ -650,12 +666,47 @@ class TourController extends Controller
             }
             $timezone = trim((string) ($day['timezone'] ?? ''));
             if ($timezone === '') {
-                $day['timezone'] = $destinationTimezones->get((string) ($day['start_destination_id'] ?? '')) ?: 'Asia/Colombo';
+                $day['timezone'] = $destinationTimezones->get((string) ($day['start_destination_id'] ?? '')) ?: self::siteTimezone();
             }
         }
         unset($day);
 
         return $days;
+    }
+
+    private static function siteTimezone(): string
+    {
+        $applicationTimezone = trim((string) config('app.timezone', 'UTC'));
+        try {
+            new \DateTimeZone($applicationTimezone);
+        } catch (\Throwable) {
+            $applicationTimezone = 'UTC';
+        }
+
+        $timezone = trim((string) app(WebsiteSettingsService::class)->get('site_timezone', $applicationTimezone));
+
+        try {
+            new \DateTimeZone($timezone);
+        } catch (\Throwable) {
+            return $applicationTimezone;
+        }
+
+        return $timezone;
+    }
+
+    private static function tourCountryName(string $serviceTypeId): ?string
+    {
+        $countries = TourDestination::query()
+            ->with('location:id,country')
+            ->where('service_type_id', $serviceTypeId)
+            ->where('is_published', true)
+            ->get()
+            ->map(fn (TourDestination $destination): string => trim((string) $destination->location?->country))
+            ->filter()
+            ->unique(fn (string $country): string => mb_strtolower($country))
+            ->values();
+
+        return $countries->count() === 1 ? $countries->first() : null;
     }
 
     private static function normalizeTourArrivalTime(mixed $value): ?string

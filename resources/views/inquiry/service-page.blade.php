@@ -219,7 +219,6 @@ $type = $section['type'] ?? '';
         padding: 16px;
         border-radius: 12px;
         background: #f8f9fb;
-        border-left: 4px solid var(--primary-color1);
     }
 
     .inquiry-form-note strong {
@@ -499,7 +498,7 @@ $faqJsonLd = [
 
 @if (!empty($faqJsonLd))
 <script type="application/ld+json">
-    {!! json_encode($faqJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}
+    {!! json_encode($faqJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
 </script>
 @endif
 @endpush
