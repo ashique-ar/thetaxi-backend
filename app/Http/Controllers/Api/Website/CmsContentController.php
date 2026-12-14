@@ -79,7 +79,6 @@ class CmsContentController extends Controller
         switch ($sortBy) {
             case 'title':
             case 'status':
-            case 'published_at':
             case 'views_count':
             case 'is_featured':
             case 'is_active':
@@ -87,6 +86,11 @@ class CmsContentController extends Controller
             case 'updated_at':
             case 'display_order':
                 $q->orderBy("{$contentTable}.{$sortBy}", $sortDirection);
+                break;
+            case 'published_at':
+                // Keep drafts with null dates after dated content in either direction.
+                $q->orderByRaw("CASE WHEN {$contentTable}.published_at IS NULL THEN 1 ELSE 0 END ASC")
+                    ->orderBy("{$contentTable}.published_at", $sortDirection);
                 break;
             case 'content_type':
                 $q->orderBy(
@@ -118,6 +122,9 @@ class CmsContentController extends Controller
                     ->orderBy("{$contentTable}.created_at", 'desc');
                 break;
         }
+
+        // Stable ordering keeps paginated results from jumping when values tie.
+        $q->orderBy("{$contentTable}.id", 'asc');
 
         $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
 

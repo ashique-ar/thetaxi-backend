@@ -55,7 +55,10 @@ class CasonsContentArticlesSeeder extends Seeder
                     'meta_tags' => $article['meta_tags'],
                     'custom_fields' => $customFields,
                     'author' => 'Casons Rent A Car',
-                    'display_order' => $index + 1,
+                    // Use the current top display-order bucket. The CMS list sorts
+                    // display_order before publish date, so higher numbers hide
+                    // newly published imports behind older order-0 content.
+                    'display_order' => 0,
                     'status' => 'published',
                     'is_active' => true,
                     'published_at' => $publishedAt,
