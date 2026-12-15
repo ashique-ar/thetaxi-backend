@@ -65,9 +65,41 @@
 
         .cms-filters {
             background: white;
-            padding: 2rem 0;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            margin-bottom: 3rem;
+            padding: 1.5rem 0;
+            box-shadow: none;
+            margin-bottom: 2rem;
+        }
+
+        .cms-filter-inner { display: grid; gap: 1.5rem; }
+        .cms-search-row { max-width: 100%; }
+        .cms-search-row .search-box { max-width: 760px; margin: 0; }
+        .cms-destination-browse { display: grid; gap: .75rem; }
+        .cms-filter-heading { display: flex; align-items: baseline; gap: .6rem; margin: 0; color: #24272b; font-size: 1.05rem; font-weight: 650; }
+        .cms-filter-heading small { color: #727984; font-size: .85rem; font-weight: 400; }
+        .cms-destination-links, .cms-sort-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .cms-filter-tag { display: inline-flex; align-items: center; min-height: 40px; margin: 0; padding: .5rem .9rem; border: 1px solid #d8dce1; border-radius: 999px; color: #374151; font-size: .9rem; line-height: 1.2; white-space: nowrap; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+        .cms-filter-tag:hover, .cms-filter-tag:focus-visible { border-color: #b9232a; background: #fff6f6; color: #9f1c22; }
+        .cms-filter-tag:focus-visible, .cms-destination-more summary:focus-visible { outline: 3px solid rgba(191, 38, 41, .25); outline-offset: 2px; }
+        .cms-destination-more { position: relative; flex-basis: 100%; }
+        .cms-destination-more summary { display: inline-flex; align-items: center; min-height: 40px; padding: .5rem .9rem; border: 1px solid #d8dce1; border-radius: 999px; color: #9f1c22; font-size: .9rem; font-weight: 600; cursor: pointer; list-style: none; }
+        .cms-destination-more summary::-webkit-details-marker { display: none; }
+        .cms-destination-more summary::after { content: '+'; margin-left: .5rem; font-size: 1.1rem; }
+        .cms-destination-more[open] summary::after { content: '−'; }
+        .cms-destination-more__panel { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .75rem; }
+        .cms-sort-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding-top: 1rem; border-top: 1px solid #e7e9ec; }
+        .cms-sort-label { margin: 0; color: #626b76; font-size: .9rem; font-weight: 600; }
+        .cms-filter-tag.is-active { border-color: #b9232a; background: #b9232a; color: #fff; }
+        .cms-filter-tag.is-active:hover, .cms-filter-tag.is-active:focus-visible { background: #991b21; color: #fff; }
+
+        @media (max-width: 576px) {
+            .cms-filter-inner { gap: 1.15rem; }
+            .cms-search-row .search-box { max-width: none; }
+            .cms-destination-links, .cms-sort-options { gap: .45rem; }
+            .cms-filter-tag, .cms-destination-more summary { min-height: 38px; padding: .45rem .75rem; font-size: .84rem; }
+            .cms-destination-more { flex-basis: 100%; }
+            .cms-destination-more__panel { max-height: 230px; overflow-y: auto; }
+            .cms-sort-bar { align-items: flex-start; }
+            .cms-sort-options { flex-basis: 100%; }
         }
 
         .search-box {
@@ -719,34 +751,54 @@
     <div class="cms-filters">
         <div class="container">
             <form method="GET" action="{{ url('/' . $contentType->public_path) }}" id="filterForm">
-                <div class="row align-items-center">
-                    <div class="col-lg-6 col-md-12">
+                <div class="cms-filter-inner">
+                    <div class="cms-search-row">
                         <div class="search-box">
                             <label class="visually-hidden" for="cms-content-search">Search {{ $contentType->title }}</label>
                             <input id="cms-content-search" type="search" name="search"
-                                placeholder="Search {{ strtolower($contentType->title) }}..."
+                                placeholder="Search guides, activities, or destinations..."
                                 value="{{ request('search') }}" class="form-control">
                             <button type="submit" class="search-btn" aria-label="Search {{ $contentType->title }}">
                                 <i class="bi bi-search"></i>
                             </button>
                         </div>
                     </div>
-                    <div class="col-lg-6 col-md-12">
-                        <div class="filter-tags">
-                            @foreach ($contentType->children as $childType)
-                                <a href="{{ url('/' . $childType->public_path) }}" class="filter-tag">
-                                    {{ $childType->title }}
-                                </a>
+
+                    @if ($contentType->children->isNotEmpty())
+                        @php($destinations = $contentType->children->sortBy('title')->values())
+                        <section class="cms-destination-browse" aria-labelledby="destination-filter-heading">
+                            <h2 class="cms-filter-heading" id="destination-filter-heading">
+                                Browse by destination <small>{{ $destinations->count() }} places</small>
+                            </h2>
+                            <div class="cms-destination-links">
+                                @foreach ($destinations->take(8) as $childType)
+                                    <a href="{{ url('/' . $childType->public_path) }}" class="cms-filter-tag">{{ $childType->title }}</a>
+                                @endforeach
+                                @if ($destinations->count() > 8)
+                                    <details class="cms-destination-more">
+                                        <summary>All destinations ({{ $destinations->count() - 8 }} more)</summary>
+                                        <div class="cms-destination-more__panel">
+                                            @foreach ($destinations->skip(8) as $childType)
+                                                <a href="{{ url('/' . $childType->public_path) }}" class="cms-filter-tag">{{ $childType->title }}</a>
+                                            @endforeach
+                                        </div>
+                                    </details>
+                                @endif
+                            </div>
+                        </section>
+                    @endif
+
+                    <div class="cms-sort-bar" role="group" aria-label="Guide listing options">
+                        <p class="cms-sort-label">Sort by</p>
+                        <div class="cms-sort-options">
+                            @foreach (['latest' => 'Latest', 'oldest' => 'Oldest', 'title' => 'A–Z'] as $sortValue => $sortLabel)
+                                <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => $sortValue])) }}"
+                                    class="cms-filter-tag {{ request('sort', 'latest') === $sortValue ? 'is-active' : '' }}"
+                                    @if (request('sort', 'latest') === $sortValue) aria-current="true" @endif>{{ $sortLabel }}</a>
                             @endforeach
-                            <span class="me-2"><strong>Sort by:</strong></span>
-                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'latest'])) }}"
-                                class="filter-tag {{ request('sort', 'latest') === 'latest' ? 'active' : '' }}">Latest</a>
-                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'oldest'])) }}"
-                                class="filter-tag {{ request('sort') === 'oldest' ? 'active' : '' }}">Oldest</a>
-                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'title'])) }}"
-                                class="filter-tag {{ request('sort') === 'title' ? 'active' : '' }}">A-Z</a>
                             <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('featured'), ['featured' => '1'])) }}"
-                                class="filter-tag {{ request('featured') === '1' ? 'active' : '' }}">Featured</a>
+                                class="cms-filter-tag {{ request('featured') === '1' ? 'is-active' : '' }}"
+                                @if (request('featured') === '1') aria-current="true" @endif>Featured</a>
                         </div>
                     </div>
                 </div>
@@ -763,12 +815,15 @@
                 @if (request('search'))
                     for "<strong>{{ request('search') }}</strong>"
                 @endif
+                @if ($hasFilteredCmsListing)
+                    <a class="ms-2" href="{{ url('/' . $contentType->public_path) }}">Clear filters</a>
+                @endif
             </div>
             <div class="view-toggle">
-                <button type="button" class="view-btn" data-view="grid">
+                <button type="button" class="view-btn" data-view="grid" aria-label="Grid view" aria-pressed="true">
                     <i class="bi bi-grid"></i>
                 </button>
-                <button type="button" class="view-btn" data-view="list">
+                <button type="button" class="view-btn" data-view="list" aria-label="List view" aria-pressed="false">
                     <i class="bi bi-list"></i>
                 </button>
             </div>
@@ -965,6 +1020,7 @@
             function setView(view) {
                 viewButtons.forEach(btn => {
                     btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+                    btn.setAttribute('aria-pressed', String(btn.getAttribute('data-view') === view));
                 });
 
                 if (view === 'list') {
