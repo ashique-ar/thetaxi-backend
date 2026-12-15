@@ -13,7 +13,13 @@ class IndexNowService
     {
         Cache::forget('sitemap:' . sha1((string) config('app.url')));
 
-        $key = (string) config('services.indexnow.key');
+        // Prefer the installation setting so each client can manage search
+        // notifications in the website settings. Keep the environment value
+        // as a fallback for existing deployments.
+        $key = (string) app(WebsiteSettingsService::class)->get(
+            'indexnow_key',
+            config('services.indexnow.key'),
+        );
         if (! preg_match('/^[A-Fa-f0-9-]{8,128}$/', $key) || ! $urls) {
             return;
         }

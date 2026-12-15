@@ -41,6 +41,34 @@ it('renders meta tags and JSON-LD on inquiry service page', function () {
     $response->assertSee('application/ld+json', false);
 });
 
+it('renders Bing Webmaster verification from installation SEO settings', function () {
+    app(\App\Services\WebsiteSettingsService::class)->set('bing_site_verification', 'verification-code-123');
+
+    get('/services/corporate-transfers')
+        ->assertStatus(200)
+        ->assertSee('<meta name="msvalidate.01" content="verification-code-123">', false);
+});
+
+it('does not publish a default price range and uses the installation locale fallback', function () {
+    app(\App\Services\WebsiteSettingsService::class)->set('seo_price_range', null);
+    app(\App\Services\WebsiteSettingsService::class)->set('seo_default_locale', null);
+
+    $response = get('/services/corporate-transfers')->assertOk();
+    $response->assertDontSee('"priceRange":"$$"', false)
+        ->assertDontSee('en_LK', false)
+        ->assertDontSee('property="og:locale"', false)
+        ->assertSee('"inLanguage":"' . str_replace('_', '-', config('app.locale', 'en')) . '"', false);
+});
+
+it('uses the configured language consistently for the document, Open Graph and structured data', function () {
+    app(\App\Services\WebsiteSettingsService::class)->set('seo_default_locale', 'en-GB');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<html lang="en-GB">', false)
+        ->assertSee('property="og:locale" content="en_GB"', false)
+        ->assertSee('"inLanguage":"en-GB"', false);
+});
+
 it('keeps testimonial ratings optional without a default', function () {
     $ratingColumn = collect(\Illuminate\Support\Facades\Schema::getColumns('testimonials'))
         ->firstWhere('name', 'rating');
@@ -135,6 +163,42 @@ it('serves sitemap.xml and contains key urls', function () {
     // The sitemap should contain the home page and at least the services permalink
     expect(strpos($content, url('/')))->toBeGreaterThanOrEqual(0);
     expect(strpos($content, route('inquiry-services.show', 'corporate-transfers')))->toBeGreaterThanOrEqual(0);
+});
+
+it('submits only same-site urls to IndexNow using the website setting key', function () {
+    Http::fake();
+
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('indexnow_key', 'a1b2c3d4');
+    expect($settings->getSeoSettings()['indexnow_key'])->toBe('a1b2c3d4');
+    $pageUrl = url('/services/corporate-transfers');
+
+    app(\App\Services\IndexNowService::class)->submit(
+        $pageUrl,
+        'https://external.example/page',
+    );
+
+    Http::assertSent(fn ($request) => $request->url() === 'https://api.indexnow.org/indexnow'
+        && $request['host'] === parse_url(config('app.url'), PHP_URL_HOST)
+        && $request['key'] === 'a1b2c3d4'
+        && $request['keyLocation'] === rtrim(config('app.url'), '/') . '/a1b2c3d4.txt'
+        && $request['urlList'] === [$pageUrl]);
+});
+
+it('does not submit IndexNow notifications with an invalid configured key', function () {
+    Http::fake();
+
+    app(\App\Services\WebsiteSettingsService::class)->set('indexnow_key', 'not-a-valid-key');
+    app(\App\Services\IndexNowService::class)->submit(url('/services/corporate-transfers'));
+
+    Http::assertNothingSent();
+});
+
+it('serves the configured IndexNow verification key file', function () {
+    app(\App\Services\WebsiteSettingsService::class)->set('indexnow_key', 'a1b2c3d4');
+
+    get('/a1b2c3d4.txt')->assertOk()->assertSeeText('a1b2c3d4');
+    get('/a1b2c3d5.txt')->assertNotFound();
 });
 
 it('respects explicit canonical_url on inquiry pages', function () {

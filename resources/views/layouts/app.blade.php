@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="en">
+@php
+    $documentLocale = trim((string) ($settings['seo_default_locale'] ?? ''));
+    $documentLocale = str_replace('_', '-', $documentLocale !== '' ? $documentLocale : (string) config('app.locale', 'en'));
+@endphp
+<html lang="{{ $documentLocale }}">
 
 <head>
     <!-- Required meta tags -->

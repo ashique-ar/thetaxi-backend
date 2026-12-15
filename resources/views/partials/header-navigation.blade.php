@@ -1,6 +1,11 @@
 @foreach ($headerNavigation as $item)
     @php
         $url = $item->full_url ?: '#';
+        $navigationPath = trim(parse_url($url, PHP_URL_PATH) ?: '', '/');
+        $pointToPointEnabled = filter_var(app(\App\Services\WebsiteSettingsService::class)->get('point_to_point_enabled', true), FILTER_VALIDATE_BOOL);
+        if (!$pointToPointEnabled && ($item->route_name === 'point-to-point' || $navigationPath === 'point-to-point')) {
+            continue;
+        }
         $active = $item->route_name
             ? Request::routeIs($item->route_name)
             : request()->is(ltrim(parse_url($url, PHP_URL_PATH) ?: '/', '/'));

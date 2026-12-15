@@ -56,6 +56,13 @@ class BookingController extends Controller
      */
     public function search(BookingSearchRequest $request)
     {
+        if (
+            in_array($request->input('service_type'), ['point_to_point', 'point-to-point'], true)
+            && !filter_var($this->websiteSettingsService->get('point_to_point_enabled', true), FILTER_VALIDATE_BOOL)
+        ) {
+            abort(404);
+        }
+
         try {
             // Get or create session ID for this search
             $sessionId = $this->getOrCreateSessionId();
@@ -2297,6 +2304,10 @@ class BookingController extends Controller
      */
     public function pointToPoint()
     {
+        if (!filter_var($this->websiteSettingsService->get('point_to_point_enabled', true), FILTER_VALIDATE_BOOL)) {
+            return redirect()->route('home');
+        }
+
         try {
             return view('point-to-point');
         } catch (\Exception $e) {

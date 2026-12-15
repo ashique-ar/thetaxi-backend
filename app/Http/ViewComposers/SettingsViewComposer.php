@@ -91,6 +91,7 @@ class SettingsViewComposer
                     'facebook_pixel_id',
                     'meta_verification_code',
                     'google_site_verification',
+                    'bing_site_verification',
 
                     // Logos
                     'brand_logo_primary',

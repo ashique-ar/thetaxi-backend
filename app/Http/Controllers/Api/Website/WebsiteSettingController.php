@@ -75,6 +75,7 @@ class WebsiteSettingController extends Controller
     public function store(CreateWebsiteSettingRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $this->validateIndexNowKeySetting($data['type'], $data['value'] ?? null);
         $this->validateBookingLookupSetting($data['type'], $data['value'] ?? null);
         $this->validateInstallationWorkflowSetting($data['type'], $data['value'] ?? null);
         $this->validateCheckoutVerificationResendDelay($data['type'], $data['value'] ?? null);
@@ -105,6 +106,10 @@ class WebsiteSettingController extends Controller
     public function update(UpdateWebsiteSettingRequest $request, WebsiteSetting $websiteSetting): JsonResponse
     {
         $data = $request->validated();
+        $this->validateIndexNowKeySetting(
+            $data['type'] ?? (string) $websiteSetting->type,
+            array_key_exists('value', $data) ? $data['value'] : $websiteSetting->value,
+        );
         $this->validateBookingLookupSetting(
             $data['type'] ?? (string) $websiteSetting->type,
             array_key_exists('value', $data) ? $data['value'] : $websiteSetting->value,
@@ -162,6 +167,7 @@ class WebsiteSettingController extends Controller
 
         $type = "{$section}.{$key}";
         $value = array_key_exists('setting_value', $data) ? $data['setting_value'] : ($data['value'] ?? null);
+        $this->validateIndexNowKeySetting($type, $value);
         $this->validateBookingLookupSetting($type, $value);
         $this->validateCheckoutVerificationResendDelay($type, $value);
         $this->attendanceActivation->assertCanEnable($request->user(), $type, $value);
@@ -221,6 +227,7 @@ class WebsiteSettingController extends Controller
 
         $settings = $this->normalizeBookingWorkflowSettingList($request->settings);
         foreach ($settings as $settingData) {
+            $this->validateIndexNowKeySetting($settingData['type'], $settingData['value'] ?? null);
             $this->validateBookingLookupSetting($settingData['type'], $settingData['value'] ?? null);
             $this->validateInstallationWorkflowSetting($settingData['type'], $settingData['value'] ?? null);
             $this->validateCheckoutVerificationResendDelay($settingData['type'], $settingData['value'] ?? null);
@@ -658,6 +665,7 @@ class WebsiteSettingController extends Controller
                 ? $this->normalizeBookingWorkflowSettings($request->settings)
                 : $request->settings;
             foreach ($settings as $type => $value) {
+                $this->validateIndexNowKeySetting((string) $type, $value);
                 $this->validateBookingLookupSetting((string) $type, $value);
                 $this->validateInstallationWorkflowSetting((string) $type, $value);
             }
@@ -725,6 +733,17 @@ class WebsiteSettingController extends Controller
                 'message' => $e->getMessage()
             ], 400);
         }
+    }
+
+    private function validateIndexNowKeySetting(string $type, mixed $value): void
+    {
+        if ($type !== 'indexnow_key' || $value === null || $value === '') {
+            return;
+        }
+
+        Validator::make(['value' => $value], [
+            'value' => ['required', 'string', 'regex:/^[A-Fa-f0-9-]{8,128}$/'],
+        ])->validate();
     }
 
     private function validateBookingLookupSetting(string $type, mixed $value): void

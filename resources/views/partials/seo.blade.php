@@ -101,7 +101,15 @@
     $robots = array_key_exists('is_indexable', $seoOverride) && !$enabled($seoOverride['is_indexable'])
         ? 'noindex, follow'
         : ($settings['seo_robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-    $locale = $settings['seo_default_locale'] ?? 'en_LK';
+    $configuredLocale = trim((string) ($settings['seo_default_locale'] ?? ''));
+    $locale = str_replace('_', '-', $configuredLocale !== '' ? $configuredLocale : (string) config('app.locale', 'en'));
+    $localeParts = explode('-', $locale);
+    $localeLanguage = $localeParts[0] ?? '';
+    $localeRegion = count($localeParts) === 2 ? $localeParts[1] : '';
+    $ogLocale = preg_match('/^[a-z]{2,3}$/i', $localeLanguage)
+        && preg_match('/^(?:[a-z]{2}|[0-9]{3})$/i', $localeRegion)
+            ? strtolower($localeLanguage) . '_' . strtoupper($localeRegion)
+            : null;
     $ogTypeSlug = !empty($model) && $model instanceof \App\Models\Website\CmsContent
         ? ($model->contentType->slug ?? null)
         : null;
@@ -118,6 +126,9 @@
 @if (!empty($settings['google_site_verification']))
     <meta name="google-site-verification" content="{{ preg_replace('/^google-site-verification=/', '', $settings['google_site_verification']) }}">
 @endif
+@if (!empty($settings['bing_site_verification']))
+    <meta name="msvalidate.01" content="{{ $settings['bing_site_verification'] }}">
+@endif
 @if (!empty($settings['meta_verification_code']))
     <meta name="facebook-domain-verification" content="{{ $settings['meta_verification_code'] }}">
 @endif
@@ -126,7 +137,7 @@
 <meta property="og:site_name" content="{{ $siteName }}">
 <meta property="og:url" content="{{ $canonical }}">
 <meta property="og:type" content="{{ $ogType }}">
-<meta property="og:locale" content="{{ $locale }}">
+@if ($ogLocale)<meta property="og:locale" content="{{ $ogLocale }}">@endif
 @if ($metaDescription)<meta property="og:description" content="{{ $metaDescription }}">@endif
 @if ($ogImageUrl)
     <meta property="og:image" content="{{ $ogImageUrl }}">

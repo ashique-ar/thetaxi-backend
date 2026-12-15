@@ -44,7 +44,14 @@
         ['text' => 'About Us', 'url' => $theme04AboutPageUrl],
         ['text' => 'Contact', 'url' => route('contact')],
     ]);
-    $theme04ServicesLinks = $theme04ServicesLinks ?: [['text' => 'Airport Transfers', 'url' => route('point-to-point')]];
+    $theme04PointToPointEnabled = filter_var(app(\App\Services\WebsiteSettingsService::class)->get('point_to_point_enabled', true), FILTER_VALIDATE_BOOL);
+    if (!$theme04PointToPointEnabled) {
+        $theme04ServicesLinks = array_values(array_filter($theme04ServicesLinks, static function (array $link): bool {
+            return trim(parse_url((string) ($link['url'] ?? ''), PHP_URL_PATH) ?: '', '/') !== 'point-to-point';
+        }));
+    } elseif ($theme04ServicesLinks === []) {
+        $theme04ServicesLinks = [['text' => 'Airport Transfers', 'url' => route('point-to-point')]];
+    }
     if (filter_var(app(\App\Services\WebsiteSettingsService::class)->get('feature_driver_management_enabled', true), FILTER_VALIDATE_BOOL)
         && filter_var(app(\App\Services\WebsiteSettingsService::class)->get('driver_form_public_enabled', false), FILTER_VALIDATE_BOOL)) {
         $theme04QuickLinks[] = ['text' => 'Become a Driver', 'url' => route('driver.application')];

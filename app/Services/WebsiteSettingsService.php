@@ -834,6 +834,7 @@ class WebsiteSettingsService
     public function getPointToPointSettings(): array
     {
         $types = [
+            'point_to_point_enabled',
             'point_to_point_banner_video',
             'point_to_point_banner_image',
             'point_to_point_hero_heading',
@@ -1084,9 +1085,11 @@ class WebsiteSettingsService
             'facebook_pixel_id',
             'meta_verification_code',
             'google_site_verification',
+            'bing_site_verification',
             'sitemap_auto_generate',
             'sitemap_auto_ping',
             'sitemap_ping_urls',
+            'indexnow_key',
             'sitemap_failure_notify',
             'sitemap_failure_notify_email'
         ];
@@ -1116,9 +1119,11 @@ class WebsiteSettingsService
             'seo_schema_enabled' => 'true',
             'seo_business_type' => 'Organization',
             'seo_service_area' => null,
-            'seo_price_range' => '$$',
+            'seo_price_range' => null,
             'seo_default_locale' => str_replace('_', '-', (string) config('app.locale', 'en')),
             'seo_indexable' => filter_var(config('app.seo_indexable', true), FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false',
+            'indexnow_key' => config('services.indexnow.key'),
+            'bing_site_verification' => '',
             'google_analytics_via_tag_manager' => 'false',
             'google_analytics_booking_events' => 'false',
         ];
