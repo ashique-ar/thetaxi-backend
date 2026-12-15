@@ -1,10 +1,12 @@
 <?php
 
 use App\Services\PerformanceTelemetry;
+use App\Http\Middleware\CollectPerformanceTelemetry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Routing\Route as RoutingRoute;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
@@ -49,6 +51,7 @@ it('stores an opaque cache-key label without persisting the raw key', function (
     expect($stored)->not->toContain($cacheKey)
         ->and($entries[$hash]['name'])->toBe('Cache key ' . substr($hash, 0, 12))
         ->and($entries[$hash]['hits'])->toBe(1)
+        ->and($entries[$hash]['bytes'])->toBeNull()
         ->and((float) $row->response_time_sum_ms)->toBeLessThan(100);
 });
 
@@ -82,4 +85,22 @@ it('prunes only telemetry older than the requested retention period', function (
 
     expect(DB::table('performance_telemetry_minutes')->pluck('route_key')->all())
         ->toBe(['recent-route']);
+});
+
+it('records the whole routed request through terminable middleware', function () {
+    $route = (new RoutingRoute('GET', '/performance-telemetry-probe', static fn () => 'ok'))
+        ->name('performance-telemetry.probe');
+    $request = Request::create('/performance-telemetry-probe');
+    $request->setRouteResolver(static fn () => $route);
+    $handler = app(CollectPerformanceTelemetry::class);
+    $response = $handler->handle($request, static fn () => new Response('ok'));
+    app(CollectPerformanceTelemetry::class)->terminate($request, $response);
+
+    $row = DB::table('performance_telemetry_minutes')
+        ->where('route_key', 'performance-telemetry.probe')
+        ->first();
+
+    expect($row)->not->toBeNull()
+        ->and((int) $row->request_count)->toBe(1)
+        ->and((float) $row->response_time_sum_ms)->toBeGreaterThanOrEqual(0);
 });

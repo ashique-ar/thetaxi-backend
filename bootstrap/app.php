@@ -78,8 +78,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\WebsiteSettingsSecurity::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\WebsiteLegacyRedirects::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\SeoIndexableMiddleware::class);
-        $middleware->appendToGroup('web', \App\Http\Middleware\CollectPerformanceTelemetry::class);
-        $middleware->appendToGroup('api', \App\Http\Middleware\CollectPerformanceTelemetry::class);
+        $middleware->prepend(\App\Http\Middleware\CollectPerformanceTelemetry::class);
         $middleware->prependToGroup('api', \App\Http\Middleware\ObservabilityContext::class);
 
         // Exclude payment callback routes from CSRF verification

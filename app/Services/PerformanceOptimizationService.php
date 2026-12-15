@@ -259,7 +259,9 @@ class PerformanceOptimizationService
             'name' => $item['name'],
             'hits' => (int) $item['hits'],
             'misses' => (int) $item['misses'],
-            'size' => $this->formatBytes((float) $item['bytes']),
+            'size' => is_numeric($item['bytes'] ?? null)
+                ? $this->formatBytes((float) $item['bytes'])
+                : 'Not measured',
         ])->sortByDesc('hits')->take(10)->keyBy('name')->all();
         return [
             'driver' => $driver,

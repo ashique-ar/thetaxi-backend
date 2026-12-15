@@ -60,7 +60,7 @@ class PerformanceTelemetry
     {
         if (!$this->active) return;
         $this->cacheMisses++;
-        $this->recordCacheKey($store, $key, 0, 1, 0);
+        $this->recordCacheKey($store, $key, 0, 1, null);
     }
 
     public function finish(Request $request, Response $response): void
@@ -99,11 +99,13 @@ class PerformanceTelemetry
             foreach ($this->cacheKeys as $keyHash => $event) {
                 if (!isset($keys[$keyHash])) {
                     if (count($keys) >= 100) continue;
-                    $keys[$keyHash] = ['name' => $event['name'], 'hits' => 0, 'misses' => 0, 'bytes' => 0];
+                    $keys[$keyHash] = ['name' => $event['name'], 'hits' => 0, 'misses' => 0, 'bytes' => null];
                 }
                 $keys[$keyHash]['hits'] += $event['hits'];
                 $keys[$keyHash]['misses'] += $event['misses'];
-                $keys[$keyHash]['bytes'] = max($keys[$keyHash]['bytes'], $event['bytes']);
+                if ($event['bytes'] !== null) {
+                    $keys[$keyHash]['bytes'] = max((int) ($keys[$keyHash]['bytes'] ?? 0), $event['bytes']);
+                }
             }
 
             $table->where('id', $row->id)->update([
@@ -154,16 +156,18 @@ class PerformanceTelemetry
             $decoded = json_decode((string) $json, true);
             if (!is_array($decoded)) continue;
             foreach ($decoded as $hash => $value) {
-                $keys[$hash] ??= ['name' => $value['name'] ?? 'Cache key', 'hits' => 0, 'misses' => 0, 'bytes' => 0];
+                $keys[$hash] ??= ['name' => $value['name'] ?? 'Cache key', 'hits' => 0, 'misses' => 0, 'bytes' => null];
                 $keys[$hash]['hits'] += (int) ($value['hits'] ?? 0);
                 $keys[$hash]['misses'] += (int) ($value['misses'] ?? 0);
-                $keys[$hash]['bytes'] = max($keys[$hash]['bytes'], (int) ($value['bytes'] ?? 0));
+                if (is_numeric($value['bytes'] ?? null)) {
+                    $keys[$hash]['bytes'] = max((int) ($keys[$hash]['bytes'] ?? 0), (int) $value['bytes']);
+                }
             }
         }
         return $keys;
     }
 
-    private function recordCacheKey(string $store, string $key, int $hits, int $misses, int $bytes): void
+    private function recordCacheKey(string $store, string $key, int $hits, int $misses, ?int $bytes): void
     {
         $appKey = trim((string) config('app.key'));
         if ($appKey === '') return;
@@ -171,20 +175,17 @@ class PerformanceTelemetry
         $hash = hash_hmac('sha256', $store . ':' . $key, $appKey);
         $label = 'Cache key ' . substr($hash, 0, 12);
         if (!isset($this->cacheKeys[$hash]) && count($this->cacheKeys) >= 100) return;
-        $this->cacheKeys[$hash] ??= ['name' => $label, 'hits' => 0, 'misses' => 0, 'bytes' => 0];
+        $this->cacheKeys[$hash] ??= ['name' => $label, 'hits' => 0, 'misses' => 0, 'bytes' => null];
         $this->cacheKeys[$hash]['hits'] += $hits;
         $this->cacheKeys[$hash]['misses'] += $misses;
-        $this->cacheKeys[$hash]['bytes'] = max($this->cacheKeys[$hash]['bytes'], $bytes);
+        if ($bytes !== null) {
+            $this->cacheKeys[$hash]['bytes'] = max((int) ($this->cacheKeys[$hash]['bytes'] ?? 0), $bytes);
+        }
     }
 
-    private function estimateBytes(mixed $value): int
+    private function estimateBytes(mixed $value): ?int
     {
-        try {
-            $encoded = json_encode($value, JSON_PARTIAL_OUTPUT_ON_ERROR);
-            return is_string($encoded) ? strlen($encoded) : 0;
-        } catch (\Throwable) {
-            return 0;
-        }
+        return is_string($value) || is_scalar($value) ? strlen((string) $value) : null;
     }
 
     private function isExcluded(Request $request): bool
