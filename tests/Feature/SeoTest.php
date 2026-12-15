@@ -49,6 +49,147 @@ it('renders Bing Webmaster verification from installation SEO settings', functio
         ->assertSee('<meta name="msvalidate.01" content="verification-code-123">', false);
 });
 
+it('renders installation crawler rules in the public robots file', function () {
+    app(\App\Services\WebsiteSettingsService::class)->set(
+        'seo_robots_custom_rules',
+        "User-agent: ExampleCrawler\r\nDisallow: /private-area/",
+    );
+
+    get('/robots.txt')->assertOk()
+        ->assertSee("User-agent: ExampleCrawler\nDisallow: /private-area/", false);
+});
+
+it('rejects malformed installation crawler rules', function () {
+    expect(fn () => \App\Support\RobotsRules::normalize('Disallow: /private-area/'))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(fn () => \App\Support\RobotsRules::normalize("User-agent: ExampleCrawler\nDisallow: https://example.com/private/"))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(fn () => \App\Support\RobotsRules::normalize("User-agent: ExampleCrawler\nDisallow: /private/\nUser-agent: OtherCrawler\nDisallow: /other/"))
+        ->toThrow(InvalidArgumentException::class);
+});
+
+it('validates crawler rules through the website SEO settings API', function () {
+    $controller = app(\App\Http\Controllers\Api\Website\WebsiteSettingController::class);
+    $validRules = "User-agent: ExampleCrawler\nDisallow: /private-area/";
+    $validRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['seo_robots_custom_rules' => $validRules],
+    ]);
+    $validRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+
+    $validResponse = \App\Models\Website\WebsiteSetting::withoutEvents(
+        fn () => $controller->updateCategory($validRequest, 'seo')
+    );
+
+    expect($validResponse->getStatusCode())->toBe(200)
+        ->and(app(\App\Services\WebsiteSettingsService::class)->getSeoSettings()['seo_robots_custom_rules'])->toBe($validRules);
+
+    $invalidRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['seo_robots_custom_rules' => 'Disallow: /private-area/'],
+    ]);
+    $invalidRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+
+    expect(fn () => $controller->updateCategory($invalidRequest, 'seo'))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+    expect(app(\App\Services\WebsiteSettingsService::class)->getSeoSettings()['seo_robots_custom_rules'])->toBe($validRules);
+});
+
+it('gates tracking scripts and events when installation consent is required', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('tracking_consent_required', 'true');
+    $settings->set('google_analytics_id', 'G-TEST12345');
+    $settings->set('google_tag_manager_id', 'GTM-TEST12345');
+    $settings->set('facebook_pixel_id', '123456789012345');
+    $settings->set('microsoft_clarity_id', 'clarity-test');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('consentRequired = true', false)
+        ->assertSee('window.setWebsiteTrackingConsent = function (choice)', false)
+        ->assertSee("window.__scheduleMarketingTrackingScript(function () {", false)
+        ->assertSee("}, 'all');", false)
+        ->assertSee("}, 'advertising');", false)
+        ->assertSee("}, 'analytics');", false)
+        ->assertDontSee('ns.html?id=GTM-TEST12345', false);
+
+    $settings->set('google_analytics_via_tag_manager', 'true');
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('window.__googleAnalyticsViaTagManager = true', false)
+        ->assertSee('window.__googleTagManagerConfigured = true', false)
+        ->assertSee('j.onload = w.__publishTagManagerConsent', false)
+        ->assertSee("event: 'website_consent_update'", false);
+});
+
+it('keeps tracking behavior unchanged by default and validates the consent setting', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('google_tag_manager_id', 'GTM-TEST12345');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('consentRequired = false', false)
+        ->assertSee('ns.html?id=GTM-TEST12345', false);
+
+    $controller = app(\App\Http\Controllers\Api\Website\WebsiteSettingController::class);
+    $validRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['tracking_consent_required' => true],
+    ]);
+    $validRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    $validResponse = \App\Models\Website\WebsiteSetting::withoutEvents(
+        fn () => $controller->updateCategory($validRequest, 'seo')
+    );
+    expect($validResponse->getStatusCode())->toBe(200)
+        ->and(filter_var($settings->getSeoSettings()['tracking_consent_required'], FILTER_VALIDATE_BOOLEAN))->toBeTrue();
+
+    $invalidRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['tracking_consent_required' => 'sometimes'],
+    ]);
+    $invalidRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    expect(fn () => $controller->updateCategory($invalidRequest, 'seo'))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+
+    $invalidContactRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['google_analytics_contact_events' => 'sometimes'],
+    ]);
+    $invalidContactRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    expect(fn () => $controller->updateCategory($invalidContactRequest, 'seo'))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+});
+
+it('renders optional contact analytics without sending link destinations', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('google_analytics_id', 'G-TEST12345');
+    $settings->set('google_analytics_contact_events', 'true');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('window.__trackWebsiteContactLinkClick', false)
+        ->assertSee("window.gtag('event', 'contact_action', { contact_method: method });", false)
+        ->assertSee("window.gtag('event', 'contact_action'", false)
+        ->assertDontSee('contact_url', false)
+        ->assertDontSee('contact_destination', false);
+
+    $settings->set('google_analytics_contact_events', 'false');
+    get('/services/corporate-transfers')->assertOk()
+        ->assertDontSee('window.__trackWebsiteContactLinkClick', false);
+});
+
+it('sends inquiry tracking through only the selected analytics integration', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('google_analytics_id', 'G-TEST12345');
+    $settings->set('google_tag_manager_id', 'GTM-TEST12345');
+    $settings->set('google_analytics_via_tag_manager', 'true');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('if (true)', false)
+        ->assertSee("window.dataLayer.push({ event: 'inquiry_success_new' });", false)
+        ->assertSee("else if (typeof window.gtag === 'function')", false);
+
+    $settings->set('google_analytics_via_tag_manager', 'false');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('if (false)', false)
+        ->assertSee("window.gtag('event', 'inquiry_success_new');", false)
+        ->assertSee("else if (typeof window.gtag === 'function')", false);
+});
+
 it('does not publish a default price range and uses the installation locale fallback', function () {
     app(\App\Services\WebsiteSettingsService::class)->set('seo_price_range', null);
     app(\App\Services\WebsiteSettingsService::class)->set('seo_default_locale', null);

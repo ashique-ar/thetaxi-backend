@@ -138,8 +138,20 @@
             tab.id = tab.id || `t4-journey-tab-${index + 1}`;
             tab.setAttribute('role', 'tab');
 
+            const fallbackLink = tab.querySelector('a[href]');
+            if (fallbackLink && tab.dataset.redirectUrl) {
+                fallbackLink.setAttribute('role', 'presentation');
+                fallbackLink.setAttribute('tabindex', '-1');
+            }
+
             tab.addEventListener('click', function () { window.requestAnimationFrame(syncState); });
             tab.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    tab.click();
+                    return;
+                }
+
                 const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
                 if (!keys.includes(event.key)) return;
                 event.preventDefault();

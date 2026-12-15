@@ -28,6 +28,8 @@ class SettingsViewComposer
             || !array_key_exists('homepage_breadcrumb_image', $cached)
             || !array_key_exists('about_page_slug', $cached)
             || !array_key_exists('defer_tracking_scripts', $cached)
+            || !array_key_exists('tracking_consent_required', $cached)
+            || !array_key_exists('google_analytics_contact_events', $cached)
             || !array_key_exists('why_video_image', $cached)
             || !array_key_exists('why_section_description', $cached)
             || !array_key_exists('why_help_cta_text', $cached)
@@ -81,6 +83,8 @@ class SettingsViewComposer
                     'seo_ai_topics',
                     'google_analytics_id',
                     'google_analytics_via_tag_manager',
+                    'tracking_consent_required',
+                    'google_analytics_contact_events',
                     'google_tag_manager_id',
                     'defer_tracking_scripts',
                     'google_analytics_booking_events',

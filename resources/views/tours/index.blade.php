@@ -1316,13 +1316,22 @@
             const customTourLocations = new Map();
             let googleLocationSearchSequence = 0;
             let googleLocationSearchTimer = null;
+            const tourEventsViaTagManager = @json(
+                filter_var($settings['google_analytics_via_tag_manager'] ?? false, FILTER_VALIDATE_BOOLEAN)
+                    && !empty($settings['google_tag_manager_id'])
+            );
 
             const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char]));
             function trackTourEvent(eventName, params = {}) {
                 try {
-                    window.dataLayer = window.dataLayer || [];
-                    window.dataLayer.push({ event: eventName, ...params });
-                    if (typeof window.gtag === 'function') window.gtag('event', eventName, params);
+                    window.__dispatchTrackingEvent(tourEventsViaTagManager ? 'all' : 'analytics', function () {
+                        if (tourEventsViaTagManager) {
+                            window.dataLayer = window.dataLayer || [];
+                            window.dataLayer.push({ event: eventName, ...params });
+                        } else if (typeof window.gtag === 'function') {
+                            window.gtag('event', eventName, params);
+                        }
+                    });
                 } catch (_) {}
             }
             function destroyTourSearch(select) {

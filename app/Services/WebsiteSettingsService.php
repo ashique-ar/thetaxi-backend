@@ -1062,6 +1062,7 @@ class WebsiteSettingsService
             'seo_og_image',
             'seo_twitter_card',
             'seo_robots',
+            'seo_robots_custom_rules',
             'seo_indexable',
             'seo_canonical_enabled',
             'seo_schema_enabled',
@@ -1074,6 +1075,8 @@ class WebsiteSettingsService
             'google_maps_browser_api_key',
             'google_analytics_id',
             'google_analytics_via_tag_manager',
+            'tracking_consent_required',
+            'google_analytics_contact_events',
             'google_tag_manager_id',
             'defer_tracking_scripts',
             'google_analytics_booking_events',
@@ -1115,6 +1118,7 @@ class WebsiteSettingsService
         $defaults = [
             'seo_twitter_card' => 'summary_large_image',
             'seo_robots' => 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+            'seo_robots_custom_rules' => '',
             'seo_canonical_enabled' => 'true',
             'seo_schema_enabled' => 'true',
             'seo_business_type' => 'Organization',
@@ -1125,6 +1129,8 @@ class WebsiteSettingsService
             'indexnow_key' => config('services.indexnow.key'),
             'bing_site_verification' => '',
             'google_analytics_via_tag_manager' => 'false',
+            'tracking_consent_required' => 'false',
+            'google_analytics_contact_events' => 'false',
             'google_analytics_booking_events' => 'false',
         ];
 

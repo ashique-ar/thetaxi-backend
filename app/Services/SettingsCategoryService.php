@@ -194,6 +194,12 @@ class SettingsCategoryService
                     'type' => 'toggle',
                     'description' => 'Turn off for staging or private sites. When unset, the server SEO_INDEXABLE value remains the fallback.'
                 ],
+                'seo_robots_custom_rules' => [
+                    'label' => 'Crawler Access Rules',
+                    'type' => 'textarea',
+                    'placeholder' => "User-agent: CrawlerName\nDisallow: /private-path/",
+                    'description' => 'Optional robots.txt groups for specific crawlers. Use User-agent, Allow, and Disallow lines. Search and model-training crawlers can have separate groups. Check the public robots.txt after saving because a server or CDN may override it.'
+                ],
                 'google_analytics_id' => [
                     'label' => 'Google Analytics ID',
                     'type' => 'text',
@@ -210,6 +216,16 @@ class SettingsCategoryService
                     'label' => 'Google Analytics is managed by Tag Manager',
                     'type' => 'toggle',
                     'description' => 'Turn this on only after the same GA4 ID is set up in the Tag Manager container. This stops the site from loading GA4 directly.'
+                ],
+                'tracking_consent_required' => [
+                    'label' => 'Require consent before tracking',
+                    'type' => 'toggle',
+                    'description' => 'When enabled, analytics and advertising tags wait for the consent platform to call setWebsiteTrackingConsent({ analytics: true|false, advertising: true|false }). Configure your consent platform and policies before enabling this setting. The site does not show a consent banner or save consent choices.'
+                ],
+                'google_analytics_contact_events' => [
+                    'label' => 'Measure contact link clicks',
+                    'type' => 'toggle',
+                    'description' => 'Optionally send phone, email, and WhatsApp link clicks to the selected analytics integration. The event includes only the contact method, not the destination address or number.'
                 ],
                 'google_tag_manager_id' => [
                     'label' => 'Google Tag Manager ID',

@@ -10,6 +10,7 @@ use App\Http\Requests\Website\WebsiteSetting\UpdateWebsiteSettingRequest;
 use App\Http\Resources\Website\WebsiteSettingResource;
 use App\Services\WebsiteSettingsService;
 use App\Services\Hr\Attendance\AttendanceIngestionActivationGuard;
+use App\Support\RobotsRules;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -76,6 +77,8 @@ class WebsiteSettingController extends Controller
     {
         $data = $request->validated();
         $this->validateIndexNowKeySetting($data['type'], $data['value'] ?? null);
+        $this->validateRobotsRulesSetting($data['type'], $data['value'] ?? null);
+        $this->validateTrackingBooleanSetting($data['type'], $data['value'] ?? null);
         $this->validateBookingLookupSetting($data['type'], $data['value'] ?? null);
         $this->validateInstallationWorkflowSetting($data['type'], $data['value'] ?? null);
         $this->validateCheckoutVerificationResendDelay($data['type'], $data['value'] ?? null);
@@ -107,6 +110,14 @@ class WebsiteSettingController extends Controller
     {
         $data = $request->validated();
         $this->validateIndexNowKeySetting(
+            $data['type'] ?? (string) $websiteSetting->type,
+            array_key_exists('value', $data) ? $data['value'] : $websiteSetting->value,
+        );
+        $this->validateRobotsRulesSetting(
+            $data['type'] ?? (string) $websiteSetting->type,
+            array_key_exists('value', $data) ? $data['value'] : $websiteSetting->value,
+        );
+        $this->validateTrackingBooleanSetting(
             $data['type'] ?? (string) $websiteSetting->type,
             array_key_exists('value', $data) ? $data['value'] : $websiteSetting->value,
         );
@@ -168,6 +179,8 @@ class WebsiteSettingController extends Controller
         $type = "{$section}.{$key}";
         $value = array_key_exists('setting_value', $data) ? $data['setting_value'] : ($data['value'] ?? null);
         $this->validateIndexNowKeySetting($type, $value);
+        $this->validateRobotsRulesSetting($type, $value);
+        $this->validateTrackingBooleanSetting($type, $value);
         $this->validateBookingLookupSetting($type, $value);
         $this->validateCheckoutVerificationResendDelay($type, $value);
         $this->attendanceActivation->assertCanEnable($request->user(), $type, $value);
@@ -228,6 +241,8 @@ class WebsiteSettingController extends Controller
         $settings = $this->normalizeBookingWorkflowSettingList($request->settings);
         foreach ($settings as $settingData) {
             $this->validateIndexNowKeySetting($settingData['type'], $settingData['value'] ?? null);
+            $this->validateRobotsRulesSetting($settingData['type'], $settingData['value'] ?? null);
+            $this->validateTrackingBooleanSetting($settingData['type'], $settingData['value'] ?? null);
             $this->validateBookingLookupSetting($settingData['type'], $settingData['value'] ?? null);
             $this->validateInstallationWorkflowSetting($settingData['type'], $settingData['value'] ?? null);
             $this->validateCheckoutVerificationResendDelay($settingData['type'], $settingData['value'] ?? null);
@@ -666,6 +681,8 @@ class WebsiteSettingController extends Controller
                 : $request->settings;
             foreach ($settings as $type => $value) {
                 $this->validateIndexNowKeySetting((string) $type, $value);
+                $this->validateRobotsRulesSetting((string) $type, $value);
+                $this->validateTrackingBooleanSetting((string) $type, $value);
                 $this->validateBookingLookupSetting((string) $type, $value);
                 $this->validateInstallationWorkflowSetting((string) $type, $value);
             }
@@ -743,6 +760,39 @@ class WebsiteSettingController extends Controller
 
         Validator::make(['value' => $value], [
             'value' => ['required', 'string', 'regex:/^[A-Fa-f0-9-]{8,128}$/'],
+        ])->validate();
+    }
+
+    private function validateRobotsRulesSetting(string $type, mixed $value): void
+    {
+        if ($type !== 'seo_robots_custom_rules') {
+            return;
+        }
+
+        Validator::make(['value' => $value], [
+            'value' => [
+                'nullable',
+                'string',
+                'max:' . RobotsRules::MAX_LENGTH,
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    try {
+                        RobotsRules::normalize($value);
+                    } catch (\InvalidArgumentException $exception) {
+                        $fail($exception->getMessage());
+                    }
+                },
+            ],
+        ])->validate();
+    }
+
+    private function validateTrackingBooleanSetting(string $type, mixed $value): void
+    {
+        if (!in_array($type, ['tracking_consent_required', 'google_analytics_contact_events'], true)) {
+            return;
+        }
+
+        Validator::make(['value' => $value], [
+            'value' => ['required', 'boolean'],
         ])->validate();
     }
 

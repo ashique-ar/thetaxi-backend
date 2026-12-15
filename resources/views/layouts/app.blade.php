@@ -164,28 +164,112 @@
             && !empty($settings['google_tag_manager_id']);
         $directGoogleAnalyticsId = $googleAnalyticsViaTagManager ? null : ($settings['google_analytics_id'] ?? null);
         $deferTrackingScripts = filter_var($settings['defer_tracking_scripts'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $trackingConsentRequired = filter_var($settings['tracking_consent_required'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $googleAdsId = $settings['google_ads_id'] ?? null;
     @endphp
     <script>
-        window.__scheduleMarketingTrackingScript = function (loadScript) {
-            if (!@json($deferTrackingScripts)) {
-                loadScript();
-                return;
+        (function (window, document) {
+            var consentRequired = @json($trackingConsentRequired);
+            var deferScripts = @json($deferTrackingScripts);
+            var consent = { analytics: !consentRequired, advertising: !consentRequired };
+            var waitingScripts = [];
+            var waitingConsentCallbacks = [];
+
+            function hasConsent(category) {
+                if (!consentRequired) return true;
+                if (category === 'all') return consent.analytics && consent.advertising;
+                return category === 'advertising' ? consent.advertising : consent.analytics;
             }
 
-            var scheduleWhenIdle = function () {
-                if ('requestIdleCallback' in window) {
-                    window.requestIdleCallback(loadScript, { timeout: 2000 });
+            function scheduleWhenReady(task) {
+                var runWhenIdle = function () {
+                    var run = function () {
+                        if (hasConsent(task.category)) task.load();
+                        else waitingScripts.push(task);
+                    };
+                    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2000 });
+                    else window.setTimeout(run, 250);
+                };
+                if (!deferScripts) {
+                    task.load();
+                } else if (document.readyState === 'complete') {
+                    runWhenIdle();
                 } else {
-                    window.setTimeout(loadScript, 250);
+                    window.addEventListener('load', runWhenIdle, { once: true });
                 }
-            };
-
-            if (document.readyState === 'complete') {
-                scheduleWhenIdle();
-            } else {
-                window.addEventListener('load', scheduleWhenIdle, { once: true });
             }
-        };
+
+            function publishTagManagerConsent() {
+                if (!window.__googleTagManagerConfigured || !window.__googleTagManagerLoaded) return;
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({
+                    event: 'website_consent_update',
+                    website_consent_analytics: consent.analytics,
+                    website_consent_advertising: consent.advertising
+                });
+            }
+
+            window.__trackingConsentRequired = consentRequired;
+            window.__trackingConsent = consent;
+            window.__googleAnalyticsViaTagManager = @json($googleAnalyticsViaTagManager);
+            window.__googleTagManagerConfigured = @json(!empty($settings['google_tag_manager_id']));
+            window.__publishTagManagerConsent = publishTagManagerConsent;
+            window.__trackingConsentAllows = hasConsent;
+            window.__runWhenTrackingConsent = function (category, callback) {
+                if (hasConsent(category)) callback();
+                else waitingConsentCallbacks.push({ category: category, callback: callback });
+            };
+            window.__scheduleMarketingTrackingScript = function (loadScript, category) {
+                var task = { load: loadScript, category: category || 'analytics' };
+                if (!hasConsent(task.category)) waitingScripts.push(task);
+                else scheduleWhenReady(task);
+            };
+            window.__dispatchTrackingEvent = function (category, sendEvent) {
+                if (!hasConsent(category) || typeof sendEvent !== 'function') return false;
+                sendEvent();
+                return true;
+            };
+            window.setWebsiteTrackingConsent = function (choice) {
+                if (!consentRequired) return true;
+                if (!choice || typeof choice.analytics !== 'boolean' || typeof choice.advertising !== 'boolean') return false;
+                consent.analytics = choice.analytics;
+                consent.advertising = choice.advertising;
+
+                if (!window.__googleAnalyticsViaTagManager && typeof window.gtag === 'function') {
+                    window.gtag('consent', 'update', {
+                        analytics_storage: consent.analytics ? 'granted' : 'denied',
+                        ad_storage: consent.advertising ? 'granted' : 'denied',
+                        ad_user_data: consent.advertising ? 'granted' : 'denied',
+                        ad_personalization: consent.advertising ? 'granted' : 'denied'
+                    });
+                }
+                if (typeof window.clarity === 'function') {
+                    window.clarity('consentv2', {
+                        ad_Storage: consent.advertising ? 'granted' : 'denied',
+                        analytics_Storage: consent.analytics ? 'granted' : 'denied'
+                    });
+                }
+                if (typeof window.fbq === 'function') {
+                    window.fbq('consent', consent.advertising ? 'grant' : 'revoke');
+                }
+                publishTagManagerConsent();
+
+                var stillWaitingForConsent = [];
+                waitingConsentCallbacks.forEach(function (task) {
+                    if (hasConsent(task.category)) task.callback();
+                    else stillWaitingForConsent.push(task);
+                });
+                waitingConsentCallbacks = stillWaitingForConsent;
+
+                var stillWaiting = [];
+                waitingScripts.forEach(function (task) {
+                    if (hasConsent(task.category)) scheduleWhenReady(task);
+                    else stillWaiting.push(task);
+                });
+                waitingScripts = stillWaiting;
+                return true;
+            };
+        })(window, document);
     </script>
     @if ($googleAnalyticsViaTagManager ?? false)
         <script>
@@ -198,42 +282,62 @@
         <script>
             (function (w, d, s, l, i) {
                 w[l] = w[l] || [];
+                w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
                 w.__scheduleMarketingTrackingScript(function () {
                     if (w.__googleTagManagerLoaded) return;
                     w.__googleTagManagerLoaded = true;
-                    w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
                     var f = d.getElementsByTagName(s)[0],
                         j = d.createElement(s),
                         dl = l != 'dataLayer' ? '&l=' + l : '';
                     j.async = true;
                     j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+                    j.onload = w.__publishTagManagerConsent;
                     f.parentNode.insertBefore(j, f);
-                });
+                }, 'all');
             })(window, document, 'script', 'dataLayer', @json($settings['google_tag_manager_id']));
         </script>
     @endif
 
-    @if (!empty($directGoogleAnalyticsId) || !empty($settings['google_ads_id']))
+    @if (!$googleAnalyticsViaTagManager && (!empty($directGoogleAnalyticsId) || !empty($googleAdsId)))
         <!-- Google Analytics and Ads -->
         <script>
             window.dataLayer = window.dataLayer || [];
             window.gtag = window.gtag || function () {
-                dataLayer.push(arguments);
+                window.dataLayer.push(arguments);
             };
-            gtag('js', new Date());
-            @if (!empty($directGoogleAnalyticsId))
-                gtag('config', @json($directGoogleAnalyticsId));
-            @endif
-            @if (!empty($settings['google_ads_id']))
-                gtag('config', @json($settings['google_ads_id']));
-            @endif
-            window.__scheduleMarketingTrackingScript(function () {
-                if (document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return;
-                var script = document.createElement('script');
-                script.async = true;
-                script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(@json(!empty($directGoogleAnalyticsId) ? $directGoogleAnalyticsId : $settings['google_ads_id']));
-                document.head.appendChild(script);
+            gtag('consent', 'default', {
+                analytics_storage: @json($trackingConsentRequired ? 'denied' : 'granted'),
+                ad_storage: @json($trackingConsentRequired ? 'denied' : 'granted'),
+                ad_user_data: @json($trackingConsentRequired ? 'denied' : 'granted'),
+                ad_personalization: @json($trackingConsentRequired ? 'denied' : 'granted')
             });
+            window.__configureDirectGoogleTag = function (measurementId, category) {
+                window.__runWhenTrackingConsent(category, function () {
+                    if (!window.__googleTagInitialized) {
+                        window.__googleTagInitialized = true;
+                        window.gtag('js', new Date());
+                    }
+                    window.__configuredGoogleTags = window.__configuredGoogleTags || {};
+                    if (!window.__configuredGoogleTags[measurementId]) {
+                        window.__configuredGoogleTags[measurementId] = true;
+                        window.gtag('config', measurementId);
+                    }
+                    window.__scheduleMarketingTrackingScript(function () {
+                        if (!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) {
+                            var script = document.createElement('script');
+                            script.async = true;
+                            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+                            document.head.appendChild(script);
+                        }
+                    }, category);
+                });
+            };
+            @if (!empty($directGoogleAnalyticsId))
+                window.__configureDirectGoogleTag(@json($directGoogleAnalyticsId), 'analytics');
+            @endif
+            @if (!empty($googleAdsId))
+                window.__configureDirectGoogleTag(@json($googleAdsId), 'advertising');
+            @endif
         </script>
     @endif
 
@@ -252,15 +356,21 @@
                     n.queue = [];
                 }(window, document, 'script');
             }
-            fbq('init', '{{ $settings['facebook_pixel_id'] }}');
-            fbq('track', 'PageView');
+            fbq('consent', @json($trackingConsentRequired ? 'revoke' : 'grant'));
             window.__scheduleMarketingTrackingScript(function () {
-                if (document.querySelector('script[src*="connect.facebook.net/en_US/fbevents.js"]')) return;
-                var script = document.createElement('script');
-                script.async = true;
-                script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-                document.head.appendChild(script);
-            });
+                fbq('consent', 'grant');
+                if (!window.__facebookPixelInitialized) {
+                    window.__facebookPixelInitialized = true;
+                    fbq('init', @json($settings['facebook_pixel_id']));
+                    fbq('track', 'PageView');
+                }
+                if (!document.querySelector('script[src*="connect.facebook.net/en_US/fbevents.js"]')) {
+                    var script = document.createElement('script');
+                    script.async = true;
+                    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+                    document.head.appendChild(script);
+                }
+            }, 'advertising');
         </script>
     @endif
 
@@ -384,7 +494,7 @@ $themeContentType = request()->route('contentType');
         @endif
         @include('partials.seasonal-snowfall')
     @endif
-    @if (!empty($settings['google_tag_manager_id']))
+    @if (!empty($settings['google_tag_manager_id']) && !$trackingConsentRequired)
         <!-- Google Tag Manager (noscript) -->
         <noscript>
             <iframe src="https://www.googletagmanager.com/ns.html?id={{ $settings['google_tag_manager_id'] }}" height="0"
@@ -712,9 +822,45 @@ $themeContentType = request()->route('contentType');
         @if (session('success'))
             window.showSuccessNotification(@json(session('success')), 5000);
         @endif
+        @if (filter_var($settings['google_analytics_contact_events'] ?? false, FILTER_VALIDATE_BOOLEAN))
+            window.__trackWebsiteContactLinkClick = function (event) {
+                var target = event.target;
+                if (target && target.nodeType !== 1) target = target.parentElement;
+                var link = target && target.closest ? target.closest('a[href]') : null;
+                if (!link) return;
+
+                var href = link.getAttribute('href') || '';
+                var method = null;
+                if (/^tel:/i.test(href)) method = 'phone';
+                else if (/^mailto:/i.test(href)) method = 'email';
+                else {
+                    try {
+                        var host = new URL(href, window.location.href).hostname.toLowerCase();
+                        if (host === 'wa.me' || host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) method = 'messaging';
+                    } catch (_) {}
+                }
+                if (!method) return;
+
+                window.__dispatchTrackingEvent(@json($googleAnalyticsViaTagManager ? 'all' : 'analytics'), function () {
+                    if (@json($googleAnalyticsViaTagManager)) {
+                        window.dataLayer = window.dataLayer || [];
+                        window.dataLayer.push({ event: 'contact_action', contact_method: method });
+                    } else if (typeof window.gtag === 'function') {
+                        window.gtag('event', 'contact_action', { contact_method: method });
+                    }
+                });
+            };
+            document.addEventListener('click', window.__trackWebsiteContactLinkClick);
+        @endif
         window.trackInquirySuccess = function () {
-            window.dataLayer = window.dataLayer || [];
-            window.dataLayer.push({ event: 'inquiry_success_new' });
+            window.__dispatchTrackingEvent(@json($googleAnalyticsViaTagManager ? 'all' : 'analytics'), function () {
+                if (@json($googleAnalyticsViaTagManager)) {
+                    window.dataLayer = window.dataLayer || [];
+                    window.dataLayer.push({ event: 'inquiry_success_new' });
+                } else if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'inquiry_success_new');
+                }
+            });
         };
         @if (session('inquiry_saved'))
             window.trackInquirySuccess();
@@ -740,6 +886,12 @@ $themeContentType = request()->route('contentType');
                 c[a] = c[a] || function () {
                     (c[a].q = c[a].q || []).push(arguments)
                 };
+                if (c.__trackingConsentRequired) {
+                    c[a]('consentv2', {
+                        ad_Storage: c.__trackingConsent.advertising ? 'granted' : 'denied',
+                        analytics_Storage: c.__trackingConsent.analytics ? 'granted' : 'denied'
+                    });
+                }
                 c.__scheduleMarketingTrackingScript(function () {
                     if (Array.from(l.scripts).some(function (script) {
                         return script.src.indexOf('clarity.ms/tag/') !== -1;
@@ -749,7 +901,7 @@ $themeContentType = request()->route('contentType');
                     t.src = "https://www.clarity.ms/tag/" + i;
                     y = l.getElementsByTagName(r)[0];
                     y.parentNode.insertBefore(t, y);
-                });
+                }, 'analytics');
             })(window, document, "clarity", "script", @json($settings['microsoft_clarity_id']));
         </script>
     @endif

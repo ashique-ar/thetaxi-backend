@@ -838,14 +838,15 @@
                     currency: @json((string) $bookingCurrencyCode)
                 };
 
-                @if (filter_var($settings['google_analytics_via_tag_manager'] ?? false, FILTER_VALIDATE_BOOLEAN) && !empty($settings['google_tag_manager_id']))
-                    window.dataLayer = window.dataLayer || [];
-                    window.dataLayer.push({ event: 'booking_confirmed', ...bookingEvent });
-                @else
-                    if (typeof window.gtag === 'function') {
+                const bookingTrackingViaTagManager = @json(filter_var($settings['google_analytics_via_tag_manager'] ?? false, FILTER_VALIDATE_BOOLEAN) && !empty($settings['google_tag_manager_id']));
+                window.__dispatchTrackingEvent(bookingTrackingViaTagManager ? 'all' : 'analytics', function () {
+                    if (bookingTrackingViaTagManager) {
+                        window.dataLayer = window.dataLayer || [];
+                        window.dataLayer.push({ event: 'booking_confirmed', ...bookingEvent });
+                    } else if (typeof window.gtag === 'function') {
                         window.gtag('event', 'booking_confirmed', bookingEvent);
                     }
-                @endif
+                });
             })();
         </script>
     @endif
@@ -886,26 +887,19 @@
                 var checkInterval = 200; // Check every 200ms
 
                 function fireConversion() {
-                    if (typeof gtag !== 'undefined') {
-                        console.log('Google Ads Conversion Tracking - Firing conversion event');
-
-                        gtag('event', 'conversion', {
-                            'send_to': '{{ $settings['google_ads_conversion_id'] }}/{{ $settings['google_ads_conversion_label'] }}',
-                            'value': {{ $isPartialPayment ? $amountPaid : $totalPaymentAmount }},
-                            'currency': '{{ $currencyCode }}',
-                            'transaction_id': '{{ $booking->booking_number }}',
-                            'new_customer': {{ $isNewCustomer ? 'true' : 'false' }}
-                        });
-
-                        console.log('Google Ads Conversion tracked successfully', {
-                            booking: '{{ $booking->booking_number }}',
-                            value: {{ $isPartialPayment ? $amountPaid : $totalPaymentAmount }},
-                            currency: '{{ $currencyCode }}',
-                            new_customer: {{ $isNewCustomer ? 'true' : 'false' }}
+                    if (typeof window.gtag === 'function') {
+                        window.__dispatchTrackingEvent('advertising', function () {
+                            window.gtag('event', 'conversion', {
+                                'send_to': '{{ $settings['google_ads_conversion_id'] }}/{{ $settings['google_ads_conversion_label'] }}',
+                                'value': {{ $isPartialPayment ? $amountPaid : $totalPaymentAmount }},
+                                'currency': '{{ $currencyCode }}',
+                                'transaction_id': @json((string) $booking->booking_number),
+                                'new_customer': {{ $isNewCustomer ? 'true' : 'false' }}
+                            });
                         });
                     } else {
                         attempts++;
-                        if (attempts < maxAttempts) {
+                        if (attempts < maxAttempts && window.__trackingConsent.analytics && window.__trackingConsent.advertising) {
                             console.log('Waiting for gtag to load... (attempt ' + attempts + '/' + maxAttempts + ')');
                             setTimeout(fireConversion, checkInterval);
                         } else {
@@ -917,7 +911,9 @@
                 }
 
                 // Start checking for gtag
-                fireConversion();
+                if (!window.__trackingConsentRequired || (window.__trackingConsent.analytics && window.__trackingConsent.advertising)) {
+                    fireConversion();
+                }
             })();
         </script>
     @endif

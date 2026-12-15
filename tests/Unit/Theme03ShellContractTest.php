@@ -65,6 +65,17 @@ it('provides an accessible mobile navigation state machine', function () {
         ->toContain("window.matchMedia('(min-width: 1200px)')");
 });
 
+it('lets keyboard users activate Theme 03 journey tabs with Enter or Space', function () {
+    expect($this->script)
+        ->toContain("tab.setAttribute('role', 'tab')")
+        ->toContain("fallbackLink.setAttribute('role', 'presentation')")
+        ->toContain("fallbackLink.setAttribute('tabindex', '-1')")
+        ->toContain("event.key === 'Enter' || event.key === ' '")
+        ->toContain('event.preventDefault();')
+        ->toContain('tab.click();')
+        ->toContain("const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End']");
+});
+
 it('keeps the shell presentation isolated to Theme 03', function () {
     expect($this->styles)
         ->toContain('body.theme-theme-03 .t3-header')

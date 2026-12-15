@@ -852,7 +852,7 @@
                 e.preventDefault();
                 const service = this.getAttribute('data-service');
                 const formService = this.getAttribute('data-form-service') || service;
-                const redirectUrl = this.getAttribute('data-redirect');
+                const redirectUrl = this.getAttribute('data-redirect') || this.getAttribute('data-redirect-url');
 
                 if (redirectUrl) {
                     window.location.href = redirectUrl;

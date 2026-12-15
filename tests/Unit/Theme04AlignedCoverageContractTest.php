@@ -17,22 +17,29 @@ beforeEach(function () {
     $this->cmsCard = file_get_contents($projectRoot . '/resources/views/components/cms-card.blade.php');
 });
 
-it('pins the supplied Theme 04 reference as the canonical design source', function () {
-    $reference = dirname($this->projectRoot) . '/b5aef749-7fa6-43da-a0b8-2d5ba017eb72.png';
-    $size = getimagesize($reference);
-
-    expect($reference)->toBeFile()
-        ->and($size[0])->toBe(1086)
-        ->and($size[1])->toBe(1448)
-        ->and($this->styles)->toContain('b5aef749-7fa6-43da-a0b8-2d5ba017eb72.png');
+it('keeps Theme 04 styling self-contained and scoped to its theme root', function () {
+    expect($this->styles)
+        ->toContain('body.theme-theme-04 .t4-header')
+        ->toContain('body.theme-theme-04 .t4-hero')
+        ->toContain('body.theme-theme-04 .t4-booking-panel')
+        ->not->toContain('body.theme-theme-03');
 });
 
-it('keeps every completed homepage family on separate Theme 03 and Theme 04 presenters', function () {
-    foreach (['booking-form', 'partner-register', 'featured-vehicles', 'services', 'destinations', 'packages', 'offer-slider', 'why-choose-us', 'testimonials', 'blog-editorial', 'faq'] as $partial) {
+it('uses theme-specific presenters for homepage content and the shared configured vehicle-section presenter', function () {
+    foreach (['booking-form', 'partner-register', 'services', 'destinations', 'packages', 'offer-slider', 'why-choose-us', 'testimonials', 'blog-editorial', 'faq'] as $partial) {
         expect($this->home)
             ->toContain("partials.themes.theme-03.{$partial}")
             ->toContain("partials.themes.theme-04.{$partial}");
     }
+
+    expect($this->home)
+        ->toContain("@include('partials.homepage-vehicle-section'");
+
+    $vehiclePresenter = file_get_contents($this->projectRoot . '/resources/views/partials/homepage-vehicle-section.blade.php');
+
+    expect($vehiclePresenter)
+        ->toContain("partials.themes.theme-04.homepage-vehicle-section")
+        ->toContain("partials.themes.shared.homepage-vehicle-section");
 });
 
 it('keeps the Theme 04 hero on existing managed banner owners', function () {
@@ -47,7 +54,7 @@ it('keeps the Theme 04 hero on existing managed banner owners', function () {
 
 it('wraps rather than duplicates the shared booking behavior', function () {
     expect($this->booking)
-        ->toContain("@include('components.booking-form')")
+        ->toContain("@include('components.booking-form',")
         ->toContain('data-t4-journey-desk')
         ->not->toContain('<form')
         ->and($this->script)

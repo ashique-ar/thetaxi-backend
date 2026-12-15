@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Services\WebsiteSettingsService;
+use App\Support\RobotsRules;
 
 // Company Website Routes
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -74,7 +75,7 @@ Route::get('/booking/feedback/{booking}', [CustomerBookingFeedbackController::cl
 Route::post('/booking/feedback/{booking}', [CustomerBookingFeedbackController::class, 'store'])
     ->middleware(['signed', 'throttle:10,1'])->whereUuid('booking')->name('booking.feedback.store');
 
-// Dynamic robots.txt based on SEO_INDEXABLE environment variable
+// Dynamic robots.txt with installation-specific crawler groups.
 Route::get('/{indexNowKey}.txt', function (string $indexNowKey, WebsiteSettingsService $settingsService) {
     $configuredKey = (string) $settingsService->get('indexnow_key', config('services.indexnow.key'));
     abort_unless($configuredKey !== '' && hash_equals($configuredKey, $indexNowKey), 404);
@@ -82,8 +83,9 @@ Route::get('/{indexNowKey}.txt', function (string $indexNowKey, WebsiteSettingsS
     return response($indexNowKey, 200)->header('Content-Type', 'text/plain');
 })->where('indexNowKey', '[A-Fa-f0-9-]{8,128}')->name('indexnow.key');
 
-Route::get('/robots.txt', function () {
+Route::get('/robots.txt', function (WebsiteSettingsService $settingsService) {
     $indexable = config('app.seo_indexable', true);
+    $customRules = RobotsRules::normalize($settingsService->get('seo_robots_custom_rules', ''));
     
     if ($indexable) {
         // Allow indexing for production sites
@@ -91,6 +93,10 @@ Route::get('/robots.txt', function () {
     } else {
         // Keep pages crawlable so search engines can read the noindex response header.
         $content = "User-agent: *\nAllow: /";
+    }
+
+    if ($customRules !== '') {
+        $content .= "\n\n" . $customRules;
     }
     
     return response($content, 200)
