@@ -196,6 +196,7 @@ class PerformanceTelemetry
     private function normalizedPath(Request $request): string
     {
         $path = preg_replace('/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/i', '{id}', $request->path()) ?? $request->path();
-        return preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '{email}', $path) ?? $path;
+        $path = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '{email}', $path) ?? $path;
+        return preg_replace('#(?<=/)\d{4,}(?=/|$)#', '{id}', $path) ?? $path;
     }
 }

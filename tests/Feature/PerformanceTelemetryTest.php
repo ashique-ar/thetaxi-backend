@@ -87,7 +87,7 @@ it('prunes only telemetry older than the requested retention period', function (
         ->toBe(['recent-route']);
 });
 
-it('records the whole routed request through terminable middleware', function () {
+it('persists route metrics through terminable middleware after response timing is frozen', function () {
     $route = (new RoutingRoute('GET', '/performance-telemetry-probe', static fn () => 'ok'))
         ->name('performance-telemetry.probe');
     $request = Request::create('/performance-telemetry-probe');
@@ -103,4 +103,17 @@ it('records the whole routed request through terminable middleware', function ()
     expect($row)->not->toBeNull()
         ->and((int) $row->request_count)->toBe(1)
         ->and((float) $row->response_time_sum_ms)->toBeGreaterThanOrEqual(0);
+});
+
+it('redacts email and numeric identifiers from fallback route labels', function () {
+    $telemetry = app(PerformanceTelemetry::class);
+    $telemetry->start();
+    $telemetry->responseReady();
+    $telemetry->finish(
+        Request::create('/customers/1234567890/person@example.test'),
+        new Response('ok')
+    );
+
+    expect(DB::table('performance_telemetry_minutes')->value('route_key'))
+        ->toBe('GET customers/{id}/{email}');
 });
