@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Page;
 use App\Http\Controllers\Website\CmsController;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -19,7 +20,7 @@ class PageController extends Controller
         return $pageExists ? $this->show($slug, $request) : $cmsController->index($slug, $request);
     }
 
-    public function show(string $slug, Request $request): View
+    public function show(string $slug, Request $request): View|Response
     {
         $page = Page::published()
             ->where('slug', $slug)
@@ -33,26 +34,30 @@ class PageController extends Controller
             && !hash_equals($passwordFingerprint, (string) $request->session()->get($passwordKey, ''));
 
         if ($requiresPassword) {
-            return view('pages.show', [
+            return response()->view('pages.show', [
                 'page' => $page,
                 'requiresPassword' => true,
                 'pdfUrl' => null,
                 'pdfOnly' => false,
                 'previewMode' => false,
-            ]);
+            ])->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
         $page->increment('page_views');
 
         abort_if(in_array($page->content_type, ['pdf-reader', 'magazine'], true) && empty($page->pdf_path), 404);
 
-        return view('pages.show', [
+        $pageView = view('pages.show', [
             'page' => $page,
             'pdfUrl' => $page->pdf_path ? s3_asset($page->pdf_path) : null,
             'pdfOnly' => $page->content_type === 'pdf-reader' && trim(strip_tags($page->content ?? '')) === '',
             'requiresPassword' => false,
             'previewMode' => false,
         ]);
+
+        return $page->visibility === 'password'
+            ? response($pageView)->header('X-Robots-Tag', 'noindex, nofollow')
+            : $pageView;
     }
 
     public function preview(Page $page): View

@@ -3,6 +3,10 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use Intervention\Image\Laravel\Facades\Image;
@@ -191,59 +195,13 @@ class PerformanceOptimizationService
             return null;
         }
 
-        $optimizedUrls = [];
-
-        foreach ($this->imageSizes as $sizeName => $dimensions) {
-            foreach ($this->imageFormats as $format) {
-                $optimizedUrls[$sizeName][$format] = $this->generateImageVariant(
-                    $imageUrl,
-                    $dimensions[0],
-                    $dimensions[1],
-                    $format
-                );
-            }
-        }
+        $srcset = app(ResponsiveMediaVariantService::class)->srcset($imageUrl);
 
         return [
             'original' => $imageUrl,
-            'optimized' => $optimizedUrls,
-            'responsive_srcset' => $this->generateResponsiveSrcset($optimizedUrls)
+            'optimized' => [],
+            'responsive_srcset' => $srcset ?? '',
         ];
-    }
-
-    /**
-     * Generate responsive srcset for images
-     */
-    protected function generateResponsiveSrcset(array $optimizedUrls): string
-    {
-        $srcsetParts = [];
-
-        foreach ($optimizedUrls as $sizeName => $formats) {
-            if (isset($formats['webp'])) {
-                $width = $this->imageSizes[$sizeName][0];
-                $srcsetParts[] = "{$formats['webp']} {$width}w";
-            }
-        }
-
-        return implode(', ', $srcsetParts);
-    }
-
-    /**
-     * Generate image variant with specific dimensions and format
-     */
-    protected function generateImageVariant(string $imageUrl, int $width, int $height, string $format): string
-    {
-        // This would integrate with your image processing system
-        // For now, return a placeholder URL pattern
-        $pathInfo = pathinfo($imageUrl);
-        $filename = $pathInfo['filename'];
-        $extension = strtolower($pathInfo['extension']);
-
-        return str_replace(
-            ".{$extension}",
-            "_{$width}x{$height}.{$format}",
-            $imageUrl
-        );
     }
 
     /**
@@ -293,18 +251,86 @@ class PerformanceOptimizationService
      */
     public function getCacheStats(): array
     {
-        // This would require a cache driver that supports statistics
-        // For now, return mock data
+        $driver = (string) config('cache.default', 'unknown');
+        $backend = $this->getCacheBackendStats($driver);
+        $measured = app(PerformanceTelemetry::class)->metrics(24);
+        $trackedKeys = app(PerformanceTelemetry::class)->cacheKeySummary();
+        $topKeys = collect($trackedKeys)->map(fn ($item, $key) => [
+            'name' => $item['name'],
+            'hits' => (int) $item['hits'],
+            'misses' => (int) $item['misses'],
+            'size' => $this->formatBytes((float) $item['bytes']),
+        ])->sortByDesc('hits')->take(10)->keyBy('name')->all();
         return [
-            'total_keys' => 150,
-            'total_size' => '45.2 MB',
-            'hit_rate' => 85.6,
-            'miss_rate' => 14.4,
-            'top_keys' => [
-                'page_content_homepage' => ['hits' => 1250, 'size' => '12.5 KB'],
-                'navigation_header' => ['hits' => 980, 'size' => '8.2 KB'],
-                'footer_links_main' => ['hits' => 875, 'size' => '5.1 KB'],
-            ]
+            'driver' => $driver,
+            'total_keys' => array_key_exists('total_keys', $backend) ? $backend['total_keys'] : count($trackedKeys),
+            'tracked_keys' => count($trackedKeys),
+            'total_size' => array_key_exists('total_size', $backend)
+                ? $backend['total_size']
+                : $this->formatBytes((float) array_sum(array_column($trackedKeys, 'bytes'))),
+            'hit_rate' => $measured['cache_hit_rate'],
+            'miss_rate' => $measured['cache_miss_rate'],
+            'cache_event_samples' => $measured['cache_event_samples'],
+            'top_keys' => $topKeys,
+        ];
+    }
+
+    private function getCacheBackendStats(string $driver): array
+    {
+        if ($driver === 'database') {
+            $store = config('cache.stores.database', []);
+            $connection = DB::connection($store['connection'] ?? null);
+            $table = $store['table'] ?? 'cache';
+            if (!Schema::connection($store['connection'] ?? null)->hasTable($table)) {
+                throw new \RuntimeException("The configured cache table [{$table}] does not exist.");
+            }
+            $entries = $connection->table($table)->where('expiration', '>', now()->timestamp);
+            $lengthExpression = match ($connection->getDriverName()) {
+                'sqlsrv' => 'DATALENGTH(value)',
+                default => 'LENGTH(value)',
+            };
+            return [
+                'total_keys' => (clone $entries)->count(),
+                'total_size' => $this->formatBytes((float) (clone $entries)->sum($connection->raw($lengthExpression))),
+            ];
+        }
+
+        if ($driver === 'file') {
+            $path = config('cache.stores.file.path', storage_path('framework/cache/data'));
+            if (!File::isDirectory($path)) return ['total_keys' => 0, 'total_size' => '0 B'];
+            $keys = 0;
+            $bytes = 0;
+            foreach (File::allFiles($path) as $file) {
+                $contents = @file_get_contents($file->getPathname());
+                if (!is_string($contents) || strlen($contents) < 10) continue;
+                if ((int) substr($contents, 0, 10) <= now()->timestamp) continue;
+                $keys++;
+                $bytes += strlen($contents);
+            }
+            return ['total_keys' => $keys, 'total_size' => $this->formatBytes((float) $bytes)];
+        }
+
+        if ($driver === 'redis') {
+            $connectionName = config('cache.stores.redis.connection', 'cache');
+            $redis = Redis::connection($connectionName);
+            $prefix = (string) Cache::store($driver)->getStore()->getPrefix();
+            $cursor = '0';
+            $keys = 0;
+            $bytes = 0;
+            do {
+                [$cursor, $batch] = $redis->scan($cursor, ['match' => $prefix . '*', 'count' => 500]);
+                foreach ($batch ?: [] as $key) {
+                    $keys++;
+                    $value = $redis->get($key);
+                    if (is_string($value)) $bytes += strlen($value);
+                }
+            } while ((string) $cursor !== '0');
+            return ['total_keys' => $keys, 'total_size' => $this->formatBytes((float) $bytes)];
+        }
+
+        return [
+            'total_keys' => null,
+            'total_size' => 'Backend statistics are unavailable for the configured cache driver.',
         ];
     }
 
@@ -401,12 +427,17 @@ class PerformanceOptimizationService
         // Add inquiry service pages (/services/{slug})
         $servicePages = \App\Models\InquiryServicePage::where('status', 'published')
             ->where('is_active', true)
-            ->select('slug', 'updated_at', 'created_at')
+            ->select('slug', 'canonical_url', 'updated_at', 'created_at')
             ->get();
 
         foreach ($servicePages as $page) {
+            $loc = route('inquiry-services.show', $page->slug);
+            if (!$this->isSitemapCanonicalUrl($loc, $page->canonical_url)) {
+                continue;
+            }
+
             $urls->push([
-                'loc' => route('inquiry-services.show', $page->slug),
+                'loc' => $loc,
                 'lastmod' => optional($page->updated_at)->toISOString() ?? optional($page->created_at)->toISOString(),
                 'changefreq' => 'weekly',
                 'priority' => '0.8'
@@ -531,47 +562,61 @@ class PerformanceOptimizationService
     }
 
     /**
+     * Keep explicit non-self-canonical service pages out of the sitemap.
+     */
+    private function isSitemapCanonicalUrl(string $url, ?string $canonicalUrl): bool
+    {
+        $canonicalUrl = trim((string) $canonicalUrl);
+        if ($canonicalUrl === '') {
+            return true;
+        }
+
+        $candidate = filter_var($canonicalUrl, FILTER_VALIDATE_URL)
+            ? $canonicalUrl
+            : url(ltrim($canonicalUrl, '/'));
+        $candidateParts = parse_url($candidate);
+        $urlParts = parse_url($url);
+        if (!is_array($candidateParts) || !is_array($urlParts)
+            || array_key_exists('query', $candidateParts) || array_key_exists('fragment', $candidateParts)) {
+            return false;
+        }
+
+        $candidateScheme = strtolower((string) ($candidateParts['scheme'] ?? ''));
+        $urlScheme = strtolower((string) ($urlParts['scheme'] ?? ''));
+        if (!in_array($candidateScheme, ['http', 'https'], true)
+            || $candidateScheme !== $urlScheme
+            || isset($candidateParts['user']) || isset($candidateParts['pass'])) {
+            return false;
+        }
+
+        $configuredHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $alternateHost = $configuredHost === ''
+            ? ''
+            : (str_starts_with($configuredHost, 'www.') ? substr($configuredHost, 4) : 'www.' . $configuredHost);
+        $candidateHost = strtolower((string) ($candidateParts['host'] ?? ''));
+        if ($candidateHost === '' || !in_array($candidateHost, array_filter([$configuredHost, $alternateHost]), true)) {
+            return false;
+        }
+
+        $defaultPort = $candidateScheme === 'https' ? 443 : 80;
+        $candidatePort = $candidateParts['port'] ?? $defaultPort;
+        $urlPort = $urlParts['port'] ?? $defaultPort;
+
+        return $candidatePort === $urlPort
+            && ($candidateParts['path'] ?? '/') === ($urlParts['path'] ?? '/');
+    }
+
+    /**
      * Get performance metrics
      */
     public function getPerformanceMetrics(): array
     {
+        $measured = app(PerformanceTelemetry::class)->metrics(24);
         return [
-            'cache_hit_rate' => $this->getCacheHitRate(),
-            'average_response_time' => $this->getAverageResponseTime(),
-            'page_load_times' => $this->getPageLoadTimes(),
-            'database_query_time' => $this->getAverageQueryTime(),
+            ...$measured,
             'memory_usage' => $this->getMemoryUsage(),
-            'storage_usage' => $this->getStorageUsage()
+            'storage_usage' => $this->getStorageUsage(),
         ];
-    }
-
-    protected function getCacheHitRate(): float
-    {
-        // Mock implementation - integrate with your monitoring system
-        return 85.6;
-    }
-
-    protected function getAverageResponseTime(): float
-    {
-        // Mock implementation - integrate with your monitoring system
-        return 245.8; // milliseconds
-    }
-
-    protected function getPageLoadTimes(): array
-    {
-        // Mock implementation - integrate with your monitoring system
-        return [
-            'homepage' => 1.2,
-            'about' => 0.8,
-            'contact' => 0.9,
-            'faq' => 1.1
-        ];
-    }
-
-    protected function getAverageQueryTime(): float
-    {
-        // Mock implementation - integrate with your monitoring system
-        return 12.5; // milliseconds
     }
 
     protected function getMemoryUsage(): array
@@ -585,12 +630,41 @@ class PerformanceOptimizationService
 
     protected function getStorageUsage(): array
     {
-        // Mock implementation - integrate with your storage monitoring
+        $disk = config('filesystems.disks.' . config('filesystems.default', 'local'), []);
+        if (($disk['driver'] ?? null) !== 'local') {
+            $usedBytes = (int) \App\Models\UserMedia::query()
+                ->where('storage_type', config('filesystems.default', 'local'))
+                ->sum('size');
+            return [
+                'total' => 'Capacity managed by ' . (string) config('filesystems.default', 'storage provider'),
+                'used' => $this->formatBytes((float) $usedBytes),
+                'free' => 'Capacity managed by provider',
+                'percentage' => null,
+            ];
+        }
+        $path = $disk['root'] ?? storage_path('app');
+        $total = @disk_total_space($path);
+        $free = @disk_free_space($path);
+        if ($total === false || $free === false || $total <= 0) {
+            throw new \RuntimeException('The configured local storage path is not accessible for capacity measurement.');
+        }
+        $used = max(0, $total - $free);
         return [
-            'total' => '10.5 GB',
-            'used' => '3.2 GB',
-            'free' => '7.3 GB',
-            'percentage' => 30.5
+            'total' => $this->formatBytes((float) $total),
+            'used' => $this->formatBytes((float) $used),
+            'free' => $this->formatBytes((float) $free),
+            'percentage' => round($used / $total * 100, 1),
         ];
+    }
+
+    private function formatBytes(float $bytes): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $unit = 0;
+        while ($bytes >= 1024 && $unit < count($units) - 1) {
+            $bytes /= 1024;
+            $unit++;
+        }
+        return round($bytes, 1) . ' ' . $units[$unit];
     }
 }

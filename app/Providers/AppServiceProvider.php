@@ -99,6 +99,12 @@ use App\Policies\VehiclePolicy;
 use App\Policies\StaffPolicy;
 use App\Contracts\Foundation\DomainEventPublisher;
 use App\Services\Foundation\DomainOutboxService;
+use App\Services\PerformanceTelemetry;
+use Illuminate\Cache\Events\CacheHit;
+use Illuminate\Cache\Events\CacheMissed;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -116,6 +122,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(WebXPayGateway::class, fn ($app) => new WebXPayGateway($app->make(WebXPayService::class)));
         $this->app->singleton(PaymentGatewayManager::class, fn ($app) => new PaymentGatewayManager($app));
         $this->app->singleton(DomainEventPublisher::class, DomainOutboxService::class);
+        $this->app->scoped(PerformanceTelemetry::class);
     }
 
     /**
@@ -123,6 +130,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        DB::listen(function (QueryExecuted $query): void {
+            app(PerformanceTelemetry::class)->recordQuery($query);
+        });
+        Event::listen(CacheHit::class, function (CacheHit $event): void {
+            app(PerformanceTelemetry::class)->recordCacheHit((string) $event->storeName, (string) $event->key, $event->value);
+        });
+        Event::listen(CacheMissed::class, function (CacheMissed $event): void {
+            app(PerformanceTelemetry::class)->recordCacheMiss((string) $event->storeName, (string) $event->key);
+        });
+
         Paginator::useBootstrapFive();
 
         $this->configureDriverApiDocumentation();

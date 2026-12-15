@@ -2,6 +2,7 @@
 
 @section('title', $page->seo_title ?: $page->title)
 @section('seo_exact_title', 'true')
+@section('seo_robots_override', $page->visibility === 'password' ? 'noindex, nofollow' : '')
 
 @push('meta')
     <meta name="description" content="{{ $page->seo_description ?: $page->excerpt }}">

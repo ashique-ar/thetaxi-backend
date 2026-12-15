@@ -300,7 +300,7 @@ it('keeps filtered CMS listings out of search and gives paginated listings their
 
     $filtered = get(route('cms.index', $contentType->slug) . '?sort=oldest');
     $filtered->assertStatus(200)
-        ->assertSee('<meta name="robots" content="noindex, follow">', false)
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
         ->assertSee('<link rel="canonical" href="' . route('cms.index', $contentType->slug) . '">', false)
         ->assertSee('<h2 class="card-title">', false)
         ->assertSee('Read more: Verified Airport Transfers');
@@ -374,6 +374,65 @@ it('respects explicit canonical_url on inquiry pages', function () {
     $response = get('/services/seo-canonical-test');
     $response->assertStatus(200);
     $response->assertSee('<link rel="canonical" href="https://example.com/custom-canonical"', false);
+});
+
+it('lists only self-canonical inquiry service pages in the sitemap', function () {
+    config(['app.seo_indexable' => true]);
+    app(\App\Services\WebsiteSettingsService::class)->set('seo_indexable', true);
+
+    \App\Models\InquiryServicePage::withoutEvents(function () {
+        foreach ([
+            ['slug' => 'self-canonical-service', 'canonical_url' => route('inquiry-services.show', 'self-canonical-service')],
+            ['slug' => 'relative-alternate-canonical', 'canonical_url' => '/services/canonical-target'],
+            ['slug' => 'external-alternate-canonical', 'canonical_url' => 'https://example.com/canonical-target'],
+            ['slug' => 'different-scheme-canonical', 'canonical_url' => preg_replace('/^http:/i', 'https:', route('inquiry-services.show', 'different-scheme-canonical'))],
+            ['slug' => 'different-port-canonical', 'canonical_url' => (function () {
+                $url = route('inquiry-services.show', 'different-port-canonical');
+                $parts = parse_url($url);
+
+                return sprintf('%s://%s:8443%s', $parts['scheme'], $parts['host'], $parts['path']);
+            })()],
+            ['slug' => 'query-canonical-service', 'canonical_url' => route('inquiry-services.show', 'query-canonical-service') . '?source=test'],
+            ['slug' => 'fragment-canonical-service', 'canonical_url' => route('inquiry-services.show', 'fragment-canonical-service') . '#details'],
+        ] as $page) {
+            \App\Models\InquiryServicePage::create([
+                'name' => ucfirst(str_replace('-', ' ', $page['slug'])),
+                'slug' => $page['slug'],
+                'code' => $page['slug'],
+                'status' => 'published',
+                'is_active' => true,
+                'seo_description' => 'A valid description for this public service page.',
+                'canonical_url' => $page['canonical_url'],
+            ]);
+        }
+    });
+
+    $sitemap = get('/sitemap.xml')->assertOk();
+    $sitemap->assertSee('/services/self-canonical-service', false)
+        ->assertDontSee('/services/relative-alternate-canonical', false)
+        ->assertDontSee('/services/external-alternate-canonical', false)
+        ->assertDontSee('/services/different-scheme-canonical', false)
+        ->assertDontSee('/services/different-port-canonical', false)
+        ->assertDontSee('/services/query-canonical-service', false)
+        ->assertDontSee('/services/fragment-canonical-service', false);
+});
+
+it('marks password protected managed pages as not indexable', function () {
+    \App\Models\Page::create([
+        'title' => 'Protected information',
+        'slug' => 'protected-information',
+        'content' => 'This content is protected.',
+        'status' => 'published',
+        'visibility' => 'password',
+        'password' => 'client-approved-password',
+        'is_active' => true,
+        'published_at' => now(),
+    ]);
+
+    get('/page/protected-information')->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+        ->assertDontSee('This content is protected.', false);
 });
 
 it('runs sitemap command and pings search engines', function () {

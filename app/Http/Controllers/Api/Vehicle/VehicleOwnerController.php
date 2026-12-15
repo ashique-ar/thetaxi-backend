@@ -50,6 +50,9 @@ class VehicleOwnerController extends Controller
                     });
             });
         }
+        if ($request->filled('owner_type_id')) {
+            $q->where('owner_type_id', $request->input('owner_type_id'));
+        }
         return VehicleOwnerResource::collection($q->paginate($request->per_page ?? 15));
     }
 

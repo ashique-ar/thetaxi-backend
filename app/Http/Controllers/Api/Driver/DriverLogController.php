@@ -231,10 +231,92 @@ class DriverLogController extends Controller
 
     public function stats(): JsonResponse
     {
+        $driverPerformance = DriverLog::query()
+            ->join('drivers', 'drivers.id', '=', 'driver_logs.driver_id')
+            ->join('users', 'users.id', '=', 'drivers.user_id')
+            ->where('driver_logs.status', 'approved')
+            ->selectRaw('drivers.id as driver_id, users.first_name, users.last_name')
+            ->selectRaw('COUNT(driver_logs.id) as completed_trips, COALESCE(SUM(driver_logs.total_km), 0) as total_km')
+            ->groupBy('drivers.id', 'users.first_name', 'users.last_name')
+            ->orderByDesc('completed_trips')
+            ->limit(5)
+            ->get()
+            ->map(fn ($row) => [
+                'name' => trim((string) $row->first_name . ' ' . (string) $row->last_name),
+                'completedTrips' => (int) $row->completed_trips,
+                'totalKm' => (float) $row->total_km,
+            ]);
+
+        $vehicleActivity = [];
+        $durationCount = 0;
+        $durationTotalHours = 0.0;
+        DriverLog::query()
+            ->with(['booking.bookingItems.vehicle.group'])
+            ->where('status', 'approved')
+            ->chunkById(200, function ($logs) use (&$vehicleActivity, &$durationCount, &$durationTotalHours): void {
+                foreach ($logs as $log) {
+                    $hours = $this->getLogDurationHours($log->start_time, $log->end_time);
+                    if ($hours !== null) {
+                        $durationCount++;
+                        $durationTotalHours += $hours;
+                    }
+                    $vehicles = $log->booking?->bookingItems
+                        ?->map(fn ($item) => $item->vehicle)
+                        ->filter()
+                        ->unique('id')
+                        ->values() ?? collect();
+                    if ($vehicles->isEmpty()) continue;
+
+                    foreach ($vehicles as $vehicle) {
+                        $id = (string) $vehicle->id;
+                        $vehicleActivity[$id] ??= [
+                            'registrationNumber' => $vehicle->license_plate ?: $vehicle->registration_no ?: $vehicle->title,
+                            'model' => $vehicle->group?->name ?: $vehicle->title ?: 'Vehicle',
+                            'trips' => 0,
+                            'totalHours' => 0,
+                        ];
+                        $vehicleActivity[$id]['trips']++;
+                        if ($hours !== null) $vehicleActivity[$id]['totalHours'] += $hours;
+                    }
+                }
+            });
+        $vehicleActivity = collect($vehicleActivity)
+            ->sortByDesc('totalHours')
+            ->take(5)
+            ->values()
+            ->map(fn ($item) => array_merge($item, ['totalHours' => round($item['totalHours'], 1)]));
+        $statusCounts = DriverLog::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+        $monthlyTrends = [];
+        $trendStart = now()->startOfMonth()->subMonths(5);
+        DriverLog::query()
+            ->where('log_date', '>=', $trendStart->toDateString())
+            ->select(['id', 'log_date', 'total_km'])
+            ->chunkById(500, function ($logs) use (&$monthlyTrends): void {
+                foreach ($logs as $log) {
+                    if (!$log->log_date) continue;
+                    $month = $log->log_date->format('Y-m');
+                    $monthlyTrends[$month] ??= ['month' => $month, 'sheets' => 0, 'kilometers' => 0];
+                    $monthlyTrends[$month]['sheets']++;
+                    $monthlyTrends[$month]['kilometers'] += (float) ($log->total_km ?? 0);
+                }
+            });
+        for ($offset = 5; $offset >= 0; $offset--) {
+            $month = now()->startOfMonth()->subMonths($offset)->format('Y-m');
+            $monthlyTrends[$month] ??= ['month' => $month, 'sheets' => 0, 'kilometers' => 0];
+        }
+        ksort($monthlyTrends);
+        $monthlyTrends = array_values($monthlyTrends);
+
         return response()->json([
             'status' => 'success',
             'data' => [
                 'total_sheets' => DriverLog::count(),
+                'approved_sheets' => DriverLog::where('status', 'approved')->count(),
                 'pending_review' => DriverLog::where('status', 'pending')->count(),
                 'approved_today' => DriverLog::where('status', 'approved')
                     ->whereDate('updated_at', now()->toDateString())
@@ -242,10 +324,29 @@ class DriverLogController extends Controller
                 'total_allowances_paid' => (float) DB::table('driver_hire_settlements')
                     ->where('status', 'paid')
                     ->sum('approved_batta_amount'),
+                'total_kilometers' => (float) DriverLog::sum('total_km'),
                 'average_km_per_trip' => round((float) DriverLog::whereNotNull('total_km')->avg('total_km'), 2),
-                'average_hours_per_trip' => 0,
+                'average_hours_per_trip' => $durationCount > 0 ? round($durationTotalHours / $durationCount, 2) : 0,
+                'top_drivers' => $driverPerformance,
+                'vehicle_activity' => $vehicleActivity,
+                'status_counts' => $statusCounts,
+                'monthly_trends' => $monthlyTrends,
             ],
         ]);
+    }
+
+    private function getLogDurationHours(?string $startTime, ?string $endTime): ?float
+    {
+        if (!$startTime || !$endTime) return null;
+        try {
+            $start = \Carbon\Carbon::parse($startTime);
+            $end = \Carbon\Carbon::parse($endTime);
+            if ($end->lessThan($start)) $end->addDay();
+            $minutes = $start->diffInMinutes($end);
+            return $minutes > 0 && $minutes <= 1440 ? $minutes / 60 : null;
+        } catch (\Throwable) {
+        return null;
+        }
     }
 
     private function normalizeLogPayload(array $data, ?DriverLog $existing = null): array

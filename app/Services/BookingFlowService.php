@@ -4977,12 +4977,48 @@ class BookingFlowService
 
     public function getDynamicPricingAdjustments(array $params): array
     {
-        // Mock implementation for dynamic pricing
+        $service = ServiceType::query()
+            ->where('code', $params['service_type'])
+            ->orWhere('id', $params['service_type'])
+            ->first();
+        if (!$service) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'service_type' => 'The selected service type is not configured.',
+            ]);
+        }
+
+        $from = Carbon::parse($params['from_date'])->startOfDay();
+        $to = Carbon::parse($params['to_date'])->endOfDay();
+        $rules = \App\Models\Vehicle\VehiclePricing\PriceAdjustment::query()
+            ->active()->valid($from, $to)->withinUsageLimit()
+            ->forService((string) $service->id)
+            ->forVehicleGroup((string) $params['vehicle_group_id'])
+            ->forPricingContext($params['pricing_context'] ?? 'public')
+            ->orderByPriority()
+            ->get();
+
+        $selected = collect();
+        foreach ($rules as $rule) {
+            if ($selected->isEmpty() || $rule->is_cumulative) {
+                $selected->push($rule);
+                if (!$rule->is_cumulative) break;
+            }
+        }
+
+        $percentage = (float) $selected->where('adjustment_type', 'percentage')->sum('percentage_change');
+        $fixed = (float) $selected->where('adjustment_type', 'fixed_amount')->sum('fixed_amount_change');
         return [
-            'adjustment_type' => 'demand_based',
-            'adjustment_percentage' => 0,
-            'adjustment_amount' => 0,
-            'reason' => 'Normal demand period',
+            'adjustment_type' => $selected->count() > 1 ? 'combined' : ($selected->first()?->adjustment_type ?? null),
+            'adjustment_percentage' => $percentage,
+            'adjustment_amount' => $fixed,
+            'reason' => $selected->isEmpty() ? 'No active pricing adjustments apply' : $selected->pluck('name')->implode(', '),
+            'applied_adjustments' => $selected->map(fn ($rule) => [
+                'id' => $rule->id,
+                'name' => $rule->name,
+                'adjustment_type' => $rule->adjustment_type,
+                'percentage_change' => (float) $rule->percentage_change,
+                'fixed_amount_change' => (float) $rule->fixed_amount_change,
+            ])->values()->all(),
         ];
     }
 

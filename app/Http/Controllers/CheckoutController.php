@@ -2120,6 +2120,7 @@ class CheckoutController extends Controller
 
             // Check if this is from mock gateway (test mode)
             if ($request->has('status') && !$this->webxPayService->isEnabled()) {
+                abort_unless(app()->environment(['local', 'testing']), 404);
                 $this->paymentEventService->recordEvent('mock_callback_processing', ['booking_id' => $booking->id, 'payload' => $request->all(), 'source' => 'webxpay']);
                 DB::beginTransaction();
 
@@ -2498,6 +2499,7 @@ class CheckoutController extends Controller
      */
     public function mockGateway()
     {
+        abort_unless(app()->environment(['local', 'testing']), 404);
         $bookingId = session()->get('pending_booking_id');
         $amount = session()->get('pending_payment_amount');
 

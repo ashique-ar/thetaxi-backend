@@ -70,6 +70,7 @@ use App\Http\Controllers\Api\Driver\DriverBattaRuleController;
 use App\Http\Controllers\Api\Driver\DriverHireSettlementController;
 use App\Http\Controllers\Api\Driver\Mobile\OnboardingController;
 use App\Http\Controllers\Api\Driver\DriverLogController;
+use App\Http\Controllers\Api\Driver\DriverTimeOffController;
 use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\DrivingLicenseController;
 use App\Http\Controllers\Api\DrivingLicenseTypeController;
@@ -2319,6 +2320,9 @@ Route::middleware(['auth:api'])->group(function () {
             ->middleware('permission:drivers.view|driver-logs.view|driver-logs.create|driver-logs.edit|driver-hire-settlements.view|driver-hire-settlements.create|driver-hire-settlements.edit')
             ->withoutMiddleware('permission:drivers.view');
         Route::get('drivers/with-status', [BookingAssignmentController::class, 'driversWithStatus']);
+        Route::get('drivers/{driver}/time-off', [DriverTimeOffController::class, 'index'])->middleware('permission:drivers.view');
+        Route::post('drivers/{driver}/time-off', [DriverTimeOffController::class, 'store'])->middleware('permission:drivers.edit');
+        Route::delete('drivers/{driver}/time-off/{driverTimeOff}', [DriverTimeOffController::class, 'destroy'])->middleware('permission:drivers.edit');
         Route::get('driver-assignments/dashboard-stats', [DriverController::class, 'driverAssignmentDashboardStats']);
         Route::get('driver-assignments/active', [DriverController::class, 'activeDriverAssignments']);
         Route::get('driver-assignments/recent', [DriverController::class, 'recentDriverAssignments']);

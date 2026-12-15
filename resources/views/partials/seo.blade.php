@@ -98,9 +98,12 @@
     $enabled = static fn ($value, bool $default = true): bool => filter_var($value ?? $default, FILTER_VALIDATE_BOOLEAN);
     $canonicalEnabled = $enabled($settings['seo_canonical_enabled'] ?? true);
     $schemaEnabled = $enabled($settings['seo_schema_enabled'] ?? true);
-    $robots = array_key_exists('is_indexable', $seoOverride) && !$enabled($seoOverride['is_indexable'])
-        ? 'noindex, follow'
-        : ($settings['seo_robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    $robotsOverride = trim((string) ($seoRobotsOverride ?? ''));
+    $robots = $robotsOverride !== ''
+        ? $robotsOverride
+        : (array_key_exists('is_indexable', $seoOverride) && !$enabled($seoOverride['is_indexable'])
+            ? 'noindex, follow'
+            : ($settings['seo_robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'));
     $configuredLocale = trim((string) ($settings['seo_default_locale'] ?? ''));
     $locale = str_replace('_', '-', $configuredLocale !== '' ? $configuredLocale : (string) config('app.locale', 'en'));
     $localeParts = explode('-', $locale);

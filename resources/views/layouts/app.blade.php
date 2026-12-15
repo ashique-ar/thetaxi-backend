@@ -138,14 +138,21 @@
         }
         $twitterCard = $settings['seo_twitter_card'] ?? 'summary';
         $metaStack = trim($__env->yieldPushContent('meta'));
+        $seoRobotsOverride = trim((string) $__env->yieldContent('seo_robots_override'));
     @endphp
 
     <!-- Title -->
     <title>{{ $computedTitle }}</title>
     @if (trim($metaStack) === '')
-        @include('partials.seo', ['pageTitle' => $pageTitle])
+        @include('partials.seo', [
+            'pageTitle' => $pageTitle,
+            'seoRobotsOverride' => trim((string) $__env->yieldContent('seo_robots_override')),
+        ])
     @else
         {!! $metaStack !!}
+        @if ($seoRobotsOverride !== '')
+            <meta name="robots" content="{{ $seoRobotsOverride }}">
+        @endif
     @endif
     @php
         $favicon = $settings['brand_favicon'] ?? $settings['favicon'] ?? null;

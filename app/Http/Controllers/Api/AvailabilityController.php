@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Vehicle\Vehicle;
 use App\Models\Driver\Driver;
+use App\Models\Driver\DriverTimeOff;
 use App\Models\Booking\Booking;
 use App\Models\VehicleBlock;
 use Illuminate\Http\Request;
@@ -385,21 +386,61 @@ class AvailabilityController extends Controller
 
     private function getDriverTimeOff(string $driverId, Carbon $startDate, Carbon $endDate): array
     {
-        // This would query a driver_time_off table
-        // For now, returning empty array
-        return [];
+        return DriverTimeOff::query()
+            ->where('driver_id', $driverId)
+            ->where('status', 'approved')
+            ->where('starts_at', '<=', $endDate)
+            ->where('ends_at', '>=', $startDate)
+            ->orderBy('starts_at')
+            ->get()
+            ->toArray();
     }
 
     private function getNextAvailableSlot(string $vehicleId, Carbon $afterDate): ?Carbon
     {
-        // Logic to find next available slot for vehicle
-        return $afterDate->copy()->addDays(1);
+        $searchStart = $afterDate->copy()->startOfDay()->addDay();
+        $searchEnd = $searchStart->copy()->addDays(365)->endOfDay();
+        $conflicts = $this->getVehicleConflicts($vehicleId, $searchStart, $searchEnd);
+        $blocks = $this->getVehicleBlocks($vehicleId, $searchStart, $searchEnd);
+        $candidate = $afterDate->copy()->startOfDay()->addDay();
+        for ($day = 0; $day < 366; $day++, $candidate->addDay()) {
+            $dayEnd = $candidate->copy()->endOfDay();
+            if (!$this->hasPeriodOverlap($conflicts, $candidate, $dayEnd, 'start_date', 'end_date')
+                && !$this->hasPeriodOverlap($blocks, $candidate, $dayEnd, 'start_date', 'end_date')) {
+                return $candidate->copy();
+            }
+        }
+        return null;
     }
 
     private function getDriverNextAvailableSlot(string $driverId, Carbon $afterDate): ?Carbon
     {
-        // Logic to find next available slot for driver
-        return $afterDate->copy()->addDays(1);
+        $searchStart = $afterDate->copy()->startOfDay()->addDay();
+        $searchEnd = $searchStart->copy()->addDays(365)->endOfDay();
+        $conflicts = $this->getDriverConflicts($driverId, $searchStart, $searchEnd);
+        $timeOff = $this->getDriverTimeOff($driverId, $searchStart, $searchEnd);
+        $candidate = $afterDate->copy()->startOfDay()->addDay();
+        for ($day = 0; $day < 366; $day++, $candidate->addDay()) {
+            $dayEnd = $candidate->copy()->endOfDay();
+            if (!$this->hasPeriodOverlap($conflicts, $candidate, $dayEnd, 'start_date', 'end_date')
+                && !$this->hasPeriodOverlap($timeOff, $candidate, $dayEnd, 'starts_at', 'ends_at')) {
+                return $candidate->copy();
+            }
+        }
+        return null;
+    }
+
+    private function hasPeriodOverlap(array $periods, Carbon $start, Carbon $end, string $startKey, string $endKey): bool
+    {
+        foreach ($periods as $period) {
+            $periodStart = data_get($period, $startKey);
+            $periodEnd = data_get($period, $endKey);
+            if (!$periodStart || !$periodEnd) continue;
+            if (Carbon::parse($periodStart)->lte($end) && Carbon::parse($periodEnd)->gte($start)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function getVehiclePricing(string $vehicleId, Carbon $startDate, Carbon $endDate): array

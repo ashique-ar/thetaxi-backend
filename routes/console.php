@@ -15,6 +15,7 @@ Schedule::command('drivers:monitor-notifications')
     ->withoutOverlapping(2);
 
 Schedule::command('sitemap:generate-and-ping')->daily();
+Schedule::command('performance:prune-telemetry')->dailyAt('03:50')->withoutOverlapping();
 
 // Schedule::command('drivers:process-auto-offline')->everyFiveMinutes();
 

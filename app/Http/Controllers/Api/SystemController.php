@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use App\Models\User;
+use App\Services\PerformanceOptimizationService;
 
 class SystemController extends Controller
 {
@@ -65,10 +66,9 @@ class SystemController extends Controller
             'data' => [
                 'health' => [
                     'status' => $this->isDatabaseAvailable() ? 'ok' : 'degraded',
-                    'database_performance' => $performance['database_query_time'] <= 100 ? 95 : max(10, 100 - $performance['database_query_time']),
+                    'database_performance' => $performance['database_query_time'] !== null ? $this->scoreResponseTime((float) $performance['database_query_time']) : null,
                     'api_response_time_ms' => $performance['average_response_time'],
                     'api_response_score' => $this->scoreResponseTime($performance['average_response_time']),
-                    'uptime_percentage' => null,
                 ],
                 'performance' => $performance,
                 'cache' => $this->buildCacheStats(),
@@ -78,11 +78,9 @@ class SystemController extends Controller
 
     public function performance(): JsonResponse
     {
-        $startedAt = microtime(true);
         $metrics = $this->buildPerformanceMetrics();
         $cache = $this->buildCacheStats();
-        $recommendations = $this->buildRecommendations();
-        $metrics['average_response_time'] = round((microtime(true) - $startedAt) * 1000, 2);
+        $recommendations = $this->buildRecommendations($metrics);
 
         return response()->json([
             'status' => 'success',
@@ -200,55 +198,15 @@ class SystemController extends Controller
 
     private function buildPerformanceMetrics(): array
     {
-        $queryStart = microtime(true);
-        DB::select('SELECT 1');
-        $databaseQueryTime = round((microtime(true) - $queryStart) * 1000, 2);
-
-        $storage = $this->getStorageUsage();
-        $memoryLimit = ini_get('memory_limit') ?: '128M';
-
-        return [
-            'cache_hit_rate' => null,
-            'average_response_time' => $databaseQueryTime,
-            'page_load_times' => [],
-            'database_query_time' => $databaseQueryTime,
-            'memory_usage' => [
-                'current' => memory_get_usage(true),
-                'peak' => memory_get_peak_usage(true),
-                'limit' => $memoryLimit,
-            ],
-            'storage_usage' => $storage,
-        ];
+        return app(PerformanceOptimizationService::class)->getPerformanceMetrics();
     }
 
     private function buildCacheStats(): array
     {
-        $driver = config('cache.default');
-        $totalKeys = null;
-        $totalSize = 'Unavailable';
-
-        if ($driver === 'database') {
-            $cacheDatabase = DB::connection(config('cache.stores.database.connection'));
-            $table = config('cache.stores.database.table', 'cache');
-            if ($cacheDatabase->getSchemaBuilder()->hasTable($table)) {
-                $entries = $cacheDatabase->table($table)->where('expiration', '>', now()->timestamp);
-                $totalKeys = (clone $entries)->count();
-                $bytes = (clone $entries)->sum($cacheDatabase->raw('LENGTH(value)'));
-                $totalSize = $this->formatBytes((int) $bytes);
-            }
-        }
-
-        return [
-            'total_keys' => $totalKeys,
-            'total_size' => $totalSize,
-            'hit_rate' => null,
-            'miss_rate' => null,
-            'top_keys' => [],
-            'driver' => $driver,
-        ];
+        return app(PerformanceOptimizationService::class)->getCacheStats();
     }
 
-    private function buildRecommendations(): array
+    private function buildRecommendations(array $metrics): array
     {
         $recommendations = [];
 
@@ -274,14 +232,36 @@ class SystemController extends Controller
             ];
         }
 
-        if (empty($recommendations)) {
+        if (($metrics['cache_hit_rate'] ?? null) !== null && $metrics['cache_hit_rate'] < 80) {
+            $recommendations[] = [
+                'type' => 'cache',
+                'priority' => 'medium',
+                'title' => 'Improve cache hit rate',
+                'description' => 'Observed cache hits are below 80% of cache lookups in the last 24 hours.',
+                'impact' => 'Reduces repeated database and service work',
+                'action' => 'Review cache key lifetime and invalidation behavior',
+            ];
+        }
+
+        if (($metrics['average_response_time'] ?? null) !== null && $metrics['average_response_time'] > 500) {
             $recommendations[] = [
                 'type' => 'query',
-                'priority' => 'low',
-                'title' => 'Monitor slow queries',
-                'description' => 'Database connectivity is healthy. Continue monitoring slow query logs as data volume grows.',
-                'impact' => 'Keeps report and dashboard screens responsive',
-                'action' => 'Review database slow query logs',
+                'priority' => 'high',
+                'title' => 'Investigate slow route responses',
+                'description' => 'Measured average server response time exceeded 500 ms in the last 24 hours.',
+                'impact' => 'Improves staff and customer request latency',
+                'action' => 'Review the route response table and its database query time',
+            ];
+        }
+
+        if (($metrics['database_query_time'] ?? null) !== null && $metrics['database_query_time'] > 100) {
+            $recommendations[] = [
+                'type' => 'query',
+                'priority' => 'high',
+                'title' => 'Investigate database query time',
+                'description' => 'Measured database query time exceeded 100 ms per request on average in the last 24 hours.',
+                'impact' => 'Reduces time spent waiting on database work',
+                'action' => 'Review query plans and add indexes where evidence supports them',
             ];
         }
 
@@ -344,8 +324,9 @@ class SystemController extends Controller
         }
     }
 
-    private function scoreResponseTime(float $time): int
+    private function scoreResponseTime(?float $time): ?int
     {
+        if ($time === null) return null;
         if ($time <= 200) {
             return 95;
         }
@@ -359,17 +340,7 @@ class SystemController extends Controller
 
     private function getStorageUsage(): array
     {
-        $path = storage_path();
-        $total = @disk_total_space($path);
-        $free = @disk_free_space($path);
-        $used = $total && $free ? $total - $free : null;
-
-        return [
-            'total' => $total ? $this->formatBytes($total) : 'Unavailable',
-            'used' => $used ? $this->formatBytes($used) : 'Unavailable',
-            'free' => $free ? $this->formatBytes($free) : 'Unavailable',
-            'percentage' => $total && $used ? round(($used / $total) * 100, 2) : 0,
-        ];
+        return app(PerformanceOptimizationService::class)->getPerformanceMetrics()['storage_usage'];
     }
 
     private function formatBytes(float|int $bytes): string

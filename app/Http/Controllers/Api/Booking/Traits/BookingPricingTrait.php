@@ -242,6 +242,9 @@ trait BookingPricingTrait
                 'message' => 'Dynamic pricing adjustments retrieved successfully'
             ]);
         } catch (\Exception $e) {
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                throw $e;
+            }
             Log::error('Error getting dynamic pricing adjustments: ' . $e->getMessage());
             return response()->json([
                 'status' => 'error',

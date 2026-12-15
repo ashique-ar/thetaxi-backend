@@ -40,9 +40,9 @@ class ClickAnalyticsService
             $deviceType = 'tablet';
         }
 
-        // Get location data (you might want to integrate with a GeoIP service)
-        $country = self::getCountryFromIP($request->ip());
-        $city = self::getCityFromIP($request->ip());
+        $location = app(GeoIpLookupService::class)->locate($request->ip(), $request->header('CF-IPCountry'));
+        $country = $location['country'];
+        $city = $location['city'];
 
         $clickData = [
             'shortened_url_id' => $shortenedUrl->id,
@@ -62,6 +62,7 @@ class ClickAnalyticsService
                 'device' => $agent->device(),
                 'browser_version' => $agent->version($agent->browser()),
                 'platform_version' => $agent->version($agent->platform()),
+                'geoip_source' => $location['source'],
             ],
         ];
 
@@ -74,47 +75,6 @@ class ClickAnalyticsService
 
 
         return $click;
-    }
-
-    /**
-     * Get country from IP address
-     * This is a placeholder - integrate with a real GeoIP service like MaxMind or IPinfo
-     *
-     * @param string $ip
-     * @return string|null
-     */
-    private static function getCountryFromIP(string $ip): ?string
-    {
-        // Placeholder implementation
-        // In production, integrate with services like:
-        // - MaxMind GeoIP2
-        // - IPinfo.io
-        // - ipapi.com
-        
-        if ($ip === '127.0.0.1' || $ip === '::1') {
-            return 'Local';
-        }
-
-        // You can add a simple GeoIP lookup here
-        // For now, return null to avoid external dependencies
-        return null;
-    }
-
-    /**
-     * Get city from IP address
-     * This is a placeholder - integrate with a real GeoIP service
-     *
-     * @param string $ip
-     * @return string|null
-     */
-    private static function getCityFromIP(string $ip): ?string
-    {
-        // Placeholder implementation
-        if ($ip === '127.0.0.1' || $ip === '::1') {
-            return 'Local';
-        }
-
-        return null;
     }
 
     /**
