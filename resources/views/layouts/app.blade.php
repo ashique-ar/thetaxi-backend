@@ -82,10 +82,7 @@
     <link rel="stylesheet" href="{{ assetVersion('assets/css/package-buttons.css') }}">
 
     <!-- Active-theme presentation must follow shared booking primitives. -->
-    @if (is_theme('theme-02'))
-        <script src="https://cdn.tailwindcss.com"></script>
-        <link data-theme-presentation="theme-02" rel="stylesheet" href="{{ assetVersion('assets/css/theme-02-tw.css') }}">
-    @elseif (in_array(get_active_theme(), ['theme-03', 'theme-04'], true))
+    @if (is_theme('theme-04'))
         <link data-theme-presentation="{{ get_active_theme() }}" rel="stylesheet"
             href="{{ assetVersion(theme_asset('stylesheet')) }}">
     @else
@@ -520,11 +517,7 @@ $themeContentType = request()->route('contentType');
 
     @include(theme_partial('header'))
 
-    @if (is_theme('theme-03'))
-        <main id="main-content" class="t3-site-main t3-page--{{ $themePageSlug }}">
-            @yield('content')
-        </main>
-    @elseif (is_theme('theme-04'))
+    @if (is_theme('theme-04'))
         <main id="main-content" class="t4-site-main t4-page--{{ $themePageSlug }}">
             @yield('content')
         </main>

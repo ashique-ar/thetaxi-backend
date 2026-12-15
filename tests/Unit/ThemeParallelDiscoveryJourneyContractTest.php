@@ -11,7 +11,6 @@ beforeEach(function () {
     $this->dynamicField = file_get_contents($root . '/resources/views/components/dynamic-form-field.blade.php');
     $this->locations = file_get_contents($root . '/resources/views/components/predefined-location-selector.blade.php');
     $this->cmsCard = file_get_contents($root . '/resources/views/components/cms-card.blade.php');
-    $this->theme03 = file_get_contents($root . '/public/assets/css/themes/theme-03/pages.css');
     $this->theme04 = file_get_contents($root . '/public/assets/css/themes/theme-04/pages.css');
 });
 
@@ -23,7 +22,7 @@ it('adds presentation hooks without changing search, quotation, vehicle or cart 
         ->toContain("route('quotation.request')")
         ->toContain('name="vehicle_group_id"')
         ->toContain('name="search_id"')
-        ->toContain('<x-vehicle-card')
+        ->toContain("@include('components.search-vehicle-card'")
         ->toContain('<x-cart-summary-float />');
 
     expect($this->details)
@@ -35,7 +34,7 @@ it('adds presentation hooks without changing search, quotation, vehicle or cart 
 
     expect($this->vehicleCard)
         ->toContain("theme_class('vehicle-card')")
-        ->toContain("route('vehicle.details'")
+        ->toContain("route('vehicle.details.seo'")
         ->toContain('$showQuotationButton')
         ->toContain('$canAddToCart')
         ->toContain('data-vehicle-group=')
@@ -85,13 +84,13 @@ it('retains distance, vehicle-state and CMS normalization owners', function () {
     }
 
     expect($this->cmsCard)
-        ->toContain("\$template === 'theme-03-editorial-service'")
         ->toContain("\$template === 'theme-04-media-card'")
-        ->toContain("\$template === 'theme-03-destination-index'")
-        ->toContain("\$template === 'theme-03-itinerary'");
+        ->toContain('<div class="blog-card2 two cms-content-card">')
+        ->not->toContain('theme-03-')
+        ->not->toContain('t3-');
 });
 
-it('gives both themes complete discovery, vehicle, field, dock and responsive ownership', function () {
+it('gives the retained theme complete discovery, vehicle, field, dock and responsive ownership', function () {
     $contracts = [
         '.discovery-results--theme-',
         '.search-summary-card',
@@ -112,26 +111,24 @@ it('gives both themes complete discovery, vehicle, field, dock and responsive ow
         'max-height: calc(100dvh',
     ];
 
-    foreach (['03' => $this->theme03, '04' => $this->theme04] as $theme => $styles) {
-        foreach ($contracts as $contract) {
-            expect($styles)->toContain(str_replace('--theme-', '--theme-' . $theme, $contract));
-        }
-
-        expect($styles)
-            ->toContain('@media (max-width: 991px)')
-            ->toContain('.booking-form-card { position: static; }')
-            ->toContain('@media (max-width: 767px)')
-            ->toContain('.vehicle-card-wrapper { width: 100%; }');
+    $styles = $this->theme04;
+    foreach ($contracts as $contract) {
+        expect($styles)->toContain(str_replace('--theme-', '--theme-04', $contract));
     }
+
+    expect($styles)
+        ->toContain('@media (max-width: 991px)')
+        ->toContain('.booking-form-card { position: static; }')
+        ->toContain('@media (max-width: 767px)')
+        ->toContain('.vehicle-results-grid > .vehicle-card-wrapper { flex: 0 0 100%; width: 100%; padding-inline: 8px; }');
 });
 
-it('keeps both production gates closed', function () {
+it('uses the theme manifest as the only theme availability setting', function () {
     $root = dirname(__DIR__, 2);
     $env = file_get_contents($root . '/.env.example');
     $phpunit = file_get_contents($root . '/phpunit.xml');
 
-    foreach (['03', '04'] as $theme) {
-        expect($env)->toContain("WEBSITE_THEME_{$theme}_ENABLED=false")
-            ->and($phpunit)->toContain("<env name=\"WEBSITE_THEME_{$theme}_ENABLED\" value=\"false\"/>");
-    }
+    expect($env)->not->toContain('WEBSITE_THEME_03_ENABLED', 'WEBSITE_THEME_04_ENABLED')
+        ->and($phpunit)->not->toContain('WEBSITE_THEME_03_ENABLED', 'WEBSITE_THEME_04_ENABLED')
+        ->and(array_keys(config('website_themes.themes')))->toBe(['default', 'theme-04']);
 });

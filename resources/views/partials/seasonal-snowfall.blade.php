@@ -107,81 +107,6 @@
     }
 
     /* =========================================================
-       THEME 2 (theme-02): Frosted Aurora Glass-Morphism
-       ========================================================= */
-    body.theme-theme-02 .t2-header {
-        border-bottom: 1px solid rgba(125, 211, 252, 0.35);
-        box-shadow: 0 4px 20px rgba(56, 189, 248, 0.12);
-    }
-
-    .seasonal-t2-aurora {
-        position: absolute;
-        inset: 0;
-        z-index: 3;
-        pointer-events: none;
-        background: radial-gradient(ellipse at 85% 15%, rgba(56, 189, 248, 0.18), transparent 45%),
-                    radial-gradient(ellipse at 15% 85%, rgba(167, 139, 250, 0.14), transparent 45%);
-    }
-
-    .seasonal-t2-crystal {
-        position: absolute;
-        top: 14%;
-        right: 6%;
-        width: 68px;
-        height: 68px;
-        opacity: 0.85;
-        animation: seasonal-t2-float 7s ease-in-out infinite;
-        filter: drop-shadow(0 0 12px rgba(125, 211, 252, 0.55));
-    }
-
-    body.theme-theme-02 .t2-footer {
-        border-top: 2px solid rgba(125, 211, 252, 0.4);
-    }
-
-    body.theme-theme-02 .seasonal-snowfall__particle {
-        color: #e0f2fe;
-        text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
-        animation: seasonal-t2-drift linear infinite;
-    }
-
-    body.theme-theme-02 .seasonal-snowfall__particle--orb {
-        border-radius: 999px;
-        background: radial-gradient(circle, rgba(186, 230, 253, 0.85) 0%, rgba(167, 139, 250, 0) 72%);
-    }
-
-    /* =========================================================
-       THEME 3 (theme-03): Ceylon Modernist Warm Gold Starlight
-       ========================================================= */
-    body.theme-theme-03 .t3-header__frame {
-        border-bottom: 1px dashed rgba(200, 157, 84, 0.55);
-    }
-
-    .t3-hero { position: relative; }
-
-    .seasonal-t3-lantern {
-        position: absolute;
-        top: 0;
-        right: 5%;
-        z-index: 4;
-        width: 68px;
-        height: 86px;
-        pointer-events: none;
-        transform-origin: top center;
-        animation: seasonal-t3-lantern-sway 6s ease-in-out infinite;
-        filter: drop-shadow(0 6px 14px rgba(200, 157, 84, 0.35));
-    }
-
-    body.theme-theme-03 .t3-footer {
-        border-top: 2px solid rgba(200, 157, 84, 0.55);
-    }
-
-    body.theme-theme-03 .seasonal-snowfall__particle {
-        color: #f6d365;
-        text-shadow: 0 0 7px rgba(251, 191, 36, 0.55);
-        animation: seasonal-t3-starlight linear infinite;
-    }
-
-    /* =========================================================
        THEME 4 (theme-04): Executive Redline Luxury Frost
        (Zero overlap with Theme 1: no hats, no snow orbs, no ❄)
        ========================================================= */
@@ -473,27 +398,6 @@
         100% { transform: translate3d(-2vw, 110vh, 0) rotate(360deg); }
     }
 
-    @keyframes seasonal-t2-float {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        50% { transform: translateY(-8px) rotate(12deg); }
-    }
-
-    @keyframes seasonal-t2-drift {
-        from { transform: translate3d(-3vw, -6vh, 0) rotate(0deg); }
-        to { transform: translate3d(7vw, 110vh, 0) rotate(240deg); }
-    }
-
-    @keyframes seasonal-t3-lantern-sway {
-        0%, 100% { transform: rotate(-3deg) translateY(0); }
-        50% { transform: rotate(3deg) translateY(3px); }
-    }
-
-    @keyframes seasonal-t3-starlight {
-        0% { transform: translate3d(0, -5vh, 0) scale(0.85); opacity: 0.25; }
-        35% { opacity: 0.9; }
-        100% { transform: translate3d(2vw, 108vh, 0) scale(1.1); opacity: 0.15; }
-    }
-
     @keyframes seasonal-t4-shimmer {
         0% { background-position: 200% 0; }
         100% { background-position: -200% 0; }
@@ -518,8 +422,6 @@
         .seasonal-snowfall,
         .seasonal-t1-lights,
         .seasonal-t1-hero-ornament,
-        .seasonal-t2-aurora,
-        .seasonal-t3-lantern,
         .seasonal-t4-header-accent,
         .seasonal-t4-hero-atmosphere,
         .seasonal-t4-hero-emblem,
@@ -541,8 +443,6 @@
 
         const bodyClasses = document.body.classList;
         const isTheme04 = bodyClasses.contains('theme-theme-04');
-        const isTheme03 = bodyClasses.contains('theme-theme-03');
-        const isTheme02 = bodyClasses.contains('theme-theme-02');
 
         const profile = isTheme04
             ? {
@@ -557,32 +457,6 @@
                 maxDuration: 17,
                 streaks: true,
             }
-            : isTheme03
-            ? {
-                count: 32,
-                glyphs: ['✶', '✧', '·'],
-                colors: ['#f6d365', '#c89d54', '#fffbeb'],
-                minSize: 8,
-                maxSize: 15,
-                minOpacity: 0.35,
-                maxOpacity: 0.8,
-                minDuration: 11,
-                maxDuration: 20,
-                orbs: false,
-            }
-            : isTheme02
-            ? {
-                count: 36,
-                glyphs: ['❆', '❄', '❅'],
-                colors: ['#ffffff', '#bae6fd', '#e0f2fe'],
-                minSize: 8,
-                maxSize: 17,
-                minOpacity: 0.35,
-                maxOpacity: 0.85,
-                minDuration: 9,
-                maxDuration: 18,
-                orbs: true,
-            }
             : {
                 count: 48,
                 glyphs: ['❄', '❅'],
@@ -595,7 +469,6 @@
                 maxDuration: 19,
                 orbs: true,
             };
-
         const fragment = document.createDocumentFragment();
         for (let i = 0; i < profile.count; i += 1) {
             const particle = document.createElement('span');

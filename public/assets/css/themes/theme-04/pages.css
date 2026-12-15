@@ -4,7 +4,7 @@
  *
  * This bundle owns every non-home public page family. It intentionally loads
  * after released-theme and page-local styles so Theme 04 cannot visually fall
- * back to Theme 01, Theme 02, or Theme 03 presentation.
+ * back to the Default presentation.
  */
 
 body.theme-theme-04 .t4-site-main {

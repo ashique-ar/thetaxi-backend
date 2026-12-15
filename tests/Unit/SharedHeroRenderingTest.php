@@ -40,5 +40,5 @@ it('renders the same saved banner format and copy in every theme', function (str
     } else {
         expect($html)->not->toContain('Second shared heading', 'second.jpg', 'class="shared-hero-pagination');
     }
-})->with(['partials.hero', 'partials.themes.theme-02.hero', 'partials.themes.theme-03.hero', 'partials.themes.theme-04.hero'])
+})->with(['partials.hero', 'partials.themes.theme-04.hero'])
     ->with(['image', 'video', 'carousel']);

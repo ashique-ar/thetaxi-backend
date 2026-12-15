@@ -363,7 +363,7 @@
     window.BOOKING_FORM_COUNTRY_CODE = @json($bookingFormCountryCode);
 </script>
 
-<div class="filter-wrapper booking-form-context--{{ $bookingContext ?? 'search' }} {{ is_theme('theme-02') ? 't2-filter-wrapper' : theme_class('filter-wrapper') }}">
+<div class="filter-wrapper booking-form-context--{{ $bookingContext ?? 'search' }} {{ theme_class('filter-wrapper') }}">
     <ul class="filter-item-list">
         @foreach ($bookingTabs as $tab)
             @php

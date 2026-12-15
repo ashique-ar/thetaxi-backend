@@ -1,21 +1,83 @@
 (function ($) {
   ("use strict");
 
-  $(".sidebar-button").on("click", function () {
-    $(this).toggleClass("active");
-  });
+  const mainMenu = document.querySelector("[data-default-navigation]");
+  const menuOpenButton = document.querySelector("[data-default-menu-open]");
+  const menuCloseButton = document.querySelector("[data-default-menu-close]");
+  const mobileMenuQuery = window.matchMedia("(max-width: 1199px)");
+  let menuReturnFocus = null;
 
-  const sidebarButton = document.querySelector(".sidebar-button");
+  if (mainMenu && menuOpenButton && menuCloseButton) {
+    function syncDefaultMenuState() {
+      const isMobile = mobileMenuQuery.matches;
+      const isOpen = isMobile && mainMenu.classList.contains("show-menu");
 
-  if (sidebarButton) {
-    sidebarButton.addEventListener("click", () => {
-      document.querySelector(".main-menu").classList.toggle("show-menu");
+      menuOpenButton.classList.toggle("active", isOpen);
+      menuOpenButton.setAttribute("aria-expanded", String(isOpen));
+
+      if (isMobile) {
+        mainMenu.setAttribute("aria-hidden", String(!isOpen));
+        mainMenu.toggleAttribute("inert", !isOpen);
+      } else {
+        mainMenu.removeAttribute("aria-hidden");
+        mainMenu.removeAttribute("inert");
+        mainMenu.classList.remove("show-menu");
+      }
+    }
+
+    function openDefaultMenu() {
+      if (!mobileMenuQuery.matches) return;
+      menuReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : menuOpenButton;
+      mainMenu.classList.add("show-menu");
+      syncDefaultMenuState();
+      menuCloseButton.focus();
+    }
+
+    function closeDefaultMenu(restoreFocus) {
+      mainMenu.classList.remove("show-menu");
+      syncDefaultMenuState();
+      if (restoreFocus && menuReturnFocus instanceof HTMLElement) menuReturnFocus.focus();
+      menuReturnFocus = null;
+    }
+
+    menuOpenButton.addEventListener("click", () => {
+      if (mainMenu.classList.contains("show-menu")) closeDefaultMenu(false);
+      else openDefaultMenu();
     });
-  }
+    menuCloseButton.addEventListener("click", () => closeDefaultMenu(true));
+    document.addEventListener("keydown", (event) => {
+      if (!mobileMenuQuery.matches || !mainMenu.classList.contains("show-menu")) return;
 
-  $(".menu-close-btn").on("click", function () {
-    $(".main-menu").removeClass("show-menu");
-  });
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDefaultMenu(true);
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const focusable = Array.from(mainMenu.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter((element) => element.getClientRects().length > 0);
+        if (focusable.length === 0) {
+          event.preventDefault();
+          menuCloseButton.focus();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    mobileMenuQuery.addEventListener("change", syncDefaultMenuState);
+    syncDefaultMenuState();
+  }
 
   // sidebar
   $(".right-sidebar-button").on("click", function () {
@@ -383,8 +445,8 @@
     slider.dataset.heroReady = "true";
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var pagination = slider.querySelector(".shared-hero-pagination");
-    var previous = slider.querySelector(".t4-hero__prev, .t3-hero__prev");
-    var next = slider.querySelector(".t4-hero__next, .t3-hero__next");
+    var previous = slider.querySelector(".t4-hero__prev");
+    var next = slider.querySelector(".t4-hero__next");
     var highlightEl = slider.querySelector("[data-hero-highlight]");
     var highlightWrap = slider.querySelector("[data-hero-highlight-wrap]");
     var metaEl = slider.querySelector("[data-hero-meta]");
@@ -429,13 +491,13 @@
     var instance = new Swiper(slider, swiperOptions);
 
     slider.addEventListener("click", function (event) {
-      var prevBtn = event.target.closest(".t4-hero__prev, .t3-hero__prev, [data-hero-prev]");
+      var prevBtn = event.target.closest(".t4-hero__prev, [data-hero-prev]");
       if (prevBtn) {
         event.preventDefault();
         instance.slidePrev();
         return;
       }
-      var nextBtn = event.target.closest(".t4-hero__next, .t3-hero__next, [data-hero-next]");
+      var nextBtn = event.target.closest(".t4-hero__next, [data-hero-next]");
       if (nextBtn) {
         event.preventDefault();
         instance.slideNext();
@@ -2125,10 +2187,7 @@
 
       var $mouse = { x: 0, y: 0 }; // Cursor position
       var $pos = { x: 0, y: 0 }; // Cursor position
-      // Theme 02 uses larger, more spacious interactive surfaces, so keep the
-      // follower closer to the native pointer. Theme 01 retains its original
-      // relaxed cursor movement.
-      var $ratio = $("body").hasClass("theme-theme-02") ? 0.32 : 0.15;
+      var $ratio = 0.15;
       var $hasMousePosition = false;
       var $active = false;
       var $ball = $("#ball");

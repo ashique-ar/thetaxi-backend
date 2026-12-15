@@ -10,28 +10,6 @@ body.theme-default {
     --transaction-shadow: none;
 }
 
-body.theme-theme-02 {
-    --transaction-accent: var(--primary-color1, #bf2629);
-    --transaction-ink: #20252b;
-    --transaction-muted: #68717c;
-    --transaction-page: #f7f7f7;
-    --transaction-surface: #fff;
-    --transaction-line: #e3e5e8;
-    --transaction-radius: 14px;
-    --transaction-shadow: 0 3px 14px rgb(20 27 35 / 5%);
-}
-
-body.theme-theme-03 {
-    --transaction-accent: var(--t3-accent, #8c3f32);
-    --transaction-ink: var(--t3-text, #2f2924);
-    --transaction-muted: #6f6257;
-    --transaction-page: var(--t3-paper, #f4ede2);
-    --transaction-surface: #fffdf8;
-    --transaction-line: var(--t3-line, #d9cdbd);
-    --transaction-radius: 0;
-    --transaction-shadow: 5px 5px 0 rgb(54 45 37 / 9%);
-}
-
 body.theme-theme-04 {
     --transaction-accent: var(--t4-accent, #b40f16);
     --transaction-ink: var(--t4-text, #20252b);
@@ -427,13 +405,6 @@ body .payment-resume-page .submit-btn {
 
 body .payment-resume-page .submit-btn:hover {
     background: color-mix(in srgb, var(--transaction-accent, #bf2629) 86%, #000);
-}
-
-body.theme-theme-03 :is(.quotation-review-hero, .checkout-result-hero, .payment-resume-hero) .banner-content h1,
-body.theme-theme-03 .quotation-review-page :is(h2, h3, h4),
-body.theme-theme-03 .checkout-success .section-title,
-body.theme-theme-03 .payment-resume-page .section-title {
-    font-family: Georgia, "Times New Roman", serif;
 }
 
 body.theme-theme-04 .quotation-review-page,

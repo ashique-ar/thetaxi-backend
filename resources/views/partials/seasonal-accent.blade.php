@@ -49,44 +49,6 @@
         </span>
         @break
 
-    @case('t2-hero')
-        <div class="seasonal-t2-aurora" aria-hidden="true">
-            <div class="seasonal-t2-crystal">
-                <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <g stroke="url(#t2IceGrad)" stroke-width="2" stroke-linecap="round">
-                        <path d="M40 6V74M6 40H74M16 16L64 64M64 16L16 64"/>
-                        <path d="M33 14L40 21L47 14M33 66L40 59L47 66M14 33L21 40L14 47M66 33L59 40L66 47"/>
-                    </g>
-                    <circle cx="40" cy="40" r="6" fill="#e0f2fe" opacity="0.9"/>
-                    <defs>
-                        <linearGradient id="t2IceGrad" x1="6" y1="6" x2="74" y2="74" gradientUnits="userSpaceOnUse">
-                            <stop stop-color="#ffffff"/>
-                            <stop offset="0.5" stop-color="#7dd3fc"/>
-                            <stop offset="1" stop-color="#c4b5fd"/>
-                        </linearGradient>
-                    </defs>
-                </svg>
-            </div>
-        </div>
-        @break
-
-    @case('t3-hero')
-        <div class="seasonal-t3-lantern" aria-hidden="true">
-            <svg viewBox="0 0 84 104" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M42 0V18" stroke="#c89d54" stroke-width="2"/>
-                <polygon points="42,18 49,38 70,38 53,51 59,72 42,59 25,72 31,51 14,38 35,38" fill="url(#t3StarGrad)" stroke="#9a7230" stroke-width="1.5"/>
-                <circle cx="42" cy="47" r="6" fill="#fffbeb" opacity="0.9"/>
-                <path d="M42 72V96M36 70L34 88M48 70L50 88" stroke="#c89d54" stroke-width="1.5" stroke-linecap="round"/>
-                <defs>
-                    <linearGradient id="t3StarGrad" x1="14" y1="18" x2="70" y2="72" gradientUnits="userSpaceOnUse">
-                        <stop stop-color="#fde68a"/>
-                        <stop offset="1" stop-color="#c89d54"/>
-                    </linearGradient>
-                </defs>
-            </svg>
-        </div>
-        @break
-
     @case('t4-header')
         <div class="seasonal-t4-header-accent" aria-hidden="true">
             <span class="seasonal-t4-redline-pulse"></span>

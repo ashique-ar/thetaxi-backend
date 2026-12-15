@@ -1,10 +1,3 @@
-/**
- * Booking Form — Shared Styles (Theme-Neutral)
- *
- * These styles apply to both default and theme-02.
- * Theme-specific overrides live in theme-01.css and theme-02-tw.css.
- */
-
 /* ==================== INPUT LABELS ==================== */
 .input-label {
     display: block !important;
@@ -26,39 +19,33 @@
 }
 
 /* Labels sit above the bordered control in both public themes. */
-.filter-wrapper .booking-field,
-.t2-filter-wrapper .booking-field {
+.filter-wrapper .booking-field {
     min-width: 0 !important;
     max-width: 100% !important;
 }
 
-.filter-wrapper .booking-field > .input-label,
-.t2-filter-wrapper .booking-field > .input-label {
+.filter-wrapper .booking-field > .input-label {
     margin-bottom: 6px !important;
 }
 
-.filter-wrapper .booking-field > .single-search-box,
-.t2-filter-wrapper .booking-field > .single-search-box {
+.filter-wrapper .booking-field > .single-search-box {
     width: 100% !important;
     min-width: 0 !important;
 }
 
-.filter-wrapper .booking-textarea-box,
-.t2-filter-wrapper .booking-textarea-box {
+.filter-wrapper .booking-textarea-box {
     height: auto !important;
     min-height: 96px !important;
     padding: 0 !important;
     align-items: stretch !important;
 }
 
-.filter-wrapper .booking-textarea-box .custom-select-dropdown,
-.t2-filter-wrapper .booking-textarea-box .custom-select-dropdown {
+.filter-wrapper .booking-textarea-box .custom-select-dropdown {
     display: flex !important;
     width: 100% !important;
 }
 
-.filter-wrapper textarea.booking-textarea,
-.t2-filter-wrapper textarea.booking-textarea {
+.filter-wrapper textarea.booking-textarea {
     display: block !important;
     width: 100% !important;
     min-height: 94px !important;
@@ -74,14 +61,12 @@
     resize: vertical !important;
 }
 
-.filter-wrapper textarea.booking-textarea:focus,
-.t2-filter-wrapper textarea.booking-textarea:focus {
+.filter-wrapper textarea.booking-textarea:focus {
     box-shadow: none !important;
 }
 
 /* Service Type Form Configuration width mapping. */
-.filter-wrapper .dynamic-form-row,
-.t2-filter-wrapper .dynamic-form-row {
+.filter-wrapper .dynamic-form-row {
     display: grid !important;
     grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
     gap: 12px !important;
@@ -90,70 +75,53 @@
     grid-column: 1 / -1 !important;
 }
 
-.filter-wrapper .dynamic-field-layout,
-.t2-filter-wrapper .dynamic-field-layout {
+.filter-wrapper .dynamic-field-layout {
     width: 100% !important;
     min-width: 0 !important;
     grid-column: span 3;
 }
 
 .filter-wrapper .dynamic-field-layout > .booking-field,
-.t2-filter-wrapper .dynamic-field-layout > .booking-field,
-.filter-wrapper .dynamic-field-layout > .dynamic-conditional-location,
-.t2-filter-wrapper .dynamic-field-layout > .dynamic-conditional-location {
+.filter-wrapper .dynamic-field-layout > .dynamic-conditional-location {
     width: 100% !important;
 }
 
-.filter-wrapper .dynamic-field-width-full,
-.t2-filter-wrapper .dynamic-field-width-full {
+.filter-wrapper .dynamic-field-width-full {
     grid-column: span 12 !important;
 }
 
-.filter-wrapper .dynamic-field-width-half,
-.t2-filter-wrapper .dynamic-field-width-half {
+.filter-wrapper .dynamic-field-width-half {
     grid-column: span 6 !important;
 }
 
-.filter-wrapper .dynamic-field-width-third,
-.t2-filter-wrapper .dynamic-field-width-third {
+.filter-wrapper .dynamic-field-width-third {
     grid-column: span 4 !important;
 }
 
-.filter-wrapper .filter-input-wrap .filter-input > .primary-btn1,
-.t2-filter-wrapper .filter-input-wrap .filter-input > .primary-btn1 {
+.filter-wrapper .filter-input-wrap .filter-input > .primary-btn1 {
     grid-column: span 4;
 }
 
-.filter-wrapper .filter-input-wrap .filter-input > .whatsapp-quote-form-btn,
-.t2-filter-wrapper .filter-input-wrap .filter-input > .whatsapp-quote-form-btn {
+.filter-wrapper .filter-input-wrap .filter-input > .whatsapp-quote-form-btn {
     grid-column: 1 / -1 !important;
     width: 100%;
     box-sizing: border-box;
 }
 
 @media (max-width: 991px) {
-    .filter-wrapper .dynamic-field-tablet-full,
-    .t2-filter-wrapper .dynamic-field-tablet-full { grid-column: span 12 !important; }
-    .filter-wrapper .dynamic-field-tablet-half,
-    .t2-filter-wrapper .dynamic-field-tablet-half { grid-column: span 6 !important; }
-    .filter-wrapper .dynamic-field-tablet-third,
-    .t2-filter-wrapper .dynamic-field-tablet-third { grid-column: span 4 !important; }
-    .filter-wrapper .dynamic-field-tablet-auto,
-    .t2-filter-wrapper .dynamic-field-tablet-auto { grid-column: span 6 !important; }
+    .filter-wrapper .dynamic-field-tablet-full { grid-column: span 12 !important; }
+    .filter-wrapper .dynamic-field-tablet-half { grid-column: span 6 !important; }
+    .filter-wrapper .dynamic-field-tablet-third { grid-column: span 4 !important; }
+    .filter-wrapper .dynamic-field-tablet-auto { grid-column: span 6 !important; }
 }
 
 @media (max-width: 767px) {
-    .filter-wrapper .dynamic-field-mobile-full,
-    .t2-filter-wrapper .dynamic-field-mobile-full { grid-column: span 12 !important; }
-    .filter-wrapper .dynamic-field-mobile-half,
-    .t2-filter-wrapper .dynamic-field-mobile-half { grid-column: span 6 !important; }
-    .filter-wrapper .dynamic-field-mobile-third,
-    .t2-filter-wrapper .dynamic-field-mobile-third { grid-column: span 4 !important; }
-    .filter-wrapper .dynamic-field-mobile-auto,
-    .t2-filter-wrapper .dynamic-field-mobile-auto { grid-column: span 12 !important; }
+    .filter-wrapper .dynamic-field-mobile-full { grid-column: span 12 !important; }
+    .filter-wrapper .dynamic-field-mobile-half { grid-column: span 6 !important; }
+    .filter-wrapper .dynamic-field-mobile-third { grid-column: span 4 !important; }
+    .filter-wrapper .dynamic-field-mobile-auto { grid-column: span 12 !important; }
 
-    .filter-wrapper .filter-input-wrap .filter-input > .primary-btn1,
-    .t2-filter-wrapper .filter-input-wrap .filter-input > .primary-btn1 {
+    .filter-wrapper .filter-input-wrap .filter-input > .primary-btn1 {
         grid-column: 1 / -1 !important;
     }
 }
@@ -758,46 +726,35 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* ==================== MOBILE SPACING ==================== */
 .filter-wrapper,
-.filter-wrapper *,
-.t2-filter-wrapper,
-.t2-filter-wrapper * {
+.filter-wrapper * {
     box-sizing: border-box !important;
 }
 
-.filter-wrapper,
-.t2-filter-wrapper {
+.filter-wrapper {
     max-width: 100% !important;
 }
 
-.filter-wrapper .filter-input-wrap,
-.t2-filter-wrapper .filter-input-wrap {
+.filter-wrapper .filter-input-wrap {
     width: 100% !important;
     max-width: 100% !important;
     overflow-x: clip !important;
 }
 
-.filter-wrapper .filter-input-wrap .filter-input:not(.show),
-.t2-filter-wrapper .filter-input-wrap .filter-input:not(.show) {
+.filter-wrapper .filter-input-wrap .filter-input:not(.show) {
     display: none !important;
 }
 
-.filter-wrapper .filter-input-wrap .filter-input,
-.t2-filter-wrapper .filter-input-wrap .filter-input {
+.filter-wrapper .filter-input-wrap .filter-input {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
 }
 
 .filter-wrapper .filter-input-wrap .filter-input > *,
-.t2-filter-wrapper .filter-input-wrap .filter-input > *,
 .filter-wrapper .single-search-box,
-.t2-filter-wrapper .single-search-box,
 .filter-wrapper .custom-select-dropdown,
-.t2-filter-wrapper .custom-select-dropdown,
 .filter-wrapper .dynamic-conditional-location,
-.t2-filter-wrapper .dynamic-conditional-location,
-.filter-wrapper .conditional-variant,
-.t2-filter-wrapper .conditional-variant {
+.filter-wrapper .conditional-variant {
     min-width: 0 !important;
     max-width: 100% !important;
 }
@@ -805,13 +762,8 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .filter-wrapper .single-search-box input,
 .filter-wrapper .single-search-box select,
 .filter-wrapper .single-search-box textarea,
-.t2-filter-wrapper .single-search-box input,
-.t2-filter-wrapper .single-search-box select,
-.t2-filter-wrapper .single-search-box textarea,
 .filter-wrapper .pls-dropdown-current,
-.t2-filter-wrapper .pls-dropdown-current,
-.filter-wrapper .single-search-box .nice-select .current,
-.t2-filter-wrapper .single-search-box .nice-select .current {
+.filter-wrapper .single-search-box .nice-select .current {
     min-width: 0 !important;
     max-width: 100% !important;
     overflow: hidden !important;
@@ -854,8 +806,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
         white-space: nowrap !important;
     }
 
-    .filter-wrapper .filter-input-wrap .filter-input.show,
-    .t2-filter-wrapper .filter-input.show {
+    .filter-wrapper .filter-input-wrap .filter-input.show {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 
@@ -1418,47 +1369,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     border-radius: 3px !important;
 }
 
-/* ==================== NICE-SELECT — THEME-02 OVERRIDES ==================== */
-.t2-filter-wrapper .single-search-box .nice-select {
-    font-size: 15px !important;
-    font-weight: 500 !important;
-    color: #1e293b !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select .current {
-    font-size: 15px !important;
-    color: #1e293b !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select:after {
-    border-color: #94a3b8 !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select .list {
-    border-radius: 14px !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06) !important;
-    border: 1px solid #e2e8f0 !important;
-    left: -18px !important;
-    width: calc(100% + 36px) !important;
-    margin-top: 12px !important;
-    padding: 8px 0 !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select .option {
-    padding: 12px 18px !important;
-    font-size: 14px !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select .option:hover,
-.t2-filter-wrapper .single-search-box .nice-select .option.focus {
-    background-color: #f8fafc !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select .option.selected {
-    background-color: rgba(var(--primary-color1-rgb, 191, 38, 41), 0.08) !important;
-    color: var(--primary-color1) !important;
-}
-
 /* ==================== LOCATION-TYPE-SELECT SPECIFIC ==================== */
 /* Ensure the predefined location selects match airport selects exactly */
 .single-search-box .nice-select.location-type-select {
@@ -1467,14 +1377,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 .single-search-box .nice-select.location-type-select .current {
     font-size: 14px !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select.location-type-select {
-    font-size: 15px !important;
-}
-
-.t2-filter-wrapper .single-search-box .nice-select.location-type-select .current {
-    font-size: 15px !important;
 }
 
 
@@ -1595,30 +1497,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .pls-dropdown-list::-webkit-scrollbar-track { background: transparent !important; }
 .pls-dropdown-list::-webkit-scrollbar-thumb { background: #cbd5e1 !important; border-radius: 3px !important; }
 
-/* Theme-02 overrides */
-.t2-filter-wrapper .pls-dropdown-current {
-    font-size: 15px !important;
-    color: #1e293b !important;
-}
-
-.t2-filter-wrapper .pls-dropdown-list {
-    border-radius: 14px !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06) !important;
-    left: -18px !important;
-    width: calc(100% + 36px) !important;
-    margin-top: 12px !important;
-    padding: 8px 0 !important;
-}
-
-.t2-filter-wrapper .pls-dropdown-option {
-    padding: 12px 18px !important;
-}
-
-.t2-filter-wrapper .pls-dropdown-option.pls-selected {
-    background-color: rgba(var(--primary-color1-rgb, 191, 38, 41), 0.08) !important;
-    color: var(--primary-color1) !important;
-}
-
 /* ==================== AIRPORT PLS WRAPPER ==================== */
 /* The wrapper carries the from-field/to-field + hidden/visible classes
    so the existing toggle JS can show/hide the entire custom dropdown */
@@ -1690,7 +1568,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* Keep validation copy below, rather than inside, the bordered control. */
 .filter-wrapper .booking-field > .inline-error-message,
-.t2-filter-wrapper .booking-field > .inline-error-message,
 .booking-field > .inline-error-message {
     display: block;
     width: 100%;
@@ -2081,8 +1958,7 @@ input.ui-autocomplete-loading {
     }
 }
 
-.filter-wrapper .dynamic-field-layout--date-duration,
-.t2-filter-wrapper .dynamic-field-layout--date-duration {
+.filter-wrapper .dynamic-field-layout--date-duration {
     grid-column: 1 / -1 !important;
 }
 

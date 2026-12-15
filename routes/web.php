@@ -84,7 +84,11 @@ Route::get('/{indexNowKey}.txt', function (string $indexNowKey, WebsiteSettingsS
 })->where('indexNowKey', '[A-Fa-f0-9-]{8,128}')->name('indexnow.key');
 
 Route::get('/robots.txt', function (WebsiteSettingsService $settingsService) {
-    $indexable = config('app.seo_indexable', true);
+    $indexable = filter_var(
+        $settingsService->get('seo_indexable', config('app.seo_indexable', true))
+            ?? config('app.seo_indexable', true),
+        FILTER_VALIDATE_BOOLEAN,
+    );
     $customRules = RobotsRules::normalize($settingsService->get('seo_robots_custom_rules', ''));
     
     if ($indexable) {

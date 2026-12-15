@@ -38,8 +38,6 @@ it('uses the admin-managed navigation as every theme header owner', function () 
 
     foreach ([
         'resources/views/partials/header.blade.php',
-        'resources/views/partials/themes/theme-02/header.blade.php',
-        'resources/views/partials/themes/theme-03/header.blade.php',
         'resources/views/partials/themes/theme-04/header.blade.php',
     ] as $view) {
         expect(file_get_contents($projectRoot . '/' . $view))

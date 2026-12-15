@@ -107,7 +107,7 @@ it('renders the full v2 page and pushes its behavior and scoped stylesheet', fun
     $this->app['events']->forget('composing: partials.header');
     $this->app['events']->forget('composing: partials.themes.*.header');
     $theme = getenv('CHECKOUT_V2_THEME') ?: 'default';
-    config(['website_themes.themes.theme-03.released' => true, 'website_themes.themes.theme-04.released' => true]);
+    config(['website_themes.themes.theme-04.released' => true]);
     $this->mock(\App\Services\WebsiteSettingsService::class, fn ($mock) => $mock->shouldReceive('get')->andReturn($theme)->byDefault());
     $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true)->byDefault());
     $lookupEnabled = getenv('CHECKOUT_V2_LOOKUP') === '1';

@@ -13,7 +13,6 @@
 
 @php
     $isTheme4 = function_exists('is_theme') && is_theme('theme-04');
-    $isTheme3 = function_exists('is_theme') && is_theme('theme-03');
     $maxSeats = $vehicleGroups->max('passengers_count') ?: 0;
 @endphp
 
@@ -332,52 +331,6 @@
         opacity: 0.92;
         color: #ffffff;
         transform: translateX(2px);
-    }
-
-    /* Theme 03 (Ceylon Modernist) Overrides */
-    body.theme-theme-03 .fleet-modern {
-        --fl-accent: var(--t3-accent, #8c3f32);
-        --fl-surface: #fffdf8;
-        --fl-bg: var(--t3-paper, #f5f0e7);
-        --fl-ink: var(--t3-ink, #1d211f);
-        --fl-muted: var(--t3-text-muted, #66706a);
-        --fl-line: var(--t3-line, rgb(29 33 31 / 16%));
-        --fl-radius: 4px;
-    }
-
-    body.theme-theme-03 .fleet-toolbar,
-    body.theme-theme-03 .fleet-card,
-    body.theme-theme-03 .fleet-filter-empty {
-        box-shadow: none;
-    }
-
-    body.theme-theme-03 .fleet-filter-btn,
-    body.theme-theme-03 .fleet-search-input,
-    body.theme-theme-03 .fleet-card__cta,
-    body.theme-theme-03 .fleet-card__badge {
-        border-radius: 2px;
-    }
-
-    body.theme-theme-03 .fleet-filter-btn.is-active {
-        background: var(--t3-accent, #8c3f32);
-        border-color: var(--t3-accent, #8c3f32);
-        color: #ffffff;
-    }
-
-    body.theme-theme-03 .fleet-card__plate {
-        display: block;
-    }
-
-    body.theme-theme-03 .fleet-card__title {
-        font-family: var(--t3-font-display, Georgia, serif);
-        font-weight: 500;
-        font-size: 1.35rem;
-    }
-
-    body.theme-theme-03 .fleet-spec {
-        background: var(--t3-stone, #e8e0d3);
-        border-color: transparent;
-        border-radius: 2px;
     }
 
     /* =====================================================================
@@ -973,9 +926,6 @@
             <div class="container">
                 <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
                     <div>
-                        @if ($isTheme3)
-                            <span class="t3-kicker">Curated Fleet</span>
-                        @endif
                         <h2 id="fleet-page-heading" class="mb-1">Explore Our Fleet</h2>
                         <p class="text-muted mb-0">Compare our active vehicle groups by category, seating capacity, and specifications.</p>
                     </div>
@@ -1104,7 +1054,7 @@
                                     </div>
 
                                     <div class="fleet-card__footer">
-                                        <a href="{{ $detailUrl }}" class="fleet-card__cta">View Details <i class="bi bi-arrow-right"></i></a>
+                                        <a href="{{ $detailUrl }}" class="fleet-card__cta" aria-label="View details for {{ $group->name }}">View Details <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                                     </div>
                                 </div>
                             </article>

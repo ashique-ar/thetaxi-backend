@@ -28,9 +28,10 @@ it('keeps Theme 04 styling self-contained and scoped to its theme root', functio
 it('uses theme-specific presenters for homepage content and the shared configured vehicle-section presenter', function () {
     foreach (['booking-form', 'partner-register', 'services', 'destinations', 'packages', 'offer-slider', 'why-choose-us', 'testimonials', 'blog-editorial', 'faq'] as $partial) {
         expect($this->home)
-            ->toContain("partials.themes.theme-03.{$partial}")
             ->toContain("partials.themes.theme-04.{$partial}");
     }
+
+    expect($this->home)->not->toContain('partials.themes.theme-03.');
 
     expect($this->home)
         ->toContain("@include('partials.homepage-vehicle-section'");

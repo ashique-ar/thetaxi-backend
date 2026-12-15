@@ -41,6 +41,8 @@ class SettingsViewComposer
             || !array_key_exists('promotional_section_description', $cached)
             || !array_key_exists('tripadvisor_review', $cached)
             || !array_key_exists('review_provider', $cached)
+            || !array_key_exists('review_rating', $cached)
+            || !array_key_exists('default_currency', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -58,6 +60,7 @@ class SettingsViewComposer
                     'company_phone',
                     'company_email',
                     'company_address',
+                    'default_currency',
                     'company_whatsapp',
                     'primary_color',
                     'secondary_color',
@@ -321,6 +324,7 @@ class SettingsViewComposer
                     'review_provider_name',
                     'review_provider_url',
                     'review_provider_logo',
+                    'review_rating',
                     'why_banner_badge',
                     'why_banner_heading',
                     'why_banner_cta_primary_text',

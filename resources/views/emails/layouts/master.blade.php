@@ -436,30 +436,8 @@
             font-size: 18px;
         }
 
-        /* Theme layers: same structure and brand colour, each theme's own look. */
-        @if ($emailTheme === 'theme-02')
-        /* Theme 02 - contemporary: light header with a brand bar, soft rounded cards, pill buttons. */
-        .email-container { border-radius: 16px; }
-        .email-header { background-color: #ffffff; border-top: 4px solid {{ $brandColor }}; border-bottom: 1px solid #eef0f2; }
-        .email-header h1, .brand-name { color: #1f2937; }
-        .email-header .subtitle { color: #6b7280; }
-        .section-title { border-bottom: 1px solid #e5e7eb; }
-        .reference-box, .highlight-box { border-radius: 12px; }
-        .btn { border-radius: 999px; }
-        @elseif ($emailTheme === 'theme-03')
-        /* Theme 03 - Ceylon Modernist: warm paper, ink header, square edges, editorial serif headings. */
-        body, .email-wrapper { background-color: #efe9dd; }
-        .email-container { background-color: #fffdf8; border-radius: 0; border: 1px solid #d9d1c1; }
-        .email-header { background-color: #1d211f; border-bottom: 4px solid {{ $brandColor }}; text-align: left; }
-        .email-header h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; }
-        .email-header .subtitle { color: #d9d1c1; }
-        .section-title { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; color: #1d211f; border-bottom: 1px solid #d9d1c1; }
-        .reference-box, .highlight-box, .contact-card { border-radius: 0; background-color: #f6f1e7; }
-        .reference-label { color: #6b6457; }
-        .info-table tr { border-bottom-color: #ebe4d6; }
-        .btn { border-radius: 0; background-color: #1d211f; }
-        .email-footer { background-color: #f6f1e7; border-top-color: #d9d1c1; }
-        @elseif ($emailTheme === 'theme-04')
+        /* Retained themes share the neutral email layout with optional Theme 04 styling. */
+        @if ($emailTheme === 'theme-04')
         /* Theme 04 - Executive Redline: light architectural UI layout (split header, framed ledger tables, 2-column footer) using existing brand & neutral colors. */
         body, .email-wrapper {
             background-color: #f4f5f7 !important;

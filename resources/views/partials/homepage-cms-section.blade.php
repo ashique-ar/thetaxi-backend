@@ -83,8 +83,9 @@
                             @if ($item->location)<span class="home-cms-section__route">{{ $item->location }}</span>@endif
                             @if ($item->excerpt || $item->body)<p>{{ \Illuminate\Support\Str::limit(trim(strip_tags(html_entity_decode($item->excerpt ?: $item->body, ENT_QUOTES | ENT_HTML5, 'UTF-8'))), 110) }}</p>@endif
                             <div class="home-cms-section__card-footer">
-                                <span>{{ $item->price ? (($item->price_currency ?? 'USD') . ' ' . number_format(floor(max(0, $item->price)), 0)) : '' }}</span>
-                                <a class="home-cms-section__more" href="{{ $item->public_url }}">View details <span aria-hidden="true">→</span></a>
+                                @php($priceCurrency = strtoupper(trim((string) ($item->price_currency ?: ($settings['default_currency'] ?? '')))))
+                                <span>{{ $item->price && $priceCurrency ? ($priceCurrency . ' ' . number_format(floor(max(0, $item->price)), 0)) : '' }}</span>
+                                <a class="home-cms-section__more" href="{{ $item->public_url }}" aria-label="Explore {{ $item->title }}">View details <span aria-hidden="true">→</span></a>
                             </div>
                         </div>
                     </article>

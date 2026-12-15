@@ -123,11 +123,8 @@
             <header class="vehicle-detail-heading">
                 <h1>{{ $vehicleGroup->name }}</h1>
             </header>
-            @if (is_theme('default') || is_theme('theme-02') || is_theme('theme-03'))
+            @if (is_theme('default'))
                 <div class="vehicle-booking-top vehicle-booking-top--{{ get_active_theme() }} mb-4">
-                    @if (is_theme('theme-03'))
-                        <div class="t3-journey-desk__masthead" aria-hidden="true"><span>Journey desk</span><i></i><b>Search / enquire</b></div>
-                    @endif
                     <div class="booking-form-card booking-form-card--vehicle booking-form-card--top {{ theme_class('booking-form-card') }}" data-booking-context="vehicle" data-vehicle-group-id="{{ $vehicleGroup->id }}">
                         @include('components.booking-form', ['search' => $bookingFormSearch, 'bookingContext' => 'vehicle', 'submitLabel' => 'Show More Vehicles', 'hasSearchContext' => true])
                         <div class="vehicle-top-price d-flex justify-content-between align-items-center gap-3 mt-3">
@@ -383,7 +380,7 @@
 @push('styles')
     <style>
         .vehicle-details-wrapper {
-            --vehicle-primary: var(--t4-accent, var(--t3-accent, var(--primary-color1, #bf2629)));
+            --vehicle-primary: var(--t4-accent, var(--primary-color1, #bf2629));
             --vehicle-surface: #ffffff;
             --vehicle-muted: #6b7280;
             --vehicle-border: #eceef2;

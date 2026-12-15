@@ -59,6 +59,24 @@ it('renders installation crawler rules in the public robots file', function () {
         ->assertSee("User-agent: ExampleCrawler\nDisallow: /private-area/", false);
 });
 
+it('uses the installation SEO indexing setting consistently in robots and page headers', function () {
+    config(['app.seo_indexable' => true]);
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('seo_indexable', 'false');
+
+    get('/robots.txt')->assertOk()
+        ->assertSee("User-agent: *\nAllow: /", false)
+        ->assertDontSee('Sitemap:', false);
+    get('/services/corporate-transfers')->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    $settings->set('seo_indexable', 'true');
+    get('/robots.txt')->assertOk()
+        ->assertSee('Sitemap: ' . url('/sitemap.xml'), false);
+    get('/services/corporate-transfers')->assertOk()
+        ->assertHeaderMissing('X-Robots-Tag');
+});
+
 it('rejects malformed installation crawler rules', function () {
     expect(fn () => \App\Support\RobotsRules::normalize('Disallow: /private-area/'))
         ->toThrow(InvalidArgumentException::class);

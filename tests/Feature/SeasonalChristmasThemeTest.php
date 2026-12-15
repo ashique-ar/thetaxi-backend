@@ -15,7 +15,7 @@ class SeasonalChristmasThemeTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['booking_form_tabs', 'footer_links', 'navigation_menus', 'cms_contents', 'cms_content_types', 'currencies', 'website_settings', 'business_settings'] as $table) {
+        foreach (['booking_form_tabs', 'footer_links', 'navigation_menus', 'cms_contents', 'cms_content_types', 'currencies', 'website_settings', 'business_settings', 'user_media'] as $table) {
             Schema::dropIfExists($table);
         }
 
@@ -41,6 +41,16 @@ class SeasonalChristmasThemeTest extends TestCase
             'code' => 'USD',
             'exrate' => 1.0,
         ]);
+
+        Schema::create('user_media', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('full_path')->nullable();
+            $table->boolean('is_image')->default(false);
+            $table->boolean('is_thumbnail')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+            $table->softDeletes();
+        });
 
         Schema::create('cms_content_types', function (Blueprint $table): void {
             $table->uuid('id')->primary();
@@ -102,7 +112,7 @@ class SeasonalChristmasThemeTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['booking_form_tabs', 'footer_links', 'navigation_menus', 'cms_contents', 'cms_content_types', 'currencies', 'website_settings', 'business_settings'] as $table) {
+        foreach (['booking_form_tabs', 'footer_links', 'navigation_menus', 'cms_contents', 'cms_content_types', 'currencies', 'website_settings', 'business_settings', 'user_media'] as $table) {
             Schema::dropIfExists($table);
         }
 
@@ -124,7 +134,7 @@ class SeasonalChristmasThemeTest extends TestCase
         $this->assertStringNotContainsString('seasonal-t1-hero-ornament', $t1HeroDisabled);
     }
 
-    public function test_theme_1_and_theme_4_christmas_accents_do_not_overlap_and_all_themes_render(): void
+    public function test_default_and_theme_4_christmas_accents_do_not_overlap(): void
     {
         $t1Lights = View::make('partials.seasonal-accent', ['type' => 't1-lights'])->render();
         $t1Hero = View::make('partials.seasonal-accent', ['type' => 't1-hero'])->render();
@@ -164,26 +174,14 @@ class SeasonalChristmasThemeTest extends TestCase
             $this->assertStringNotContainsString('seasonal-t1-', $t4Markup);
         }
 
-        $t2Hero = View::make('partials.themes.theme-02.hero', [
-            'settings' => [],
-            'christmasEffectsEnabled' => true,
-        ])->render();
-        $t3Hero = View::make('partials.themes.theme-03.hero', [
-            'settings' => [],
-            'christmasEffectsEnabled' => true,
-        ])->render();
         $snowfall = View::make('partials.seasonal-snowfall')->render();
 
         $t4Card = View::make('partials.seasonal-accent', ['type' => 't4-card', 'variant' => 'card'])->render();
 
         $this->assertStringContainsString('seasonal-t4-cap--card', $t4Card);
-        $this->assertStringContainsString('seasonal-t2-aurora', $t2Hero);
-        $this->assertStringContainsString('seasonal-t3-lantern', $t3Hero);
         $this->assertStringContainsString('seasonal-t4-frost-glide', $snowfall);
         $this->assertStringContainsString('t4-booking-panel__card', $snowfall);
         $this->assertStringContainsString('t4-testimonial-card', $snowfall);
         $this->assertStringContainsString('seasonal-t1-snow-sway', $snowfall);
-        $this->assertStringContainsString('seasonal-t2-drift', $snowfall);
-        $this->assertStringContainsString('seasonal-t3-starlight', $snowfall);
     }
 }

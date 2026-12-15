@@ -18,7 +18,7 @@
     $theme04ProviderName = $theme04Provider === 'custom'
         ? trim((string) ($settings['review_provider_name'] ?? ''))
         : ($theme04Provider ? $theme04ProviderNames[$theme04Provider] : '');
-    $theme04ReviewRating = is_numeric($settings['tripadvisor_review'] ?? null) ? min(5, max(0, (float) $settings['tripadvisor_review'])) : null;
+    $theme04ReviewRating = \App\Support\ReviewRating::resolve($settings, $theme04Provider);
     $theme04ReviewUrl = $settings['review_provider_url'] ?? '';
 @endphp
 

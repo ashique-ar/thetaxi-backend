@@ -34,9 +34,7 @@
 
 <!-- Booking Form Section (Separate from Hero) -->
 <div class="homepage-section-order-item" data-homepage-section="booking">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.booking-form')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.booking-form')
 @else
     <div class="home-booking-form-section mb-5" id="home-booking">
@@ -131,9 +129,7 @@
 
 <div class="homepage-section-order-item" data-homepage-section="partners">
 @if (isset($partners) && $partners->count() > 0 && !$managedCmsLayouts->contains('logos'))
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.partner-register')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.partner-register')
 @else
 <!-- home4 partner area Section Start-->
@@ -179,9 +175,7 @@
 @else
 @if ($inspirations->count() > 0)
 <div class="homepage-section-order-item" data-homepage-section="services">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.services')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.services')
 @else
 <x-cms-section :title="$settings['inspirations_section_title'] ?? 'Our Services'" :description="$settings['inspirations_section_description'] ??
@@ -194,9 +188,7 @@
 
 @if ($destinations->count() > 0)
 <div class="homepage-section-order-item" data-homepage-section="destinations">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.destinations')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.destinations')
 @else
 <x-cms-section :title="$settings['destinations_section_title'] ?? 'Top Destinations'" :description="$settings['destinations_section_description'] ??
@@ -209,9 +201,7 @@
 
 @if ($packages->count() > 0)
 <div class="homepage-section-order-item" data-homepage-section="packages">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.packages')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.packages')
 @else
 <x-cms-section :title="$settings['packages_section_title'] ?? 'Things to Do'" :description="$settings['packages_section_description'] ??
@@ -435,9 +425,7 @@ document.addEventListener('input', function (event) {
     <p>{{ $settings['promotional_section_description'] }}</p>
 </div>
 @endif
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.offer-slider')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.offer-slider')
 @else
 <div class="home4-offer-slider-section mb-100">
@@ -473,9 +461,7 @@ document.addEventListener('input', function (event) {
 
 <div class="homepage-section-order-item" data-homepage-section="why">
 @if (!$managedCmsLayouts->contains('features'))
-    @if (is_theme('theme-03'))
-        @include('partials.themes.theme-03.why-choose-us')
-    @elseif (is_theme('theme-04'))
+    @if (is_theme('theme-04'))
         @include('partials.themes.theme-04.why-choose-us')
     @else
         @include('partials.why-choose-us-showcase')
@@ -485,9 +471,7 @@ document.addEventListener('input', function (event) {
 <!-- home4 Testimonial Section Start-->
 @if ($testimonials && $testimonials->count() > 0 && !$managedCmsLayouts->contains('testimonials'))
 <div class="homepage-section-order-item" data-homepage-section="testimonials">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.testimonials')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.testimonials')
 @else
 <div class="home4-testimonial-section mb-100">
@@ -615,9 +599,7 @@ document.addEventListener('input', function (event) {
 </div>
 @if ($blogs->count() > 0)
 <div class="homepage-section-order-item" data-homepage-section="stories">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.blog-editorial')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.blog-editorial')
 @else
 <x-cms-section :title="$settings['blog_section_title'] ?? 'Travel Stories & Inspiration'" :description="$settings['blog_section_description'] ??
@@ -631,9 +613,7 @@ document.addEventListener('input', function (event) {
 <!-- home4 faq Section Start-->
 @if ($faqs->count() > 0)
 <div class="homepage-section-order-item" data-homepage-section="faqs">
-@if (is_theme('theme-03'))
-    @include('partials.themes.theme-03.faq')
-@elseif (is_theme('theme-04'))
+@if (is_theme('theme-04'))
     @include('partials.themes.theme-04.faq')
 @else
 <div class="home4-faq-section mb-100">
@@ -712,31 +692,13 @@ document.addEventListener('DOMContentLoaded', function () {
 @endsection
 
 @push('styles')
-@if (!is_theme('theme-03') && !is_theme('theme-04'))
+@if (!is_theme('theme-04'))
 <style>
     /* Home Booking Form Section - Separate from Hero */
     .home-booking-form-section {
         position: relative;
         z-index: 10;
     }
-
-    @if (is_theme('theme-02'))
-    .home-booking-form-section {
-        margin-top: -240px;
-    }
-
-    @media (max-width: 991px) {
-        .home-booking-form-section {
-            margin-top: -240px;
-        }
-    }
-
-    @media (max-width: 767px) {
-        .home-booking-form-section {
-            margin-top: -240px;
-        }
-    }
-    @endif
 
     /* Update hero to have proper bottom padding */
     .home4-banner-section {

@@ -96,7 +96,6 @@
         .cms-sort-options .cms-filter-tag { min-height: 28px; padding-inline: .55rem; font-size: .65rem; }
         .cms-destination-all { border-color: #b9232a; color: #a31e24; }
         body.theme-theme-04.theme-page-cms-index .cms-filters,
-        body.theme-theme-03.theme-page-cms-index .cms-filters { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 
         @media (max-width: 540px) {
             .cms-filter-panel { padding: .75rem; }

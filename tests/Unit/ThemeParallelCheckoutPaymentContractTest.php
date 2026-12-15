@@ -5,6 +5,7 @@ beforeEach(function () {
     $this->root = $root;
     $this->checkout = implode('', array_map('file_get_contents', glob($root . '/resources/views/checkout/v2/*.blade.php')));
     $this->cartItem = file_get_contents($root . '/resources/views/checkout/v2/cart-item.blade.php');
+    $this->itemAddons = file_get_contents($root . '/resources/views/checkout/v2/item-addons.blade.php');
     $this->cartSummary = file_get_contents($root . '/resources/views/checkout/v2/order-summary.blade.php');
     $this->success = file_get_contents($root . '/resources/views/checkout/success.blade.php');
     $this->resume = file_get_contents($root . '/resources/views/checkout/payment-resume.blade.php');
@@ -13,9 +14,7 @@ beforeEach(function () {
     $this->status = file_get_contents($root . '/resources/views/booking/status.blade.php');
     $this->routes = file_get_contents($root . '/routes/web.php');
     $this->controller = file_get_contents($root . '/app/Http/Controllers/CheckoutController.php');
-    $this->theme03Checkout = file_get_contents($root . '/public/assets/css/themes/theme-03/checkout.css');
     $this->theme04Checkout = file_get_contents($root . '/public/assets/css/themes/theme-04/checkout.css');
-    $this->theme03Pages = file_get_contents($root . '/public/assets/css/themes/theme-03/pages.css');
     $this->theme04Pages = file_get_contents($root . '/public/assets/css/themes/theme-04/pages.css');
 });
 
@@ -33,11 +32,9 @@ it('keeps checkout fields, submission and empty-cart behavior shared', function 
         ->toContain('Browse Vehicles');
 });
 
-it('uses the theme 04 design for both themes 03 and 04', function () {
-    foreach (['03', '04'] as $theme) {
-        expect(file_get_contents($this->root . "/resources/views/checkout/v2/theme-{$theme}.blade.php"))
-            ->toContain("'checkoutDesign' => '04'");
-    }
+it('uses the retained Theme 04 checkout design', function () {
+    expect(file_get_contents($this->root . '/resources/views/checkout/v2/theme-04.blade.php'))
+        ->toContain("'checkoutDesign' => '04'");
     expect($this->checkout)->toContain('form="checkout-form"', "@include('checkout.v2.order-summary')");
 });
 
@@ -45,11 +42,13 @@ it('preserves cart item, addon, extra-km, promotion and payment-selection hooks'
     expect($this->cartItem)
         ->toContain('checkout-cart-item')
         ->toContain('checkout-remove-item-btn')
-        ->toContain('checkout-item-addons')
-        ->toContain('checkout-toggle-addons')
+        ->toContain("@include('checkout.v2.item-addons'")
         ->toContain('checkout-item-extra-km')
         ->toContain('checkout-toggle-extra-km')
         ->toContain("\$item['return_price']");
+
+    expect($this->itemAddons)->toContain('checkout-toggle-addons')
+        ->toContain('checkout-selected-addons');
 
     expect($this->cartSummary)
         ->toContain('data-summary-field="subtotal"')
@@ -74,7 +73,7 @@ it('covers every checkout-success and payment-resume branch without changing own
         ->toContain("theme_class('checkout-success')")
         ->toContain("\$type === 'quotation'")
         ->toContain("\$booking->payment_type === 'advance'")
-        ->toContain("\$booking->payment_type === 'full'")
+        ->toContain("\$isFullPayment = \$booking && (\$booking->payment_status === 'paid'")
         ->toContain("\$booking->payment_type === 'checkin'")
         ->toContain("\$booking->payment_status === 'pending'")
         ->toContain('<x-booking-payment-summary');
@@ -90,7 +89,6 @@ it('covers every checkout-success and payment-resume branch without changing own
 
     expect($this->controller)
         ->toContain('Payment link expired or invalid.')
-        ->toContain('Payment session expired. Please try again.')
         ->toContain("view('checkout.payment-resume'");
 });
 
@@ -98,11 +96,10 @@ it('preserves callback, WebXPay and booking-status security contracts', function
     expect($this->callback)
         ->toContain("theme_class('payment-callback')")
         ->toContain("route('contact')")
-        ->toContain('provide your transaction details');
+        ->toContain('with your payment details');
 
     expect($this->redirect)
         ->toContain('<body class="theme-{{ get_active_theme() }}">')
-        ->toContain('body.theme-theme-03')
         ->toContain('body.theme-theme-04')
         ->toContain('name="payment"')
         ->toContain('name="secret_key"')
@@ -123,16 +120,14 @@ it('keeps checkout styles scoped while retaining transactional page themes', fun
     $checkoutCss = file_get_contents($this->root . '/public/assets/css/checkout-v2.css');
     expect($checkoutCss)->toContain('#checkout-v2', '#checkout-v2-overlays');
 
-    foreach (['03' => $this->theme03Pages, '04' => $this->theme04Pages] as $theme => $css) {
-        expect($css)
-            ->toContain(".checkout-success--theme-{$theme}")
-            ->toContain(".payment-resume--theme-{$theme}")
-            ->toContain(".payment-callback--theme-{$theme}")
-            ->toContain(".booking-status--theme-{$theme}")
-            ->toContain('.reference-box')
-            ->toContain('.status-badge')
-            ->toContain('.progress-bar');
-    }
+    expect($this->theme04Pages)
+        ->toContain('.checkout-success--theme-04')
+        ->toContain('.payment-resume--theme-04')
+        ->toContain('.payment-callback--theme-04')
+        ->toContain('.booking-status--theme-04')
+        ->toContain('.reference-box')
+        ->toContain('.status-badge')
+        ->toContain('.progress-bar');
 });
 
 it('documents legacy cart, booking success and mock gateway reachability', function () {
@@ -146,12 +141,11 @@ it('documents legacy cart, booking success and mock gateway reachability', funct
         ->and(file_exists($this->root . '/resources/views/checkout/mock-gateway.blade.php'))->toBeFalse();
 });
 
-it('keeps production release gates closed', function () {
+it('uses the theme manifest for theme availability', function () {
     $env = file_get_contents($this->root . '/.env.example');
     $phpunit = file_get_contents($this->root . '/phpunit.xml');
 
-    foreach (['03', '04'] as $theme) {
-        expect($env)->toContain("WEBSITE_THEME_{$theme}_ENABLED=false")
-            ->and($phpunit)->toContain("<env name=\"WEBSITE_THEME_{$theme}_ENABLED\" value=\"false\"/>");
-    }
+    expect($env)->not->toContain('WEBSITE_THEME_03_ENABLED', 'WEBSITE_THEME_04_ENABLED')
+        ->and($phpunit)->not->toContain('WEBSITE_THEME_03_ENABLED', 'WEBSITE_THEME_04_ENABLED')
+        ->and(array_keys(config('website_themes.themes')))->toBe(['default', 'theme-04']);
 });

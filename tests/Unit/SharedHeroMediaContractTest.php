@@ -106,10 +106,9 @@ it('carries theme 04 hero details from the slide editor to the public view', fun
         ->and(file_get_contents($root . '/resources/views/home.blade.php'))->toContain("\$settings['hero_booking_note']");
 });
 
-it('renders the same shared slider and media partial in all four theme heroes', function () {
+it('renders the shared slider and media partial in the retained theme heroes', function () {
     $root = dirname(__DIR__, 2);
-    foreach (['partials/hero.blade.php', 'partials/themes/theme-02/hero.blade.php',
-        'partials/themes/theme-03/hero.blade.php', 'partials/themes/theme-04/hero.blade.php'] as $view) {
+    foreach (['partials/hero.blade.php', 'partials/themes/theme-04/hero.blade.php'] as $view) {
         $source = file_get_contents($root . '/resources/views/' . $view);
         expect($source)->toContain('get_hero_slides($settings)')
             ->toContain('shared-hero-swiper')
@@ -119,7 +118,7 @@ it('renders the same shared slider and media partial in all four theme heroes', 
 
     $media = file_get_contents($root . '/resources/views/partials/hero-media.blade.php');
     expect($media)->toContain("\$slide['type'] === 'video'")
-        ->toContain('muted loop playsinline preload="metadata"')
+        ->toContain('muted loop playsinline preload="{{ $index === 0 ? \'metadata\' : \'none\' }}"')
         ->toContain('<picture>')->toContain('<source media="(max-width: 767px)"');
 });
 

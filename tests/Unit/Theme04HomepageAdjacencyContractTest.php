@@ -66,36 +66,28 @@ it('covers all hidden and visible combinations and every possible surviving neig
 it('keeps every managed homepage section independently conditional', function () {
     expect($this->home)
         ->toContain("isset(\$partners) && \$partners->count() > 0")
-        ->toContain("isset(\$featuredVehicles) && count(\$featuredVehicles['data']) > 0")
         ->toContain("\$inspirations->count() > 0")
         ->toContain("\$destinations->count() > 0")
         ->toContain("\$packages->count() > 0")
-        ->toContain("\$settings['offer_slider_img_1']")
-        ->toContain("\$settings['why_video_image']")
+        ->toContain("@foreach (\$vehicleSections as \$section)")
+        ->toContain("@if (\$offerSlides->isNotEmpty())")
+        ->toContain("@if (!\$managedCmsLayouts->contains('features'))")
         ->toContain("\$testimonials && \$testimonials->count() > 0")
-        ->toContain("\$blogs->count() > 0")
+        ->toContain("\$cmsSections['managed']")
         ->toContain("\$faqs->count() > 0");
 });
 
 it('clears the overlapping journey desk for whichever managed section renders first', function () {
     expect($this->theme04)
-        ->toContain('body.theme-theme-04.theme-page-home .t4-booking-panel+:where(')
-        ->toContain('.t4-partners,')
-        ->toContain('.t4-fleet,')
-        ->toContain('.t4-services,')
-        ->toContain('.t4-destinations,')
-        ->toContain('.t4-activities,')
-        ->toContain('.t4-offers,')
-        ->toContain('.t4-proof,')
-        ->toContain('.t4-testimonials,')
-        ->toContain('.t4-stories,')
-        ->toContain('.t4-faq')
+        ->toContain('body.theme-theme-04.theme-page-home .homepage-section-order-item[data-homepage-section="booking"] + .homepage-section-order-item > :first-child')
         ->toContain('padding-top: 54px;');
 });
 
-it('does not expose Theme 04 while the shared release gate is incomplete', function () {
+it('keeps the retained Theme 04 available without an environment release flag', function () {
     $projectRoot = dirname(__DIR__, 2);
     $manifest = file_get_contents($projectRoot . '/config/website_themes.php');
 
-    expect($manifest)->toContain("env('WEBSITE_THEME_04_ENABLED', false)");
+    expect($manifest)->toContain("'theme-04' => [")
+        ->toContain("'released' => true")
+        ->not->toContain('WEBSITE_THEME_04_ENABLED');
 });

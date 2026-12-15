@@ -4,111 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Maintenance</title>
-    @if (($theme ?? 'default') === 'theme-03')
-        <style>
-            :root {
-                color-scheme: light;
-                font-family: "Segoe UI", Arial, sans-serif;
-                --paper: #f5f0e7;
-                --stone: #e8e0d3;
-                --ink: #1d211f;
-                --muted: #66706a;
-                --accent: #8c3f32;
-            }
-            * { box-sizing: border-box; }
-            body {
-                min-width: 320px;
-                margin: 0;
-                background: var(--paper);
-                color: var(--ink);
-            }
-            .t3-maintenance {
-                display: grid;
-                grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-                min-height: 100vh;
-            }
-            .t3-maintenance__message {
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                padding: clamp(48px, 9vw, 150px);
-            }
-            .t3-maintenance__eyebrow {
-                color: var(--accent);
-                font-size: 12px;
-                font-weight: 700;
-                letter-spacing: .16em;
-                text-transform: uppercase;
-            }
-            h1 {
-                max-width: 760px;
-                margin: 18px 0 28px;
-                font-family: Georgia, "Times New Roman", serif;
-                font-size: clamp(48px, 8vw, 112px);
-                font-weight: 500;
-                letter-spacing: -.05em;
-                line-height: .86;
-            }
-            p {
-                max-width: 620px;
-                margin: 0;
-                color: var(--muted);
-                font-size: clamp(16px, 1.6vw, 20px);
-                line-height: 1.7;
-            }
-            .t3-maintenance__contact {
-                padding-top: 32px;
-                margin-top: 38px;
-                border-top: 1px solid rgb(29 33 31 / 18%);
-                font-size: 14px;
-            }
-            .t3-maintenance__contact a {
-                color: var(--ink);
-                font-weight: 700;
-                text-underline-offset: 4px;
-            }
-            .t3-maintenance__signal {
-                position: relative;
-                display: grid;
-                place-items: center;
-                overflow: hidden;
-                background: var(--ink);
-                color: #fffdf8;
-            }
-            .t3-maintenance__signal::before,
-            .t3-maintenance__signal::after {
-                position: absolute;
-                width: min(34vw, 480px);
-                aspect-ratio: 1;
-                border: 1px solid rgb(255 253 248 / 16%);
-                content: "";
-                transform: rotate(45deg);
-            }
-            .t3-maintenance__signal::after {
-                width: min(21vw, 300px);
-                border-color: rgb(255 253 248 / 28%);
-            }
-            .t3-maintenance__signal span {
-                position: relative;
-                z-index: 1;
-                display: grid;
-                place-items: center;
-                width: 96px;
-                height: 96px;
-                border: 1px solid rgb(255 253 248 / 42%);
-                color: #d69b70;
-                font-family: Georgia, "Times New Roman", serif;
-                font-size: 42px;
-            }
-            @media (max-width: 760px) {
-                .t3-maintenance { grid-template-columns: 1fr; }
-                .t3-maintenance__message { padding: 64px 24px; }
-                .t3-maintenance__signal { min-height: 230px; }
-                .t3-maintenance__signal::before { width: 250px; }
-                .t3-maintenance__signal::after { width: 150px; }
-            }
-        </style>
-    @elseif (($theme ?? 'default') === 'theme-04')
+    @if (($theme ?? 'default') === 'theme-04')
         <style>
             :root { color-scheme: light; font-family: "Segoe UI", Arial, sans-serif; --red: #d71920; --text: #17191d; --muted: #656970; --line: #e3e4e7; }
             * { box-sizing: border-box; }
@@ -161,19 +57,7 @@
     @endif
 </head>
 <body>
-    @if (($theme ?? 'default') === 'theme-03')
-        <main class="t3-maintenance">
-            <section class="t3-maintenance__message">
-                <span class="t3-maintenance__eyebrow">A brief pause</span>
-                <h1>Preparing the road ahead.</h1>
-                <p>{{ $message ?? 'We are currently performing scheduled maintenance. Please check back soon.' }}</p>
-                @if (!empty($settings['company_email']))
-                    <p class="t3-maintenance__contact">Need help with an existing journey? <a href="mailto:{{ $settings['company_email'] }}">{{ $settings['company_email'] }}</a></p>
-                @endif
-            </section>
-            <aside class="t3-maintenance__signal" aria-hidden="true"><span>03</span></aside>
-        </main>
-    @elseif (($theme ?? 'default') === 'theme-04')
+    @if (($theme ?? 'default') === 'theme-04')
         <main class="t4-maintenance">
             <section class="t4-maintenance__card">
                 <span>Service update</span>

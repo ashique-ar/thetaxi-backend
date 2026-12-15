@@ -15,10 +15,10 @@
         $hasChildren = $children->isNotEmpty() || $hasCmsServices;
     @endphp
     <li class="{{ $active ? ($themeHeader === 'default' ? 'active' : 'is-active') : '' }} {{ $hasChildren ? ($themeHeader === 'default' ? 'menu-item-has-children' : "{$themeHeader}-navigation__services") : '' }}">
-        @if ($hasChildren && in_array($themeHeader, ['t3', 't4'], true))
+        @if ($hasChildren && $themeHeader === 't4')
             <details>
                 <summary>{{ $item->title }} <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
-                <ul @class(['t3-navigation__submenu' => $themeHeader === 't3', 'sub-menu scrollable-submenu' => $themeHeader === 't2'])>
+                <ul>
                     @if ($children->isNotEmpty())
                         @foreach ($children as $child)
                             <li><a href="{{ $child->full_url ?: '#' }}" target="{{ $child->target }}">{{ $child->title }}</a></li>

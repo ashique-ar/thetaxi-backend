@@ -21,7 +21,6 @@ it('gives the standalone payment redirect a Theme 04 state without changing its 
         ->toContain('name="payment"')
         ->toContain('name="secret_key"')
         ->toContain("document.getElementById('webxpay-form').submit()")
-        ->toContain('body.theme-theme-03 .container')
         ->toContain('body.theme-theme-04 .container');
 });
 

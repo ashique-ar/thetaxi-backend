@@ -5472,6 +5472,10 @@ header.style-2 .nav-right .contact-and-search-area {
 header.style-2 .nav-right .mobile-menu-btn {
   display: none;
   visibility: hidden;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 
 @media (max-width: 1199px) {
@@ -6048,8 +6052,11 @@ header.style-2 .mobile-logo-area .mobile-logo-wrap img {
 header.style-2 .mobile-logo-area .menu-close-btn {
   height: 38px;
   width: 38px;
+  padding: 0;
   border-radius: 10px;
   border: 1px solid var(--borders-color);
+  background: transparent;
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -42595,32 +42602,6 @@ header.style-3.two .main-menu>ul>li.active>a i {
 
 .why-showcase__banner-content--video {
   background: #101828;
-}
-
-body.theme-theme-03 .why-showcase > .container {
-  width: min(calc(100% - 40px), 1160px);
-  max-width: 1160px;
-}
-
-body.theme-theme-03 .why-showcase__intro h2,
-body.theme-theme-03 .why-showcase__banner-copy h3,
-body.theme-theme-03 .why-showcase__features h3 {
-  font-family: var(--t3-font-ui, "Poppins", sans-serif);
-}
-
-body.theme-theme-03 .why-showcase__intro h2 {
-  color: #111827;
-  font-weight: 800;
-}
-
-body.theme-theme-03 .why-showcase__banner-copy h3,
-body.theme-theme-03 .why-showcase__features h3 {
-  color: #fff;
-  font-weight: 800;
-}
-
-body.theme-theme-03 .why-showcase__features h3 {
-  color: #111827;
 }
 
 @media (max-width: 991px) {

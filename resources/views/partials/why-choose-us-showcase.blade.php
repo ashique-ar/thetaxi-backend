@@ -21,7 +21,7 @@
     $whyShowcaseProviderName = $whyShowcaseProvider === 'custom'
         ? trim((string) ($settings['review_provider_name'] ?? ''))
         : ($whyShowcaseProvider ? $whyShowcaseProviderNames[$whyShowcaseProvider] : '');
-    $whyShowcaseReviewRating = is_numeric($settings['tripadvisor_review'] ?? null) ? min(5, max(0, (float) $settings['tripadvisor_review'])) : null;
+    $whyShowcaseReviewRating = \App\Support\ReviewRating::resolve($settings, $whyShowcaseProvider);
     $whyShowcaseReviewUrl = $settings['review_provider_url'] ?? '';
 @endphp
 

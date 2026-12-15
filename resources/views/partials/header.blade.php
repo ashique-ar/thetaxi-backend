@@ -44,16 +44,16 @@
                     <img src="{{ s3_asset($settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_header_alt'] ?? ($settings['site_name'] ?? $settings['brand_name'] ?? 'Company') }}">
                 </a>
             @endif
-            <div class="main-menu">
+            <nav class="main-menu" id="primary-navigation" aria-label="Primary navigation" data-default-navigation>
                 <div class="mobile-logo-area d-xl-none d-flex align-items-center justify-content-between">
                     <a href="{{ route('home') }}" class="mobile-logo-wrap">
                         @if (!empty($settings['logo_mobile'] ?? $settings['logo_header'] ?? null))
                             <img src="{{ s3_asset($settings['logo_mobile'] ?? $settings['logo_header']) }}" @if ($logoDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($settings['logo_mobile'] ?? $settings['logo_header']))) width="{{ $logoDimensions['width'] }}" height="{{ $logoDimensions['height'] }}" @endif @if ($logoSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($settings['logo_mobile'] ?? $settings['logo_header']))) srcset="{{ $logoSrcset }}" sizes="210px" @endif alt="{{ $settings['logo_mobile_alt'] ?? ($settings['site_name'] ?? $settings['brand_name'] ?? 'Company') }}">
                         @endif
                     </a>
-                    <div class="menu-close-btn">
-                        <i class="bi bi-x"></i>
-                    </div>
+                    <button class="menu-close-btn" type="button" aria-label="{{ $settings['header_menu_close_label'] ?? 'Close navigation' }}" data-default-menu-close>
+                        <i class="bi bi-x" aria-hidden="true"></i>
+                    </button>
                 </div>
                 <ul class="menu-list">
                     @include('partials.header-navigation', ['themeHeader' => 'default'])
@@ -108,7 +108,7 @@
                         Book Now
                     </span>
                 </a>     --}}
-            </div>
+            </nav>
         </div>
         <div class="nav-right">
             <div class="contact-and-search-area">
@@ -194,9 +194,11 @@
                     Book Now
                 </span>
             </a> --}}
-            <div class="sidebar-button mobile-menu-btn">
+            <button class="sidebar-button mobile-menu-btn" type="button"
+                aria-label="{{ $settings['header_menu_label'] ?? 'Open navigation' }}"
+                aria-expanded="false" aria-controls="primary-navigation" data-default-menu-open>
 
-                <svg width="20" height="18" viewBox="0 0 20 18" xmlns="http://www.w3.org/2000/svg">
+                <svg width="20" height="18" viewBox="0 0 20 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
                     <path
                         d="M1.29445 2.8421H10.5237C11.2389 2.8421 11.8182 2.2062 11.8182 1.42105C11.8182 0.635903 11.2389 0 10.5237 0H1.29445C0.579249 0 0 0.635903 0 1.42105C0 2.2062 0.579249 2.8421 1.29445 2.8421Z">
                     </path>
@@ -207,7 +209,7 @@
                         d="M18.8052 15.1579H10.2858C9.62563 15.1579 9.09094 15.7938 9.09094 16.5789C9.09094 17.3641 9.62563 18 10.2858 18H18.8052C19.4653 18 20 17.3641 20 16.5789C20 15.7938 19.4653 15.1579 18.8052 15.1579Z">
                     </path>
                 </svg>
-            </div>
+            </button>
         </div>
     </div>
 </header>

@@ -44,14 +44,12 @@ it('renders compact currency codes and symbols with the selected choice marked',
 it('uses one shared control per header and keeps the modern-theme control outside mobile navigation', function () {
     foreach ([
         'partials/header.blade.php',
-        'partials/themes/theme-02/header.blade.php',
-        'partials/themes/theme-03/header.blade.php',
         'partials/themes/theme-04/header.blade.php',
     ] as $path) {
         $html = file_get_contents(resource_path('views/' . $path));
         $include = "@include('components.header-currency-switcher')";
         expect(substr_count($html, $include))->toBe(1);
-        if (str_contains($path, 'theme-03') || str_contains($path, 'theme-04')) {
+        if (str_contains($path, 'theme-04')) {
             expect(strpos($html, $include))->toBeGreaterThan(strpos($html, '</nav>'));
         }
     }

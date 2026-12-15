@@ -10,7 +10,7 @@
 @push('styles')
 <style>
     .vehicle-preview-page {
-        --share-primary: var(--t4-accent, var(--t3-accent, var(--primary-color1, #bf2629)));
+        --share-primary: var(--t4-accent, var(--primary-color1, #bf2629));
     }
     .vehicle-preview-page .text-primary {
         color: var(--share-primary) !important;
