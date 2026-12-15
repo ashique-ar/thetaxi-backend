@@ -925,41 +925,33 @@
                                     @endif
                                 </div>
                                 <ul class="paginations">
-                                    @php
-                                        $currentPage = $contents->currentPage();
-                                        $lastPage = $contents->lastPage();
-                                        $range = 2;
-                                        $start = max(2, $currentPage - $range);
-                                        $end = min($lastPage - 1, $currentPage + $range);
-                                    @endphp
-
-                                    @if ($lastPage >= 1)
-                                        <li class="page-item {{ $currentPage === 1 ? 'active' : '' }}">
+                                    @if ($contents->lastPage() >= 1)
+                                        <li class="page-item {{ $contents->currentPage() === 1 ? 'active' : '' }}">
                                             <a href="{{ $contents->url(1) }}">{{ sprintf('%02d', 1) }}</a>
                                         </li>
                                     @endif
 
-                                    @if ($start > 2)
+                                    @if (max(2, $contents->currentPage() - 2) > 2)
                                         <li class="page-item disabled">
                                             <span>…</span>
                                         </li>
                                     @endif
 
-                                    @for ($page = $start; $page <= $end; $page++)
-                                        <li class="page-item {{ $page === $currentPage ? 'active' : '' }}">
+                                    @for ($page = max(2, $contents->currentPage() - 2); $page <= min($contents->lastPage() - 1, $contents->currentPage() + 2); $page++)
+                                        <li class="page-item {{ $page === $contents->currentPage() ? 'active' : '' }}">
                                             <a href="{{ $contents->url($page) }}">{{ sprintf('%02d', $page) }}</a>
                                         </li>
                                     @endfor
 
-                                    @if ($end < $lastPage - 1)
+                                    @if (min($contents->lastPage() - 1, $contents->currentPage() + 2) < $contents->lastPage() - 1)
                                         <li class="page-item disabled">
                                             <span>…</span>
                                         </li>
                                     @endif
 
-                                    @if ($lastPage > 1)
-                                        <li class="page-item {{ $currentPage === $lastPage ? 'active' : '' }}">
-                                            <a href="{{ $contents->url($lastPage) }}">{{ sprintf('%02d', $lastPage) }}</a>
+                                    @if ($contents->lastPage() > 1)
+                                        <li class="page-item {{ $contents->currentPage() === $contents->lastPage() ? 'active' : '' }}">
+                                            <a href="{{ $contents->url($contents->lastPage()) }}">{{ sprintf('%02d', $contents->lastPage()) }}</a>
                                         </li>
                                     @endif
                                 </ul>
