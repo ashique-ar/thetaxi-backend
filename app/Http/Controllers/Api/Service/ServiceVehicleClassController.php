@@ -32,9 +32,9 @@ class ServiceVehicleClassController extends Controller
         return response()->json(['status' => 'success', 'data' => [
             'service_type_id' => $serviceType->id,
             'is_tour_service' => $isTourService,
-            'classes' => VehicleClass::query()->orderBy('name')->get(['id', 'name', 'description'])
+            'classes' => VehicleClass::withInactive()->orderBy('name')->get(['id', 'name', 'description', 'is_active'])
                 ->map(fn (VehicleClass $class) => [
-                    'id' => $class->id, 'name' => $class->name, 'description' => $class->description,
+                    'id' => $class->id, 'name' => $class->name, 'description' => $class->description, 'is_active' => (bool) $class->is_active,
                     'settings' => $settings->get($class->id),
                     'vehicle_groups' => $isTourService ? VehicleGroup::withInactive()->with([
                         'class' => fn ($query) => $query->withInactive()->select(['id', 'name']),

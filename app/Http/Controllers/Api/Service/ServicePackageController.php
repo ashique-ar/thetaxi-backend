@@ -107,6 +107,7 @@ class ServicePackageController extends Controller
     {
         $query = ServicePackage::withInactive()->with([
             'serviceType' => fn ($serviceTypeQuery) => $serviceTypeQuery->withInactive(),
+            'baseRatePackage' => fn ($packageQuery) => $packageQuery->withInactive(),
         ])
             ->withCount(['returnRules' => function ($q) {
                 $q->where('is_active', true);
@@ -218,6 +219,7 @@ class ServicePackageController extends Controller
             ->effectiveServicePackage($servicePackage)
             ->load([
                 'serviceType' => fn ($query) => $query->withInactive(),
+            'baseRatePackage' => fn ($query) => $query->withInactive(),
                 'returnRules' => fn ($query) => $query->withInactive(),
             ]);
 
@@ -241,7 +243,7 @@ class ServicePackageController extends Controller
             'max_km_per_day' => 'nullable|numeric|min:0',
             'max_km_per_package' => 'nullable|numeric|min:0',
             'price_multiplier' => 'required|numeric|min:0',
-            'base_rate_package_id' => ['nullable', Rule::exists('service_packages', 'id')->where('service_type_id', $request->input('service_type_id'))->where('is_active', true)->whereNull('deleted_at'), Rule::notIn([$servicePackage->id])],
+            'base_rate_package_id' => ['nullable', Rule::exists('service_packages', 'id')->where('service_type_id', $request->input('service_type_id'))->whereNull('deleted_at'), Rule::notIn([$servicePackage->id])],
             'rate_type' => 'required|string|in:flat,hourly,daily',
             'default_duration_hours' => 'required|integer|min:0',
             'default_duration_minutes' => 'required|integer|min:0|max:59',
@@ -274,7 +276,14 @@ class ServicePackageController extends Controller
         $this->assertPositiveDefaultDuration($validated);
         $serviceType = ServiceType::withInactive()->findOrFail($validated['service_type_id']);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
-        $this->assertPackageVehicleClasses($serviceType, $validated);
+        if (!empty($validated['base_rate_package_id'])
+            && (string) $validated['base_rate_package_id'] !== (string) $servicePackage->base_rate_package_id
+            && !ServicePackage::query()->whereKey($validated['base_rate_package_id'])->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages([
+                'base_rate_package_id' => 'A new base rate source must be active. An existing inactive source may be kept or removed.',
+            ]);
+        }
+        $this->assertPackageVehicleClasses($serviceType, $validated, $servicePackage);
         $this->assertTourItineraryTemplate($serviceType, $validated['tour_itinerary_template'] ?? null);
 
         $validated['updated_user_id'] = auth()->id();
@@ -293,6 +302,7 @@ class ServicePackageController extends Controller
             'message' => 'Service package updated successfully',
             'data' => ['package' => $servicePackage->load([
                 'serviceType' => fn ($query) => $query->withInactive(),
+                'baseRatePackage' => fn ($query) => $query->withInactive(),
             ])],
         ]);
     }
@@ -323,7 +333,7 @@ class ServicePackageController extends Controller
         }
     }
 
-    private function assertPackageVehicleClasses(ServiceType $serviceType, array $data): void
+    private function assertPackageVehicleClasses(ServiceType $serviceType, array $data, ?ServicePackage $existingPackage = null): void
     {
         $defaultClassId = $data['default_vehicle_class_id'] ?? null;
         $upgradeIds = $data['allowed_upgrade_class_ids'] ?? [];
@@ -339,13 +349,17 @@ class ServicePackageController extends Controller
             throw ValidationException::withMessages(['default_vehicle_class_id' => 'Choose the package’s default vehicle class.']);
         }
 
-        $setting = \App\Models\Service\ServiceVehicleClassSetting::query()
+        $setting = \App\Models\Service\ServiceVehicleClassSetting::withInactive()
             ->where('service_type_id', $serviceType->id)
             ->where('vehicle_class_id', $defaultClassId)
-            ->where('is_active', true)
-            ->where('is_hidden', false)
             ->first();
-        if (!$setting) {
+        $retainingInactiveDefault = $existingPackage
+            && (string) $existingPackage->service_type_id === (string) $serviceType->id
+            && (string) $existingPackage->default_vehicle_class_id === (string) $defaultClassId;
+        $vehicleClassIsActive = \App\Models\Vehicle\VehicleClass::withInactive()
+            ->whereKey($defaultClassId)
+            ->value('is_active');
+        if (!$setting || ((!$setting->is_active || $setting->is_hidden || !$vehicleClassIsActive) && !$retainingInactiveDefault)) {
             throw ValidationException::withMessages(['default_vehicle_class_id' => 'The package default must be an active, visible class for this service.']);
         }
 
@@ -354,14 +368,31 @@ class ServicePackageController extends Controller
             throw ValidationException::withMessages(['allowed_upgrade_class_ids' => 'Package upgrades must be permitted by the selected class settings.']);
         }
         if ($upgradeIds !== []) {
-            $eligibleIds = \App\Models\Service\ServiceVehicleClassSetting::query()
+            $eligibleIds = \App\Models\Service\ServiceVehicleClassSetting::withInactive()
                 ->where('service_type_id', $serviceType->id)
                 ->whereIn('vehicle_class_id', $upgradeIds)
+                ->pluck('vehicle_class_id')
+                ->all();
+            $existingUpgradeIds = $existingPackage
+                && (string) $existingPackage->service_type_id === (string) $serviceType->id
+                    ? ($existingPackage->allowed_upgrade_class_ids ?? [])
+                    : [];
+            $eligibleSettings = \App\Models\Service\ServiceVehicleClassSetting::withInactive()
+                ->join('vehicle_classes', 'vehicle_classes.id', '=', 'service_vehicle_class_settings.vehicle_class_id')
+                ->where('service_type_id', $serviceType->id)
+                ->whereIn('vehicle_class_id', $upgradeIds)
+                ->where('vehicle_classes.is_active', true)
                 ->where('is_active', true)
                 ->where('is_hidden', false)
                 ->pluck('vehicle_class_id')
+                ->map(fn ($id) => (string) $id)
                 ->all();
-            if (count($eligibleIds) !== count(array_unique($upgradeIds))) {
+            $ineligibleNewIds = array_diff(
+                array_map('strval', $upgradeIds),
+                $eligibleSettings,
+                array_map('strval', $existingUpgradeIds),
+            );
+            if (count($eligibleIds) !== count(array_unique($upgradeIds)) || $ineligibleNewIds !== []) {
                 throw ValidationException::withMessages(['allowed_upgrade_class_ids' => 'Every package upgrade must be active and visible for this service.']);
             }
         }

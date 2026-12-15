@@ -32,7 +32,7 @@
         if (method_exists($model, 'contentType') && $model->relationLoaded('contentType')) {
             $contentTypeSlug = $model->contentType->slug ?? null;
             if ($contentTypeSlug) {
-                $canonical = url("/{$contentTypeSlug}/{$model->slug}");
+                $canonical = url('/' . trim(($model->contentType->public_path ?? $contentTypeSlug), '/') . '/' . $model->slug);
             }
         }
 
@@ -259,13 +259,18 @@
         $contentTypeSlug = !empty($model) && $model instanceof \App\Models\Website\CmsContent
             ? ($model->contentType->slug ?? null)
             : null;
+        $isThingsToDoGuide = !empty($model) && $model instanceof \App\Models\Website\CmsContent
+            && ($model->contentType?->parent?->slug === 'things-to-do');
         if (!empty($model) && $model instanceof \App\Models\Website\CmsContent
-            && in_array($contentTypeSlug, ['blog', 'blogs', 'article', 'articles', 'news'], true)) {
+            && ($isThingsToDoGuide || in_array($contentTypeSlug, ['blog', 'blogs', 'article', 'articles', 'news'], true))) {
             $jsonLd['@graph'][] = array_filter([
                 '@type' => 'Article',
                 'headline' => $model->title ?? $pageTitle,
                 'description' => $metaDescription,
                 'url' => $canonical,
+                'about' => $isThingsToDoGuide && data_get($model->custom_fields, 'city')
+                    ? ['@type' => 'Place', 'name' => data_get($model->custom_fields, 'city')]
+                    : null,
                 'image' => $ogImageUrl ?: null,
                 'datePublished' => optional($model->published_at)->toIso8601String(),
                 'dateModified' => optional($model->updated_at)->toIso8601String(),
@@ -275,6 +280,19 @@
                 'publisher' => ['@id' => $organizationId],
                 'mainEntityOfPage' => ['@id' => $canonical . '#webpage'],
             ], static fn ($value) => $value !== null && $value !== '');
+
+            if ($isThingsToDoGuide) {
+                $parentType = $model->contentType->parent;
+                $jsonLd['@graph'][] = [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $siteUrl],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => $parentType->title, 'item' => url('/'.$parentType->public_path)],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => $model->contentType->title, 'item' => url('/'.$model->contentType->public_path)],
+                        ['@type' => 'ListItem', 'position' => 4, 'name' => $model->title ?? $pageTitle, 'item' => $canonical],
+                    ],
+                ];
+            }
         }
     @endphp
     <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>

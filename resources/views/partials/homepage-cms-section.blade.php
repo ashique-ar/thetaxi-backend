@@ -1,4 +1,4 @@
-﻿<section class="home-cms-section home-cms-section--{{ $section['layout'] }}" aria-labelledby="home-cms-title-{{ $sectionIndex }}">
+<section class="home-cms-section home-cms-section--{{ $section['layout'] }}" aria-labelledby="home-cms-title-{{ $sectionIndex }}">
     <div class="container">
         @if ($section['layout'] !== 'banner')
             <div class="home-cms-section__head">
@@ -14,7 +14,7 @@
         @if ($section['layout'] === 'features')
             <div class="home-cms-section__features">
                 @foreach ($section['items'] as $item)
-                    <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}" class="home-cms-section__feature">
+                    <a href="{{ $item->public_url }}" class="home-cms-section__feature">
                         @if ($item->thumbnail) <img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy"> @endif
                         <span><strong>{{ $item->title }}</strong>@if ($item->excerpt)<small>{{ $item->excerpt }}</small>@endif</span>
                     </a>
@@ -27,12 +27,12 @@
                     @if ($section['eyebrow']) <span class="home-cms-section__eyebrow">{{ $section['eyebrow'] }}</span> @endif
                     <h2 id="home-cms-title-{{ $sectionIndex }}">{{ $section['title'] }}</h2>
                     <p>{{ $section['description'] ?: ($lead->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($lead->body ?? ''), 180)) }}</p>
-                    <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $lead->slug]) }}">{{ $section['link_text'] }} <span aria-hidden="true">→</span></a>
+                    <a href="{{ $lead->public_url }}">{{ $section['link_text'] }} <span aria-hidden="true">→</span></a>
                 </div>
                 @if ($section['items']->count() > 1)
                     <ul class="home-cms-section__banner-points">
                         @foreach ($section['items']->skip(1) as $item)
-                            <li>@if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy">@endif <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">{{ $item->title }}</a></li>
+                            <li>@if ($item->thumbnail)<img src="{{ s3_asset($item->thumbnail) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy">@endif <a href="{{ $item->public_url }}">{{ $item->title }}</a></li>
                         @endforeach
                     </ul>
                 @endif
@@ -61,7 +61,7 @@
             <div class="home-cms-section__logos">
                 @foreach ($section['items'] as $item)
                     @if ($item->thumbnail || $item->featured_image)
-                        <a href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}"><img src="{{ s3_asset($item->thumbnail ?: $item->featured_image) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail ?: $item->featured_image))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy"></a>
+                        <a href="{{ $item->public_url }}"><img src="{{ s3_asset($item->thumbnail ?: $item->featured_image) }}" @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($item->thumbnail ?: $item->featured_image))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif alt="{{ $item->title }}" loading="lazy"></a>
                     @endif
                 @endforeach
             </div>
@@ -69,7 +69,7 @@
             <div class="home-cms-section__grid">
                 @foreach ($section['items'] as $item)
                     <article class="home-cms-section__card">
-                        <a class="home-cms-section__image" href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">
+                        <a class="home-cms-section__image" href="{{ $item->public_url }}">
                             <img src="{{ s3_asset($item->thumbnail ?: ($item->featured_image ?: ($settings['cms_content_placeholder_image'] ?? ''))) ?: asset('assets/img/default-blog.jpg') }}"
                                 @if ($responsiveSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset(s3_asset($item->thumbnail ?: $item->featured_image)))
                                     srcset="{{ $responsiveSrcset }}" sizes="(max-width: 767px) 100vw, 520px"
@@ -84,7 +84,7 @@
                             @if ($item->excerpt || $item->body)<p>{{ \Illuminate\Support\Str::limit(trim(strip_tags(html_entity_decode($item->excerpt ?: $item->body, ENT_QUOTES | ENT_HTML5, 'UTF-8'))), 110) }}</p>@endif
                             <div class="home-cms-section__card-footer">
                                 <span>{{ $item->price ? (($item->price_currency ?? 'USD') . ' ' . number_format(floor(max(0, $item->price)), 0)) : '' }}</span>
-                                <a class="home-cms-section__more" href="{{ route('cms.show', ['contentType' => $section['type']->slug, 'content' => $item->slug]) }}">View details <span aria-hidden="true">→</span></a>
+                                <a class="home-cms-section__more" href="{{ $item->public_url }}">View details <span aria-hidden="true">→</span></a>
                             </div>
                         </div>
                     </article>

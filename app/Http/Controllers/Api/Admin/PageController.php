@@ -27,7 +27,7 @@ class PageController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Page::query();
+        $query = Page::withInactive();
 
         // Apply filters
         if ($request->filled('search')) {
@@ -66,6 +66,10 @@ class PageController extends Controller
 
         if ($request->filled('is_in_menu')) {
             $query->where('is_in_menu', $request->boolean('is_in_menu'));
+        }
+
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
         }
 
         // Include relationships
@@ -150,7 +154,7 @@ class PageController extends Controller
 
             // Handle homepage setting
             if (!empty($data['is_homepage'])) {
-                Page::where('is_homepage', true)->update(['is_homepage' => false]);
+                Page::withInactive()->where('is_homepage', true)->update(['is_homepage' => false]);
             }
 
             // Set published_at if status is published and not set
@@ -235,6 +239,7 @@ class PageController extends Controller
             'is_homepage' => 'boolean',
             'is_in_menu' => 'boolean',
             'is_featured' => 'boolean',
+            'is_active' => 'sometimes|boolean',
             'published_at' => 'nullable|date'
         ]);
 
@@ -273,7 +278,7 @@ class PageController extends Controller
 
             // Handle homepage setting
             if (!empty($data['is_homepage']) && !$page->is_homepage) {
-                Page::where('is_homepage', true)->update(['is_homepage' => false]);
+                Page::withInactive()->where('is_homepage', true)->update(['is_homepage' => false]);
             }
 
             // Set published_at if status changed to published
@@ -370,7 +375,7 @@ class PageController extends Controller
             $updated = [];
 
             foreach ($updates as $update) {
-                $page = Page::find($update['id']);
+                $page = Page::withInactive()->find($update['id']);
                 if ($page) {
                     $data = $update['data'];
                     $data['updated_user_id'] = Auth::id();
@@ -405,16 +410,18 @@ class PageController extends Controller
     public function stats(): JsonResponse
     {
         $stats = [
-            'total' => Page::count(),
-            'published' => Page::where('status', 'published')->count(),
-            'draft' => Page::where('status', 'draft')->count(),
-            'private' => Page::where('status', 'private')->count(),
-            'archived' => Page::where('status', 'archived')->count(),
-            'featured' => Page::where('is_featured', true)->count(),
-            'in_menu' => Page::where('is_in_menu', true)->count(),
-            'total_views' => Page::sum('page_views'),
-            'recent_pages' => Page::orderBy('created_at', 'desc')->take(5)->get(['id', 'title', 'slug', 'status', 'created_at']),
-            'popular_pages' => Page::orderBy('page_views', 'desc')->take(5)->get(['id', 'title', 'slug', 'page_views'])
+            'total' => Page::withInactive()->count(),
+            'active' => Page::withInactive()->where('is_active', true)->count(),
+            'inactive' => Page::withInactive()->where('is_active', false)->count(),
+            'published' => Page::withInactive()->where('status', 'published')->count(),
+            'draft' => Page::withInactive()->where('status', 'draft')->count(),
+            'private' => Page::withInactive()->where('status', 'private')->count(),
+            'archived' => Page::withInactive()->where('status', 'archived')->count(),
+            'featured' => Page::withInactive()->where('is_featured', true)->count(),
+            'in_menu' => Page::withInactive()->where('is_in_menu', true)->count(),
+            'total_views' => Page::withInactive()->sum('page_views'),
+            'recent_pages' => Page::withInactive()->orderBy('created_at', 'desc')->take(5)->get(['id', 'title', 'slug', 'status', 'is_active', 'created_at']),
+            'popular_pages' => Page::withInactive()->orderBy('page_views', 'desc')->take(5)->get(['id', 'title', 'slug', 'page_views', 'is_active'])
         ];
 
         return response()->json(['data' => $stats]);

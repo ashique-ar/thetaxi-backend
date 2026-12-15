@@ -94,6 +94,24 @@ class CmsController extends Controller
         return view('cms.index', compact('contentType', 'contents'));
     }
 
+    public function nestedIndex(string $parentTypeSlug, string $childTypeSlug, Request $request): View|RedirectResponse
+    {
+        $parent = CmsContentType::where('slug', $parentTypeSlug)->where('is_active', true)->firstOrFail();
+        $child = CmsContentType::where('slug', $childTypeSlug)->where('parent_id', $parent->id)
+            ->where('is_active', true)->firstOrFail();
+        return $this->index($child->slug, $request);
+    }
+
+    public function nestedShow(string $parentTypeSlug, string $childTypeSlug, string $contentSlug, Request $request, PublishedCmsContentResolver $resolver): View|RedirectResponse
+    {
+        $parent = CmsContentType::where('slug', $parentTypeSlug)->where('is_active', true)->firstOrFail();
+        $child = CmsContentType::where('slug', $childTypeSlug)->where('parent_id', $parent->id)
+            ->where('is_active', true)->firstOrFail();
+        $content = $resolver->find($child->slug, $contentSlug);
+        abort_unless($content, 404);
+        return $this->renderContent($child, $content);
+    }
+
     /**
      * Display the specified content
      */
@@ -106,11 +124,23 @@ class CmsController extends Controller
         $content = $contentType ? $resolver->find($contentTypeSlug, $contentSlug) : null;
 
         if ($content) {
+            $expectedPath = '/'.trim(parse_url($content->public_url, PHP_URL_PATH) ?: '', '/');
+            if ('/'.trim($request->path(), '/') !== $expectedPath) {
+                return redirect()->to($content->public_url, 301);
+            }
             return $this->renderContent($contentType, $content);
         }
 
-        // An active content type with a missing slug is a real 404, not a type migration.
-        abort_if($contentType, 404);
+        // Redirect old flat URLs after a guide is moved beneath a destination type.
+        if ($contentType) {
+            $moved = CmsContent::published()
+                ->where('slug', $contentSlug)
+                ->whereHas('contentType', fn ($query) => $query->where('parent_id', $contentType->id)->where('is_active', true))
+                ->with('contentType')
+                ->first();
+            if ($moved) return redirect()->to($moved->public_url, 301);
+            abort(404);
+        }
 
         // Content may have moved between CMS types while keeping the same public slug.
         $matches = CmsContent::published()

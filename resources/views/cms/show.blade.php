@@ -548,6 +548,16 @@
             <div class="row {{ $fullWidthArticle ? 'cms-article-layout-full-width' : '' }}">
                 <main class="{{ $fullWidthArticle ? 'col-12' : 'col-xl-8 col-lg-8' }}">
                     <article class="cms-article-main mb-4" data-aos="fade-up">
+                        @if ($contentType->parent)
+                            <nav aria-label="breadcrumb" class="mb-3">
+                                <ol class="breadcrumb">
+                                    <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
+                                    <li class="breadcrumb-item"><a href="{{ url('/' . $contentType->parent->public_path) }}">{{ $contentType->parent->title }}</a></li>
+                                    <li class="breadcrumb-item"><a href="{{ url('/' . $contentType->public_path) }}">{{ $contentType->title }}</a></li>
+                                    <li class="breadcrumb-item active" aria-current="page">{{ $content->title }}</li>
+                                </ol>
+                            </nav>
+                        @endif
                         <h1 class="cms-article-title">{{ $content->title }}</h1>
                         @if ($serviceInquiryForm && ($inquiryCta['enabled'] ?? false))
                             <a class="primary-btn1 mt-3" href="#service-inquiry">{{ $inquiryCta['label'] ?? 'Enquire now' }}</a>
@@ -698,7 +708,7 @@
                             <div class="sidebar-widget related-content-widget">
                                 <h2 class="mb-3">Related {{ $contentType->title }}</h2>
                                 @foreach ($relatedContents as $related)
-                                    <a href="{{ route('cms.show', [$contentType->slug, $related->slug]) }}"
+                                    <a href="{{ $related->public_url }}"
                                         class="d-block text-decoration-none text-dark mb-2">
                                         <div class="related-item">
                                             <img src="{{ s3_asset($related->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? '')) ?: asset('assets/img/default-blog.jpg') }}"

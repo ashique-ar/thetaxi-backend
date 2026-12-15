@@ -55,7 +55,8 @@ class HomepageCmsSections
             if (!$type) {
                 continue;
             }
-            $query = CmsContent::published()->where('cms_content_type_id', $type->id);
+            $typeIds = $type->children()->where('is_active', true)->pluck('id')->prepend($type->id);
+            $query = CmsContent::published()->whereIn('cms_content_type_id', $typeIds);
             $mode = $section['mode'] ?? 'featured';
             if ($mode === 'manual') {
                 $ids = array_values(array_unique(array_filter($section['content_ids'] ?? [])));

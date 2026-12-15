@@ -118,17 +118,15 @@ class VehicleAddonController extends Controller
      */
     public function show(Request $request, VehicleAddon $vehicleAddon): JsonResponse
     {
+        $vehicleAddon->load([
+            'serviceType' => fn ($query) => $query->withInactive(),
+            'category' => fn ($query) => $query->withInactive(),
+        ]);
         $vehicleAddon = $this->pricingContextPolicy->effectiveVehicleAddon($vehicleAddon);
         $includes = $request->input('include', '');
         $relations = array_filter(explode(',', $includes));
-
-        // Always load serviceType
-        if (!in_array('serviceType', $relations)) {
-            $relations[] = 'serviceType';
-        }
-        if (!in_array('category', $relations)) {
-            $relations[] = 'category';
-        }
+        $relations['serviceType'] = fn ($query) => $query->withInactive();
+        $relations['category'] = fn ($query) => $query->withInactive();
 
         return response()->json([
             'status' => 'success',
@@ -141,11 +139,16 @@ class VehicleAddonController extends Controller
      */
     public function update(UpdateVehicleAddonRequest $request, VehicleAddon $vehicleAddon): JsonResponse
     {
+        $vehicleAddon->load(['serviceType' => fn ($query) => $query->withInactive()]);
         $this->pricingContextPolicy->assertVehicleAddonIsWritable($vehicleAddon);
         $data = $request->validated();
         if (!empty($data['service_type_id'])) {
+            $isExistingService = (string) $data['service_type_id'] === (string) $vehicleAddon->service_type_id;
+            $serviceTypeQuery = $isExistingService
+                ? ServiceType::withInactive()
+                : ServiceType::query()->where('is_active', true);
             $this->pricingContextPolicy->assertServiceTypeIsWritable(
-                ServiceType::findOrFail($data['service_type_id'])
+                $serviceTypeQuery->findOrFail($data['service_type_id'])
             );
         }
         $data['updated_user_id'] = $request->user()->id;

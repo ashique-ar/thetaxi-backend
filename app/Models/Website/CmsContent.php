@@ -56,19 +56,25 @@ class CmsContent extends BaseModel
                 || ($content->getOriginal('status') === 'published' && $content->getOriginal('is_active'));
             if (! $wasOrIsPublished) return;
 
-            $type = $content->contentType()->value('slug') ?: 'blog';
+            $type = $content->contentType()->with('parent')->first();
+            $typePath = $type?->public_path ?: 'blog';
             $baseUrl = rtrim((string) config('app.url'), '/');
-            $urls = ["{$baseUrl}/{$type}/{$content->slug}"];
+            $urls = ["{$baseUrl}/{$typePath}/{$content->slug}"];
             if ($content->wasChanged('slug') && $content->getOriginal('slug')) {
-                $urls[] = "{$baseUrl}/{$type}/{$content->getOriginal('slug')}";
+                $urls[] = "{$baseUrl}/{$typePath}/{$content->getOriginal('slug')}";
+            }
+            if ($content->wasChanged('cms_content_type_id') && $content->getOriginal('cms_content_type_id')) {
+                $oldType = CmsContentType::withInactive()->with('parent')->find($content->getOriginal('cms_content_type_id'));
+                if ($oldType) $urls[] = "{$baseUrl}/{$oldType->public_path}/".($content->getOriginal('slug') ?: $content->slug);
             }
             app(\App\Services\IndexNowService::class)->submit(...$urls);
         });
 
         static::deleted(function (self $content): void {
             if ($content->status === 'published' && $content->is_active) {
-                $type = $content->contentType()->value('slug') ?: 'blog';
-                app(\App\Services\IndexNowService::class)->submit(rtrim((string) config('app.url'), '/') . "/{$type}/{$content->slug}");
+                $type = $content->contentType()->with('parent')->first();
+                $typePath = $type?->public_path ?: 'blog';
+                app(\App\Services\IndexNowService::class)->submit(rtrim((string) config('app.url'), '/') . "/{$typePath}/{$content->slug}");
             }
         });
     }
@@ -234,6 +240,12 @@ class CmsContent extends BaseModel
     public function contentType(): BelongsTo
     {
         return $this->belongsTo(CmsContentType::class, 'cms_content_type_id');
+    }
+
+    public function getPublicUrlAttribute(): string
+    {
+        $type = $this->contentType;
+        return url('/'.trim(($type?->public_path ?? 'blog'), '/').'/'.$this->slug);
     }
 
     public function inquiryForm(): BelongsTo

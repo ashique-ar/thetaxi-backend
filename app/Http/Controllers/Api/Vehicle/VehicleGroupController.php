@@ -158,7 +158,7 @@ class VehicleGroupController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => VehicleGroup::query()->orderBy('name')->get(['id', 'name']),
+            'data' => VehicleGroup::withInactive()->orderBy('name')->get(['id', 'name', 'is_active']),
         ]);
     }
 

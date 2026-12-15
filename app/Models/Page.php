@@ -56,6 +56,7 @@ class Page extends BaseModel
         'is_homepage',
         'is_in_menu',
         'is_featured',
+        'is_active',
         'published_at',
         'created_user_id',
         'updated_user_id'

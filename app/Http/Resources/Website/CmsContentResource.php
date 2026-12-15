@@ -108,9 +108,6 @@ class CmsContentResource extends JsonResource
             return null;
         }
 
-        return route('cms.show', [
-            'contentType' => $contentType->slug,
-            'content' => $this->slug,
-        ]);
+        return $this->resource->public_url;
     }
 }

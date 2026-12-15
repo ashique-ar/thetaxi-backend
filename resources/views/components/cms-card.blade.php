@@ -68,7 +68,9 @@
     $imageUrl = $thumbnail && s3_asset($thumbnail) ? s3_asset($thumbnail) : s3_asset($cmsPlaceholderImage);
     $imageSrcset = app(\App\Services\ResponsiveMediaVariantService::class)->srcset($imageUrl);
     $imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions($imageUrl);
-    $detailLink = route('cms.show', ['contentType' => $type, 'content' => $slug]);
+    $detailLink = is_object($item) && !empty($item->content_type_path)
+        ? url('/' . trim($item->content_type_path, '/') . '/' . $slug)
+        : route('cms.show', ['contentType' => $type, 'content' => $slug]);
     $categoryLink = $category
         ? route('cms.index', ['contentType' => $type]) . '?category=' . urlencode($category)
         : '#';

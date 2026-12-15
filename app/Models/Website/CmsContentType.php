@@ -104,6 +104,11 @@ class CmsContentType extends BaseModel
         return $this->hasMany(self::class, 'parent_id');
     }
 
+    public function getPublicPathAttribute(): string
+    {
+        return $this->parent ? trim($this->parent->public_path, '/').'/'.$this->slug : $this->slug;
+    }
+
     public function inquiryForm(): BelongsTo
     {
         return $this->belongsTo(\App\Models\InquiryForm::class, 'inquiry_form_id');

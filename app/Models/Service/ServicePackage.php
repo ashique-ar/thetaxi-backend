@@ -58,6 +58,11 @@ class ServicePackage extends BaseModel
         return $this->belongsTo(ServiceType::class);
     }
 
+    public function baseRatePackage(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'base_rate_package_id');
+    }
+
     public function defaultVehicleClass(): BelongsTo
     {
         return $this->belongsTo(\App\Models\Vehicle\VehicleClass::class, 'default_vehicle_class_id');

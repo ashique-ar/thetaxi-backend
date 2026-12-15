@@ -41,7 +41,7 @@
                         data-wow-delay="{{ ($loop->index % 3) * 200 + 200 }}ms" data-wow-duration="1500ms">
                         <div class="blog-card2 two cms-listing-card">
                             <div class="blog-img-wrap">
-                                <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
+                                <a href="{{ $content->public_url }}"
                                     class="blog-img">
                                     <img src="{{ s3_asset($content->featured_image ?: ($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? ''))) ?: asset('assets/img/default-blog.jpg') }}"
                                         @if ($imageDimensions = app(\App\Services\ResponsiveMediaVariantService::class)->dimensions(s3_asset($content->featured_image ?: ($content->thumbnail ?: ($settings['cms_content_placeholder_image'] ?? ''))))) width="{{ $imageDimensions['width'] }}" height="{{ $imageDimensions['height'] }}" @endif
@@ -62,7 +62,7 @@
                                 </a>
                                 <span class="content-type">{{ $content->contentType->title }}</span>
                                 <h4><a
-                                        href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}">{{ $content->title }}</a>
+                                        href="{{ $content->public_url }}">{{ $content->title }}</a>
                                 </h4>
                                 @if ($content->excerpt)
                                     <p>{{ Str::limit($content->excerpt, 120) }}</p>

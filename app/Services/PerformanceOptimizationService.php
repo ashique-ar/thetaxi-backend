@@ -391,7 +391,7 @@ class PerformanceOptimizationService
 
         foreach ($contentTypes as $contentType) {
             $urls->push([
-                'loc' => route('cms.index', $contentType->slug),
+                'loc' => url('/' . $contentType->public_path),
                 'lastmod' => optional($contentType->updated_at)->toISOString() ?? optional($contentType->created_at)->toISOString(),
                 'changefreq' => 'weekly',
                 'priority' => '0.7',
@@ -436,8 +436,7 @@ class PerformanceOptimizationService
             ->select('slug', 'published_at', 'updated_at', 'created_at', 'cms_content_type_id')
             ->get();
         foreach ($cmsContents as $content) {
-            $typeSlug = $content->contentType->slug ?? 'blog';
-            $loc = url("/{$typeSlug}/{$content->slug}");
+            $loc = $content->public_url;
             $urls->push([
                 'loc' => $loc,
                 'lastmod' => optional($content->updated_at)->toISOString() ?? optional($content->published_at)->toISOString() ?? optional($content->created_at)->toISOString(),

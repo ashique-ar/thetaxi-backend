@@ -7,7 +7,7 @@
     @php
         $hasFilteredCmsListing = request()->hasAny(['search', 'featured', 'sort']);
         $cmsPageNumber = max(1, (int) request()->query('page', 1));
-        $cmsCanonicalUrl = route('cms.index', $contentType->slug);
+        $cmsCanonicalUrl = url('/' . $contentType->public_path);
 
         if (!$hasFilteredCmsListing && $cmsPageNumber > 1) {
             $cmsCanonicalUrl .= '?' . http_build_query(['page' => $cmsPageNumber]);
@@ -700,6 +700,9 @@
                     <nav aria-label="breadcrumb">
                         <ol class="breadcrumb mb-3">
                             <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-white-50">Home</a></li>
+                            @if ($contentType->parent)
+                                <li class="breadcrumb-item"><a href="{{ url('/' . $contentType->parent->public_path) }}" class="text-white-50">{{ $contentType->parent->title }}</a></li>
+                            @endif
                             <li class="breadcrumb-item active text-white" aria-current="page">{{ $contentType->title }}</li>
                         </ol>
                     </nav>
@@ -715,7 +718,7 @@
     <!-- Enhanced Filters Section -->
     <div class="cms-filters">
         <div class="container">
-            <form method="GET" action="{{ route('cms.index', $contentType->slug) }}" id="filterForm">
+            <form method="GET" action="{{ url('/' . $contentType->public_path) }}" id="filterForm">
                 <div class="row align-items-center">
                     <div class="col-lg-6 col-md-12">
                         <div class="search-box">
@@ -731,18 +734,18 @@
                     <div class="col-lg-6 col-md-12">
                         <div class="filter-tags">
                             @foreach ($contentType->children as $childType)
-                                <a href="{{ route('cms.index', $childType->slug) }}" class="filter-tag">
+                                <a href="{{ url('/' . $childType->public_path) }}" class="filter-tag">
                                     {{ $childType->title }}
                                 </a>
                             @endforeach
                             <span class="me-2"><strong>Sort by:</strong></span>
-                            <a href="{{ route('cms.index', $contentType->slug) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'latest'])) }}"
+                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'latest'])) }}"
                                 class="filter-tag {{ request('sort', 'latest') === 'latest' ? 'active' : '' }}">Latest</a>
-                            <a href="{{ route('cms.index', $contentType->slug) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'oldest'])) }}"
+                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'oldest'])) }}"
                                 class="filter-tag {{ request('sort') === 'oldest' ? 'active' : '' }}">Oldest</a>
-                            <a href="{{ route('cms.index', $contentType->slug) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'title'])) }}"
+                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => 'title'])) }}"
                                 class="filter-tag {{ request('sort') === 'title' ? 'active' : '' }}">A-Z</a>
-                            <a href="{{ route('cms.index', $contentType->slug) }}?{{ http_build_query(array_merge(request()->except('featured'), ['featured' => '1'])) }}"
+                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('featured'), ['featured' => '1'])) }}"
                                 class="filter-tag {{ request('featured') === '1' ? 'active' : '' }}">Featured</a>
                         </div>
                     </div>
@@ -805,7 +808,7 @@
                                             </span>
                                         </div>
                                         <h2 class="card-title">
-                                            <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}">
+                                            <a href="{{ $content->public_url }}">
                                                 {{ $content->title }}
                                             </a>
                                         </h2>
@@ -813,7 +816,7 @@
                                             {{ $content->excerpt ?? Str::limit(strip_tags($content->content), 120) }}
                                         </p>
                                         <div class="card-footer">
-                                            <a href="{{ route('cms.show', [$content->contentType->slug, $content->slug]) }}"
+                                            <a href="{{ $content->public_url }}"
                                                 class="read-more">
                                                 <span class="read-more-label">Read more: {{ $content->title }}</span>
                                                 <i class="bi bi-arrow-right" aria-hidden="true"></i>
@@ -842,7 +845,7 @@
                                         @endif
                                     </p>
                                     @if (request()->hasAny(['search', 'sort', 'featured']))
-                                        <a href="{{ route('cms.index', $contentType->slug) }}"
+                                        <a href="{{ url('/' . $contentType->public_path) }}"
                                             class="filter-tag">Clear All Filters</a>
                                     @endif
                                 </div>

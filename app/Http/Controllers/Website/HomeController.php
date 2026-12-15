@@ -60,6 +60,7 @@ class HomeController extends Controller
             // Query 1: Get ALL CMS content in one shot
             $allCmsContent = DB::table('cms_contents')
                 ->join('cms_content_types', 'cms_contents.cms_content_type_id', '=', 'cms_content_types.id')
+                ->leftJoin('cms_content_types as cms_parent_types', 'cms_content_types.parent_id', '=', 'cms_parent_types.id')
                 ->select([
                     'cms_contents.id',
                     'cms_contents.title',
@@ -81,7 +82,8 @@ class HomeController extends Controller
                     'cms_contents.dropoff_location',
                     'cms_contents.service_type',
                     'cms_contents.min_days',
-                    'cms_content_types.slug as content_type'
+                    DB::raw('COALESCE(cms_parent_types.slug, cms_content_types.slug) as content_type'),
+                    DB::raw("CONCAT(COALESCE(cms_parent_types.slug, ''), CASE WHEN cms_parent_types.slug IS NULL THEN '' ELSE '/' END, cms_content_types.slug) as content_type_path")
                 ])
                 ->where('cms_content_types.is_active', true)
                 ->where('cms_contents.status', 'published')

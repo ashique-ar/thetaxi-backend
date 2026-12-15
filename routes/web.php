@@ -282,6 +282,13 @@ Route::get('/resources/{path}', [FileUploadController::class, 'assets'])
     ->name('resources.assets');
 
 // Dynamic CMS content routes - these handle all content types dynamically
+Route::get('/{parentType}/{childType}/{content}', [CmsController::class, 'nestedShow'])
+    ->name('cms.nested-show')
+    ->where(['parentType' => '[a-zA-Z0-9-_]+', 'childType' => '[a-zA-Z0-9-_]+', 'content' => '[a-zA-Z0-9-_]+']);
+Route::get('/{parentType}/{childType}', [CmsController::class, 'nestedIndex'])
+    ->name('cms.nested-index')
+    ->where(['parentType' => '[a-zA-Z0-9-_]+', 'childType' => '[a-zA-Z0-9-_]+']);
+
 Route::get('/{contentType}', [PageController::class, 'showOrCmsIndex'])
     ->name('cms.index')
     ->where('contentType', '[a-zA-Z0-9-_]+'); // Simple pattern for content types
