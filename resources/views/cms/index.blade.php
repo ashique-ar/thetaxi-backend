@@ -70,36 +70,43 @@
             margin-bottom: 2rem;
         }
 
-        .cms-filter-inner { display: grid; gap: 1.5rem; }
-        .cms-search-row { max-width: 100%; }
-        .cms-search-row .search-box { max-width: 760px; margin: 0; }
-        .cms-destination-browse { display: grid; gap: .75rem; }
-        .cms-filter-heading { display: flex; align-items: baseline; gap: .6rem; margin: 0; color: #24272b; font-size: 1.05rem; font-weight: 650; }
-        .cms-filter-heading small { color: #727984; font-size: .85rem; font-weight: 400; }
-        .cms-destination-links, .cms-sort-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-        .cms-filter-tag { display: inline-flex; align-items: center; min-height: 40px; margin: 0; padding: .5rem .9rem; border: 1px solid #d8dce1; border-radius: 999px; color: #374151; font-size: .9rem; line-height: 1.2; white-space: nowrap; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+        .cms-filter-panel { padding: .85rem 1rem; border: 1px solid #deddec; border-radius: 14px; background: #f8f7fc; }
+        .cms-filter-inner { display: grid; gap: .65rem; }
+        .cms-filter-toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) auto; align-items: center; gap: 1rem; }
+        .cms-search-row, .cms-search-row .search-box { min-width: 0; width: 100%; margin: 0; }
+        .cms-search-row .search-box input { min-height: 42px; padding: .55rem 5.5rem .55rem .85rem; border: 1px solid #d7d8e1; border-radius: 8px; background: #fff; font-size: .85rem; }
+        .cms-search-row .search-box input:focus { border-color: #b9232a; box-shadow: 0 0 0 3px rgba(191, 38, 41, .12); }
+        .cms-filter-panel .cms-search-row .search-btn { top: 4px; right: 4px; bottom: 4px; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: 0 .8rem; border-radius: 6px; transform: none; font-size: .82rem; }
+        .cms-filter-panel .cms-search-row .search-btn i { font-size: .8rem; }
+        .cms-destination-browse { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem; min-width: 0; padding-top: .6rem; border-top: 1px solid #e2e0eb; }
+        .cms-filter-heading { display: flex; align-items: baseline; gap: .45rem; margin: 0; color: #333743; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+        .cms-filter-heading small { color: #7c808c; font-size: .68rem; font-weight: 400; }
+        .cms-destination-links, .cms-sort-options { display: flex; flex-wrap: nowrap; align-items: center; gap: .35rem; min-width: 0; }
+        .cms-destination-links { overflow-x: auto; padding: 2px 1px 5px; scrollbar-width: thin; scrollbar-color: #c9c7d8 transparent; }
+        .cms-destination-links::-webkit-scrollbar { height: 4px; }
+        .cms-destination-links::-webkit-scrollbar-thumb { border-radius: 4px; background: #c9c7d8; }
+        .cms-filter-tag { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-height: 28px; margin: 0; padding: .3rem .6rem; border: 1px solid #d7d8e1; border-radius: 999px; background: #fff; color: #4b5060; font-size: .68rem; line-height: 1.15; white-space: nowrap; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
         .cms-filter-tag:hover, .cms-filter-tag:focus-visible { border-color: #b9232a; background: #fff6f6; color: #9f1c22; }
-        .cms-filter-tag:focus-visible, .cms-destination-more summary:focus-visible { outline: 3px solid rgba(191, 38, 41, .25); outline-offset: 2px; }
-        .cms-destination-more { position: relative; flex-basis: 100%; }
-        .cms-destination-more summary { display: inline-flex; align-items: center; min-height: 40px; padding: .5rem .9rem; border: 1px solid #d8dce1; border-radius: 999px; color: #9f1c22; font-size: .9rem; font-weight: 600; cursor: pointer; list-style: none; }
-        .cms-destination-more summary::-webkit-details-marker { display: none; }
-        .cms-destination-more summary::after { content: '+'; margin-left: .5rem; font-size: 1.1rem; }
-        .cms-destination-more[open] summary::after { content: '−'; }
-        .cms-destination-more__panel { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .75rem; }
-        .cms-sort-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding-top: 1rem; border-top: 1px solid #e7e9ec; }
-        .cms-sort-label { margin: 0; color: #626b76; font-size: .9rem; font-weight: 600; }
+        .cms-filter-tag:focus-visible { outline: 3px solid rgba(191, 38, 41, .2); outline-offset: 1px; }
         .cms-filter-tag.is-active { border-color: #b9232a; background: #b9232a; color: #fff; }
         .cms-filter-tag.is-active:hover, .cms-filter-tag.is-active:focus-visible { background: #991b21; color: #fff; }
+        .cms-sort-bar { display: flex; align-items: center; gap: .4rem; }
+        .cms-sort-label { margin: 0 .1rem 0 0; color: #6f7480; font-size: .6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+        .cms-sort-options { gap: .25rem; }
+        .cms-sort-options .cms-filter-tag { min-height: 28px; padding-inline: .55rem; font-size: .65rem; }
+        .cms-destination-all { border-color: #b9232a; color: #a31e24; }
 
-        @media (max-width: 576px) {
-            .cms-filter-inner { gap: 1.15rem; }
-            .cms-search-row .search-box { max-width: none; }
-            .cms-destination-links, .cms-sort-options { gap: .45rem; }
-            .cms-filter-tag, .cms-destination-more summary { min-height: 38px; padding: .45rem .75rem; font-size: .84rem; }
-            .cms-destination-more { flex-basis: 100%; }
-            .cms-destination-more__panel { max-height: 230px; overflow-y: auto; }
-            .cms-sort-bar { align-items: flex-start; }
-            .cms-sort-options { flex-basis: 100%; }
+        @media (max-width: 720px) {
+            .cms-filter-panel { padding: .75rem; }
+            .cms-filter-toolbar { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+            .cms-sort-bar { justify-content: flex-end; }
+            .cms-destination-browse { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+            .cms-destination-links { margin-inline: -.1rem; }
+        }
+        @media (max-width: 420px) {
+            .cms-sort-bar { justify-content: flex-start; }
+            .cms-sort-options .cms-filter-tag { min-height: 30px; }
+            .cms-filter-heading { font-size: .76rem; }
         }
 
         .search-box {
@@ -751,55 +758,59 @@
     <div class="cms-filters">
         <div class="container">
             <form method="GET" action="{{ url('/' . $contentType->public_path) }}" id="filterForm">
-                <div class="cms-filter-inner">
-                    <div class="cms-search-row">
-                        <div class="search-box">
-                            <label class="visually-hidden" for="cms-content-search">Search {{ $contentType->title }}</label>
-                            <input id="cms-content-search" type="search" name="search"
-                                placeholder="Search guides, activities, or destinations..."
-                                value="{{ request('search') }}" class="form-control">
-                            <button type="submit" class="search-btn" aria-label="Search {{ $contentType->title }}">
-                                <i class="bi bi-search"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    @if ($contentType->children->isNotEmpty())
-                        @php($destinations = $contentType->children->sortBy('title')->values())
-                        <section class="cms-destination-browse" aria-labelledby="destination-filter-heading">
-                            <h2 class="cms-filter-heading" id="destination-filter-heading">
-                                Browse by destination <small>{{ $destinations->count() }} places</small>
-                            </h2>
-                            <div class="cms-destination-links">
-                                @foreach ($destinations->take(8) as $childType)
-                                    <a href="{{ url('/' . $childType->public_path) }}" class="cms-filter-tag">{{ $childType->title }}</a>
-                                @endforeach
-                                @if ($destinations->count() > 8)
-                                    <details class="cms-destination-more">
-                                        <summary>All destinations ({{ $destinations->count() - 8 }} more)</summary>
-                                        <div class="cms-destination-more__panel">
-                                            @foreach ($destinations->skip(8) as $childType)
-                                                <a href="{{ url('/' . $childType->public_path) }}" class="cms-filter-tag">{{ $childType->title }}</a>
-                                            @endforeach
-                                        </div>
-                                    </details>
-                                @endif
+                @php
+                    $isThingsToDoTaxonomy = $contentType->slug === 'things-to-do' || $contentType->parent?->slug === 'things-to-do';
+                    $destinations = $contentType->slug === 'things-to-do'
+                        ? $contentType->children->sortBy('title')->values()
+                        : ($isThingsToDoTaxonomy ? $contentType->parent->children->sortBy('title')->values() : collect());
+                @endphp
+                <div class="cms-filter-panel">
+                    <div class="cms-filter-inner">
+                        <div class="cms-filter-toolbar">
+                            <div class="cms-search-row">
+                                <div class="search-box">
+                                    <label class="visually-hidden" for="cms-content-search">Search {{ $contentType->title }}</label>
+                                    <input id="cms-content-search" type="search" name="search"
+                                        placeholder="Search guides, activities, or destinations..."
+                                        value="{{ request('search') }}" class="form-control">
+                                    <button type="submit" class="search-btn" aria-label="Search {{ $contentType->title }}">
+                                        <i class="bi bi-search" aria-hidden="true"></i><span>Search</span>
+                                    </button>
+                                </div>
                             </div>
-                        </section>
-                    @endif
 
-                    <div class="cms-sort-bar" role="group" aria-label="Guide listing options">
-                        <p class="cms-sort-label">Sort by</p>
-                        <div class="cms-sort-options">
-                            @foreach (['latest' => 'Latest', 'oldest' => 'Oldest', 'title' => 'A–Z'] as $sortValue => $sortLabel)
-                                <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => $sortValue])) }}"
-                                    class="cms-filter-tag {{ request('sort', 'latest') === $sortValue ? 'is-active' : '' }}"
-                                    @if (request('sort', 'latest') === $sortValue) aria-current="true" @endif>{{ $sortLabel }}</a>
-                            @endforeach
-                            <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('featured'), ['featured' => '1'])) }}"
-                                class="cms-filter-tag {{ request('featured') === '1' ? 'is-active' : '' }}"
-                                @if (request('featured') === '1') aria-current="true" @endif>Featured</a>
+                            <div class="cms-sort-bar" role="group" aria-label="Guide listing options">
+                                <span class="cms-sort-label">Sort by</span>
+                                <div class="cms-sort-options">
+                                    @foreach (['latest' => 'Latest', 'oldest' => 'Oldest', 'title' => 'A–Z'] as $sortValue => $sortLabel)
+                                        <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('sort'), ['sort' => $sortValue])) }}"
+                                            class="cms-filter-tag {{ request('sort', 'latest') === $sortValue ? 'is-active' : '' }}"
+                                            @if (request('sort', 'latest') === $sortValue) aria-current="true" @endif>{{ $sortLabel }}</a>
+                                    @endforeach
+                                    <a href="{{ url('/' . $contentType->public_path) }}?{{ http_build_query(array_merge(request()->except('featured'), ['featured' => '1'])) }}"
+                                        class="cms-filter-tag {{ request('featured') === '1' ? 'is-active' : '' }}"
+                                        @if (request('featured') === '1') aria-current="true" @endif>Featured</a>
+                                </div>
+                            </div>
                         </div>
+
+                        @if ($isThingsToDoTaxonomy && $destinations->isNotEmpty())
+                            <section class="cms-destination-browse" aria-labelledby="destination-filter-heading">
+                                <h2 class="cms-filter-heading" id="destination-filter-heading">
+                                    Browse by destination <small>{{ $destinations->count() }} places</small>
+                                </h2>
+                                <nav class="cms-destination-links" aria-label="Things to Do destinations">
+                                    <a href="{{ url('/things-to-do') }}"
+                                        class="cms-filter-tag cms-destination-all {{ $contentType->slug === 'things-to-do' ? 'is-active' : '' }}"
+                                        @if ($contentType->slug === 'things-to-do') aria-current="page" @endif>All destinations</a>
+                                    @foreach ($destinations as $childType)
+                                        <a href="{{ url('/' . $childType->public_path) }}"
+                                            class="cms-filter-tag {{ $contentType->id === $childType->id ? 'is-active' : '' }}"
+                                            @if ($contentType->id === $childType->id) aria-current="page" @endif>{{ $childType->title }}</a>
+                                    @endforeach
+                                </nav>
+                            </section>
+                        @endif
                     </div>
                 </div>
             </form>
