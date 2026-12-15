@@ -94,11 +94,19 @@ class CmsController extends Controller
         return view('cms.index', compact('contentType', 'contents'));
     }
 
-    public function nestedIndex(string $parentTypeSlug, string $childTypeSlug, Request $request): View|RedirectResponse
+    public function nestedIndex(string $parentTypeSlug, string $childTypeSlug, Request $request, PublishedCmsContentResolver $resolver): View|RedirectResponse
     {
-        $parent = CmsContentType::where('slug', $parentTypeSlug)->where('is_active', true)->firstOrFail();
+        $parent = CmsContentType::where('slug', $parentTypeSlug)->where('is_active', true)->first();
+        if (!$parent) {
+            return $this->show($parentTypeSlug, $childTypeSlug, $request, $resolver);
+        }
+
         $child = CmsContentType::where('slug', $childTypeSlug)->where('parent_id', $parent->id)
-            ->where('is_active', true)->firstOrFail();
+            ->where('is_active', true)->first();
+        if (!$child) {
+            return $this->show($parentTypeSlug, $childTypeSlug, $request, $resolver);
+        }
+
         return $this->index($child->slug, $request);
     }
 
