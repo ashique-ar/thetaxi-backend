@@ -1729,7 +1729,7 @@ class CheckoutController extends Controller
                 'type' => 'quotation',
                 'reference' => $booking->booking_number,
                 'initial_currency' => getBookingDisplayCurrency($booking),
-            ])->with('success', 'Your quotation request has been submitted successfully! Our team will contact you within 24 hours.');
+            ])->with('success', 'Your quotation request has been submitted successfully. Our team will review it and follow up.');
         } catch (\Exception $e) {
             Log::error('Quotation Request: Process failed', [
                 'booking_id' => $booking->id,

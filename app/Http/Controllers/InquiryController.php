@@ -420,7 +420,7 @@ class InquiryController extends Controller
                 'subject' => 'Corporate Transport Inquiry - ' . ($data['company_name'] ?? 'Company'),
                 'message' => $this->buildMessage($type, $data),
                 'intro' => 'Thank you for contacting us about corporate transport services. Our corporate team will review your requirements and respond shortly.',
-                'success_message' => 'Thank you for your inquiry! Our corporate team will contact you within 24 hours.',
+                'success_message' => 'Thank you for your inquiry. Our corporate team will review it and follow up.',
             ],
             'point_to_point' => [
                 'label' => 'Point-to-Point Inquiry',
