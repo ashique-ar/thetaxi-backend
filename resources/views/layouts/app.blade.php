@@ -10,7 +10,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script>document.documentElement.classList.add('site-loader-enabled');</script>
+    <script>
+        window.__siteLoaderRevealTimer = window.setTimeout(function () {
+            if (document.readyState !== 'complete') document.documentElement.classList.add('site-loader-enabled');
+        }, 140);
+    </script>
     <link rel="stylesheet" href="{{ assetVersion('assets/css/site-loader.css') }}">
     <script defer src="{{ assetVersion('assets/js/site-loader.js') }}"></script>
     @php
@@ -500,28 +504,26 @@ $themeContentType = request()->route('contentType');
         $siteLoaderColor = trim((string) ($settings['primary_color'] ?? '#bf2629'));
         $siteLoaderColor = preg_match('/^#[0-9a-f]{3}([0-9a-f]{3})?$/i', $siteLoaderColor) ? $siteLoaderColor : '#bf2629';
         $siteLoaderBrand = trim((string) ($settings['brand_name'] ?? $settings['site_name'] ?? ''));
+        $siteLoaderLogo = trim((string) ($settings['brand_logo_icon'] ?? $settings['brand_logo_primary'] ?? $settings['logo_header'] ?? ''));
+        $siteLoaderLogoUrl = $siteLoaderLogo !== '' ? s3_asset($siteLoaderLogo) : '';
     @endphp
     <div class="site-loader" data-site-loader role="status" aria-live="polite" aria-label="Loading website" style="--site-loader-accent: {{ $siteLoaderColor }}">
         <div class="site-loader__card">
             <div class="site-loader__visual" aria-hidden="true">
                 @if ($siteLoaderGifUrl !== '')
                     <img class="site-loader__gif" src="{{ $siteLoaderGifUrl }}" alt="" fetchpriority="high">
+                @elseif ($siteLoaderLogoUrl !== '')
+                    <div class="site-loader__logo-wrap"><img class="site-loader__logo" src="{{ $siteLoaderLogoUrl }}" alt=""></div>
                 @else
-                    <div class="site-loader__mark">
-                        <svg class="site-loader__car" viewBox="0 0 96 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M17 31.5 23.7 17c1.1-2.4 3.5-4 6.2-4h36.2c2.8 0 5.3 1.7 6.4 4.2L79 31.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M12.5 31.5h71a4 4 0 0 1 4 4v5a3 3 0 0 1-3 3H11.5a3 3 0 0 1-3-3v-5a4 4 0 0 1 4-4Z" fill="currentColor"/>
-                            <path d="m27 18-5 11h52l-5-11a4 4 0 0 0-3.7-2.5H30.7A4 4 0 0 0 27 18Z" fill="currentColor" opacity=".17"/>
-                            <path d="M34 7.5h28M39 3h18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-                            <circle cx="23" cy="43" r="5" fill="#fff" stroke="currentColor" stroke-width="3"/>
-                            <circle cx="73" cy="43" r="5" fill="#fff" stroke="currentColor" stroke-width="3"/>
-                            <path d="M28 23h40" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/>
-                        </svg>
+                    <div class="site-loader__mark" aria-hidden="true">
+                        <span class="site-loader__dot site-loader__dot--one"></span>
+                        <span class="site-loader__dot site-loader__dot--two"></span>
+                        <span class="site-loader__dot site-loader__dot--three"></span>
                     </div>
                 @endif
             </div>
-            <div class="site-loader__brand">{{ $siteLoaderBrand !== '' ? $siteLoaderBrand : 'Your journey, made easy' }}</div>
-            <div class="site-loader__caption">Preparing your journey</div>
+            <div class="site-loader__brand">{{ $siteLoaderBrand !== '' ? $siteLoaderBrand : 'Welcome' }}</div>
+            <div class="site-loader__caption">Getting things ready</div>
             <div class="site-loader__track" aria-hidden="true"><span></span></div>
         </div>
     </div>

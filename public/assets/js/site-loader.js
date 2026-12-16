@@ -4,23 +4,23 @@
     var loader = document.querySelector('[data-site-loader]');
     if (!loader) return;
 
-    var startedAt = Date.now();
     var finished = false;
-    var minimumVisibleMs = 420;
+    var revealTimer = window.__siteLoaderRevealTimer;
     var maximumVisibleMs = 7000;
 
     function hideLoader() {
         if (finished) return;
         finished = true;
-        var wait = Math.max(0, minimumVisibleMs - (Date.now() - startedAt));
+        if (revealTimer) window.clearTimeout(revealTimer);
 
-        window.setTimeout(function () {
-            loader.classList.add('is-leaving');
-            document.documentElement.classList.remove('site-loader-enabled');
-            window.setTimeout(function () {
-                loader.remove();
-            }, 300);
-        }, wait);
+        if (!document.documentElement.classList.contains('site-loader-enabled')) {
+            loader.remove();
+            return;
+        }
+
+        loader.classList.add('is-leaving');
+        document.documentElement.classList.remove('site-loader-enabled');
+        window.setTimeout(function () { loader.remove(); }, 300);
     }
 
     if (document.readyState === 'complete') {

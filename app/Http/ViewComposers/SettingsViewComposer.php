@@ -73,7 +73,6 @@ class SettingsViewComposer
                     'active_season',
                     'seasonal_snowfall_enabled',
                     'site_loader_gif',
-                    'site_loader_gif',
                     'favicon',
                     'site_tagline',
                     'seo_title_template',

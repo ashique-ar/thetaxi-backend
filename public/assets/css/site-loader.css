@@ -71,11 +71,32 @@
     animation: site-loader-spin 1.8s linear infinite;
 }
 
-.site-loader__car {
+.site-loader__dot {
+    position: absolute;
     z-index: 1;
-    width: 82px;
-    height: auto;
-    animation: site-loader-arrive 1.35s cubic-bezier(.22,.68,0,1.1) both infinite;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--site-loader-accent, #bf2629);
+    animation: site-loader-orbit 1.35s ease-in-out infinite;
+}
+
+.site-loader__dot--one { transform: translateY(-24px); }
+.site-loader__dot--two { transform: translate(21px, 12px); animation-delay: .18s; }
+.site-loader__dot--three { transform: translate(-21px, 12px); animation-delay: .36s; }
+
+.site-loader__logo-wrap {
+    display: grid;
+    width: 132px;
+    height: 104px;
+    place-items: center;
+}
+
+.site-loader__logo {
+    display: block;
+    max-width: 132px;
+    max-height: 84px;
+    object-fit: contain;
 }
 
 .site-loader__gif {
@@ -122,9 +143,9 @@
     to { transform: rotate(360deg); }
 }
 
-@keyframes site-loader-arrive {
-    0%, 100% { transform: translateY(2px); }
-    50% { transform: translateY(-3px); }
+@keyframes site-loader-orbit {
+    0%, 100% { opacity: .55; scale: .82; }
+    50% { opacity: 1; scale: 1.08; }
 }
 
 @keyframes site-loader-progress {
