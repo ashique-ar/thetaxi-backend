@@ -26,13 +26,12 @@ class CartService
         $this->promoCodeService = $promoCodeService;
     }
     /**
-     * Get or create cart for current user/customer/session
+     * Find an active cart without creating one for read-only requests.
      */
-    public function getOrCreateCart(): Cart
+    public function findActiveCart(): ?Cart
     {
         $user = auth()->user();
 
-        // Try to find existing active cart
         if ($user) {
             $cart = Cart::where('user_id', $user->id)
                 ->where('status', 'active')
@@ -44,20 +43,28 @@ class CartService
             }
         }
 
-        // Check for session-based cart for guests
         $sessionId = session()->getId();
-        if ($sessionId) {
-            $cart = Cart::where('session_id', $sessionId)
-                ->where('status', 'active')
-                ->first();
+        if (!$sessionId) {
+            return null;
+        }
 
-            if ($cart) {
-                return $cart;
-            }
+        return Cart::where('session_id', $sessionId)
+            ->where('status', 'active')
+            ->first();
+    }
+
+    /**
+     * Get or create cart for current user/customer/session
+     */
+    public function getOrCreateCart(): Cart
+    {
+        $cart = $this->findActiveCart();
+        if ($cart) {
+            return $cart;
         }
 
         // Create new cart
-        return $this->createCart($user);
+        return $this->createCart(auth()->user());
     }
 
     /**

@@ -122,7 +122,17 @@ class CartController extends Controller
     public function get()
     {
         try {
-            $cartArray = $this->cartService->toArray($this->cartService->getOrCreateCart());
+            $cart = $this->cartService->findActiveCart();
+            $currency = $this->currencyService->getSelectedCurrency();
+            $currencySymbol = getCurrencySymbol($currency);
+            $cartArray = $cart
+                ? $this->cartService->toArray($cart)
+                : [
+                    'items' => [],
+                    'totals' => ['currency' => $currency, 'currency_symbol' => $currencySymbol],
+                    'currency' => $currency,
+                    'currency_symbol' => $currencySymbol,
+                ];
 
             return response()->json([
                 'success' => true,
@@ -823,7 +833,23 @@ class CartController extends Controller
     public function getSummary()
     {
         try {
-            $dbCart = $this->cartService->getOrCreateCart();
+            $dbCart = $this->cartService->findActiveCart();
+            if (!$dbCart) {
+                return response()->json([
+                    'success' => true,
+                    'cart_count' => 0,
+                    'subtotal' => '0',
+                    'service_fee' => '0',
+                    'addon_charges' => '0',
+                    'extra_km_charges' => '0',
+                    'tax' => '0',
+                    'vat' => '0',
+                    'discount' => '0',
+                    'total' => '0',
+                    'applied_coupon' => session()->get('applied_coupon'),
+                ]);
+            }
+
             $cartTotals = $dbCart->totals ?? [];
 
             return response()->json([
