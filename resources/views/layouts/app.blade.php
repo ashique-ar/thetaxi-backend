@@ -503,29 +503,13 @@ $themeContentType = request()->route('contentType');
         $siteLoaderGifUrl = $siteLoaderGif !== '' ? s3_asset($siteLoaderGif) : '';
         $siteLoaderColor = trim((string) ($settings['primary_color'] ?? '#bf2629'));
         $siteLoaderColor = preg_match('/^#[0-9a-f]{3}([0-9a-f]{3})?$/i', $siteLoaderColor) ? $siteLoaderColor : '#bf2629';
-        $siteLoaderBrand = trim((string) ($settings['brand_name'] ?? $settings['site_name'] ?? ''));
-        $siteLoaderLogo = trim((string) ($settings['brand_logo_icon'] ?? $settings['brand_logo_primary'] ?? $settings['logo_header'] ?? ''));
-        $siteLoaderLogoUrl = $siteLoaderLogo !== '' ? s3_asset($siteLoaderLogo) : '';
     @endphp
     <div class="site-loader" data-site-loader role="status" aria-live="polite" aria-label="Loading website" style="--site-loader-accent: {{ $siteLoaderColor }}">
-        <div class="site-loader__card">
-            <div class="site-loader__visual" aria-hidden="true">
-                @if ($siteLoaderGifUrl !== '')
-                    <img class="site-loader__gif" src="{{ $siteLoaderGifUrl }}" alt="" fetchpriority="high">
-                @elseif ($siteLoaderLogoUrl !== '')
-                    <div class="site-loader__logo-wrap"><img class="site-loader__logo" src="{{ $siteLoaderLogoUrl }}" alt=""></div>
-                @else
-                    <div class="site-loader__mark" aria-hidden="true">
-                        <span class="site-loader__dot site-loader__dot--one"></span>
-                        <span class="site-loader__dot site-loader__dot--two"></span>
-                        <span class="site-loader__dot site-loader__dot--three"></span>
-                    </div>
-                @endif
-            </div>
-            <div class="site-loader__brand">{{ $siteLoaderBrand !== '' ? $siteLoaderBrand : 'Welcome' }}</div>
-            <div class="site-loader__caption">Getting things ready</div>
-            <div class="site-loader__track" aria-hidden="true"><span></span></div>
-        </div>
+        @if ($siteLoaderGifUrl !== '')
+            <img class="site-loader__gif" src="{{ $siteLoaderGifUrl }}" alt="" fetchpriority="high">
+        @else
+            <span class="site-loader__spinner" aria-hidden="true"></span>
+        @endif
     </div>
     <noscript><style>.site-loader{display:none!important}</style></noscript>
     @php($christmasEffectsEnabled = ($settings['active_season'] ?? 'none') === 'christmas' && filter_var($settings['seasonal_snowfall_enabled'] ?? false, FILTER_VALIDATE_BOOL))

@@ -2035,32 +2035,39 @@ class WebsiteSettingsService
      */
     public function getAllCategorizedSettings(?array $categories = null): array
     {
-        $settings = [
-            'general' => $this->getGeneralSettings(),
-            'homepage' => $this->getHomepageSettings(),
-            'header' => $this->getHeaderSettings(),
-            'footer' => $this->getFooterSettings(),
-            'about' => $this->getAboutPageSettings(),
-            'faq' => $this->getFaqPageSettings(),
-            'corporate' => $this->getCorporateSettings(),
-            'pointToPoint' => $this->getPointToPointSettings(),
-            'seo' => $this->getSeoSettings(),
-            'social_media' => $this->getSocialMediaSettings(),
-            'contact' => $this->getContactPageSettings(),
-            'payment' => $this->getPaymentSettings(),
-            'booking' => $this->getBookingSettings(),
-            'driverMobile' => $this->getDriverMobileSettings(),
-            'security' => $this->getSecuritySettings(),
-            'email' => $this->getEmailSettings(),
-            'sms' => $this->getSmsSettings(),
-            'appearance' => $this->getAppearanceSettings(),
-            'branding' => $this->getBrandingSettings(),
+        $categoryMethods = [
+            'general' => 'getGeneralSettings',
+            'homepage' => 'getHomepageSettings',
+            'header' => 'getHeaderSettings',
+            'footer' => 'getFooterSettings',
+            'about' => 'getAboutPageSettings',
+            'faq' => 'getFaqPageSettings',
+            'corporate' => 'getCorporateSettings',
+            'pointToPoint' => 'getPointToPointSettings',
+            'seo' => 'getSeoSettings',
+            'social_media' => 'getSocialMediaSettings',
+            'contact' => 'getContactPageSettings',
+            'payment' => 'getPaymentSettings',
+            'booking' => 'getBookingSettings',
+            'driverMobile' => 'getDriverMobileSettings',
+            'security' => 'getSecuritySettings',
+            'email' => 'getEmailSettings',
+            'sms' => 'getSmsSettings',
+            'appearance' => 'getAppearanceSettings',
+            'branding' => 'getBrandingSettings',
         ];
 
         if ($categories === null) {
-            return $settings;
+            $categories = array_keys($categoryMethods);
         }
 
-        return array_intersect_key($settings, array_flip($categories));
+        $settings = [];
+        foreach ($categoryMethods as $category => $method) {
+            if (in_array($category, $categories, true)) {
+                $settings[$category] = $this->{$method}();
+            }
+        }
+
+        return $settings;
     }
 }
