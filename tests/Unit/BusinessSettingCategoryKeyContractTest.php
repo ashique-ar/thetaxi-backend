@@ -25,11 +25,20 @@ it('uses response wording without an unsupported time promise', function () {
 });
 
 it('gates public round-the-clock support claims behind the business setting', function () {
+    $checkedClaims = 0;
+
     foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views')) as $viewFile) {
         foreach (file($viewFile->getPathname()) as $line) {
             if (preg_match('/24\s*\/\s*7|round[-\s]the[-\s]clock|around[-\s]the[-\s]clock/i', $line)) {
                 expect($line)->toContain('business_support_24_7');
+
+                if (preg_match('/business_support_24_7.*\?.*:\s*(.*)$/', $line, $matches)) {
+                    $checkedClaims++;
+                    expect($matches[1])->not->toMatch('/24\s*\/\s*7|round[-\s]the[-\s]clock|around[-\s]the[-\s]clock/i');
+                }
             }
         }
     }
+
+    expect($checkedClaims)->toBeGreaterThan(0);
 });

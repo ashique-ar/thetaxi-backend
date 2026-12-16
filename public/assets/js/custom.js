@@ -468,13 +468,18 @@
       fadeEffect: { crossFade: true },
       on: {
         init: function () {
+          var hero = this;
+          ensureHeroSlideMedia(hero.slides[hero.activeIndex]);
+          preloadNextHeroImageWhenReady(hero);
           syncHeroVideo(this);
           syncHeroMeta(this);
           isInitialSync = false;
         },
         slideChangeTransitionStart: function () {
+          ensureHeroSlideMedia(this.slides[this.activeIndex]);
           syncHeroVideo(this);
           syncHeroMeta(this);
+          preloadNextHeroImageWhenReady(this);
         },
       },
     };
@@ -545,6 +550,66 @@
           video.pause();
         }
       });
+    }
+
+    function ensureHeroSlideMedia(slide) {
+      if (!slide) return;
+
+      var media = slide.querySelector(".shared-hero-slide__media");
+      if (!media || media.dataset.heroMediaLoaded === "true") return;
+
+      if (media.tagName === "VIDEO") {
+        var poster = media.getAttribute("data-hero-poster");
+        if (poster) {
+          media.setAttribute("poster", poster);
+          media.removeAttribute("data-hero-poster");
+        }
+        media.querySelectorAll("source[data-hero-src]").forEach(function (source) {
+          source.setAttribute("src", source.dataset.heroSrc);
+          source.removeAttribute("data-hero-src");
+        });
+        media.dataset.heroMediaLoaded = "true";
+        if (media.querySelector("source[src]")) media.load();
+        return;
+      }
+
+      var picture = media.closest("picture");
+      if (picture) {
+        picture.querySelectorAll("source[data-hero-srcset]").forEach(function (source) {
+          if (source.dataset.heroSizes) source.setAttribute("sizes", source.dataset.heroSizes);
+          source.setAttribute("srcset", source.dataset.heroSrcset);
+          source.removeAttribute("data-hero-srcset");
+          source.removeAttribute("data-hero-sizes");
+        });
+      }
+      if (media.dataset.heroSizes) media.setAttribute("sizes", media.dataset.heroSizes);
+      if (media.dataset.heroSrcset) media.setAttribute("srcset", media.dataset.heroSrcset);
+      if (media.dataset.heroSrc) media.setAttribute("src", media.dataset.heroSrc);
+      media.removeAttribute("data-hero-src");
+      media.removeAttribute("data-hero-srcset");
+      media.removeAttribute("data-hero-sizes");
+      media.dataset.heroMediaLoaded = "true";
+    }
+
+    function preloadNextHeroImageWhenReady(hero) {
+      if (!hero || hero.slides.length < 2) return;
+      var activeSlide = hero.slides[hero.activeIndex];
+      var activeImage = activeSlide && activeSlide.querySelector("img.shared-hero-slide__media");
+      var nextSlide = hero.slides[(hero.activeIndex + 1) % hero.slides.length];
+      if (!nextSlide || !nextSlide.querySelector("img.shared-hero-slide__media")) return;
+
+      var preloadNext = function () {
+        if (hero.destroyed) return;
+        ensureHeroSlideMedia(nextSlide);
+      };
+
+      if (!activeImage || activeImage.complete) {
+        preloadNext();
+        return;
+      }
+
+      activeImage.addEventListener("load", preloadNext, { once: true });
+      activeImage.addEventListener("error", preloadNext, { once: true });
     }
   });
   // Home2 Destination Slider

@@ -119,7 +119,10 @@ it('renders the shared slider and media partial in the retained theme heroes', f
     $media = file_get_contents($root . '/resources/views/partials/hero-media.blade.php');
     expect($media)->toContain("\$slide['type'] === 'video'")
         ->toContain('muted loop playsinline preload="{{ $index === 0 ? \'metadata\' : \'none\' }}"')
-        ->toContain('<picture>')->toContain('<source media="(max-width: 767px)"');
+        ->toContain('<picture>')->toContain('<source media="(max-width: 767px)"')
+        ->toContain('data-hero-srcset=')
+        ->toContain('data-hero-src=')
+        ->toContain('src="{{ s3_asset($slide[\'desktop\']) }}"');
 });
 
 it('uses the selected banner format without losing saved carousel cards', function () {
@@ -139,6 +142,8 @@ it('uses one idempotent reduced-motion-aware slider behavior', function () {
         ->toContain('slider.dataset.heroReady')
         ->toContain('prefers-reduced-motion: reduce')
         ->toContain('syncHeroVideo')
+        ->toContain('ensureHeroSlideMedia')
+        ->toContain('preloadNextHeroImageWhenReady')
         ->toContain('video.play()')->toContain('video.pause()');
 });
 

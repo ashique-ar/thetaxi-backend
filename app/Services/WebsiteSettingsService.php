@@ -1830,6 +1830,7 @@ class WebsiteSettingsService
     {
         $types = [
             'active_theme',
+            'site_loader_gif',
             'primary_color',
             'secondary_color',
             'tertiary_color',

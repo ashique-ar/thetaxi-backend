@@ -45,6 +45,7 @@ class SettingsViewComposer
             || !array_key_exists('default_currency', $cached)
             || !array_key_exists('business_support_24_7', $cached)
             || !array_key_exists('business_support_offline_text', $cached)
+            || !array_key_exists('site_loader_gif', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -71,6 +72,8 @@ class SettingsViewComposer
                     'tertiary_color',
                     'active_season',
                     'seasonal_snowfall_enabled',
+                    'site_loader_gif',
+                    'site_loader_gif',
                     'favicon',
                     'site_tagline',
                     'seo_title_template',
