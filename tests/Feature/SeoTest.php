@@ -69,6 +69,8 @@ it('uses the installation SEO indexing setting consistently in robots and page h
         ->assertDontSee('Sitemap:', false);
     get('/services/corporate-transfers')->assertOk()
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    get('/sitemap.xml')->assertOk()
+        ->assertSee('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', false);
 
     $settings->set('seo_indexable', 'true');
     get('/robots.txt')->assertOk()
