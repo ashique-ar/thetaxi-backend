@@ -2,26 +2,31 @@
 
 namespace App\Services;
 
-use App\Support\InstallationCacheKey;
-use App\Models\Website\WebsiteSetting;
 use App\Models\BusinessSetting;
 use App\Models\Service\ServiceType;
+use App\Models\Website\WebsiteSetting;
+use App\Support\InstallationCacheKey;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Validator;
-use Carbon\Carbon;
 
 class WebsiteSettingsService
 {
     private const CACHE_PREFIX = 'website_settings_';
+
     private const CACHE_NULL_SENTINEL = '__website_settings_null__';
+
     private const CACHE_DURATION = 3600; // 1 hour
+
     private const REQUEST_CACHE_ATTRIBUTE = 'website_settings_service_values';
+
     private const DEFAULT_BRAND_NAME = 'Company';
+
     private const DEFAULT_TAGLINE = 'Your Trusted Transport Partner';
+
     private const BUSINESS_OWNED_KEYS = [
         'site_name',
         'site_tagline',
@@ -128,6 +133,7 @@ class WebsiteSettingsService
         'email_footer_text',
         'email_header_subtitle',
     ];
+
     private const CATEGORY_METHODS = [
         'general' => 'getGeneralSettings',
         'homepage' => 'getHomepageSettings',
@@ -174,7 +180,9 @@ class WebsiteSettingsService
 
         if (in_array($type, BusinessSetting::INSTALLATION_WIDE_WEBSITE_KEYS, true)) {
             $websiteValue = WebsiteSetting::getValue($type);
-            if ($websiteValue !== null) return $this->rememberRequestValue($type, $websiteValue);
+            if ($websiteValue !== null) {
+                return $this->rememberRequestValue($type, $websiteValue);
+            }
         }
 
         if (in_array($type, self::BUSINESS_OWNED_KEYS, true)) {
@@ -184,7 +192,7 @@ class WebsiteSettingsService
             }
         }
 
-        $cacheKey = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
+        $cacheKey = InstallationCacheKey::make(self::CACHE_PREFIX.'global_'.$type);
 
         $value = Cache::remember($cacheKey, self::CACHE_DURATION, function () use ($type, $default) {
             $fetched = WebsiteSetting::getValue($type, $default);
@@ -241,7 +249,7 @@ class WebsiteSettingsService
         $cacheKeysByType = [];
 
         foreach ($remainingTypes as $type) {
-            $cacheKeysByType[$type] = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
+            $cacheKeysByType[$type] = InstallationCacheKey::make(self::CACHE_PREFIX.'global_'.$type);
         }
 
         $cachedValues = Cache::many(array_values($cacheKeysByType));
@@ -249,6 +257,7 @@ class WebsiteSettingsService
         foreach ($cacheKeysByType as $type => $cacheKey) {
             if ($type === 'feature_hr_attendance_ingestion_enabled') {
                 $result[$type] = WebsiteSetting::getValue($type, false);
+
                 continue;
             }
             $cachedValue = $cachedValues[$cacheKey] ?? null;
@@ -263,7 +272,7 @@ class WebsiteSettingsService
         }
 
         // Fetch uncached values from database
-        if (!empty($uncachedTypes)) {
+        if (! empty($uncachedTypes)) {
             $uncachedValues = WebsiteSetting::getValues($uncachedTypes);
             $valuesToCache = [];
 
@@ -305,7 +314,9 @@ class WebsiteSettingsService
                 continue;
             }
             if (in_array($type, BusinessSetting::INSTALLATION_WIDE_WEBSITE_KEYS, true)
-                && ($result[$type] ?? null) !== null) continue;
+                && ($result[$type] ?? null) !== null) {
+                continue;
+            }
             $result[$type] = $value;
         }
 
@@ -529,7 +540,7 @@ class WebsiteSettingsService
             'social_tiktok',
             'company_name',
             'company_website',
-            'video_section_help_text'
+            'video_section_help_text',
         ];
 
         $settings = $this->getMultiple($types);
@@ -589,12 +600,12 @@ class WebsiteSettingsService
         if (($settings['partner_section_title'] ?? null) === 'Those Company You Can Easily Trust!') {
             $settings['partner_section_title'] = 'Trusted by Our Partners';
         }
-        if (!$this->filled($settings['why_section_description'] ?? null)) {
+        if (! $this->filled($settings['why_section_description'] ?? null)) {
             $settings['why_section_description'] = $settings['offer_section_description'] ?? '';
         }
         $rawSlides = $settings['hero_slides'] ?? null;
         $slides = is_string($rawSlides) ? json_decode($rawSlides, true) : $rawSlides;
-        if (!is_array($slides)) {
+        if (! is_array($slides)) {
             // Show legacy media in the shared editor using the public site's precedence.
             $settings['hero_slides'] = get_hero_slides($settings);
         }
@@ -699,7 +710,7 @@ class WebsiteSettingsService
             'social_facebook',
             'social_twitter',
             'social_instagram',
-            'social_linkedin'
+            'social_linkedin',
         ];
 
         return $this->getMultiple($types);
@@ -785,7 +796,7 @@ class WebsiteSettingsService
             'social_instagram',
             'social_linkedin',
             'social_youtube',
-            'social_tiktok'
+            'social_tiktok',
         ];
 
         return $this->getMultiple($types);
@@ -922,7 +933,7 @@ class WebsiteSettingsService
     public function clearCache(string $type): void
     {
         $this->forgetRequestValue($type);
-        Cache::forget(InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type));
+        Cache::forget(InstallationCacheKey::make(self::CACHE_PREFIX.'global_'.$type));
         Cache::forget('global_settings_flattened');
         Cache::forget(InstallationCacheKey::make('global_settings_flattened_global'));
         Cache::forget('active_theme_setting');
@@ -947,10 +958,10 @@ class WebsiteSettingsService
         HomepageCmsSections::clearCache();
 
         if (method_exists(Cache::getStore(), 'getRedis')) {
-            $pattern = (string) config('cache.prefix') . InstallationCacheKey::prefix() . self::CACHE_PREFIX . '*';
+            $pattern = (string) config('cache.prefix').InstallationCacheKey::prefix().self::CACHE_PREFIX.'*';
             $keys = Cache::getRedis()->keys($pattern);
 
-            if (!empty($keys)) {
+            if (! empty($keys)) {
                 Cache::getRedis()->del($keys);
             }
         }
@@ -1075,7 +1086,7 @@ class WebsiteSettingsService
             'content_generation_url',
             'site_timezone',
             'default_currency',
-            'default_country_code'
+            'default_country_code',
         ];
 
         return $this->withCanonicalBranding($this->getMultiple($types));
@@ -1125,7 +1136,7 @@ class WebsiteSettingsService
             'sitemap_ping_urls',
             'indexnow_key',
             'sitemap_failure_notify',
-            'sitemap_failure_notify_email'
+            'sitemap_failure_notify_email',
         ];
 
         // Add page-specific SEO keys
@@ -1166,7 +1177,7 @@ class WebsiteSettingsService
         ];
 
         foreach ($defaults as $key => $value) {
-            if (!$this->filled($settings[$key] ?? null)) {
+            if (! $this->filled($settings[$key] ?? null)) {
                 $settings[$key] = $value;
             }
         }
@@ -1185,7 +1196,7 @@ class WebsiteSettingsService
             'social_instagram',
             'social_linkedin',
             'social_youtube',
-            'social_tiktok'
+            'social_tiktok',
         ];
 
         return $this->getMultiple($types);
@@ -1227,7 +1238,7 @@ class WebsiteSettingsService
             'vat_rate',
             'vat_label',
             'vat_description',
-            'vat_applies_to_service_fee'
+            'vat_applies_to_service_fee',
         ];
 
         $settings = $this->getMultiple($types);
@@ -1285,7 +1296,7 @@ class WebsiteSettingsService
             'rate_limiting_enabled',
             'rate_limit_per_minute',
             'maintenance_mode',
-            'maintenance_message'
+            'maintenance_message',
         ];
 
         return $this->getMultiple($types);
@@ -1304,7 +1315,7 @@ class WebsiteSettingsService
             'email_copy_recipient',
             'contact_form_notification',
             'email_footer_text',
-            'email_header_subtitle'
+            'email_header_subtitle',
         ];
 
         return $this->getMultiple($types);
@@ -1485,13 +1496,13 @@ class WebsiteSettingsService
         $timezone = (string) $this->get('site_timezone', config('app.timezone', 'UTC'));
         $items = $data['booking_items'] ?? [$data];
         foreach ($items as $index => $item) {
-            if (!is_array($item) || empty($item['from_date'])) {
+            if (! is_array($item) || empty($item['from_date'])) {
                 continue;
             }
 
             try {
                 $pickup = Carbon::parse($item['from_date'], $timezone);
-                if (!empty($item['from_time'])) {
+                if (! empty($item['from_time'])) {
                     $pickup->setTimeFromTimeString(substr((string) $item['from_time'], 0, 8));
                 }
                 if ($pickup->lt(now($timezone)->addMinutes($minutes))) {
@@ -1708,7 +1719,7 @@ class WebsiteSettingsService
 
         $this->clearCache('tours_enabled');
         $this->clearCache('tour_service_type_id');
-        Cache::forget('sitemap:' . sha1((string) config('app.url')));
+        Cache::forget('sitemap:'.sha1((string) config('app.url')));
     }
 
     /**
@@ -1736,7 +1747,7 @@ class WebsiteSettingsService
             'logo_header',
             'logo_header_alt',
             'logo_mobile',
-            'logo_mobile_alt'
+            'logo_mobile_alt',
         ];
 
         return $this->getMultiple($types);
@@ -1847,7 +1858,7 @@ class WebsiteSettingsService
             // Footer Media
             'logo_footer',
             'logo_footer_alt',
-            'footer_breadcrumb_image'
+            'footer_breadcrumb_image',
         ];
 
         return $this->getMultiple($types);
@@ -1878,7 +1889,7 @@ class WebsiteSettingsService
             'brand_image_3',
             'theme_02_slider_images',
             'active_season',
-            'seasonal_snowfall_enabled'
+            'seasonal_snowfall_enabled',
         ];
 
         return $this->getMultiple($types);
@@ -1911,7 +1922,7 @@ class WebsiteSettingsService
         $validSettings = array_flip($this->getCategoryKeys($category));
 
         foreach ($settings as $type => $value) {
-            if (!isset($validSettings[$type])) {
+            if (! isset($validSettings[$type])) {
                 continue;
             }
 
@@ -1971,7 +1982,7 @@ class WebsiteSettingsService
             'portal_sidebar_style',
             // Legacy/alternate key used in admin UI and helpers
             'active_theme',
-            
+
             // Footer
             'footer_copyright_text',
             'footer_copyright_url',
@@ -2015,7 +2026,7 @@ class WebsiteSettingsService
         $settings['logo_mobile'] = $this->firstFilled($settings, ['logo_mobile'], $settings['brand_logo_icon']);
         $settings['favicon'] = $favicon;
         $settings['portal_logo'] = $this->firstFilled($settings, ['portal_logo'], $primaryLogo);
-        $settings['portal_title'] = $this->firstFilled($settings, ['portal_title'], $brandName . ' | Portal');
+        $settings['portal_title'] = $this->firstFilled($settings, ['portal_title'], $brandName.' | Portal');
         $settings['portal_theme'] = $this->firstFilled($settings, ['portal_theme'], 'theme-brand');
         $settings['portal_scheme'] = $this->normalizeAllowed(
             $this->firstFilled($settings, ['portal_scheme'], 'light'),

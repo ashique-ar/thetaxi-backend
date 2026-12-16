@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\BusinessSettingController;
 use App\Http\Controllers\Api\Website\WebsiteSettingController;
 use App\Models\BusinessSetting;
 use App\Models\Website\WebsiteSetting;
+use App\Services\WebsiteSettingsService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -104,7 +105,7 @@ it('caches missing website settings without repeated database reads', function (
     (require database_path('migrations/2025_07_07_110140_create_website_settings_table.php'))->up();
     (require database_path('migrations/2025_07_07_110341_create_business_settings_table.php'))->up();
 
-    $service = $this->app->make(\App\Services\WebsiteSettingsService::class);
+    $service = $this->app->make(WebsiteSettingsService::class);
     $key = 'missing_setting_cache_probe';
 
     expect($service->getMultiple([$key]))->toBe([$key => null])

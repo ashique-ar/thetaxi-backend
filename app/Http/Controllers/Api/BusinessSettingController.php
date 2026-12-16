@@ -1,24 +1,24 @@
 <?php
+
 // app/Http/Controllers/Api/BusinessSettingController.php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\BusinessSetting;
-use App\Models\Service\ServiceType;
-use App\Models\Driver\Driver;
 use App\Http\Requests\BusinessSetting\CreateBusinessSettingRequest;
 use App\Http\Requests\BusinessSetting\UpdateBusinessSettingRequest;
 use App\Http\Resources\BusinessSettingResource;
+use App\Models\BusinessSetting;
+use App\Models\Driver\Driver;
 use App\Models\Website\WebsiteSetting;
-use App\Services\WebsiteSettingsService;
-use App\Services\Hr\Attendance\AttendanceIngestionActivationGuard;
 use App\Services\Driver\NotificationTriggerService;
-use Illuminate\Http\Request;
+use App\Services\Hr\Attendance\AttendanceIngestionActivationGuard;
+use App\Services\WebsiteSettingsService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Validator;
 
 class BusinessSettingController extends Controller
 {
@@ -166,8 +166,7 @@ class BusinessSettingController extends Controller
     public function __construct(
         private WebsiteSettingsService $websiteSettingsService,
         private AttendanceIngestionActivationGuard $attendanceActivation,
-    )
-    {
+    ) {
         $this->middleware('permission:business-settings.view')->only([
             'index',
             'show',
@@ -237,6 +236,7 @@ class BusinessSettingController extends Controller
         ] as $approvalSetting) {
             $categories['booking'][$approvalSetting] ??= false;
         }
+
         return response()->json([
             'status' => 'success',
             'data' => $categories,
@@ -412,7 +412,7 @@ class BusinessSettingController extends Controller
         if (
             $category === 'pricing'
             && isset($settings['internal_pricing_mode'])
-            && !in_array($settings['internal_pricing_mode'], ['inherit_website', 'separate'], true)
+            && ! in_array($settings['internal_pricing_mode'], ['inherit_website', 'separate'], true)
         ) {
             return response()->json([
                 'status' => 'error',
@@ -449,6 +449,7 @@ class BusinessSettingController extends Controller
                     'updated_user_id' => $userId,
                 ]);
                 $this->websiteSettingsService->clearCache($type);
+
                 continue;
             }
             BusinessSetting::updateOrCreate(
@@ -491,8 +492,9 @@ class BusinessSettingController extends Controller
     {
         $q = BusinessSetting::query();
         if ($request->filled('search')) {
-            $q->where('type','like','%'.$request->search.'%');
+            $q->where('type', 'like', '%'.$request->search.'%');
         }
+
         return BusinessSettingResource::collection(
             $q->paginate($request->per_page ?? 15)
         );
@@ -511,6 +513,7 @@ class BusinessSettingController extends Controller
                 'updated_user_id' => $request->user()->id,
             ]);
             $this->websiteSettingsService->clearCache($setting->type);
+
             return response()->json(['status' => 'success', 'message' => 'Business setting created',
                 'data' => ['business_setting' => new BusinessSettingResource($setting)]], 201);
         }
@@ -522,17 +525,17 @@ class BusinessSettingController extends Controller
         }
 
         return response()->json([
-            'status'=>'success',
-            'message'=>'Business setting created',
-            'data'=>['business_setting'=>new BusinessSettingResource($setting)]
+            'status' => 'success',
+            'message' => 'Business setting created',
+            'data' => ['business_setting' => new BusinessSettingResource($setting)],
         ], 201);
     }
 
     public function show(BusinessSetting $businessSetting): JsonResponse
     {
         return response()->json([
-            'status'=>'success',
-            'data'=>['business_setting'=>new BusinessSettingResource($businessSetting)]
+            'status' => 'success',
+            'data' => ['business_setting' => new BusinessSettingResource($businessSetting)],
         ]);
     }
 
@@ -587,6 +590,7 @@ class BusinessSettingController extends Controller
             ]);
             $businessSetting->delete();
             $this->websiteSettingsService->clearCache($targetType);
+
             return response()->json(['status' => 'success', 'message' => 'Business setting updated',
                 'data' => ['business_setting' => new BusinessSettingResource($setting)]]);
         }
@@ -606,9 +610,9 @@ class BusinessSettingController extends Controller
         }
 
         return response()->json([
-            'status'=>'success',
-            'message'=>'Business setting updated',
-            'data'=>['business_setting'=>new BusinessSettingResource($businessSetting)]
+            'status' => 'success',
+            'message' => 'Business setting updated',
+            'data' => ['business_setting' => new BusinessSettingResource($businessSetting)],
         ]);
     }
 
@@ -618,9 +622,10 @@ class BusinessSettingController extends Controller
         $settingType = $businessSetting->type;
         $businessSetting->delete();
         $this->websiteSettingsService->clearCache($settingType);
+
         return response()->json([
-            'status'=>'success',
-            'message'=>'Business setting deleted'
+            'status' => 'success',
+            'message' => 'Business setting deleted',
         ]);
     }
 
@@ -637,7 +642,7 @@ class BusinessSettingController extends Controller
     {
         if (
             array_key_exists('feature_vehicle_return_management_enabled', $settings)
-            && !$this->settingIsEnabled($settings['feature_vehicle_return_management_enabled'])
+            && ! $this->settingIsEnabled($settings['feature_vehicle_return_management_enabled'])
         ) {
             $settings['assignment_enable_qc_stage'] = false;
         }
@@ -675,7 +680,7 @@ class BusinessSettingController extends Controller
     {
         $latestVersion = ltrim(trim($configuredVersion), 'vV');
         $previousVersion = ltrim(trim($previousVersion), 'vV');
-        if ($latestVersion === '' || !version_compare($latestVersion, $previousVersion, '>')) {
+        if ($latestVersion === '' || ! version_compare($latestVersion, $previousVersion, '>')) {
             return;
         }
 
@@ -688,12 +693,11 @@ class BusinessSettingController extends Controller
             ->chunkById(100, function ($drivers) use ($latestVersion, $updateMessage, $mandatoryUpdate): void {
                 $notifications = app(NotificationTriggerService::class);
                 foreach ($drivers as $driver) {
-                    $hasOutdatedDevice = $driver->activeDevices->contains(fn ($device) =>
-                        $device->push_token
+                    $hasOutdatedDevice = $driver->activeDevices->contains(fn ($device) => $device->push_token
                         && $device->app_version
                         && version_compare(ltrim(trim((string) $device->app_version), 'vV'), $latestVersion, '<')
                     );
-                    if (!$hasOutdatedDevice) {
+                    if (! $hasOutdatedDevice) {
                         continue;
                     }
                     $notifications->sendDriverPushNotification(

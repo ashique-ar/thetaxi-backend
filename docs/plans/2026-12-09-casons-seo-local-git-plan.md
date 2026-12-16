@@ -1956,7 +1956,7 @@ This is now the complete work scope for SEO, AEO, GEO, AXO, SXO, local/internati
 - Added the control to the Angular Business Settings form. When disabled, public About, corporate, inquiry, checkout and email support wording switches to the alternate message. Phone links, WhatsApp links, booking actions and enquiry forms remain available.
 - The user asked to keep 24/7 wording when enabled. Other client-specific details remain editable in their existing content settings; no saved client content was changed.
 - Verification on 16 Dec: `BusinessSettingCategoryKeyContractTest` passes 3 tests / 36 assertions, including an audit that each public round-the-clock claim is gated by the setting. Blade view cache generation and clearing succeeded; PHP lint passed for the changed settings service, category service, API controller and view composer; the focused Angular component test passed 14/14, including the disabled-state message and save. `git diff --check` passed. The disabled-state layout has not been visually browser-tested.
-- Local only. No production database, server or portal was changed or published.
+- Local only. No production database or server was changed, and nothing was deployed.
 
 ## Clarify the off-state wording for business availability (2026-12-16)
 
@@ -1964,4 +1964,5 @@ This is now the complete work scope for SEO, AEO, GEO, AXO, SXO, local/internati
 - The default alternate message is now “Contact the team to confirm availability.” Existing public, checkout and email templates use that neutral fallback. The corporate service-hours FAQ uses “Contact the team to confirm service hours.” when the toggle is off.
 - Disabling the setting changes wording only. Telephone, WhatsApp, inquiry and booking actions remain available. The Angular Business Settings form explains this behavior and lets the client enter an alternate message.
 - Existing client-authored CMS/FAQ/content values were not rewritten. If a client has separately entered 24/7 claims in editable content outside the gated support/availability blocks, that content still needs review in its settings before release.
-- Verification is pending for this follow-up. No production data, server or portal deployment was changed.
+- Verification on 16 Dec: `BusinessSettingCategoryKeyContractTest` passed 4 tests / 69 assertions. `php artisan view:cache` and `php artisan view:clear` succeeded. The focused Angular settings component test passed 14/14 in Chrome. PHP lint and `git diff --check` passed. No browser review of public page text was run.
+- Local code only. No production data, server, or portal deployment was changed.
