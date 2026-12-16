@@ -192,8 +192,7 @@
                         style="color: {{ $brandColor }}; text-decoration: none;">{{ $supportPhone }}</a></td>
             </tr>
         </table>
-        <p style="text-align: center; color: #717171; margin-top: 15px; font-size: 13px;">Our customer support team is
-            available 24/7 to assist you.</p>
+        <p style="text-align: center; color: #717171; margin-top: 15px; font-size: 13px;">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Our customer support team is available 24/7 to assist you.' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}</p>
         @php
             $supportPhoneTel = preg_replace('/[^0-9+]/', '', $supportPhone ?? '');
         @endphp
@@ -201,7 +200,7 @@
             <div style="text-align: center; margin: 20px 0 10px 0;">
                 <a href="tel:{{ $supportPhoneTel }}"
                     style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 10px 22px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">
-                    📞 Call 24/7 Support
+                    📞 {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Call 24/7 Support' : 'Call customer support' }}
                 </a>
             </div>
         @endif

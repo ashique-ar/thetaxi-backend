@@ -121,8 +121,8 @@
                             </svg>
                         </div>
                         <div class="content">
-                            <h4>{{ $settings['service_1_title'] ?? 'Local Guidance' }}</h4>
-                            <p>{{ $settings['service_1_description'] ?? 'Travel agencies have experienced professionals guidance.' }}
+                            <h4>{{ $settings['service_1_title'] ?? 'Journey planning' }}</h4>
+                            <p>{{ $settings['service_1_description'] ?? 'Share your travel details to ask about available options.' }}
                             </p>
                         </div>
                     </li>
@@ -134,8 +134,8 @@
                             </svg>
                         </div>
                         <div class="content">
-                            <h4>{{ $settings['service_2_title'] ?? 'Deals & Discounts' }}</h4>
-                            <p>{{ $settings['service_2_description'] ?? 'Agencies have special discounts on flights, hotels, & packages.' }}
+                            <h4>{{ $settings['service_2_title'] ?? 'Travel options' }}</h4>
+                            <p>{{ $settings['service_2_description'] ?? 'Contact the team to ask about services and current availability.' }}
                             </p>
                         </div>
                     </li>
@@ -153,24 +153,12 @@
                             </svg>
                         </div>
                         <div class="content">
-                            <h4>{{ $settings['service_3_title'] ?? 'Saves Money' }}</h4>
-                            <p>{{ $settings['service_3_description'] ?? 'Avoids hidden fees & tourist traps, Multi-destination & budget-friendly options.' }}
+                            <h4>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['service_3_title'] ?? '24/7 Support') : 'Customer Support' }}</h4>
+                            <p>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['service_3_description'] ?? 'We provide round the clock assistance for all bookings.') : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
                             </p>
                         </div>
                     </li>
                 </ul>
-                {{-- <div class="bottom-area d-flex justify-content-center wow animate fadeInUp" data-wow-delay="200ms"
-                    data-wow-duration="1500ms">
-                    <div class="batch">
-                        <span>Flat 30% Discounts All Packages</span>
-                        <a href="{{ route('booking.search') }}">Check Offer
-                            <svg width="10" height="10" viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M1 9L9 1M9 1C7.22222 1.33333 3.33333 2 1 1M9 1C8.66667 2.66667 8 6.33333 9 9"
-                                    stroke-width="1.5" stroke-linecap="round" />
-                            </svg>
-                        </a>
-                    </div>
-                </div> --}}
             </div>
         </div>
     </div>
@@ -324,10 +312,10 @@
 
                 if (empty($whyCards)) {
                     $whyCards = [
-                        ['title' => 'Expertly Curated <br> Tours.', 'icon' => ''],
-                        ['title' => 'Affordable & Flexible <br> Packages.', 'icon' => ''],
-                        ['title' => '24/7 Customer <br> Support.', 'icon' => ''],
-                        ['title' => 'Certified & <br> Experienced Guides.', 'icon' => ''],
+                        ['title' => 'Plan a <br> journey.', 'icon' => ''],
+                        ['title' => 'Explore travel <br> options.', 'icon' => ''],
+                        ['title' => filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 Customer <br> Support.' : 'Customer <br> Support.', 'icon' => ''],
+                        ['title' => 'Ask the <br> team.', 'icon' => ''],
                     ];
                 }
             @endphp

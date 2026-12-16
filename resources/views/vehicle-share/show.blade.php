@@ -84,11 +84,11 @@
     $categoryName = $vehicle->group?->category?->name ?? 'Vehicle';
     $makeName = $vehicle->make?->name ?? ($vehicle->group?->make?->name ?? '');
     $modelName = $vehicle->model?->name ?? ($vehicle->group?->model?->name ?? '');
-    $transmissionName = $vehicle->group?->transmission?->name ?? 'Automatic';
-    $fuelTypeName = $vehicle->group?->fuelType?->name ?? 'Petrol';
-    $seats = $vehicle->seats ?? ($vehicle->group?->seats ?? 4);
-    $bags = $vehicle->bags ?? ($vehicle->group?->bags ?? 2);
-    $doors = $vehicle->no_od_doors ?? ($vehicle->group?->no_of_doors ?? 4);
+    $transmissionName = $vehicle->group?->transmission?->name;
+    $fuelTypeName = $vehicle->group?->fuelType?->name;
+    $seats = $vehicle->seats ?? $vehicle->group?->seats;
+    $bags = $vehicle->bags ?? $vehicle->group?->bags;
+    $doors = $vehicle->no_od_doors ?? $vehicle->group?->no_of_doors;
     $color = $vehicle->color ?? '';
     $year = $vehicle->year ?? ($vehicle->model_year ?? '');
 
@@ -187,59 +187,6 @@
                 </div>
                 @endif
 
-                <!-- Quality & Assurance Standards -->
-                <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
-                    <h5 class="fw-bold text-dark mb-3">
-                        <i class="bi bi-shield-check me-2 text-primary"></i>Inspection & Quality Standards
-                    </h5>
-                    <div class="row g-3">
-                        <div class="col-sm-6">
-                            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-light">
-                                <div class="bg-primary text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                                    <i class="bi bi-check-lg"></i>
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold mb-1">Sanitized & Cleaned</h6>
-                                    <p class="text-muted small mb-0">Fully cleaned, vacuumed, and sanitized before every hire.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-light">
-                                <div class="bg-primary text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                                    <i class="bi bi-wrench"></i>
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold mb-1">Safety Inspected</h6>
-                                    <p class="text-muted small mb-0">Regularly serviced and maintained by professional technicians.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-light">
-                                <div class="bg-primary text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                                    <i class="bi bi-snow"></i>
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold mb-1">Climate Controlled</h6>
-                                    <p class="text-muted small mb-0">Air conditioning verified for maximum passenger comfort.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="d-flex align-items-start gap-3 p-3 rounded-3 bg-light">
-                                <div class="bg-primary text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                                    <i class="bi bi-shield-fill-check"></i>
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold mb-1">24/7 Roadside Assistance</h6>
-                                    <p class="text-muted small mb-0">Dedicated support team available around the clock.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
             </div>
 
             <!-- Right Column: Specs & Contact Actions -->
@@ -254,23 +201,23 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
                             <span class="text-muted"><i class="bi bi-gear-wide-connected me-2 text-primary"></i>Transmission</span>
-                            <span class="fw-semibold text-dark">{{ $transmissionName }}</span>
+                            <span class="fw-semibold text-dark">{{ $transmissionName ?: 'Not specified' }}</span>
                         </li>
                         <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
                             <span class="text-muted"><i class="bi bi-fuel-pump me-2 text-primary"></i>Fuel Type</span>
-                            <span class="fw-semibold text-dark">{{ $fuelTypeName }}</span>
+                            <span class="fw-semibold text-dark">{{ $fuelTypeName ?: 'Not specified' }}</span>
                         </li>
                         <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
                             <span class="text-muted"><i class="bi bi-people me-2 text-primary"></i>Seating Capacity</span>
-                            <span class="fw-semibold text-dark">{{ $seats }} Passengers</span>
+                            <span class="fw-semibold text-dark">{{ $seats ? $seats . ' Passengers' : 'Not specified' }}</span>
                         </li>
                         <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
                             <span class="text-muted"><i class="bi bi-briefcase me-2 text-primary"></i>Luggage Capacity</span>
-                            <span class="fw-semibold text-dark">{{ $bags }} Bags</span>
+                            <span class="fw-semibold text-dark">{{ $bags ? $bags . ' Bags' : 'Not specified' }}</span>
                         </li>
                         <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
                             <span class="text-muted"><i class="bi bi-snow me-2 text-primary"></i>Air Conditioning</span>
-                            <span class="fw-semibold text-dark">{{ $vehicle->ac ? 'Air Conditioned' : 'Standard' }}</span>
+                            <span class="fw-semibold text-dark">{{ $vehicle->ac === null ? 'Not specified' : ($vehicle->ac ? 'Air conditioned' : 'No air conditioning') }}</span>
                         </li>
                         @if($doors)
                         <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
@@ -296,7 +243,7 @@
                 <!-- Inquire / Contact Box -->
                 <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
                     <h5 class="fw-bold text-dark mb-2">Interested in this vehicle?</h5>
-                    <p class="text-muted small mb-4">Contact our team to reserve this specific vehicle or inquire about customized packages.</p>
+                    <p class="text-muted small mb-4">Contact the team to ask about this vehicle.</p>
 
                     @if($whatsappNumber)
                     <a href="https://wa.me/{{ $whatsappNumber }}?text={{ $waText }}" target="_blank" rel="noopener" class="btn btn-success btn-lg w-100 rounded-3 mb-2 d-flex align-items-center justify-content-center gap-2 shadow-sm">
@@ -318,7 +265,7 @@
 
                     <div class="border-top pt-3 mt-4 text-center">
                         <p class="text-muted small mb-0">
-                            <i class="bi bi-shield-lock me-1"></i> Private and secure customer preview link.
+                            <i class="bi bi-shield-lock me-1"></i> Shared vehicle preview.
                         </p>
                     </div>
                 </div>

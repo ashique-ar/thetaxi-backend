@@ -1,22 +1,52 @@
 @extends('layouts.app')
 
-@section('title', 'Point-to-Point Transfers')
+@section('title', $settings['point_to_point_hero_heading'] ?? 'Point-to-Point Transfers')
 
 @push('meta')
     @include('partials.seo', ['metaDescription' => $settings['point_to_point_page_description'] ?? 'Arrange a point-to-point transfer with pickup and drop-off locations, travel dates, and vehicle options.'])
 @endpush
 
+@php
+    $pointToPointHeading = trim((string) ($settings['point_to_point_hero_heading'] ?? '')) ?: 'Point-to-Point Transfers';
+    $pointToPointSubheading = trim((string) ($settings['point_to_point_hero_subheading'] ?? '')) ?: 'Arrange a pickup and drop-off journey that suits your plans.';
+    $pointToPointPickupPlaceholder = trim((string) ($settings['point_to_point_pickup_placeholder'] ?? '')) ?: 'Pick up location';
+    $pointToPointDropoffPlaceholder = trim((string) ($settings['point_to_point_dropoff_placeholder'] ?? '')) ?: 'Drop off location';
+    $pointToPointTimePlaceholder = trim((string) ($settings['point_to_point_time_placeholder'] ?? '')) ?: 'Select time';
+    $pointToPointReturnLabel = trim((string) ($settings['point_to_point_return_toggle_label'] ?? '')) ?: 'Return Transfer';
+    $pointToPointReturnTitle = trim((string) ($settings['point_to_point_return_title'] ?? '')) ?: 'Return Transfer Details';
+    $pointToPointReturnTimePlaceholder = trim((string) ($settings['point_to_point_return_time_placeholder'] ?? '')) ?: 'Select return time';
+    $pointToPointPassengersLabel = trim((string) ($settings['point_to_point_passengers_label'] ?? '')) ?: 'Passengers';
+    $pointToPointSubmitText = trim((string) ($settings['point_to_point_submit_text'] ?? '')) ?: 'Find Vehicles';
+    $pointToPointBannerVideo = trim((string) ($settings['point_to_point_banner_video'] ?? ''));
+    $pointToPointBannerImage = trim((string) ($settings['point_to_point_banner_image'] ?? ''));
+    if ($pointToPointBannerVideo !== '') {
+        $pointToPointBannerVideo = s3_asset($pointToPointBannerVideo);
+    }
+    if ($pointToPointBannerImage !== '') {
+        $pointToPointBannerImage = s3_asset($pointToPointBannerImage);
+    }
+@endphp
+
 @section('content')
     <!-- Point-to-Point Banner Section Start-->
     <div class="home4-banner-section mb-100">
         <div class="banner-video-area">
-            <video autoplay loop muted playsinline src="{{ asset('assets/video/home4-banner-video.mp4') }}"></video>
+            @if ($pointToPointBannerVideo !== '')
+                <video autoplay loop muted playsinline preload="none" aria-hidden="true"
+                    @if ($pointToPointBannerImage !== '') poster="{{ $pointToPointBannerImage }}" @endif>
+                    <source src="{{ $pointToPointBannerVideo }}" type="video/mp4">
+                </video>
+            @elseif ($pointToPointBannerImage !== '')
+                <img src="{{ $pointToPointBannerImage }}" alt="" width="1920" height="1080" fetchpriority="high">
+            @else
+                <div class="banner-media-placeholder" aria-hidden="true"></div>
+            @endif
         </div>
         <div class="banner-content-wrap">
             <div class="container banner-content">
             <div class="">
-                    <h1>Point-to-Point Transfers</h1>
-                    <p>Reliable door-to-door transportation service for your convenience</p>
+                    <h1>{{ $pointToPointHeading }}</h1>
+                    <p>{{ $pointToPointSubheading }}</p>
 
                     <!-- Point-to-Point Booking Form -->
                     <div class="filter-wrapper">
@@ -49,7 +79,7 @@
                                             d="M9 0C4.037 0 0 4.037 0 9c0 6.75 9 9 9 9s9-2.25 9-9c0-4.963-4.037-9-9-9zm0 12.75c-2.07 0-3.75-1.68-3.75-3.75S6.93 5.25 9 5.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75z" />
                                     </svg>
                                     <div class="custom-select-dropdown">
-                                        <input type="text" name="pickup" aria-label="Pick up location" aria-invalid="{{ $errors->has('pickup') ? 'true' : 'false' }}" @if ($errors->has('pickup')) aria-describedby="point-pickup-error" @endif placeholder="Pick up location"
+                                        <input type="text" name="pickup" aria-label="{{ $pointToPointPickupPlaceholder }}" aria-invalid="{{ $errors->has('pickup') ? 'true' : 'false' }}" @if ($errors->has('pickup')) aria-describedby="point-pickup-error" @endif placeholder="{{ $pointToPointPickupPlaceholder }}"
                                             class="nice-select custom-location-search @error('pickup') is-invalid @enderror"
                                             value="{{ old('pickup') }}" required autocomplete="off">
                                         <input type="hidden" name="pickup_lat" value="{{ old('pickup_lat') }}">
@@ -68,7 +98,7 @@
                                             d="M9 0C4.037 0 0 4.037 0 9c0 6.75 9 9 9 9s9-2.25 9-9c0-4.963-4.037-9-9-9zm0 12.75c-2.07 0-3.75-1.68-3.75-3.75S6.93 5.25 9 5.25s3.75 1.68 3.75 3.75-1.68 3.75-3.75 3.75z" />
                                     </svg>
                                     <div class="custom-select-dropdown">
-                                        <input type="text" name="dropoff" aria-label="Drop off location" aria-invalid="{{ $errors->has('dropoff') ? 'true' : 'false' }}" @if ($errors->has('dropoff')) aria-describedby="point-dropoff-error" @endif placeholder="Drop off location"
+                                        <input type="text" name="dropoff" aria-label="{{ $pointToPointDropoffPlaceholder }}" aria-invalid="{{ $errors->has('dropoff') ? 'true' : 'false' }}" @if ($errors->has('dropoff')) aria-describedby="point-dropoff-error" @endif placeholder="{{ $pointToPointDropoffPlaceholder }}"
                                             class="nice-select custom-location-search @error('dropoff') is-invalid @enderror"
                                             value="{{ old('dropoff') }}" required autocomplete="off">
                                         <input type="hidden" name="dropoff_lat" value="{{ old('dropoff_lat') }}">
@@ -105,7 +135,7 @@
                                     <div class="custom-select-dropdown">
                                         <select name="time" aria-label="Pickup time" aria-invalid="{{ $errors->has('time') ? 'true' : 'false' }}" @if ($errors->has('time')) aria-describedby="point-time-error" @endif class="nice-select @error('time') is-invalid @enderror"
                                             required>
-                                            <option value="">Select time</option>
+                                            <option value="">{{ $pointToPointTimePlaceholder }}</option>
                                             @for ($hour = 0; $hour < 24; $hour++)
                                                 @for ($minute = 0; $minute < 60; $minute += 30)
                                                     @php
@@ -129,7 +159,7 @@
                                         <input type="checkbox" id="need-return" name="need_return" value="1"
                                             {{ old('need_return') ? 'checked' : '' }}>
                                         <span class="slider round"></span>
-                                        <span class="toggle-label">Return Transfer</span>
+                                        <span class="toggle-label">{{ $pointToPointReturnLabel }}</span>
                                     </label>
                                     @error('need_return')
                                         <span class="text-danger small">{{ $message }}</span>
@@ -140,7 +170,7 @@
                                 <div id="return-transfer-fields"
                                     style="display: {{ old('need_return') ? 'block' : 'none' }};">
                                     <div class="return-transfer-header">
-                                        <h5>Return Transfer Details</h5>
+                                        <h5>{{ $pointToPointReturnTitle }}</h5>
                                     </div>
 
                                     <!-- Return Date -->
@@ -168,7 +198,7 @@
                                         <div class="custom-select-dropdown">
                                             <select name="return_time" aria-label="Return time" aria-invalid="{{ $errors->has('return_time') ? 'true' : 'false' }}" @if ($errors->has('return_time')) aria-describedby="point-return-time-error" @endif
                                                 class="nice-select @error('return_time') is-invalid @enderror">
-                                                <option value="">Select return time</option>
+                                                <option value="">{{ $pointToPointReturnTimePlaceholder }}</option>
                                                 @for ($hour = 0; $hour < 24; $hour++)
                                                     @for ($minute = 0; $minute < 60; $minute += 30)
                                                         @php
@@ -195,9 +225,9 @@
                                             d="M9 9c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                                     </svg>
                                     <div class="custom-select-dropdown">
-                                        <select name="passengers" aria-label="Passengers" aria-invalid="{{ $errors->has('passengers') ? 'true' : 'false' }}" @if ($errors->has('passengers')) aria-describedby="point-passengers-error" @endif
+                                        <select name="passengers" aria-label="{{ $pointToPointPassengersLabel }}" aria-invalid="{{ $errors->has('passengers') ? 'true' : 'false' }}" @if ($errors->has('passengers')) aria-describedby="point-passengers-error" @endif
                                             class="nice-select @error('passengers') is-invalid @enderror" required>
-                                            <option value="">Passengers</option>
+                                            <option value="">{{ $pointToPointPassengersLabel }}</option>
                                             @for ($i = 1; $i <= 15; $i++)
                                                 <option value="{{ $i }}"
                                                     {{ old('passengers', '2') == $i ? 'selected' : '' }}>
@@ -212,7 +242,7 @@
                                 </div>
 
                                 <button type="submit" class="primary-btn1">
-                                    <span>Search For Vehicles</span>
+                                    <span>{{ $pointToPointSubmitText }}</span>
                                 </button>
                             </form>
                         </div>

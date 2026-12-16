@@ -7,7 +7,7 @@
             : (\Illuminate\Support\Str::startsWith($bannerImage, 'assets/')
                 ? asset($bannerImage)
                 : s3_asset($bannerImage)))
-        : asset('assets/img/home4/home4-banner-img.jpg');
+        : null;
     $showForm = false;
     $hasFormBlock = $hasFormBlock ?? false;
     if (!empty($data['form_id']) && !empty($servicePage->form)) {
@@ -24,7 +24,11 @@
 <!-- Hero Section (No form inside) -->
 <div class="home4-banner-section">
     <div class="banner-video-area">
-        <img src="{{ $bannerUrl }}" alt="{{ $data['heading'] ?? 'Service' }}" loading="lazy">
+        @if ($bannerUrl)
+            <img src="{{ $bannerUrl }}" alt="{{ $data['heading'] ?? 'Service' }}" width="1920" height="1080" fetchpriority="high">
+        @else
+            <div class="banner-media-placeholder" aria-hidden="true"></div>
+        @endif
     </div>
     <div class="banner-content-wrap">
         <div class="container banner-content">

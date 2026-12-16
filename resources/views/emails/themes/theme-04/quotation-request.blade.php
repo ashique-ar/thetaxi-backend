@@ -184,7 +184,7 @@
 @if(!empty($supportPhoneTel))
     <div style="text-align: center; margin: 18px 0 8px;">
         <a href="tel:{{ $supportPhoneTel }}" style="display: inline-block; background-color: #ffffff; color: {{ $brandColor }}; border: 1px solid {{ $brandColor }}; padding: 9px 22px; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.6px;">
-            Call 24/7 Support: {{ $supportPhone }}
+            {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Call 24/7 Support' : 'Call customer support' }}: {{ $supportPhone }}
         </a>
     </div>
 @endif

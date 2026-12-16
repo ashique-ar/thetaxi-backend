@@ -8,4 +8,5 @@ it('accepts Tour settings in application booking settings', function () {
         ->getValue();
 
     expect($categories['booking'])->toContain('tour_ai_itinerary_enabled', 'tour_round_trip_default');
+    expect($categories['general'])->toContain('business_support_24_7', 'business_support_offline_text');
 });

@@ -110,7 +110,7 @@
 
 <!-- Horizontal 3-Column Support Bar -->
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
-    <tr><td colspan="3" style="{{ $t4SectionHead }}">Need Assistance? (24/7 Support)</td></tr>
+            <tr><td colspan="3" style="{{ $t4SectionHead }}">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Need Assistance? (24/7 Support)' : 'Need Assistance?' }}</td></tr>
     <tr>
         <td style="padding: 10px 12px; border-right: 1px solid #eef0f2; vertical-align: top;">
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #656970; margin-bottom: 2px;">Phone</div>
@@ -130,7 +130,7 @@
 @if(!empty($supportPhoneTel))
     <div style="text-align: center; margin: 16px 0 6px;">
         <a href="tel:{{ $supportPhoneTel }}" style="display: inline-block; background-color: {{ $brandColor }}; color: #ffffff; padding: 10px 24px; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.6px;">
-            Call 24/7 Support
+            {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Call 24/7 Support' : 'Call customer support' }}
         </a>
     </div>
 @endif

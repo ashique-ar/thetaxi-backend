@@ -955,9 +955,9 @@ $themeContentType = request()->route('contentType');
 
     @php($floatingPhone = preg_replace('/[^0-9+]/', '', $settings['company_phone'] ?? ''))
     @if (!empty($floatingPhone))
-        <!-- 24/7 Support Call Floating Button -->
-        <a href="tel:{{ $floatingPhone }}" class="call-float" aria-label="24/7 Support Call"
-            title="24/7 Support: {{ $settings['company_phone'] ?? '' }}">
+        <a href="tel:{{ $floatingPhone }}" class="call-float"
+            aria-label="{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 Support Call' : 'Call customer support' }}"
+            title="{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 Support' : 'Call customer support' }}: {{ $settings['company_phone'] ?? '' }}">
             <i class="bi bi-telephone-fill" style="font-size: 24px;"></i>
         </a>
         <style>

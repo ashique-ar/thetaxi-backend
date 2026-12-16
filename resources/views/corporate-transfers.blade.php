@@ -13,13 +13,17 @@
             @php
                 $corporateBanner = $settings['corporate_banner_image'] ?? null;
                 $fallbackBanner = $settings['banner_image'] ?? null;
+                $corporateImage = $corporateBanner ?: $fallbackBanner;
                 $corporatePhone = $settings['company_phone'] ?? '';
                 $corporatePhoneTel = preg_replace('/[^0-9+]/', '', $corporatePhone);
                 $corporateEmail = $settings['company_email'] ?? '';
             @endphp
-            <img src="{{ $corporateBanner ? s3_asset($corporateBanner) : ($fallbackBanner ? s3_asset($fallbackBanner) : asset('assets/img/home4/home4-banner-img.jpg')) }}"
-                alt="{{ $settings['corporate_hero_heading'] ?? 'Corporate Transport Solutions' }}" loading="lazy">
-            {{-- <video autoplay loop muted playsinline src="{{ asset('assets/video/home4-banner-video.mp4')}}"></video> --}}
+            @if ($corporateImage)
+                <img src="{{ s3_asset($corporateImage) }}"
+                    alt="{{ $settings['corporate_hero_heading'] ?? 'Corporate Transport Solutions' }}" width="1920" height="1080" fetchpriority="high">
+            @else
+                <div class="banner-media-placeholder" aria-hidden="true"></div>
+            @endif
         </div>
         <div class="banner-content-wrap">
             <div class="container banner-content">
@@ -265,7 +269,7 @@
                         {{ $settings['corporate_feature_section_heading'] ?? 'Why Choose Our Corporate Transport?' }}
                     </h2>
                     <p class="wow animate fadeInDown" data-wow-delay="300ms" data-wow-duration="1500ms">
-                        {{ $settings['corporate_feature_section_description'] ?? 'Professional, reliable, and efficient transportation solutions for your business' }}
+                        {{ $settings['corporate_feature_section_description'] ?? 'Share your business travel needs to ask about available options.' }}
                     </p>
                 </div>
             </div>
@@ -277,10 +281,10 @@
                     <div class="feature-card">
                         <div class="icon">
                             <img src="{{ !empty($settings['corporate_feature_1_icon']) ? s3_asset($settings['corporate_feature_1_icon']) : asset('assets/img/home4/icon/feature-icon1.svg') }}"
-                                alt="{{ $settings['corporate_feature_1_title'] ?? 'Executive Fleet' }}">
+                                alt="{{ $settings['corporate_feature_1_title'] ?? 'Journey details' }}">
                         </div>
-                        <h4>{{ $settings['corporate_feature_1_title'] ?? 'Executive Fleet' }}</h4>
-                        <p>{{ $settings['corporate_feature_1_description'] ?? 'Premium vehicles maintained to the highest standards for your corporate image and comfort.' }}
+                        <h4>{{ $settings['corporate_feature_1_title'] ?? 'Journey details' }}</h4>
+                        <p>{{ $settings['corporate_feature_1_description'] ?? 'Share pickup, destination, dates and passenger needs.' }}
                         </p>
                         <img src="{{ $corporateFeatureVector ? s3_asset($corporateFeatureVector) : asset('assets/img/home4/vector/feature-card-vector.svg') }}"
                             alt="" class="vector">
@@ -290,10 +294,10 @@
                     <div class="feature-card two">
                         <div class="icon">
                             <img src="{{ !empty($settings['corporate_feature_2_icon']) ? s3_asset($settings['corporate_feature_2_icon']) : asset('assets/img/home4/icon/feature-icon2.svg') }}"
-                                alt="{{ $settings['corporate_feature_2_title'] ?? 'Professional Chauffeurs' }}">
+                                alt="{{ $settings['corporate_feature_2_title'] ?? 'Travel options' }}">
                         </div>
-                        <h4>{{ $settings['corporate_feature_2_title'] ?? 'Professional Chauffeurs' }}</h4>
-                        <p>{{ $settings['corporate_feature_2_description'] ?? 'Experienced, uniformed drivers who understand corporate etiquette and punctuality.' }}
+                        <h4>{{ $settings['corporate_feature_2_title'] ?? 'Travel options' }}</h4>
+                        <p>{{ $settings['corporate_feature_2_description'] ?? 'Ask the team which options may fit your request.' }}
                         </p>
                         <img src="{{ $corporateFeatureVector ? s3_asset($corporateFeatureVector) : asset('assets/img/home4/vector/feature-card-vector.svg') }}"
                             alt="" class="vector">
@@ -305,8 +309,8 @@
                             <img src="{{ !empty($settings['corporate_feature_3_icon']) ? s3_asset($settings['corporate_feature_3_icon']) : asset('assets/img/home4/icon/feature-icon3.svg') }}"
                                 alt="{{ $settings['corporate_feature_3_title'] ?? 'Account Management' }}">
                         </div>
-                        <h4>{{ $settings['corporate_feature_3_title'] ?? 'Account Management' }}</h4>
-                        <p>{{ $settings['corporate_feature_3_description'] ?? 'Dedicated account managers and monthly billing options for seamless corporate integration.' }}
+                        <h4>{{ $settings['corporate_feature_3_title'] ?? 'Enquiry support' }}</h4>
+                        <p>{{ $settings['corporate_feature_3_description'] ?? 'Contact the team to discuss your business travel request.' }}
                         </p>
                         <img src="{{ $corporateFeatureVector ? s3_asset($corporateFeatureVector) : asset('assets/img/home4/vector/feature-card-vector.svg') }}"
                             alt="" class="vector">
@@ -325,36 +329,36 @@
                     <div class="package-content-wrap">
                         <div class="section-title1 mb-4">
                             <span>{{ $settings['corporate_services_kicker'] ?? 'Corporate Solutions' }}</span>
-                            <h2>{{ $settings['corporate_services_heading'] ?? 'Tailored Business Transport' }}</h2>
+                            <h2>{{ $settings['corporate_services_heading'] ?? 'Business travel enquiries' }}</h2>
                         </div>
                         <p class="mb-4">
-                            {{ $settings['corporate_services_description'] ?? 'Our corporate transport services are designed to meet the unique needs of businesses, from executive travel to employee shuttles and client transportation.' }}
+                            {{ $settings['corporate_services_description'] ?? 'Send your journey requirements to ask the team about available transport options.' }}
                         </p>
 
                         <div class="service-features">
                             <div class="feature-item mb-3">
                                 <i class="bi bi-check-circle-fill text-primary me-2"></i>
-                                <span>{{ $settings['corporate_services_feature_1'] ?? 'Executive airport transfers' }}</span>
+                                <span>{{ $settings['corporate_services_feature_1'] ?? 'Share pickup and destination details' }}</span>
                             </div>
                             <div class="feature-item mb-3">
                                 <i class="bi bi-check-circle-fill text-primary me-2"></i>
-                                <span>{{ $settings['corporate_services_feature_2'] ?? 'Corporate event transportation' }}</span>
+                                <span>{{ $settings['corporate_services_feature_2'] ?? 'Include travel dates and times' }}</span>
                             </div>
                             <div class="feature-item mb-3">
                                 <i class="bi bi-check-circle-fill text-primary me-2"></i>
-                                <span>{{ $settings['corporate_services_feature_3'] ?? 'Employee shuttle services' }}</span>
+                                <span>{{ $settings['corporate_services_feature_3'] ?? 'Add passenger requirements' }}</span>
                             </div>
                             <div class="feature-item mb-3">
                                 <i class="bi bi-check-circle-fill text-primary me-2"></i>
-                                <span>{{ $settings['corporate_services_feature_4'] ?? 'Client meeting transportation' }}</span>
+                                <span>{{ $settings['corporate_services_feature_4'] ?? 'Ask about suitable options' }}</span>
                             </div>
                             <div class="feature-item mb-3">
                                 <i class="bi bi-check-circle-fill text-primary me-2"></i>
-                                <span>{{ $settings['corporate_services_feature_5'] ?? 'Monthly billing and reporting' }}</span>
+                                <span>{{ $settings['corporate_services_feature_5'] ?? 'Confirm availability with the team' }}</span>
                             </div>
                             <div class="feature-item mb-3">
                                 <i class="bi bi-check-circle-fill text-primary me-2"></i>
-                                <span>{{ $settings['corporate_services_feature_6'] ?? '24/7 customer support' }}</span>
+                                <span>{{ $settings['corporate_services_feature_6'] ?? 'Customer support contact' }}</span>
                             </div>
                         </div>
                     </div>
@@ -389,8 +393,8 @@
                             <i class="{{ $settings['corporate_benefit_1_icon'] ?? 'bi bi-clock-history' }}"
                                 style="font-size: 2.5rem; color: var(--primary-color1);"></i>
                         </div>
-                        <h5>{{ $settings['corporate_benefit_1_title'] ?? 'Punctuality Guaranteed' }}</h5>
-                        <p>{{ $settings['corporate_benefit_1_description'] ?? 'On-time arrivals with real-time tracking and proactive communication.' }}
+                        <h5>{{ $settings['corporate_benefit_1_title'] ?? 'Share requirements' }}</h5>
+                        <p>{{ $settings['corporate_benefit_1_description'] ?? 'Provide journey details so the team can review your request.' }}
                         </p>
                     </div>
                 </div>
@@ -400,8 +404,8 @@
                             <i class="{{ $settings['corporate_benefit_2_icon'] ?? 'bi bi-shield-check' }}"
                                 style="font-size: 2.5rem; color: var(--primary-color1);"></i>
                         </div>
-                        <h5>{{ $settings['corporate_benefit_2_title'] ?? 'Secure & Safe' }}</h5>
-                        <p>{{ $settings['corporate_benefit_2_description'] ?? 'Fully licensed, insured vehicles with background-checked professional drivers.' }}
+                        <h5>{{ $settings['corporate_benefit_2_title'] ?? 'Check availability' }}</h5>
+                        <p>{{ $settings['corporate_benefit_2_description'] ?? 'Ask the team to confirm options for your requested journey.' }}
                         </p>
                     </div>
                 </div>
@@ -411,8 +415,8 @@
                             <i class="{{ $settings['corporate_benefit_3_icon'] ?? 'bi bi-graph-up-arrow' }}"
                                 style="font-size: 2.5rem; color: var(--primary-color1);"></i>
                         </div>
-                        <h5>{{ $settings['corporate_benefit_3_title'] ?? 'Cost Effective' }}</h5>
-                        <p>{{ $settings['corporate_benefit_3_description'] ?? 'Competitive rates with volume discounts and transparent pricing structure.' }}
+                        <h5>{{ $settings['corporate_benefit_3_title'] ?? 'Discuss arrangements' }}</h5>
+                        <p>{{ $settings['corporate_benefit_3_description'] ?? 'Contact the team to ask about booking and payment arrangements.' }}
                         </p>
                     </div>
                 </div>
@@ -422,8 +426,8 @@
                             <i class="{{ $settings['corporate_benefit_4_icon'] ?? 'bi bi-headset' }}"
                                 style="font-size: 2.5rem; color: var(--primary-color1);"></i>
                         </div>
-                        <h5>{{ $settings['corporate_benefit_4_title'] ?? '24/7 Support' }}</h5>
-                        <p>{{ $settings['corporate_benefit_4_description'] ?? 'Round-the-clock customer support and emergency assistance when needed.' }}
+                        <h5>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_benefit_4_title'] ?? '24/7 Support') : 'Customer support' }}</h5>
+                        <p>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_benefit_4_description'] ?? 'Round-the-clock customer support and emergency assistance when needed.') : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
                         </p>
                     </div>
                 </div>
@@ -447,13 +451,13 @@
                             <h2 class="accordion-header" id="headingOne">
                                 <button class="accordion-button" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapseOne">
-                                    {{ $settings['corporate_faq_1_question'] ?? 'How do I set up a corporate account?' }}
+                                    {{ $settings['corporate_faq_1_question'] ?? 'How do I send a business travel enquiry?' }}
                                 </button>
                             </h2>
                             <div id="collapseOne" class="accordion-collapse collapse show"
                                 data-bs-parent="#corporateFAQ">
                                 <div class="accordion-body">
-                                    {{ $settings['corporate_faq_1_answer'] ?? 'Setting up a corporate account is simple. Submit an enquiry through our form, and our corporate sales team will contact you as soon as possible to discuss your requirements and set up your account with preferred payment terms.' }}
+                                    {{ $settings['corporate_faq_1_answer'] ?? 'Use the enquiry form to share your request. The team can confirm available options and any account arrangements.' }}
                                 </div>
                             </div>
                         </div>
@@ -462,12 +466,12 @@
                             <h2 class="accordion-header" id="headingTwo">
                                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapseTwo">
-                                    {{ $settings['corporate_faq_2_question'] ?? 'What types of vehicles do you offer for corporate clients?' }}
+                                    {{ $settings['corporate_faq_2_question'] ?? 'How can I ask about vehicle options?' }}
                                 </button>
                             </h2>
                             <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#corporateFAQ">
                                 <div class="accordion-body">
-                                    {{ $settings['corporate_faq_2_answer'] ?? 'We offer a premium fleet including executive sedans, luxury SUVs, people carriers for groups, and minibuses for larger corporate events. All vehicles are less than 3 years old and maintained to the highest standards.' }}
+                                    {{ $settings['corporate_faq_2_answer'] ?? 'Share your journey details in an enquiry and ask the team to confirm which vehicles are available.' }}
                                 </div>
                             </div>
                         </div>
@@ -476,12 +480,12 @@
                             <h2 class="accordion-header" id="headingThree">
                                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapseThree">
-                                    {{ $settings['corporate_faq_3_question'] ?? 'Do you provide monthly billing?' }}
+                                    {{ $settings['corporate_faq_3_question'] ?? 'How can I ask about payment options?' }}
                                 </button>
                             </h2>
                             <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#corporateFAQ">
                                 <div class="accordion-body">
-                                    {{ $settings['corporate_faq_3_answer'] ?? 'Yes, we offer monthly billing with detailed journey reports for all corporate accounts. Invoices include trip details, passenger information, and cost center allocation for easy expense management.' }}
+                                    {{ $settings['corporate_faq_3_answer'] ?? 'Contact the team to confirm the payment arrangements available for your request.' }}
                                 </div>
                             </div>
                         </div>
@@ -490,12 +494,12 @@
                             <h2 class="accordion-header" id="headingFour">
                                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapseFour">
-                                    {{ $settings['corporate_faq_4_question'] ?? 'Can employees book directly?' }}
+                                    {{ $settings['corporate_faq_4_question'] ?? 'How can colleagues arrange a journey?' }}
                                 </button>
                             </h2>
                             <div id="collapseFour" class="accordion-collapse collapse" data-bs-parent="#corporateFAQ">
                                 <div class="accordion-body">
-                                    {{ $settings['corporate_faq_4_answer'] ?? 'Yes, we can provide your employees with access to our corporate booking portal where they can book rides directly using their employee ID. All bookings are automatically allocated to your corporate account.' }}
+                                    {{ $settings['corporate_faq_4_answer'] ?? 'Contact the team to confirm how colleagues can submit or manage a booking request.' }}
                                 </div>
                             </div>
                         </div>
@@ -509,7 +513,7 @@
                             </h2>
                             <div id="collapseFive" class="accordion-collapse collapse" data-bs-parent="#corporateFAQ">
                                 <div class="accordion-body">
-                                    {{ $settings['corporate_faq_5_answer'] ?? 'Our corporate transport service operates 24/7, 365 days a year. Whether you need early morning airport transfers or late-night client transportation, we are available whenever your business requires it.' }}
+                                    {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_faq_5_answer'] ?? 'Our corporate transport service operates 24/7, 365 days a year.') : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
                                 </div>
                             </div>
                         </div>

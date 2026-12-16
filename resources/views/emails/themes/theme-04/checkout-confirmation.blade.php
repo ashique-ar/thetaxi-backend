@@ -15,7 +15,7 @@
     @if ($isBookingFullyPaid || $isBookingPartialPayment)
         Thank you for your booking with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}! Your reservation has been confirmed and we're excited to serve you.
     @elseif($booking->status === 'quotation_requested')
-        Thank you for your quotation request. Our team will review your requirements and get back to you within 24 hours.
+        Thank you for your quotation request. Our team will review your requirements and contact you using the details provided.
     @else
         Thank you for your booking with {{ ($settings['company_name'] ?? $settings['brand_name'] ?? $settings['site_name'] ?? 'Company') }}! We have received your reservation request and will process it shortly.
     @endif
@@ -179,7 +179,7 @@
 
 <!-- Horizontal 3-Column Support Bar -->
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="{{ $t4Card }}">
-    <tr><td colspan="3" style="{{ $t4SectionHead }}">Need Assistance? (24/7 Support)</td></tr>
+            <tr><td colspan="3" style="{{ $t4SectionHead }}">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Need Assistance? (24/7 Support)' : 'Need Assistance?' }}</td></tr>
     <tr>
         @if($supportPhone)
             <td style="padding: 10px 12px; border-right: 1px solid #eef0f2; vertical-align: top;">

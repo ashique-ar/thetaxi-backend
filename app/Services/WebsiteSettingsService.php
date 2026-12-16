@@ -31,6 +31,8 @@ class WebsiteSettingsService
         'company_whatsapp',
         'company_address',
         'company_website',
+        'business_support_24_7',
+        'business_support_offline_text',
         'content_generation_url',
         'site_timezone',
         'default_currency',

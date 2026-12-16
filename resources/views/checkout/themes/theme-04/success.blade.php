@@ -247,7 +247,7 @@
                     <section class="t4-hub-card">
                         <div class="t4-hub-card__head">
                             <h2>Need Assistance?</h2>
-                            <span class="t4-hub-count">24/7</span>
+                            <span class="t4-hub-count">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7' : 'Help' }}</span>
                         </div>
                         <div class="t4-hub-card__body">
                             <div class="t4-support-tiles">

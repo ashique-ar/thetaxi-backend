@@ -19097,6 +19097,20 @@ header.style-3.two .main-menu>ul>li.active>a i {
   border-radius: 50px;
 }
 
+.home4-banner-section .banner-video-area video,
+.home4-banner-section .banner-video-area .banner-media-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.home4-banner-section .banner-video-area .banner-media-placeholder {
+  background: linear-gradient(135deg, #263746 0%, #526b78 55%, #82969a 100%);
+}
+
 @media (min-width: 1400px) and (max-width: 1599px) {
   .home4-banner-section .banner-video-area img {
     min-height: 630px;

@@ -156,9 +156,9 @@
                                 <i class="bi bi-telephone-forward" style="color: white; font-size: 24px;"></i>
                             </div>
                             <div>
-                                <h4 style="margin: 0; font-size: 18px; font-weight: 600; color: white;">24/7 Emergency
+                                <h4 style="margin: 0; font-size: 18px; font-weight: 600; color: white;">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 Emergency' : 'Emergency Contact' }}
                                 </h4>
-                                <p style="margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.9);">Always Available
+                                <p style="margin: 0; font-size: 13px; color: rgba(255, 255, 255, 0.9);">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Always Available' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
                                 </p>
                             </div>
                         </div>

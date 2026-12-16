@@ -553,7 +553,7 @@
                                         <ul>
                                             <li>Instant booking confirmation</li>
                                             <li>Vehicle and driver assignment</li>
-                                            <li>24/7 customer support access</li>
+                                            <li>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 customer support access' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}</li>
                                             <li>Secure payment processing</li>
                                         </ul>
                                     </div>
@@ -626,14 +626,12 @@
                                     </tr>
                                 @endif
                             </table>
-                            <p style="text-align: center; color: #717171; margin-top: 15px; font-size: 13px;">Our
-                                customer
-                                support team is available 24/7 to assist you.</p>
+                            <p style="text-align: center; color: #717171; margin-top: 15px; font-size: 13px;">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Our customer support team is available 24/7 to assist you.' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}</p>
                             @if($supportPhone)
                                 <div style="text-align: center; margin-top: 15px;">
                                     <a href="tel:{{ $supportPhoneTel }}" class="btn"
                                         style="background-color: #BF2629; color: #ffffff; border-radius: 20px; font-weight: 600; padding: 10px 24px; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;">
-                                        <i class="bi bi-telephone-fill"></i> Call 24/7 Support: {{ $supportPhone }}
+                                        <i class="bi bi-telephone-fill"></i> {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Call 24/7 Support' : 'Call customer support' }}: {{ $supportPhone }}
                                     </a>
                                 </div>
                             @endif

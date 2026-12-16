@@ -33,6 +33,8 @@ class BusinessSettingController extends Controller
             'company_whatsapp',
             'company_address',
             'company_website',
+            'business_support_24_7',
+            'business_support_offline_text',
             'content_generation_url',
             'site_timezone',
             'default_currency',
@@ -212,6 +214,11 @@ class BusinessSettingController extends Controller
         $categories['booking']['feature_driver_management_enabled'] ??= true;
         $categories['booking']['driver_form_public_enabled'] ??= false;
         $categories['booking']['booking_signed_agreement_required'] ??= true;
+        $categories['general']['business_support_24_7'] = filter_var(
+            $categories['general']['business_support_24_7'] ?? true,
+            FILTER_VALIDATE_BOOLEAN,
+        );
+        $categories['general']['business_support_offline_text'] ??= 'Contact the team for support.';
         $categories['booking']['booking_approvals_enabled'] ??= false;
         $categories['booking']['booking_approval_steps'] ??= 1;
         $tourServices = $this->websiteSettingsService->getTourServiceOptions();
@@ -293,11 +300,13 @@ class BusinessSettingController extends Controller
         if ($category === 'general') {
             $countryValidator = Validator::make($request->input('settings', []), [
                 'default_country_code' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
+                'business_support_24_7' => ['sometimes', 'boolean'],
+                'business_support_offline_text' => ['sometimes', 'nullable', 'string', 'max:500'],
             ]);
             if ($countryValidator->fails()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Default country must be a two-letter ISO code.',
+                    'message' => 'Business settings are invalid. Check the country code and support options.',
                     'errors' => $countryValidator->errors(),
                 ], 422);
             }

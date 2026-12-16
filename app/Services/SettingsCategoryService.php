@@ -124,6 +124,16 @@ class SettingsCategoryService
                     'placeholder' => 'https://www.example.com',
                     'description' => 'Company website URL'
                 ],
+                'business_support_24_7' => [
+                    'label' => '24/7 Customer Support',
+                    'type' => 'toggle',
+                    'description' => 'Show that support is available at all hours. Enabled by default.'
+                ],
+                'business_support_offline_text' => [
+                    'label' => 'Support Message When 24/7 Is Off',
+                    'type' => 'textarea',
+                    'description' => 'Shown instead of 24/7 wording when the setting above is disabled.'
+                ],
                 'site_timezone' => [
                     'label' => 'Site Timezone',
                     'type' => 'select',

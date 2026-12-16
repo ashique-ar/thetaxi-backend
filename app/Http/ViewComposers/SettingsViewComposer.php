@@ -43,6 +43,8 @@ class SettingsViewComposer
             || !array_key_exists('review_provider', $cached)
             || !array_key_exists('review_rating', $cached)
             || !array_key_exists('default_currency', $cached)
+            || !array_key_exists('business_support_24_7', $cached)
+            || !array_key_exists('business_support_offline_text', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
             Cache::forget($cacheKey);
@@ -58,6 +60,8 @@ class SettingsViewComposer
                     'site_name',
                     'company_name',
                     'company_phone',
+                    'business_support_24_7',
+                    'business_support_offline_text',
                     'company_email',
                     'company_address',
                     'default_currency',
@@ -428,6 +432,7 @@ class SettingsViewComposer
                     'contact_breadcrumb_image',
                     'contact_hero_heading',
                     'contact_hero_subheading',
+                    'emergency_contact',
                     'contact_address_1_title',
                     'contact_address_1_phone',
                     'contact_address_1_address',
@@ -621,10 +626,14 @@ class SettingsViewComposer
                     'primary_color' => '#BF2629',
                     'secondary_color' => '#717171',
                     'tertiary_color' => '#FFFFFF',
-                    'email_header_subtitle' => 'Premium Taxi Service'
+                    'email_header_subtitle' => 'Premium Taxi Service',
+                    'business_support_24_7' => true,
+                    'business_support_offline_text' => 'Contact the team for support.'
                 ];
 
                 $settings = $this->settingsService->withCanonicalBranding(array_merge($defaults, $essentialSettings));
+                $settings['business_support_24_7'] = filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN);
+                $settings['business_support_offline_text'] = trim((string) ($settings['business_support_offline_text'] ?? '')) ?: 'Contact the team for support.';
 
                 return $this->settingsService->withSeoDefaults($settings);
             } catch (\Exception $e) {
@@ -639,7 +648,9 @@ class SettingsViewComposer
                     'primary_color' => '#BF2629',
                     'secondary_color' => '#717171',
                     'tertiary_color' => '#FFFFFF',
-                    'email_header_subtitle' => 'Premium Taxi Service'
+                    'email_header_subtitle' => 'Premium Taxi Service',
+                    'business_support_24_7' => true,
+                    'business_support_offline_text' => 'Contact the team for support.'
                 ]);
             }
         });
