@@ -42,3 +42,12 @@ it('gates public round-the-clock support claims behind the business setting', fu
 
     expect($checkedClaims)->toBeGreaterThan(0);
 });
+
+it('provides neutral wording when business availability is not round the clock', function () {
+    $composerSource = file_get_contents(app_path('Http/ViewComposers/SettingsViewComposer.php'));
+    $settingsSource = file_get_contents(app_path('Services/SettingsCategoryService.php'));
+
+    expect($composerSource)->toContain('Contact the team to confirm availability.')
+        ->and($settingsSource)->toContain('Message When 24/7 Is Off')
+        ->and($settingsSource)->toContain('Shown in place of availability wording');
+});

@@ -427,7 +427,7 @@
                                 style="font-size: 2.5rem; color: var(--primary-color1);"></i>
                         </div>
                         <h5>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_benefit_4_title'] ?? '24/7 Support') : 'Customer support' }}</h5>
-                        <p>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_benefit_4_description'] ?? 'Round-the-clock customer support and emergency assistance when needed.') : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
+                        <p>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_benefit_4_description'] ?? 'Round-the-clock customer support and emergency assistance when needed.') : ($settings['business_support_offline_text'] ?? 'Contact the team to confirm availability.') }}
                         </p>
                     </div>
                 </div>
@@ -513,7 +513,7 @@
                             </h2>
                             <div id="collapseFive" class="accordion-collapse collapse" data-bs-parent="#corporateFAQ">
                                 <div class="accordion-body">
-                                    {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_faq_5_answer'] ?? 'Our corporate transport service operates 24/7, 365 days a year.') : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
+                                    {{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['corporate_faq_5_answer'] ?? 'Our corporate transport service operates 24/7, 365 days a year.') : ($settings['business_support_offline_text'] ?? 'Contact the team to confirm service hours.') }}
                                 </div>
                             </div>
                         </div>

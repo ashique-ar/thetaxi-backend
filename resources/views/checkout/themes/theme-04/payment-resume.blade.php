@@ -314,7 +314,7 @@
                                     <ul class="t4-check-list mb-0">
                                         <li>Instant booking confirmation</li>
                                         <li>Vehicle and driver assignment</li>
-                                        <li>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 customer support access' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}</li>
+                                        <li>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 customer support access' : ($settings['business_support_offline_text'] ?? 'Contact the team to confirm availability.') }}</li>
                                     </ul>
                                 @endif
                             </div>

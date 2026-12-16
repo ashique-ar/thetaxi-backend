@@ -630,12 +630,12 @@ class SettingsViewComposer
                     'tertiary_color' => '#FFFFFF',
                     'email_header_subtitle' => 'Premium Taxi Service',
                     'business_support_24_7' => true,
-                    'business_support_offline_text' => 'Contact the team for support.'
+                    'business_support_offline_text' => 'Contact the team to confirm availability.'
                 ];
 
                 $settings = $this->settingsService->withCanonicalBranding(array_merge($defaults, $essentialSettings));
                 $settings['business_support_24_7'] = filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN);
-                $settings['business_support_offline_text'] = trim((string) ($settings['business_support_offline_text'] ?? '')) ?: 'Contact the team for support.';
+                $settings['business_support_offline_text'] = trim((string) ($settings['business_support_offline_text'] ?? '')) ?: 'Contact the team to confirm availability.';
 
                 return $this->settingsService->withSeoDefaults($settings);
             } catch (\Exception $e) {
@@ -652,7 +652,7 @@ class SettingsViewComposer
                     'tertiary_color' => '#FFFFFF',
                     'email_header_subtitle' => 'Premium Taxi Service',
                     'business_support_24_7' => true,
-                    'business_support_offline_text' => 'Contact the team for support.'
+                    'business_support_offline_text' => 'Contact the team to confirm availability.'
                 ]);
             }
         });

@@ -14,6 +14,9 @@
         window.__siteLoaderRevealTimer = window.setTimeout(function () {
             if (document.readyState !== 'complete') document.documentElement.classList.add('site-loader-enabled');
         }, 140);
+        window.__siteLoaderFailsafeTimer = window.setTimeout(function () {
+            document.documentElement.classList.remove('site-loader-enabled');
+        }, 2200);
     </script>
     <link rel="stylesheet" href="{{ assetVersion('assets/css/site-loader.css') }}">
     <script defer src="{{ assetVersion('assets/js/site-loader.js') }}"></script>

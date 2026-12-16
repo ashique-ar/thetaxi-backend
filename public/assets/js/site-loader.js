@@ -6,12 +6,14 @@
 
     var finished = false;
     var revealTimer = window.__siteLoaderRevealTimer;
-    var maximumVisibleMs = 7000;
+    var failsafeTimer = window.__siteLoaderFailsafeTimer;
+    var maximumVisibleMs = 2500;
 
     function hideLoader() {
         if (finished) return;
         finished = true;
         if (revealTimer) window.clearTimeout(revealTimer);
+        if (failsafeTimer) window.clearTimeout(failsafeTimer);
 
         if (!document.documentElement.classList.contains('site-loader-enabled')) {
             loader.remove();
@@ -23,10 +25,10 @@
         window.setTimeout(function () { loader.remove(); }, 300);
     }
 
-    if (document.readyState === 'complete') {
+    if (document.readyState !== 'loading') {
         hideLoader();
     } else {
-        window.addEventListener('load', hideLoader, { once: true });
+        document.addEventListener('DOMContentLoaded', hideLoader, { once: true });
     }
 
     window.setTimeout(hideLoader, maximumVisibleMs);

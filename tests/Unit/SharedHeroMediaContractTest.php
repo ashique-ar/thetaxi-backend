@@ -144,6 +144,7 @@ it('uses one idempotent reduced-motion-aware slider behavior', function () {
         ->toContain('syncHeroVideo')
         ->toContain('ensureHeroSlideMedia')
         ->toContain('preloadNextHeroImageWhenReady')
+        ->toContain('media.setAttribute("loading", "eager")')
         ->toContain('video.play()')->toContain('video.pause()');
 });
 

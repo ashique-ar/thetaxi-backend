@@ -553,7 +553,7 @@
                                         <ul>
                                             <li>Instant booking confirmation</li>
                                             <li>Vehicle and driver assignment</li>
-                                            <li>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 customer support access' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}</li>
+                                            <li>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? '24/7 customer support access' : ($settings['business_support_offline_text'] ?? 'Contact the team to confirm availability.') }}</li>
                                             <li>Secure payment processing</li>
                                         </ul>
                                     </div>
@@ -626,7 +626,7 @@
                                     </tr>
                                 @endif
                             </table>
-                            <p style="text-align: center; color: #717171; margin-top: 15px; font-size: 13px;">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Our customer support team is available 24/7 to assist you.' : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}</p>
+                            <p style="text-align: center; color: #717171; margin-top: 15px; font-size: 13px;">{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? 'Our customer support team is available 24/7 to assist you.' : ($settings['business_support_offline_text'] ?? 'Contact the team to confirm availability.') }}</p>
                             @if($supportPhone)
                                 <div style="text-align: center; margin-top: 15px;">
                                     <a href="tel:{{ $supportPhoneTel }}" class="btn"

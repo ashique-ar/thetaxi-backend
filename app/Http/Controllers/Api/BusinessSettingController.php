@@ -222,7 +222,7 @@ class BusinessSettingController extends Controller
             $categories['general']['business_support_24_7'] ?? true,
             FILTER_VALIDATE_BOOLEAN,
         );
-        $categories['general']['business_support_offline_text'] ??= 'Contact the team for support.';
+        $categories['general']['business_support_offline_text'] ??= 'Contact the team to confirm availability.';
         $categories['booking']['booking_approvals_enabled'] ??= false;
         $categories['booking']['booking_approval_steps'] ??= 1;
         $tourServices = $this->websiteSettingsService->getTourServiceOptions();

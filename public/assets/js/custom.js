@@ -582,6 +582,7 @@
           source.removeAttribute("data-hero-sizes");
         });
       }
+      media.setAttribute("loading", "eager");
       if (media.dataset.heroSizes) media.setAttribute("sizes", media.dataset.heroSizes);
       if (media.dataset.heroSrcset) media.setAttribute("srcset", media.dataset.heroSrcset);
       if (media.dataset.heroSrc) media.setAttribute("src", media.dataset.heroSrc);

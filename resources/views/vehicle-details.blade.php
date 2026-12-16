@@ -26,6 +26,7 @@
         $schemaImage = $vehicleGroup->thumbnail
             ? s3_asset($vehicleGroup->thumbnail['path'] ?? $vehicleGroup->thumbnail)
             : null;
+        $schemaBrandName = trim((string) ($vehicleGroup->make->name ?? ''));
         $vehicleSchema = [
             '@context' => 'https://schema.org',
             '@type' => $schemaPriceIsValid ? 'Product' : 'Service',
@@ -37,10 +38,12 @@
             $vehicleSchema['image'] = [$schemaImage];
         }
         if ($schemaPriceIsValid) {
-            $vehicleSchema['brand'] = [
-                '@type' => 'Brand',
-                'name' => $vehicleGroup->make->name ?? config('app.name'),
-            ];
+            if ($schemaBrandName !== '') {
+                $vehicleSchema['brand'] = [
+                    '@type' => 'Brand',
+                    'name' => $schemaBrandName,
+                ];
+            }
             $vehicleSchema['offers'] = [
                 '@type' => 'Offer',
                 'priceCurrency' => $schemaCurrency,

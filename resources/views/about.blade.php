@@ -154,7 +154,7 @@
                         </div>
                         <div class="content">
                             <h4>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['service_3_title'] ?? '24/7 Support') : 'Customer Support' }}</h4>
-                            <p>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['service_3_description'] ?? 'We provide round the clock assistance for all bookings.') : ($settings['business_support_offline_text'] ?? 'Contact the team for support.') }}
+                            <p>{{ filter_var($settings['business_support_24_7'] ?? true, FILTER_VALIDATE_BOOLEAN) ? ($settings['service_3_description'] ?? 'We provide round the clock assistance for all bookings.') : ($settings['business_support_offline_text'] ?? 'Contact the team to confirm availability.') }}
                             </p>
                         </div>
                     </li>

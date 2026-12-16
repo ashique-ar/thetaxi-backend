@@ -125,14 +125,14 @@ class SettingsCategoryService
                     'description' => 'Company website URL'
                 ],
                 'business_support_24_7' => [
-                    'label' => '24/7 Customer Support',
+                    'label' => 'Business provides 24/7 service',
                     'type' => 'toggle',
-                    'description' => 'Show that support is available at all hours. Enabled by default.'
+                    'description' => 'When enabled, public pages may show 24/7 availability wording. Enabled by default.'
                 ],
                 'business_support_offline_text' => [
-                    'label' => 'Support Message When 24/7 Is Off',
+                    'label' => 'Message When 24/7 Is Off',
                     'type' => 'textarea',
-                    'description' => 'Shown instead of 24/7 wording when the setting above is disabled.'
+                    'description' => 'Shown in place of availability wording when the setting above is disabled.'
                 ],
                 'site_timezone' => [
                     'label' => 'Site Timezone',
