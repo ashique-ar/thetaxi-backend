@@ -99,3 +99,23 @@ it('loads and saves tour settings and service options through website settings',
         ['id' => $tourServiceId, 'name' => 'Multi-Day Tours'],
     ]);
 });
+
+it('caches missing website settings without repeated database reads', function () {
+    (require database_path('migrations/2025_07_07_110140_create_website_settings_table.php'))->up();
+    (require database_path('migrations/2025_07_07_110341_create_business_settings_table.php'))->up();
+
+    $service = $this->app->make(\App\Services\WebsiteSettingsService::class);
+    $key = 'missing_setting_cache_probe';
+
+    expect($service->getMultiple([$key]))->toBe([$key => null])
+        ->and($service->get($key, 'fallback'))->toBe('fallback');
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    expect($service->getMultiple([$key]))->toBe([$key => null]);
+    $websiteSettingQueries = collect(DB::getQueryLog())
+        ->filter(fn (array $entry) => str_contains($entry['query'] ?? '', 'website_settings'));
+
+    expect($websiteSettingQueries)->toHaveCount(0);
+});

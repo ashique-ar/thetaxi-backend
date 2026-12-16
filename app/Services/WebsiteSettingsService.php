@@ -17,6 +17,7 @@ use Carbon\Carbon;
 class WebsiteSettingsService
 {
     private const CACHE_PREFIX = 'website_settings_';
+    private const CACHE_NULL_SENTINEL = '__website_settings_null__';
     private const CACHE_DURATION = 3600; // 1 hour
     private const REQUEST_CACHE_ATTRIBUTE = 'website_settings_service_values';
     private const DEFAULT_BRAND_NAME = 'Company';
@@ -160,7 +161,10 @@ class WebsiteSettingsService
     public function get(string $type, $default = null)
     {
         if ($this->hasRequestValue($type)) {
-            return $this->requestValue($type);
+            $cached = $this->requestValue($type);
+            if ($cached !== null || $default === null) {
+                return $cached;
+            }
         }
 
         if ($type === 'feature_hr_attendance_ingestion_enabled') {
@@ -183,8 +187,14 @@ class WebsiteSettingsService
         $cacheKey = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
 
         $value = Cache::remember($cacheKey, self::CACHE_DURATION, function () use ($type, $default) {
-            return WebsiteSetting::getValue($type, $default);
+            $fetched = WebsiteSetting::getValue($type, $default);
+
+            return $fetched === null ? self::CACHE_NULL_SENTINEL : $fetched;
         });
+
+        if ($value === self::CACHE_NULL_SENTINEL) {
+            $value = $default;
+        }
 
         return $this->rememberRequestValue($type, $value);
     }
@@ -213,10 +223,24 @@ class WebsiteSettingsService
     public function getMultiple(array $types): array
     {
         $result = [];
+        $remainingTypes = [];
+
+        foreach ($types as $type) {
+            if ($this->hasRequestValue($type)) {
+                $result[$type] = $this->requestValue($type);
+            } else {
+                $remainingTypes[] = $type;
+            }
+        }
+
+        if ($remainingTypes === []) {
+            return $result;
+        }
+
         $uncachedTypes = [];
         $cacheKeysByType = [];
 
-        foreach ($types as $type) {
+        foreach ($remainingTypes as $type) {
             $cacheKeysByType[$type] = InstallationCacheKey::make(self::CACHE_PREFIX . 'global_' . $type);
         }
 
@@ -229,7 +253,9 @@ class WebsiteSettingsService
             }
             $cachedValue = $cachedValues[$cacheKey] ?? null;
 
-            if ($cachedValue !== null) {
+            if ($cachedValue === self::CACHE_NULL_SENTINEL) {
+                $result[$type] = null;
+            } elseif ($cachedValue !== null) {
                 $result[$type] = $cachedValue;
             } else {
                 $uncachedTypes[] = $type;
@@ -243,7 +269,7 @@ class WebsiteSettingsService
 
             foreach ($uncachedValues as $type => $value) {
                 $cacheKey = $cacheKeysByType[$type];
-                $valuesToCache[$cacheKey] = $value;
+                $valuesToCache[$cacheKey] = $value === null ? self::CACHE_NULL_SENTINEL : $value;
                 $result[$type] = $value;
             }
 
@@ -266,7 +292,7 @@ class WebsiteSettingsService
             }
         }
 
-        $businessTypes = array_values(array_intersect($types, self::BUSINESS_OWNED_KEYS));
+        $businessTypes = array_values(array_intersect($remainingTypes, self::BUSINESS_OWNED_KEYS));
         $businessValues = $businessTypes === []
             ? []
             : BusinessSetting::query()
@@ -284,9 +310,7 @@ class WebsiteSettingsService
         }
 
         foreach ($result as $type => $value) {
-            if ($value !== null) {
-                $this->rememberRequestValue($type, $value);
-            }
+            $this->rememberRequestValue($type, $value);
         }
 
         return $result;

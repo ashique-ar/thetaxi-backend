@@ -183,10 +183,14 @@ class BusinessSettingController extends Controller
 
     public function getAllCategorized(): JsonResponse
     {
+        $allCategoryKeys = collect(self::CATEGORY_KEYS)->flatten()->unique()->values()->all();
         $businessValues = BusinessSetting::query()
-            ->whereIn('type', collect(self::CATEGORY_KEYS)->flatten()->all())
+            ->whereIn('type', $allCategoryKeys)
             ->pluck('value', 'type')
             ->all();
+
+        // Warm the per-request settings cache in one batch before resolving each category.
+        $this->websiteSettingsService->getMultiple($allCategoryKeys);
 
         $categories = [];
         foreach (self::CATEGORY_KEYS as $category => $keys) {
