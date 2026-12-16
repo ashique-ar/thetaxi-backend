@@ -266,10 +266,13 @@ class WebsiteSettingsService
             }
         }
 
-        $businessValues = BusinessSetting::query()
-            ->whereIn('type', array_values(array_intersect($types, self::BUSINESS_OWNED_KEYS)))
-            ->pluck('value', 'type')
-            ->all();
+        $businessTypes = array_values(array_intersect($types, self::BUSINESS_OWNED_KEYS));
+        $businessValues = $businessTypes === []
+            ? []
+            : BusinessSetting::query()
+                ->whereIn('type', $businessTypes)
+                ->pluck('value', 'type')
+                ->all();
 
         foreach ($businessValues as $type => $value) {
             if ($type === 'feature_hr_attendance_ingestion_enabled') {

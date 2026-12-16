@@ -1,10 +1,9 @@
 <?php
 
 use App\Services\WebsiteSettingsService;
-use Mockery;
 
 it('loads only the requested website settings categories', function () {
-    $settings = Mockery::mock(WebsiteSettingsService::class)->makePartial();
+    $settings = \Mockery::mock(WebsiteSettingsService::class)->makePartial();
     $settings->shouldReceive('getGeneralSettings')->once()->andReturn(['site_name' => 'Example']);
 
     foreach ([
