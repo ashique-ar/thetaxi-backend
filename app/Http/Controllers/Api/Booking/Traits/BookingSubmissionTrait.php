@@ -854,7 +854,7 @@ trait BookingSubmissionTrait
             'per_page' => 'nullable|integer|min:1|max:100',
             'search' => 'nullable|string|max:255',
             'status' => 'nullable',
-            'status.*' => 'string|in:draft,quotation_requested,pending_approval,approved,confirmed,allocated,in_progress,completed,cancelled',
+            'status.*' => 'string|in:draft,inquiry,inquiry_qualified,quotation_requested,pending_approval,approved,confirmed,allocated,in_progress,completed,cancelled',
             'quotation_view' => 'nullable|boolean',
             'item_status' => 'nullable',
             'item_status.*' => 'string|in:pending,confirmed,cancelled,completed',

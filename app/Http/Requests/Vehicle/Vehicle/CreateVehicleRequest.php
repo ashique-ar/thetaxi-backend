@@ -4,6 +4,7 @@
 namespace App\Http\Requests\Vehicle\Vehicle;
 
 use App\Http\Requests\Vehicle\Vehicle\Concerns\HasCurrentVehicleLeaseRules;
+use App\Http\Requests\Vehicle\Vehicle\Concerns\ValidatesAcquisitionBasisPrecision;
 use App\Rules\UniqueVehiclePlate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,7 @@ use Illuminate\Validation\Rule;
 class CreateVehicleRequest extends FormRequest
 {
     use HasCurrentVehicleLeaseRules;
+    use ValidatesAcquisitionBasisPrecision;
 
     public function rules()
     {
@@ -45,6 +47,9 @@ class CreateVehicleRequest extends FormRequest
             'agreement_start_date' => ['nullable', 'date'],
             'agreement_end_date' => ['nullable', 'date', 'after_or_equal:agreement_start_date'],
             'agreement_status' => ['nullable', 'string', 'in:pending,active,ended,cancelled'],
+            'acquisition_date' => ['nullable', 'date'],
+            'acquisition_cost' => ['nullable', 'numeric', 'min:0'],
+            'acquisition_currency' => ['nullable', 'string', 'regex:/^[A-Za-z]{3}$/', Rule::exists('currencies', 'code')->whereNull('deleted_at')],
             'initial_mileage' => ['nullable', 'integer', 'min:0'],
             'current_mileage' => ['prohibited'],
             'handover_mileage' => ['prohibited'],

@@ -36,7 +36,7 @@ class AvailabilityController extends Controller
         } elseif ($request->vehicle_ids) {
             $vehicleIds = $request->vehicle_ids;
         } else {
-            $vehicleIds = Vehicle::where('status', 'available')->pluck('id')->toArray();
+            $vehicleIds = Vehicle::query()->where('is_active', true)->where('status', 'active')->pluck('id')->toArray();
         }
 
         $availability = [];
@@ -52,7 +52,7 @@ class AvailabilityController extends Controller
             $availability[] = [
                 'vehicle_id' => $vehicleId,
                 'vehicle' => $vehicle,
-                'available' => count($conflicts) === 0 && count($blocks) === 0,
+                'available' => $vehicle->is_active && $vehicle->status === 'active' && count($conflicts) === 0 && count($blocks) === 0,
                 'conflicts' => $conflicts,
                 'blocks' => $blocks,
                 'next_available_slot' => $this->getNextAvailableSlot($vehicleId, $endDate)
@@ -134,7 +134,7 @@ class AvailabilityController extends Controller
         $startDate = Carbon::parse($request->start_date);
         $endDate = Carbon::parse($request->end_date);
 
-        $query = Vehicle::query();
+        $query = Vehicle::query()->where('is_active', true)->where('status', 'active');
 
         // Apply filters
         if ($request->vehicle_type) {
@@ -291,7 +291,7 @@ class AvailabilityController extends Controller
             ];
 
             if ($request->resource_type === 'vehicles') {
-                $resourceQuery = Vehicle::query();
+                $resourceQuery = Vehicle::query()->where('is_active', true)->where('status', 'active');
                 if ($request->resource_ids) {
                     $resourceQuery->whereIn('id', $request->resource_ids);
                 }
@@ -307,7 +307,7 @@ class AvailabilityController extends Controller
                     $dayData['resources'][] = [
                         'id' => $resource->id,
                         'name' => $resource->make . ' ' . $resource->model,
-                        'available' => count($conflicts) === 0 && count($blocks) === 0,
+                        'available' => $resource->is_active && $resource->status === 'active' && count($conflicts) === 0 && count($blocks) === 0,
                         'utilization' => $this->calculateDayUtilization($conflicts, $blocks)
                     ];
                 }
@@ -398,6 +398,10 @@ class AvailabilityController extends Controller
 
     private function getNextAvailableSlot(string $vehicleId, Carbon $afterDate): ?Carbon
     {
+        $vehicle = Vehicle::query()->whereKey($vehicleId)->first();
+        if (!$vehicle || !$vehicle->is_active || $vehicle->status !== 'active') {
+            return null;
+        }
         $searchStart = $afterDate->copy()->startOfDay()->addDay();
         $searchEnd = $searchStart->copy()->addDays(365)->endOfDay();
         $conflicts = $this->getVehicleConflicts($vehicleId, $searchStart, $searchEnd);

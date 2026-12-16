@@ -12,6 +12,7 @@ use App\Models\MedicalRecord;
 use App\Models\Staff;
 use App\Models\UserMedia;
 use App\Models\Vehicle\Vehicle;
+use App\Models\Vehicle\VehicleDisposition;
 use App\Models\Vehicle\VehicleLease;
 use App\Models\Vehicle\VehicleOwner;
 use Illuminate\Database\Eloquent\Model;
@@ -44,8 +45,9 @@ class DocumentController extends Controller
 
     public function __construct(private readonly StaffAccessService $staffAccess)
     {
-        $this->middleware('permission:documents.view|system.view|agreements.view|customers.view|drivers.view|drivers.onboarding.view|staff-sensitive-documents.view|hr.medical-records.view|vehicles.view|vehicle-owners.view|vehicle-leases.view')->only(['index', 'show', 'download', 'stats']);
-        $this->middleware('permission:documents.create|uploads.manage|customers.edit|drivers.edit|staff-sensitive-documents.create|vehicles.edit|vehicle-owners.edit|vehicle-leases.edit')->only(['store']);
+        $this->middleware('permission:documents.view|system.view|agreements.view|customers.view|drivers.view|drivers.onboarding.view|staff-sensitive-documents.view|hr.medical-records.view|vehicles.view|vehicle-owners.view|vehicle-leases.view')->only(['index', 'stats']);
+        $this->middleware('permission:documents.view|system.view|agreements.view|customers.view|drivers.view|drivers.onboarding.view|staff-sensitive-documents.view|hr.medical-records.view|vehicles.view|vehicle-owners.view|vehicle-leases.view|financial-settlements.view')->only(['show', 'download']);
+        $this->middleware('permission:documents.create|uploads.manage|customers.edit|drivers.edit|staff-sensitive-documents.create|vehicles.edit|vehicle-owners.edit|vehicle-leases.edit|financial-settlements.manage')->only(['store']);
         $this->middleware('permission:documents.create|uploads.manage|customers.edit|drivers.edit|staff-sensitive-documents.create|vehicles.edit|vehicle-owners.edit|vehicle-leases.edit')->only(['ownerOptions']);
         $this->middleware('permission:documents.edit|uploads.manage|customers.edit|drivers.edit|staff-sensitive-documents.verify|vehicles.edit|vehicle-owners.edit|vehicle-leases.manage')->only(['verify', 'reject', 'setLegalHold']);
         $this->middleware('permission:documents.delete|uploads.manage|staff-sensitive-documents.delete')->only(['destroy']);
@@ -246,7 +248,15 @@ class DocumentController extends Controller
             'file' => ['required', 'file', 'max:20480'],
         ]);
 
-        $this->assertOwnerAccess($request, $data['owner_type'], 'create', $data['owner_id']);
+        $ownerType = $this->normaliseOwnerType($data['owner_type']);
+        $financePaymentEvidence = $ownerType === 'vehicle'
+            && $data['document_type'] === 'payment_evidence'
+            && $this->userCan($request, 'financial-settlements.manage');
+        if ($financePaymentEvidence) {
+            Vehicle::query()->findOrFail($data['owner_id']);
+        } else {
+            $this->assertOwnerAccess($request, $data['owner_type'], 'create', $data['owner_id']);
+        }
 
         if ($data['document_type'] === 'driver_photo') {
             $request->validate([
@@ -452,6 +462,13 @@ class DocumentController extends Controller
     public function destroy(Request $request, Document $document): JsonResponse
     {
         $this->assertDocumentAccess($request, $document, 'delete');
+        $dispositionTablesExist = DB::getSchemaBuilder()->hasTable('vehicle_disposition_documents')
+            && DB::getSchemaBuilder()->hasTable('vehicle_disposition_settlement_documents');
+        $isDispositionEvidence = $dispositionTablesExist && (
+            DB::table('vehicle_disposition_documents')->where('document_id', $document->id)->exists()
+            || DB::table('vehicle_disposition_settlement_documents')->where('document_id', $document->id)->exists()
+        );
+        abort_if($isDispositionEvidence, Response::HTTP_CONFLICT, 'Documents linked to a completed vehicle return or sale must remain in its audit history.');
         abort_if($document->legal_hold, Response::HTTP_CONFLICT, 'This document is under legal hold and cannot be deleted.');
         $this->audit($request, $document, 'document_archived');
         $document->delete();
@@ -581,6 +598,17 @@ class DocumentController extends Controller
         if (in_array($document->documentable_type, ['medical_record', MedicalRecord::class], true)) {
             abort_unless($action === 'view' && $request->user()?->can('hr.medical-records.view'), Response::HTTP_FORBIDDEN);
 
+            return;
+        }
+
+        if ($action === 'view'
+            && $document->documentable_type === (new Vehicle)->getMorphClass()
+            && $document->document_type === 'payment_evidence'
+            && $request->user()?->can('financial-settlements.view')
+            && VehicleDisposition::query()
+                ->where('vehicle_id', $document->documentable_id)
+                ->whereHas('documents', fn (Builder $query) => $query->where('documents.id', $document->id))
+                ->exists()) {
             return;
         }
 

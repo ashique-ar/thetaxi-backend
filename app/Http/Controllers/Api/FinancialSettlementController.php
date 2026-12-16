@@ -139,6 +139,32 @@ class FinancialSettlementController extends Controller
             ->groupByRaw($cashCurrency)->orderByRaw("{$cashCurrency} asc")->get()
             ->map(fn ($row) => ['currency' => (string) $row->currency, 'amount' => (float) $row->amount])->values();
         $driverPositions = DriverHireSettlement::query()->whereNotIn('status', ['paid', 'recovered'])->select('driver_id')->selectRaw('SUM(final_balance) as net_balance')->groupBy('driver_id')->with('driver.user')->get()->map(fn($row) => ['driver_id' => $row->driver_id, 'driver_name' => trim(($row->driver?->user?->first_name ?? '') . ' ' . ($row->driver?->user?->last_name ?? '')), 'net_balance' => (float) $row->net_balance, 'position' => (float) $row->net_balance > 0 ? 'company_owes_driver' : ((float) $row->net_balance < 0 ? 'driver_owes_company' : 'settled')]);
+        $vehicleDispositionBalances = collect();
+        if ($request->user()?->can('financial-settlements.view')) {
+            $dispositionPayments = DB::table('vehicle_disposition_settlements')
+                ->where('status', 'recorded')
+                ->whereNull('deleted_at')
+                ->select('vehicle_disposition_id')
+                ->selectRaw('SUM(amount) as amount_settled')
+                ->groupBy('vehicle_disposition_id');
+            $vehicleDispositionBalances = DB::table('vehicle_dispositions as dispositions')
+                ->leftJoinSub($dispositionPayments, 'recorded_payments', 'recorded_payments.vehicle_disposition_id', '=', 'dispositions.id')
+                ->whereNull('dispositions.deleted_at')
+                ->whereNotNull('dispositions.settlement_direction')
+                ->where('dispositions.settlement_amount', '>', 0)
+                ->selectRaw('UPPER(dispositions.currency) as currency, dispositions.settlement_direction as direction')
+                ->selectRaw('SUM(dispositions.settlement_amount) as amount_due, SUM(COALESCE(recorded_payments.amount_settled, 0)) as amount_settled')
+                ->groupBy('currency', 'direction')
+                ->orderBy('currency')->orderBy('direction')
+                ->get()
+                ->map(fn ($row) => [
+                    'currency' => (string) $row->currency,
+                    'direction' => (string) $row->direction,
+                    'amount_due' => (float) $row->amount_due,
+                    'amount_settled' => (float) $row->amount_settled,
+                    'outstanding' => max(0, (float) $row->amount_due - (float) $row->amount_settled),
+                ])->values();
+        }
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -170,6 +196,7 @@ class FinancialSettlementController extends Controller
                 'driver_net_positions' => $driverPositions,
                 'recent_corporate_remittances' => CorporateRemittance::query()->with(['allocations.reversal', 'allocations.settlement.items.booking:id,currency'])->latest('received_at')->limit(20)->get(),
                 'vehicle_lease_accounting' => $leaseAccounting,
+                'vehicle_disposition_balances_by_currency' => $vehicleDispositionBalances,
             ]
         ]);
     }

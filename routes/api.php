@@ -183,6 +183,7 @@ use App\Http\Controllers\Api\Vehicle\VehicleInsuranceController;
 use App\Http\Controllers\Api\Vehicle\VehicleInsuranceProviderController;
 use App\Http\Controllers\Api\Vehicle\VehicleInsuranceTypeController;
 use App\Http\Controllers\Api\Vehicle\VehicleLeaseController;
+use App\Http\Controllers\Api\Vehicle\VehicleDispositionController;
 use App\Http\Controllers\Api\Vehicle\VehicleMaintenanceRecordController;
 use App\Http\Controllers\Api\Vehicle\VehicleMaintenanceScheduleController;
 use App\Http\Controllers\Api\Vehicle\VehicleMakeController;
@@ -1870,6 +1871,21 @@ Route::middleware(['auth:api'])->group(function () {
         ->middleware('permission:vehicle-leases.view');
     Route::post('/vehicles/{vehicle}/leases', [VehicleLeaseController::class, 'store'])
         ->middleware('permission:vehicle-leases.create');
+
+    Route::get('/vehicles/{vehicle}/dispositions', [VehicleDispositionController::class, 'index'])
+        ->middleware('permission:vehicles.view');
+    Route::get('/vehicle-dispositions', [VehicleDispositionController::class, 'all'])
+        ->middleware('permission:vehicles.view|financial-settlements.view');
+    Route::post('/vehicles/{vehicle}/dispositions', [VehicleDispositionController::class, 'store'])
+        ->middleware('permission:vehicles.edit');
+    Route::get('/vehicle-dispositions/{vehicleDisposition}/payment-evidence', [VehicleDispositionController::class, 'paymentEvidence'])
+        ->middleware('permission:vehicles.view|financial-settlements.view');
+    Route::post('/vehicle-dispositions/{vehicleDisposition}/payment-evidence', [VehicleDispositionController::class, 'attachPaymentEvidence'])
+        ->middleware('permission:vehicles.edit|financial-settlements.manage');
+    Route::post('/vehicle-dispositions/{vehicleDisposition}/settlements', [VehicleDispositionController::class, 'recordSettlement'])
+        ->middleware('permission:vehicles.edit|financial-settlements.manage');
+    Route::post('/vehicle-dispositions/{vehicleDisposition}/settlements/{settlement}/reverse', [VehicleDispositionController::class, 'reverseSettlement'])
+        ->middleware('permission:vehicles.edit|financial-settlements.manage');
 
     Route::get('fleet-tracking/units', [FleetTrackingController::class, 'units'])
         ->middleware('permission:vehicles.view|vehicles.create|vehicles.edit');

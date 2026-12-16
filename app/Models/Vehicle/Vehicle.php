@@ -115,6 +115,9 @@ class Vehicle extends BaseModel
         'agreement_start_date',
         'agreement_end_date',
         'agreement_status',
+        'acquisition_date',
+        'acquisition_cost',
+        'acquisition_currency',
         'initial_mileage',
         'current_mileage',
         'handover_mileage',
@@ -165,6 +168,8 @@ class Vehicle extends BaseModel
         'is_active' => 'boolean',
         'agreement_start_date' => 'date',
         'agreement_end_date' => 'date',
+        'acquisition_date' => 'date',
+        'acquisition_cost' => 'decimal:4',
         'handover_at' => 'datetime',
         'initial_mileage' => 'integer',
         'current_mileage' => 'integer',
@@ -249,6 +254,11 @@ class Vehicle extends BaseModel
     public function ownershipHistory()
     {
         return $this->hasMany(VehicleOwnershipHistory::class)->orderByDesc('effective_at');
+    }
+
+    public function dispositions()
+    {
+        return $this->hasMany(VehicleDisposition::class)->orderByDesc('effective_at');
     }
 
     /**

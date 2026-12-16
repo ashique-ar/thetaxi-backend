@@ -218,6 +218,10 @@ class AvailabilityEnforcementService
         $blocking = [];
         $warnings = [];
 
+        if (!$vehicle->is_active || $vehicle->status !== 'active') {
+            $blocking[] = 'Vehicle is not active in the fleet.';
+        }
+
         $maintenanceResult = $this->checkVehicleMaintenance($vehicle, $from, $to);
         $blocking = array_merge($blocking, $maintenanceResult['blocking_reasons']);
         $warnings = array_merge($warnings,  $maintenanceResult['warnings']);

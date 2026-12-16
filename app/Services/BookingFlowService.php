@@ -2380,6 +2380,7 @@ class BookingFlowService
         // Get ALL vehicles in the group instead of filtering out conflicted ones
         // We'll determine availability status for each vehicle individually
         $query = Vehicle::where('vehicle_group_id', $vehicleGroupId)
+            ->where('is_active', true)
             ->where('status', 'active');
 
         // if (!$includeLongTerm) {
@@ -5218,6 +5219,7 @@ class BookingFlowService
         $excludeBookingId = $params['exclude_booking_id'] ?? null;
 
         $query = Vehicle::query()
+            ->where('is_active', true)
             ->where('status', 'active')
             ->when($vehicleGroupId, fn($q) => $q->where('vehicle_group_id', $vehicleGroupId))
             ->with(['vehicleGroup', 'defaultDriver.user'])
@@ -10736,7 +10738,12 @@ class BookingFlowService
                 $bookingQuery->whereIn('status', $bookingStatuses);
             });
         } elseif (!empty($filters['exclude_quotation_requested'])) {
-            $query->whereHas('booking', fn ($bookingQuery) => $bookingQuery->where('status', '!=', 'quotation_requested'));
+            $query->whereHas('booking', fn ($bookingQuery) => $bookingQuery
+                ->where('status', '!=', 'quotation_requested')
+                ->where('status', '!=', 'draft'));
+        } else {
+            // Drafts are only visible when the user explicitly selects the Draft status.
+            $query->whereHas('booking', fn ($bookingQuery) => $bookingQuery->where('status', '!=', 'draft'));
         }
 
         if (!empty($itemStatuses)) {
@@ -13747,7 +13754,9 @@ class BookingFlowService
      */
     private function analyzeVehicleAvailability($vehicleGroup, Carbon $fromDate, Carbon $toDate, ?string $excludeBookingId = null, bool $isPublic = false): array
     {
-        $allVehicles = $vehicleGroup->vehicles->where('status', 'active');
+        $allVehicles = $vehicleGroup->vehicles
+            ->where('is_active', true)
+            ->where('status', 'active');
         $totalCount = $allVehicles->count();
         $availableCount = 0;
         $bookedCount = 0;

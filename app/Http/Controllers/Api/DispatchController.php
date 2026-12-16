@@ -370,6 +370,11 @@ class DispatchController extends Controller
      */
     private function checkVehicleAvailability(string $vehicleId, string $dateTime): bool
     {
+        $vehicle = Vehicle::query()->whereKey($vehicleId)->first();
+        if (!$vehicle || !$vehicle->is_active || $vehicle->status !== 'active') {
+            return false;
+        }
+
         $conflicts = Dispatch::where('vehicle_id', $vehicleId)
                             ->where('status', '!=', 'cancelled')
                             ->where('scheduled_departure_time', '<=', $dateTime)

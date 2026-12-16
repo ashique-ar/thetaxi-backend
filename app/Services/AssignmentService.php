@@ -123,6 +123,9 @@ class AssignmentService
                     ->whereKey($params['booking_item_id'])->firstOrFail();
             }
             $vehicle = Vehicle::query()->whereKey($params['vehicle_id'])->lockForUpdate()->firstOrFail();
+            if (! $vehicle->is_active || $vehicle->status !== 'active') {
+                throw ValidationException::withMessages(['vehicle_id' => 'This vehicle is no longer active in the fleet and cannot be assigned.']);
+            }
             if (!empty($params['booking_item_id'])) {
                 $item = BookingItem::query()->where('booking_id', $params['booking_id'])
                     ->whereKey($params['booking_item_id'])->firstOrFail();
@@ -697,7 +700,10 @@ class AssignmentService
                 ->whereIn('status', ['pending', 'pending_approval'])->pluck('vehicle_id')->unique()->sort()->values();
             $driverIds = DriverAssignment::query()->where('booking_id', $bookingId)->where('requires_approval', true)
                 ->whereIn('status', ['pending', 'pending_approval'])->pluck('driver_id')->unique()->sort()->values();
-            foreach ($vehicleIds as $vehicleId) Vehicle::query()->whereKey($vehicleId)->lockForUpdate()->firstOrFail();
+            foreach ($vehicleIds as $vehicleId) {
+                $vehicle = Vehicle::query()->whereKey($vehicleId)->lockForUpdate()->firstOrFail();
+                abort_unless($vehicle->is_active && $vehicle->status === 'active', 409, 'A vehicle in this booking is no longer active. Reassign it before approval.');
+            }
             foreach ($driverIds as $driverId) Driver::query()->whereKey($driverId)->lockForUpdate()->firstOrFail();
 
             $vehicleAssignments = VehicleAssignment::query()->where('booking_id', $bookingId)->where('requires_approval', true)
@@ -743,6 +749,7 @@ class AssignmentService
     {
         // Get alternative vehicles in the same group
         $alternativeVehicles = Vehicle::where('vehicle_group_id', $vehicleGroupId)
+            ->where('is_active', true)
             ->where('status', 'active')
             ->where('id', '!=', $excludeBookingId ? 
                 optional(Booking::find($excludeBookingId))->vehicle_id : 'none')

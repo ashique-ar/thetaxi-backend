@@ -5393,8 +5393,9 @@ class BookingLifecycleService
 
         return [
             'vehicle_id' => $vehicleId,
-            'available' => !$maintenanceConflicts && !$bookingConflicts,
+            'available' => $vehicle->is_active && $vehicle->status === 'active' && !$maintenanceConflicts && !$bookingConflicts,
             'conflicts' => [
+                'fleet_status' => !$vehicle->is_active || $vehicle->status !== 'active',
                 'maintenance' => $maintenanceConflicts,
                 'bookings' => $bookingConflicts,
             ],

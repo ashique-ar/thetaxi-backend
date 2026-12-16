@@ -140,7 +140,8 @@ class VehicleController extends Controller
 
     public function bookingLookup(): JsonResponse
     {
-        $vehicles = Vehicle::query()->orderBy('title')->get(['id', 'title', 'license_plate', 'registration_no']);
+        $vehicles = Vehicle::query()->where('is_active', true)->where('status', 'active')
+            ->orderBy('title')->get(['id', 'title', 'license_plate', 'registration_no']);
         return response()->json(['status' => 'success', 'data' => $vehicles->map(fn ($vehicle) => [
             'id' => $vehicle->id,
             'name' => $vehicle->title ?: ($vehicle->license_plate ?: $vehicle->registration_no),
@@ -673,6 +674,33 @@ class VehicleController extends Controller
     ): JsonResponse
     {
         $data = $request->validated();
+        if ($vehicle->status === 'sold' && $vehicle->dispositions()->exists()) {
+            foreach (['is_active', 'owner_id', 'ownership_type', 'agreement_status', 'agreement_start_date', 'agreement_end_date', 'default_driver_id', 'acquisition_date', 'acquisition_cost', 'acquisition_currency'] as $lockedField) {
+                if (array_key_exists($lockedField, $data)) {
+                    throw ValidationException::withMessages([
+                        $lockedField => ['Sold vehicle ownership and active-fleet fields are locked to preserve the sale history.'],
+                    ]);
+                }
+            }
+        }
+        if ($vehicle->status === 'owner_returned' && empty($vehicle->is_active) && ($data['is_active'] ?? false)) {
+            $agreementStartDate = isset($data['agreement_start_date'])
+                ? Carbon::parse($data['agreement_start_date'])
+                : null;
+            $handoverDate = $vehicle->handover_at ? Carbon::parse($vehicle->handover_at)->startOfDay() : null;
+            if (($data['agreement_status'] ?? null) !== 'active' || !$agreementStartDate) {
+                throw ValidationException::withMessages([
+                    'agreement_start_date' => ['Start a new active owner agreement before returning this vehicle to the fleet.'],
+                ]);
+            }
+            if ($handoverDate && $agreementStartDate->lt($handoverDate)) {
+                throw ValidationException::withMessages([
+                    'agreement_start_date' => ['A new owner agreement cannot start before the previous handover date.'],
+                ]);
+            }
+            $data['status'] = 'active';
+            $data['availability_status'] = 'available';
+        }
         $currentLeaseData = $this->pullCurrentLeaseData($data);
         $data = $this->normalizeVehicleIdentifierPayload($data);
         $data['updated_user_id'] = $request->user()->id;
@@ -776,6 +804,11 @@ class VehicleController extends Controller
 
     public function destroy(Vehicle $vehicle): JsonResponse
     {
+        if ($vehicle->dispositions()->exists()) {
+            throw ValidationException::withMessages([
+                'vehicle' => ['A vehicle with a recorded return or sale cannot be deleted. Its lifecycle history must be retained.'],
+            ]);
+        }
         $vehicle->delete();
 
         return response()->json([

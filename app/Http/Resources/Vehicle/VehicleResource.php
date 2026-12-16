@@ -12,6 +12,8 @@ class VehicleResource extends JsonResource
         return [
             'id' => $this->id,
             'is_active' => (bool) $this->is_active,
+            'status' => $this->status,
+            'availability_status' => $this->availability_status,
             'wialon_unit_id' => $this->wialon_unit_id,
             'wialon_mileage' => $this->wialon_mileage !== null ? (float) $this->wialon_mileage : null,
             'wialon_mileage_sync_pending' => (bool) $this->wialon_mileage_sync_pending,
@@ -41,6 +43,9 @@ class VehicleResource extends JsonResource
             'agreement_start_date' => $this->agreement_start_date,
             'agreement_end_date' => $this->agreement_end_date,
             'agreement_status' => $this->agreement_status ?? 'pending',
+            'acquisition_date' => $this->acquisition_date,
+            'acquisition_cost' => $this->acquisition_cost !== null ? (float) $this->acquisition_cost : null,
+            'acquisition_currency' => $this->acquisition_currency ?? 'LKR',
             'initial_mileage' => $this->initial_mileage,
             'current_mileage' => $this->current_mileage,
             'handover_mileage' => $this->handover_mileage,
