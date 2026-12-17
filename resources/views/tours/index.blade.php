@@ -161,7 +161,7 @@
         .tour-page .tour-summary-day-num { width: 1.6rem; height: 1.6rem; font-size: 0.73rem; }
         .tour-page .tour-summary-route-day-text { font-size: 0.82rem; }
         .tour-page .tour-summary-route-locations { margin-top: 0.3rem; font-size: 0.72rem; }
-        .tour-page .tour-summary-head { padding: 1rem 1.1rem; background: #111827; }
+        .tour-page .tour-summary-head { padding: 1rem 1.1rem; background: #fff; color: var(--tour-ink); border-bottom: 1px solid #e2e8f0; }
         .tour-page .tour-summary-head h2 { font-size: 1.08rem; }
         .tour-page .tour-summary-body { padding: 1rem 1.1rem; }
         .tour-page .tour-sidebar-vehicle legend { color: var(--tour-ink); font-size: 0.85rem; font-weight: 750; letter-spacing: 0; text-transform: none; }
@@ -714,9 +714,9 @@
         }
 
         .tour-planner-controls { margin-bottom: 0.9rem; }
-        .tour-summary-head { background: #0f172a; color: #fff; padding: 0.9rem 1rem; }
-        .tour-summary-head h2 { color: #fff; font-size: 1.05rem; font-weight: 800; margin: 0.4rem 0 0.1rem; letter-spacing: -0.015em; }
-        .tour-summary-head .tour-summary-vehicle-sub { color: #cbd5e1; font-size: 0.78rem; display: block; }
+        .tour-summary-head { background: #fff; color: var(--tour-ink); padding: 0.9rem 1rem; }
+        .tour-summary-head h2 { color: var(--tour-ink); font-size: 1.05rem; font-weight: 800; margin: 0.4rem 0 0.1rem; letter-spacing: -0.015em; }
+        .tour-summary-head .tour-summary-vehicle-sub { color: #64748b; font-size: 0.78rem; display: block; }
         .tour-summary-duration { border-radius: 999px; background: var(--tour-primary); color: #fff; padding: 0.22rem 0.65rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
         .tour-summary-lock { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: #34d399; white-space: nowrap; }
         .tour-summary-lock-dot { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: #10b981; }

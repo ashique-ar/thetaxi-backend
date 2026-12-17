@@ -390,6 +390,15 @@ class PerformanceOptimizationService
         }
         if (app(\App\Services\WebsiteSettingsService::class)->getTourService(true)) {
             $enabledLandingPages[] = 'tours.index';
+
+            $hasPublishedTourFaqs = \App\Models\Website\FAQCategory::query()
+                ->where('slug', 'tours')
+                ->where('is_active', true)
+                ->whereHas('activeFaqs')
+                ->exists();
+            if ($hasPublishedTourFaqs) {
+                $enabledLandingPages[] = 'tours.faqs';
+            }
         }
         if (filter_var(app(\App\Services\WebsiteSettingsService::class)->get('fleet_page_enabled', false), FILTER_VALIDATE_BOOLEAN)) {
             $enabledLandingPages[] = 'fleet';
