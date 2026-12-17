@@ -14,6 +14,7 @@ use App\Models\Tours\TourActivity;
 use App\Models\Tours\TourDestination;
 use App\Models\Vehicle\VehicleClass;
 use App\Models\User;
+use App\Models\Website\FAQ;
 use App\Models\Website\FAQCategory;
 use App\Services\CustomerService;
 use App\Services\CartService;
@@ -71,7 +72,14 @@ class TourController extends Controller
             max(0, (float) ($paymentSettings['advance_payment_min_amount'] ?? config('booking.advance_payment.min_amount', 0))),
             $currency->getSelectedCurrency()
         );
-        $tourFaqs = FAQCategory::active()->where('slug', 'tours')->first()?->activeFaqs ?? collect();
+        $tourFaqCategory = FAQCategory::active()->where('slug', 'tours')->first();
+        $tourFaqs = collect();
+        if ($tourFaqCategory) {
+            $featuredTourFaqs = $tourFaqCategory->activeFaqs()->where('is_featured', true)->limit(5)->get();
+            $tourFaqs = $featuredTourFaqs->isNotEmpty()
+                ? $featuredTourFaqs
+                : $tourFaqCategory->activeFaqs()->limit(5)->get();
+        }
         $currencyFractionDigits = \App\Models\Currency::query()->pluck('code')->mapWithKeys(
             fn ($code) => [strtoupper((string) $code) => $currency->fractionDigits((string) $code)]
         )->all();
@@ -88,6 +96,22 @@ class TourController extends Controller
             'advancePercentage' => $advancePercentage,
             'advanceMinAmount' => $advanceMinAmount,
             'currencyFractionDigits' => $currencyFractionDigits,
+        ]);
+    }
+
+    public function faqs(Request $request): View
+    {
+        $category = FAQCategory::active()->where('slug', 'tours')->firstOrFail();
+        $search = trim((string) $request->query('search', ''));
+        $faqs = $category->activeFaqs();
+        if ($search !== '') {
+            $faqs->search($search);
+        }
+
+        return view('tours.faq', [
+            'faqs' => $faqs->paginate(10)->withQueryString(),
+            'search' => $search,
+            'tourFaqCategory' => $category,
         ]);
     }
 

@@ -1296,25 +1296,48 @@
             </form>
         </main>
 
-        @if ($tourFaqs->isNotEmpty())
-            <section class="tour-faq-section py-5" aria-labelledby="tour-faq-heading">
-                <div class="container" style="max-width: 54rem;">
-                    <div class="text-center mb-4">
-                        <h2 id="tour-faq-heading" class="h3 fw-bold mb-1">Frequently Asked Questions</h2>
-                        <p class="small tour-muted mb-0">Clear answers about planning your multi-day private tour.</p>
-                    </div>
-
-                    <div class="d-flex flex-column gap-3">
-                        @foreach ($tourFaqs as $faq)
-                            <details class="tour-faq-item">
-                                <summary>{{ $faq->question }}</summary>
-                                <div class="tour-faq-body">{{ $faq->answer }}</div>
-                            </details>
-                        @endforeach
-                    </div>
+        <section class="tour-faq-section py-5" aria-labelledby="tour-faq-heading">
+            <div class="container" style="max-width: 54rem;">
+                <div class="text-center mb-4">
+                    <h2 id="tour-faq-heading" class="h3 fw-bold mb-1">Frequently Asked Questions</h2>
+                    <p class="small tour-muted mb-0">Search quick answers or browse every tour question.</p>
                 </div>
-            </section>
-        @endif
+                <form class="d-flex gap-2 mb-4" method="GET" action="{{ route('tours.faqs') }}" role="search">
+                    <label class="visually-hidden" for="tour-faq-index-search">Search tour FAQs</label>
+                    <input id="tour-faq-index-search" class="form-control" type="search" name="search" placeholder="Search tour FAQs…" autocomplete="off" aria-controls="tour-faq-preview-list">
+                    <button class="btn tour-btn-primary flex-shrink-0" type="submit">Search all</button>
+                </form>
+                <div id="tour-faq-preview-list" class="d-flex flex-column gap-3">
+                    @forelse ($tourFaqs as $faq)
+                        <details class="tour-faq-item" data-tour-faq-preview data-search-text="{{ e(mb_strtolower($faq->question.' '.$faq->answer)) }}">
+                            <summary>{{ $faq->question }}</summary>
+                            <div class="tour-faq-body">{{ $faq->answer }}</div>
+                        </details>
+                    @empty
+                        <p class="tour-muted text-center">Tour FAQs will appear here when they are published.</p>
+                    @endforelse
+                </div>
+                <p id="tour-faq-preview-empty" class="tour-muted text-center mt-3" hidden>No featured questions match that search. Search all Tour FAQs to see more.</p>
+                <div class="text-center mt-4"><a href="{{ route('tours.faqs') }}">View all Tour FAQs</a></div>
+            </div>
+        </section>
+        <script>
+            (() => {
+                const input = document.getElementById('tour-faq-index-search');
+                const items = [...document.querySelectorAll('[data-tour-faq-preview]')];
+                const empty = document.getElementById('tour-faq-preview-empty');
+                input?.addEventListener('input', () => {
+                    const query = input.value.trim().toLocaleLowerCase();
+                    let visible = 0;
+                    items.forEach(item => {
+                        const matches = !query || item.dataset.searchText.includes(query);
+                        item.hidden = !matches;
+                        if (matches) visible++;
+                    });
+                    if (empty) empty.hidden = !query || visible > 0;
+                });
+            })();
+        </script>
 
         <!-- Mobile Sticky Quote Summary -->
         <div id="tour-mobile-summary"
@@ -2914,7 +2937,8 @@
                 catalogue = data;
                 const destinations = data.destinations || [];
                 startSelect.innerHTML += destinations.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
-                if (destinations.some(item => item.id === previousStart)) startSelect.value = previousStart;
+                const validPreviousStart = destinations.some(item => String(item.id) === String(previousStart));
+                startSelect.value = validPreviousStart ? previousStart : '';
                 lastTourStart = startSelect.value;
                 destinationList.innerHTML = destinations.map((item, index) => {
                     const searchBlob = [item.name, item.category, item.description, item.location?.city, ...(item.activities || []).map(a => a.name)].filter(Boolean).join(' ').toLowerCase();
