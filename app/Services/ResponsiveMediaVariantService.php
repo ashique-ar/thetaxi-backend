@@ -12,7 +12,7 @@ use Intervention\Image\Laravel\Facades\Image;
 
 class ResponsiveMediaVariantService
 {
-    private const WIDTHS = [480, 768, 1024, 1440, 1920];
+    private const WIDTHS = [480, 768, 1024, 1280, 1440, 1920];
 
     public function sourcePath(string|array|null $source): ?string
     {

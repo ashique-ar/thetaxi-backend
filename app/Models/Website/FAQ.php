@@ -65,12 +65,12 @@ class FAQ extends BaseModel
 
     public static function active()
     {
-        return static::where('is_active', true)->orderBy('sort_order');
+        return static::where('is_active', true)->orderBy('sort_order')->orderBy('id');
     }
 
     public static function featured()
     {
-        return static::where('is_featured', true)->where('is_active', true)->orderBy('sort_order');
+        return static::where('is_featured', true)->where('is_active', true)->orderBy('sort_order')->orderBy('id');
     }
 
     public function scopeByCategory($query, $categoryId)

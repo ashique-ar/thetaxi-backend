@@ -111,42 +111,6 @@
       </p>
     </div>
 
-    <section class="mb-6 rounded-xl border border-borderNeutral bg-siteTertiary p-5 shadow-xs" aria-labelledby="client-review-title">
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
-        <div>
-          <h2 id="client-review-title" class="mt-1 text-lg font-bold text-ink">Review the Hotel Transfers concept</h2>
-          <p class="mt-1.5 text-sm leading-6 text-siteSecondary">
-            This is an interactive UI prototype. Vehicles, locations, and prices are sample data. Booking and payment are not connected.
-          </p>
-        </div>
-        <form id="client-review-form" class="space-y-3">
-          <fieldset>
-            <legend class="mb-2 text-sm font-semibold text-ink">Your decision</legend>
-            <div class="flex flex-wrap gap-x-5 gap-y-2">
-              <label class="inline-flex items-center gap-2 text-sm text-ink">
-                <input type="radio" name="decision" value="approved" class="accent-sitePrimary" /> Approve this direction
-              </label>
-              <label class="inline-flex items-center gap-2 text-sm text-ink">
-                <input type="radio" name="decision" value="changes_requested" class="accent-sitePrimary" /> Suggest changes
-              </label>
-              <label class="inline-flex items-center gap-2 text-sm text-ink">
-                <input type="radio" name="decision" value="reviewing" checked class="accent-sitePrimary" /> Still reviewing
-              </label>
-            </div>
-          </fieldset>
-          <label for="client-review-feedback" class="block text-sm font-semibold text-ink">Suggestions or approval notes</label>
-          <textarea id="client-review-feedback" name="feedback" rows="3" maxlength="5000"
-            class="input-site-focus w-full rounded-lg border border-gray-300 bg-siteTertiary px-3 py-2 text-sm text-ink"
-            placeholder="Add details about anything you would like changed or approved."></textarea>
-          <div class="flex flex-wrap items-center gap-3">
-            <button type="submit" class="btn-site-primary rounded-lg px-4 py-2.5 text-sm font-semibold">Download review feedback</button>
-            <p class="text-xs text-siteSecondary">Nothing is submitted online. Download the review and send it back to us.</p>
-          </div>
-          <p id="client-review-status" class="text-sm text-siteSecondary" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-
     <!-- Two-Column Desktop Layout / Single-Column Mobile -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
@@ -2001,33 +1965,6 @@
 
     // Initialize with Preset 5 (Mixed Priced & Inquiry)
     loadPreset('mixed');
-  </script>
-  <script>
-    document.getElementById('client-review-form')?.addEventListener('submit', (event) => {
-      event.preventDefault();
-
-      const form = event.currentTarget;
-      const formData = new FormData(form);
-      const review = {
-        feature: 'Hotel Transfers',
-        decision: formData.get('decision'),
-        feedback: String(formData.get('feedback') || '').trim(),
-        submitted_at: new Date().toISOString(),
-        note: 'This file was created by the private UI prototype review page.',
-      };
-      const blob = new Blob([JSON.stringify(review, null, 2)], { type: 'application/json' });
-      const downloadUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = `hotel-transfers-review-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(downloadUrl);
-
-      const status = document.getElementById('client-review-status');
-      if (status) status.textContent = 'Review downloaded. Please send the file back to the project team.';
-    });
   </script>
 </body>
 </html>

@@ -407,15 +407,48 @@ class TourCatalogueTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->get(route('tours.faqs'))
+        foreach (range(2, 11) as $number) {
+            DB::table('faqs')->insert([
+                'id' => (string) \Illuminate\Support\Str::uuid(),
+                'faq_category_id' => 'd38bf9ad-b72d-4f7b-9658-018f10504b93',
+                'question' => "Question {$number}",
+                'answer' => "Answer {$number}",
+                'sort_order' => $number,
+                'is_active' => true,
+            ]);
+        }
+
+        $firstPage = $this->get(route('tours.faqs'))
             ->assertOk()
             ->assertSee('This answer is visible to visitors.')
             ->assertSee('name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', false);
+        $firstPageSchema = $this->readJsonLdGraph($firstPage->getContent());
+        $firstPageFaq = collect($firstPageSchema)->firstWhere('@type', 'FAQPage');
+        self::assertCount(10, $firstPageFaq['mainEntity']);
+        self::assertSame('How does a sample tour work?', $firstPageFaq['mainEntity'][0]['name']);
+
+        $secondPageUrl = route('tours.faqs', ['page' => 2]);
+        $secondPage = $this->get($secondPageUrl)
+            ->assertOk()
+            ->assertSee('href="' . $secondPageUrl . '"', false);
+        $secondPageSchema = $this->readJsonLdGraph($secondPage->getContent());
+        $secondPageFaq = collect($secondPageSchema)->firstWhere('@type', 'FAQPage');
+        self::assertCount(1, $secondPageFaq['mainEntity']);
+        self::assertSame('Question 11', $secondPageFaq['mainEntity'][0]['name']);
 
         $this->get(route('tours.faqs', ['search' => 'sample']))
             ->assertOk()
             ->assertSee('This answer is visible to visitors.')
-            ->assertSee('name="robots" content="noindex, follow"', false);
+            ->assertSee('name="robots" content="noindex, follow"', false)
+            ->assertDontSee('"@type":"FAQPage"', false);
+    }
+
+    private function readJsonLdGraph(string $html): array
+    {
+        self::assertSame(1, preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $matches));
+        $json = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+
+        return $json['@graph'] ?? [];
     }
 
     public function test_tour_planner_uses_neutral_location_copy_and_the_site_timezone_fallback(): void

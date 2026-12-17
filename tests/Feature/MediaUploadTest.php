@@ -37,6 +37,10 @@ it('compresses and resizes large images and records their actual stored size', f
         ->and($media->size)->toBe($data['size'])
         ->and($media->metadata['original_size'])->toBe(12000 * 1024);
     expect(getimagesizefromstring(Storage::disk('public')->get($data['path']))[0])->toBe(2560);
+
+    $responsiveVariant = dirname($data['path']) . '/responsive/' . pathinfo($data['path'], PATHINFO_FILENAME) . '-1280.webp';
+    Storage::disk('public')->assertExists($responsiveVariant);
+    expect(getimagesizefromstring(Storage::disk('public')->get($responsiveVariant))[0])->toBe(1280);
 });
 
 it('rejects wrong file types and oversized images with validation errors', function () {
