@@ -177,7 +177,7 @@
         .tour-page .tour-summary-route-day-text { font-size: 0.82rem; }
         .tour-page .tour-summary-route-locations { margin-top: 0.3rem; font-size: 0.72rem; }
         .tour-page .tour-summary-head { padding: 1rem 1.1rem; background: #fff; color: var(--tour-ink); border-bottom: 1px solid #e2e8f0; }
-        .tour-page .tour-summary-head h2 { font-size: 1.08rem; }
+        .tour-page .tour-summary-head h2 { margin: 0; font-size: 1.08rem; text-align: right; }
         .tour-page .tour-summary-body { padding: 1rem 1.1rem; }
         .tour-page .tour-sidebar-vehicle legend { color: var(--tour-ink); font-size: 0.85rem; font-weight: 750; letter-spacing: 0; text-transform: none; }
         .tour-page .tour-summary-map { padding: 0.75rem; background: #f8fafc; }
@@ -730,7 +730,7 @@
 
         .tour-planner-controls { margin-bottom: 0.9rem; }
         .tour-summary-head { background: #fff; color: var(--tour-ink); padding: 0.9rem 1rem; }
-        .tour-summary-head h2 { color: var(--tour-ink); font-size: 1.05rem; font-weight: 800; margin: 0.4rem 0 0.1rem; letter-spacing: -0.015em; }
+        .tour-summary-head h2 { color: var(--tour-ink); font-size: 1.05rem; font-weight: 800; margin: 0; letter-spacing: -0.015em; text-align: right; }
         .tour-summary-duration { border-radius: 999px; background: var(--tour-primary); color: #fff; padding: 0.22rem 0.65rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
         .tour-summary-lock { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: #34d399; white-space: nowrap; }
         .tour-summary-lock-dot { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: #10b981; }
@@ -1143,8 +1143,8 @@
                         <header class="tour-summary-head">
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <span id="tour-summary-duration" class="tour-summary-duration">3 Days / 2 Nights</span>
+                                <h2>Trip summary</h2>
                             </div>
-                            <h2>Trip summary</h2>
                         </header>
 
                         <div class="tour-summary-body">
@@ -1790,7 +1790,7 @@
                 const mapElement = document.getElementById('tour-route-map');
                 const validRoutes = (dayRoutes || []).map(day => ({ ...day, points: (day.points || []).filter(item => item.point) })).filter(day => day.points.length);
                 tourMapRoutes = validRoutes;
-                tourMapHelpText = helpText || 'Stops are grouped when they are close together. Select a marker to see its day and place.';
+                tourMapHelpText = helpText || 'Places visited more than once are grouped on the map. Select a marker to see the days and route roles.';
                 tourMapOverlays.forEach(overlay => overlay.setMap(null));
                 tourMapOverlays = [];
                 if (!window.google?.maps) { help.textContent = 'Loading Google Maps…'; loadTourGoogleMaps(); return; }
@@ -1871,7 +1871,20 @@
                         zIndex: grouped ? 1000 : first.index,
                     });
                     marker.addListener('click', () => {
-                        const details = cluster.markers.map(stop => `<div class="tour-map-stop-card"><h4>${escapeHtml(stop.name)}</h4><p>Day ${escapeHtml(stop.day)} · Point ${escapeHtml(stop.index)} · ${escapeHtml(stop.role)} · ${escapeHtml(stop.kind)}</p></div>`).join('');
+                        const places = new Map();
+                        cluster.markers.forEach(stop => {
+                            const placeKey = `${String(stop.name).trim().toLocaleLowerCase()}|${Number(stop.point.lat).toFixed(5)}|${Number(stop.point.lng).toFixed(5)}`;
+                            if (!places.has(placeKey)) places.set(placeKey, { name: stop.name, visits: new Map() });
+                            const place = places.get(placeKey);
+                            if (!place.visits.has(stop.day)) place.visits.set(stop.day, []);
+                            const visit = place.visits.get(stop.day);
+                            const detail = `${stop.role}${stop.role === 'Stop' ? ` ${stop.index}` : ''}`;
+                            if (!visit.includes(detail)) visit.push(detail);
+                        });
+                        const details = [...places.values()].map(place => {
+                            const visits = [...place.visits.entries()].map(([day, roles]) => `<li><span>Day ${escapeHtml(day)}</span><span>${escapeHtml(roles.join(' · '))}</span></li>`).join('');
+                            return `<div class="tour-map-stop-card"><h4>${escapeHtml(place.name)}</h4><ul>${visits}</ul></div>`;
+                        }).join('');
                         tourMapInfoWindow.setContent(`<div class="tour-map-stop-details">${details}</div>`);
                         tourMapInfoWindow.open({ map: tourMap, anchor: marker });
                     });

@@ -62,6 +62,79 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    .hotel-transfer-hero {
+      --hero-primary-dark: color-mix(in srgb, var(--site-primary) 72%, #09111a);
+      --hero-primary-darker: color-mix(in srgb, var(--site-primary) 52%, #050a10);
+      position: relative;
+      overflow: hidden;
+      padding: 1.4rem 0;
+      color: #fff;
+      background: linear-gradient(135deg, var(--site-primary) 0%, var(--hero-primary-dark) 58%, var(--hero-primary-darker) 100%);
+    }
+    .hotel-transfer-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.12) 0%, transparent 55%);
+    }
+    .hotel-transfer-hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 0.8fr);
+      align-items: center;
+      gap: 1.5rem;
+    }
+    .hotel-transfer-hero-eyebrow {
+      display: inline-flex;
+      margin-bottom: 0.625rem;
+      padding: 0.3rem 0.7rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .hotel-transfer-hero h1 {
+      margin: 0 0 0.625rem;
+      color: #fff;
+      font-size: clamp(1.55rem, 2.7vw, 2.15rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+    }
+    .hotel-transfer-hero-lead {
+      max-width: 42rem;
+      margin: 0;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .hotel-transfer-trust-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.25rem;
+    }
+    .hotel-transfer-trust-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.73rem;
+      font-weight: 500;
+    }
+    .hotel-transfer-trust-item svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+    @media (max-width: 767.98px) {
+      .hotel-transfer-hero { padding: 1.05rem 0 1.2rem; }
+      .hotel-transfer-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .hotel-transfer-trust-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.7rem; }
+      .hotel-transfer-trust-item { font-size: 0.66rem; }
+    }
+
     /* Primary action button hover darkening via color-mix */
     .btn-site-primary {
       background-color: var(--site-primary);
@@ -101,15 +174,28 @@
 </head>
 <body class="min-h-screen pb-28 lg:pb-12">
 
-  <!-- MAIN PUBLIC HOTEL TRANSFERS BOOKING MODULE -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-    <!-- Page Heading -->
-    <div class="mb-6 sm:mb-8">
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Hotel Transfers</h1>
-      <p class="mt-1.5 text-sm sm:text-base text-siteSecondary">
-        Plan one or more private transfers between airports, hotels, and destinations.
-      </p>
+  <section class="hotel-transfer-hero" aria-labelledby="hotel-transfer-page-title">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="hotel-transfer-hero-inner">
+        <div>
+          <span class="hotel-transfer-hero-eyebrow">Private Hotel Transfers</span>
+          <h1 id="hotel-transfer-page-title">Hotel Transfers, Planned Around You</h1>
+          <p class="hotel-transfer-hero-lead">
+            Arrange airport, hotel, and destination transfers in one itinerary. Choose dates and vehicle groups for each leg, with pricing shown where available.
+          </p>
+        </div>
+        <div class="hotel-transfer-trust-list" aria-label="Hotel transfer features">
+          <div class="hotel-transfer-trust-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg><span>Flexible multi-leg itineraries</span></div>
+          <div class="hotel-transfer-trust-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg><span>Vehicle group for each leg</span></div>
+          <div class="hotel-transfer-trust-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg><span>One-way or return transfers</span></div>
+          <div class="hotel-transfer-trust-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg><span>Booking and inquiry options</span></div>
+        </div>
+      </div>
     </div>
+  </section>
+
+  <!-- MAIN PUBLIC HOTEL TRANSFERS BOOKING MODULE -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
 
     <!-- Two-Column Desktop Layout / Single-Column Mobile -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">

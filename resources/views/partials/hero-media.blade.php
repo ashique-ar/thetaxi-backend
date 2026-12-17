@@ -9,6 +9,7 @@
         $responsiveImages = app(\App\Services\ResponsiveMediaVariantService::class);
         $desktopSrcset = $responsiveImages->srcset($slide['desktop']);
         $mobileSrcset = !empty($slide['mobile']) ? $responsiveImages->srcset($slide['mobile']) : null;
+        $desktopDimensions = $responsiveImages->dimensions($slide['desktop']);
     @endphp
     <picture>
         @if (!empty($slide['mobile']))
@@ -22,7 +23,8 @@
             @else data-hero-src="{{ s3_asset($slide['desktop']) }}"
                 @if ($desktopSrcset) data-hero-srcset="{{ $desktopSrcset }}" data-hero-sizes="100vw" @endif
             @endif
-            alt="{{ $slide['alt'] }}" width="1920" height="1080"
+            alt="{{ $slide['alt'] }}"
+            @if ($desktopDimensions) width="{{ $desktopDimensions['width'] }}" height="{{ $desktopDimensions['height'] }}" @endif
             loading="{{ $index === 0 ? 'eager' : 'lazy' }}"
             @if ($index === 0) fetchpriority="high" @endif>
     </picture>

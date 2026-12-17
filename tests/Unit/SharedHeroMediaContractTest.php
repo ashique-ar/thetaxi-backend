@@ -2,6 +2,15 @@
 
 require_once dirname(__DIR__, 2) . '/app/Helpers/theme_helpers.php';
 
+beforeEach(function () {
+    $themeSettings = Mockery::mock(App\Services\WebsiteSettingsService::class);
+    $themeSettings->shouldReceive('get')
+        ->with('active_theme', 'default')
+        ->andReturn('default')
+        ->byDefault();
+    app()->instance(App\Services\WebsiteSettingsService::class, $themeSettings);
+});
+
 it('exposes existing public hero uploads in homepage settings', function (array $stored, array $expected) {
     $service = Mockery::mock(App\Services\WebsiteSettingsService::class)->makePartial();
     $service->shouldReceive('getMultiple')->once()->andReturn($stored);
@@ -91,8 +100,8 @@ it('carries theme 04 hero details from the slide editor to the public view', fun
 
     $root = dirname(__DIR__, 2);
     $view = file_get_contents($root . '/resources/views/partials/hero-copy.blade.php');
-    $editor = file_get_contents(dirname($root) . '/portal-thetaxi/src/app/modules/admin/system/settings/website-settings-enhanced.component.html');
-    $editorForm = file_get_contents(dirname($root) . '/portal-thetaxi/src/app/modules/admin/system/settings/website-settings-enhanced.component.ts');
+    $editor = file_get_contents(dirname($root) . '/portal-thetaxi/src/app/modules/admin/system/settings/sections/homepage-section.component.html');
+    $editorForm = file_get_contents(dirname($root) . '/portal-thetaxi/src/app/modules/admin/system/settings/settings-form.factory.ts');
     foreach (['eyebrow', 'ctaText', 'ctaUrl', 'locationLabel'] as $field) {
         expect($view)->toContain("\$slide['{$field}']");
     }
@@ -122,7 +131,10 @@ it('renders the shared slider and media partial in the retained theme heroes', f
         ->toContain('<picture>')->toContain('<source media="(max-width: 767px)"')
         ->toContain('data-hero-srcset=')
         ->toContain('data-hero-src=')
-        ->toContain('src="{{ s3_asset($slide[\'desktop\']) }}"');
+        ->toContain('src="{{ s3_asset($slide[\'desktop\']) }}"')
+        ->toContain('$desktopDimensions = $responsiveImages->dimensions($slide[\'desktop\'])')
+        ->toContain('width="{{ $desktopDimensions[\'width\'] }}" height="{{ $desktopDimensions[\'height\'] }}"')
+        ->not->toContain('width="1920" height="1080"');
 });
 
 it('uses the selected banner format without losing saved carousel cards', function () {
