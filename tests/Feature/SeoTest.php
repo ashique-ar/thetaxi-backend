@@ -510,7 +510,7 @@ it('keeps filtered CMS listings out of search and gives paginated listings their
 
     $filtered = get(route('cms.index', $contentType->slug) . '?sort=oldest');
     $filtered->assertStatus(200)
-        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+        ->assertSee('<meta name="robots" content="noindex, follow">', false)
         ->assertSee('<link rel="canonical" href="' . route('cms.index', $contentType->slug) . '">', false)
         ->assertSee('<h2 class="card-title">', false)
         ->assertSee('Read more: Verified Airport Transfers');
