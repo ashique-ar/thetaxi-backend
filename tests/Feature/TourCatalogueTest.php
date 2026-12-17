@@ -303,6 +303,45 @@ class TourCatalogueTest extends TestCase
         }
     }
 
+    public function test_public_tour_planner_only_prefills_an_eligible_saved_default_pickup(): void
+    {
+        $serviceId = 'c2c58e96-7a3d-4974-81b8-2f6fef280947';
+        $locationId = 'f900a3af-4312-437e-b6ca-23d33fb50918';
+        $destinationId = 'f900a3af-4312-437e-b6ca-23d33fb50919';
+        DB::table('predefined_locations')->insert([
+            'id' => $locationId,
+            'name' => 'Example pickup',
+            'code' => 'example-default-pickup',
+            'type' => 'tour',
+            'city' => 'Example city',
+            'country' => 'Example country',
+            'latitude' => 1,
+            'longitude' => 1,
+            'google_place_id' => 'test-example-place',
+            'is_active' => true,
+        ]);
+        DB::table('tour_destinations')->insert([
+            'id' => $destinationId,
+            'service_type_id' => $serviceId,
+            'predefined_location_id' => $locationId,
+            'code' => 'example-default-pickup',
+            'name' => 'Example pickup',
+            'is_published' => true,
+        ]);
+        DB::table('business_settings')->insert([
+            'id' => 'example-tour-default-pickup',
+            'type' => 'tour_default_start_destination_id',
+            'value' => $destinationId,
+        ]);
+
+        $view = app(WebsiteTourController::class)->index(app(CurrencyService::class));
+        self::assertSame($destinationId, $view->getData()['defaultTourStartDestinationId']);
+
+        DB::table('predefined_locations')->where('id', $locationId)->update(['is_active' => false]);
+        $view = app(WebsiteTourController::class)->index(app(CurrencyService::class));
+        self::assertNull($view->getData()['defaultTourStartDestinationId']);
+    }
+
     public function test_tour_faq_page_shows_published_answers_and_noindexes_search_results(): void
     {
         Schema::create('cms_content_types', function (Blueprint $table): void {
