@@ -115,6 +115,28 @@ it('validates crawler rules through the website SEO settings API', function () {
     expect(app(\App\Services\WebsiteSettingsService::class)->getSeoSettings()['seo_robots_custom_rules'])->toBe($validRules);
 });
 
+it('accepts only real provider review scores through website settings', function () {
+    $controller = app(\App\Http\Controllers\Api\Website\WebsiteSettingController::class);
+    $invalidRequest = Illuminate\Http\Request::create('/api/website-settings/category/homepage', 'PUT', [
+        'settings' => ['review_rating' => 0],
+    ]);
+    $invalidRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+
+    $invalidResponse = $controller->updateCategory($invalidRequest, 'homepage');
+    expect($invalidResponse->getStatusCode())->toBe(422);
+
+    $validRequest = Illuminate\Http\Request::create('/api/website-settings/category/homepage', 'PUT', [
+        'settings' => ['review_provider' => 'google', 'review_rating' => 1],
+    ]);
+    $validRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    $response = \App\Models\Website\WebsiteSetting::withoutEvents(
+        fn () => $controller->updateCategory($validRequest, 'homepage')
+    );
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(app(\App\Services\WebsiteSettingsService::class)->get('review_rating'))->toBe('1');
+});
+
 it('gates tracking scripts and events when installation consent is required', function () {
     $settings = app(\App\Services\WebsiteSettingsService::class);
     $settings->set('tracking_consent_required', 'true');

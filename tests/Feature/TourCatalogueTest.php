@@ -10,6 +10,7 @@ use App\Models\Service\ServiceType;
 use App\Models\Service\ServicePackage;
 use App\Services\BookingFlowService;
 use App\Services\CurrencyService;
+use App\Services\CustomerService;
 use App\Services\Tours\TourRoutePlanner;
 use App\Services\WebsiteSettingsService;
 use App\Services\AIContentService;
@@ -19,6 +20,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Services\Pricing\PricingContextPolicyService;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -761,6 +763,96 @@ class TourCatalogueTest extends TestCase
             self::fail('The admin return setting must reject a different final destination.');
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
             self::assertSame(422, $exception->getStatusCode());
+        }
+    }
+
+    public function test_public_route_preview_accepts_global_custom_start_and_end_locations(): void
+    {
+        $serviceId = 'c2c58e96-7a3d-4974-81b8-2f6fef280947';
+        $classId = 'ad150b30-e73c-43c8-8b46-884c5297caf9';
+        DB::table('vehicle_classes')->insert(['id' => $classId, 'name' => 'Standard car']);
+        DB::table('service_vehicle_class_settings')->insert([
+            'id' => 'a3f22d30-1d56-4d65-8805-5d30c59b3287',
+            'service_type_id' => $serviceId,
+            'vehicle_class_id' => $classId,
+            'max_passengers' => 3,
+            'max_luggage' => 2,
+        ]);
+
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(
+            fn () => ServiceType::findOrFail($serviceId)
+        );
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
+        app()->instance(WebsiteSettingsService::class, $settings);
+
+        $planner = \Mockery::mock(TourRoutePlanner::class);
+        $planner->shouldReceive('measureDays')->once()->with(\Mockery::on(
+            fn (array $days): bool => ($days[0]['start']['name'] ?? null) === 'London pickup'
+                && ($days[0]['start']['latitude'] ?? null) === 51.5072
+                && ($days[0]['start']['longitude'] ?? null) === -0.1276
+                && ($days[0]['end']['name'] ?? null) === 'Paris drop-off'
+                && ($days[0]['end']['latitude'] ?? null) === 48.8566
+                && ($days[0]['end']['longitude'] ?? null) === 2.3522
+        ))->andReturn(['status' => 'unavailable']);
+
+        $response = (new TourCatalogueController)->previewRoute(Request::create('/api/public/tours/route-preview', 'POST', [
+            'vehicle_class_id' => $classId,
+            'start_date' => today()->addDays(2)->toDateString(),
+            'duration_days' => 1,
+            'adult_count' => 1,
+            'child_count' => 0,
+            'luggage_count' => 0,
+            'days' => [[
+                'day_number' => 1,
+                'start_location' => ['name' => 'London pickup', 'latitude' => 51.5072, 'longitude' => -0.1276],
+                'end_location' => ['name' => 'Paris drop-off', 'latitude' => 48.8566, 'longitude' => 2.3522],
+                'start_time' => '09:00',
+                'stops' => [],
+            ]],
+        ]), $planner, $this->createMock(\App\Services\Tours\TourItineraryQuoteService::class));
+
+        self::assertSame('unavailable', $response->getData(true)['data']['status']);
+
+        $websiteCheckoutSource = file_get_contents(app_path('Http/Controllers/Website/TourController.php'));
+        self::assertStringContainsString("'start_location' => \$day['start_location'] ?? null", $websiteCheckoutSource);
+        self::assertStringContainsString("'end_location' => \$day['end_location'] ?? null", $websiteCheckoutSource);
+    }
+
+    public function test_public_tour_checkout_draft_accepts_custom_start_and_end_locations(): void
+    {
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getBookingSettings')->once()->andReturn(['guest_booking_enabled' => false]);
+        app()->instance(WebsiteSettingsService::class, $settings);
+
+        $currency = \Mockery::mock(CurrencyService::class);
+        $currency->shouldReceive('getBookingBaseCurrency')->once()->andReturn('LKR');
+
+        $request = Request::create('/tours/drafts', 'POST', [
+            'first_name' => 'Test',
+            'email' => 'tour@example.test',
+            'phone' => '+447700900123',
+            'vehicle_class_id' => 'ad150b30-e73c-43c8-8b46-884c5297caf9',
+            'start_date' => today()->addDays(2)->toDateString(),
+            'duration_days' => 1,
+            'adult_count' => 1,
+            'child_count' => 0,
+            'luggage_count' => 0,
+            'days' => [[
+                'day_number' => 1,
+                'timezone' => 'Europe/London',
+                'start_location' => ['name' => 'London pickup', 'latitude' => 51.5072, 'longitude' => -0.1276],
+                'end_location' => ['name' => 'Paris drop-off', 'latitude' => 48.8566, 'longitude' => 2.3522],
+                'stops' => [],
+            ]],
+        ]);
+        $request->setLaravelSession(app('session')->driver());
+
+        try {
+            (new WebsiteTourController)->storeDraft($request, \Mockery::mock(CustomerService::class), $currency);
+            self::fail('The request should stop after validation because guest booking is disabled.');
+        } catch (HttpException $exception) {
+            self::assertSame(403, $exception->getStatusCode(), 'The valid custom-location payload should pass validation before access is denied.');
         }
     }
 

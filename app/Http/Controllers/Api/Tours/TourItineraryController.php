@@ -573,11 +573,6 @@ class TourItineraryController extends Controller
             $location = $day[$prefix.'_location'] ?? [];
             return 'coordinates:'.sprintf('%.7F:%.7F', (float) ($location['latitude'] ?? 0), (float) ($location['longitude'] ?? 0));
         };
-        for ($number = 1; $number < (int) $itinerary->duration_days; $number++) {
-            if ($endpointKey($daysByNumber[$number], 'end') !== $endpointKey($daysByNumber[$number + 1], 'start')) {
-                throw ValidationException::withMessages(['days' => 'Each day must continue from the previous day’s overnight destination.']);
-            }
-        }
         if (filter_var(app(WebsiteSettingsService::class)->get('tour_round_trip_default', true), FILTER_VALIDATE_BOOL)
             && $endpointKey($daysByNumber[1], 'start') !== $endpointKey($daysByNumber[(int) $itinerary->duration_days], 'end')) {
             throw ValidationException::withMessages(['days' => 'The final day must end where the tour starts.']);

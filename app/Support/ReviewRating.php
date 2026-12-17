@@ -21,6 +21,6 @@ final class ReviewRating
 
         $rating = (float) $rating;
 
-        return $rating >= 0 && $rating <= 5 ? $rating : null;
+        return $rating >= 1 && $rating <= 5 ? $rating : null;
     }
 }

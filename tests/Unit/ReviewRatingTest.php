@@ -21,6 +21,9 @@ it('uses the generic current provider score and preserves legacy Tripadvisor sco
 it('omits missing, invalid, and out-of-range provider scores', function () {
     expect(ReviewRating::resolve([], 'google'))->toBeNull()
         ->and(ReviewRating::resolve(['review_rating' => 'many'], 'google'))->toBeNull()
+        ->and(ReviewRating::resolve(['review_rating' => '0'], 'google'))->toBeNull()
+        ->and(ReviewRating::resolve(['review_rating' => '0.9'], 'google'))->toBeNull()
+        ->and(ReviewRating::resolve(['review_rating' => '1'], 'google'))->toBe(1.0)
         ->and(ReviewRating::resolve(['review_rating' => '5.1'], 'google'))->toBeNull()
         ->and(ReviewRating::resolve(['review_rating' => '4.1'], null))->toBeNull();
 });

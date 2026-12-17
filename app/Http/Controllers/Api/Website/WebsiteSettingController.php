@@ -414,7 +414,7 @@ class WebsiteSettingController extends Controller
                 'review_provider_name' => ['required_if:review_provider,custom', 'nullable', 'string', 'max:80'],
                 'review_provider_url' => ['nullable', 'url:http,https', 'max:2048'],
                 'review_provider_logo' => ['nullable', 'string', 'max:2048'],
-                'review_rating' => ['nullable', 'numeric', 'between:0,5'],
+                'review_rating' => ['nullable', 'numeric', 'between:1,5'],
                 'why_banner_badge' => ['nullable', 'string', 'max:160'],
                 'why_banner_heading' => ['nullable', 'string', 'max:250'],
                 'why_banner_cta_primary_text' => ['nullable', 'string', 'max:100'],

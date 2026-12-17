@@ -18,6 +18,7 @@ use App\Services\Sms\SmsAutomationService;
 use App\Services\Tours\TourBookingConversionService;
 use App\Services\Tours\TourItineraryQuoteService;
 use App\Services\Tours\TourRoutePlanner;
+use App\Services\WebsiteSettingsService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -207,7 +208,15 @@ class TourItineraryTest extends TestCase
             $table->timestamps();
             $table->softDeletes();
         });
+        Schema::create('website_settings', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type')->nullable();
+            $table->text('value')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
         $this->catalogueMigration()->up();
+        (require database_path('migrations/2026_11_28_000001_add_is_selectable_to_tour_activities.php'))->up();
         $this->itineraryMigration()->up();
         $this->tourDayStartTimeMigration()->up();
         $this->bookingLinkMigration()->up();
@@ -275,6 +284,13 @@ class TourItineraryTest extends TestCase
     public function test_owned_draft_stores_server_mapped_location_snapshots_and_updates_by_revision(): void
     {
         [$destinationId, $activityId] = $this->createCatalogueStops();
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(
+            fn () => ServiceType::findOrFail(self::SERVICE_ID)
+        );
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
+        app()->instance(WebsiteSettingsService::class, $settings);
+
         $controller = new TourItineraryController;
         $created = $controller->store($this->request($this->payload($destinationId, $activityId)))->getData(true)['data'];
 
@@ -303,7 +319,42 @@ class TourItineraryTest extends TestCase
         self::assertSame($stopIds[0], $applied['days'][0]['stops'][0]['id']);
     }
 
-    public function test_public_review_request_is_idempotent_and_does_not_create_a_booking(): void
+    public function test_owned_draft_stores_global_custom_start_and_end_location_snapshots(): void
+    {
+        [$destinationId, $activityId] = $this->createCatalogueStops();
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(
+            fn () => ServiceType::findOrFail(self::SERVICE_ID)
+        );
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
+        app()->instance(WebsiteSettingsService::class, $settings);
+
+        $payload = $this->payload($destinationId, $activityId);
+        unset($payload['days'][0]['start_destination_id'], $payload['days'][0]['end_destination_id']);
+        $payload['days'][0]['start_location'] = [
+            'name' => 'London pickup',
+            'latitude' => 51.5072,
+            'longitude' => -0.1276,
+        ];
+        $payload['days'][0]['end_location'] = [
+            'name' => 'Paris drop-off',
+            'latitude' => 48.8566,
+            'longitude' => 2.3522,
+        ];
+        unset($payload['days'][1]['start_destination_id']);
+        $payload['days'][1]['start_location'] = $payload['days'][0]['end_location'];
+
+        $created = (new TourItineraryController)->store($this->request($payload))->getData(true)['data'];
+
+        self::assertSame('London pickup', $created['days'][0]['start_location_snapshot']['name']);
+        self::assertEquals(51.5072, $created['days'][0]['start_location_snapshot']['latitude']);
+        self::assertEquals(-0.1276, $created['days'][0]['start_location_snapshot']['longitude']);
+        self::assertSame('Paris drop-off', $created['days'][0]['end_location_snapshot']['name']);
+        self::assertEquals(48.8566, $created['days'][0]['end_location_snapshot']['latitude']);
+        self::assertEquals(2.3522, $created['days'][0]['end_location_snapshot']['longitude']);
+    }
+
+    public function test_public_quotation_request_is_idempotent_and_does_not_create_a_booking(): void
     {
         [$destinationId, $activityId] = $this->createCatalogueStops();
         $itinerary = (new TourItineraryController)
@@ -337,7 +388,7 @@ class TourItineraryTest extends TestCase
             'tour_checkout_user_id' => self::USER_ID,
             'tour_checkout_customer_id' => $customerId,
             'tour_checkout_itinerary_id' => $itinerary['id'],
-        ])->postJson('/tours/drafts/'.$itinerary['id'].'/request-review');
+        ])->postJson('/tours/drafts/'.$itinerary['id'].'/request-quotation');
 
         $response->assertCreated()->assertJsonPath('success', true);
         $inquiryId = DB::table('tour_itineraries')->where('id', $itinerary['id'])->value('review_inquiry_id');
@@ -345,10 +396,10 @@ class TourItineraryTest extends TestCase
         self::assertSame(0, DB::table('bookings')->count());
         self::assertSame($itinerary['id'], DB::table('inquiries')->where('id', $inquiryId)->value('payload->tour_itinerary_id'));
 
-        $retry = $this->postJson('/tours/drafts/'.$itinerary['id'].'/request-review');
+        $retry = $this->postJson('/tours/drafts/'.$itinerary['id'].'/request-quotation');
         $retry->assertCreated();
         self::assertSame($inquiryId, DB::table('tour_itineraries')->where('id', $itinerary['id'])->value('review_inquiry_id'));
-        self::assertSame(1, DB::table('inquiries')->where('inquiry_type', 'tour_review')->count());
+        self::assertSame(1, DB::table('inquiries')->where('inquiry_type', 'tour_quotation')->count());
     }
 
     public function test_itinerary_keeps_the_selected_package_template_version_after_a_new_version_is_published(): void
@@ -417,28 +468,37 @@ class TourItineraryTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(
+            fn () => ServiceType::findOrFail(self::SERVICE_ID)
+        );
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
+        app()->instance(WebsiteSettingsService::class, $settings);
+
+        $draft = $this->payload($destinationId, $activityId);
+        unset($draft['days'][0]['start_destination_id'], $draft['days'][0]['end_destination_id']);
+        $draft['days'][0]['start_location'] = ['name' => 'London pickup', 'latitude' => 51.5072, 'longitude' => -0.1276];
+        $draft['days'][0]['end_location'] = ['name' => 'Paris drop-off', 'latitude' => 48.8566, 'longitude' => 2.3522];
+        unset($draft['days'][1]['start_destination_id']);
+        $draft['days'][1]['start_location'] = $draft['days'][0]['end_location'];
         $controller = new TourItineraryController;
-        $itinerary = $controller->store($this->request($this->payload($destinationId, $activityId)))->getData(true)['data'];
+        $itinerary = $controller->store($this->request($draft))->getData(true)['data'];
         DB::table('tour_activities')->where('id', $activityId)->update(['opens_at' => '10:00:00', 'closes_at' => '16:00:00']);
         $planner = $this->createMock(TourRoutePlanner::class);
-        $planner->expects(self::exactly(2))->method('suggest')->willReturnCallback(function (array $stops, string $startTime): array {
-            self::assertSame('09:00', $startTime);
-            if (count($stops) > 2) {
-                $activity = collect($stops)->firstWhere('kind', 'activity');
-                self::assertSame('10:00', $activity['opens_at']);
-                self::assertSame('16:00', $activity['closes_at']);
-            }
-            $distance = count($stops) > 2 ? 23.0 : 0.0;
-            $route = [
-                'stops' => $stops,
-                'legs' => [],
-                'distance_km' => $distance,
-                'duration_seconds' => 1800,
-                'visit_duration_seconds' => 4500,
-                'total_duration_seconds' => 6300,
-            ];
+        $planner->expects(self::once())->method('suggestDays')->willReturnCallback(function (array $days): array {
+            self::assertCount(2, $days);
+            self::assertSame('09:00', $days[0]['start_time']);
+            self::assertSame('London pickup', $days[0]['start']['name']);
+            self::assertEquals(51.5072, $days[0]['start']['latitude']);
+            self::assertEquals(-0.1276, $days[0]['start']['longitude']);
+            self::assertSame('Paris drop-off', $days[0]['end']['name']);
+            self::assertEquals(48.8566, $days[0]['end']['latitude']);
+            self::assertEquals(2.3522, $days[0]['end']['longitude']);
+            $activity = collect($days[0]['visits'])->firstWhere('kind', 'activity');
+            self::assertSame('10:00', $activity['opens_at']);
+            self::assertSame('16:00', $activity['closes_at']);
 
-            return ['status' => 'ready', 'original' => $route, 'suggested' => $route, 'changed' => false, 'issues' => []];
+            return $this->plannerDaySuggestions($days, 23.0, 23.0);
         });
         $pricing = $this->createMock(BookingFlowService::class);
         $pricing->expects(self::once())->method('calculateDynamicPricing')->willReturn([
@@ -491,25 +551,9 @@ class TourItineraryTest extends TestCase
         $controller = new TourItineraryController;
         $itinerary = $controller->store($this->request($this->payload($destinationId, $activityId)))->getData(true)['data'];
         $planner = $this->createMock(TourRoutePlanner::class);
-        $planner->expects(self::exactly(2))->method('suggest')->willReturnCallback(function (array $stops): array {
-            $original = [
-                'stops' => $stops,
-                'legs' => [],
-                'distance_km' => count($stops) > 2 ? 23.0 : 0.0,
-                'duration_seconds' => 1800,
-                'visit_duration_seconds' => 4500,
-                'total_duration_seconds' => 6300,
-            ];
-            $suggestedStops = $stops;
-            if (count($stops) > 2) {
-                [$suggestedStops[1], $suggestedStops[2]] = [$suggestedStops[2], $suggestedStops[1]];
-            }
-            $suggested = $original;
-            $suggested['stops'] = $suggestedStops;
-            $suggested['distance_km'] = count($stops) > 2 ? 20.0 : 0.0;
-
-            return ['status' => 'ready', 'original' => $original, 'suggested' => $suggested, 'changed' => $suggestedStops !== $stops, 'issues' => []];
-        });
+        $planner->expects(self::once())->method('suggestDays')->willReturnCallback(
+            fn (array $days): array => $this->plannerDaySuggestions($days, 23.0, 20.0)
+        );
         $pricing = $this->createMock(BookingFlowService::class);
         $pricing->expects(self::exactly(2))->method('calculateDynamicPricing')
             ->with(self::callback(function (array $inputs): bool {
@@ -557,7 +601,7 @@ class TourItineraryTest extends TestCase
             'user_id' => self::USER_ID,
             'service_type_id' => self::SERVICE_ID,
             'vehicle_class_id' => self::CLASS_ID,
-            'start_date' => '2026-12-01',
+            'start_date' => today()->addDays(2)->toDateString(),
             'duration_days' => 1,
             'currency' => 'LKR',
             'booking_id' => 'ed522743-d94e-44d5-88de-7994ec8a3ec5',
@@ -571,6 +615,8 @@ class TourItineraryTest extends TestCase
     public function test_tour_class_inventory_counts_existing_unassigned_class_bookings(): void
     {
         [$destinationId, $activityId] = $this->createCatalogueStops();
+        $bookingStart = today()->addDays(2);
+        $bookingEnd = $bookingStart->copy()->addDay();
         $controller = new TourItineraryController;
         $itinerary = $controller->store($this->request($this->payload($destinationId, $activityId)))->getData(true)['data'];
         $quoteId = '38f92e7a-1341-466f-b711-e9b5cc741d6d';
@@ -615,8 +661,8 @@ class TourItineraryTest extends TestCase
                 'vehicle_class_id' => self::CLASS_ID,
                 'pricing_basis' => 'vehicle_class',
                 'service_package_id' => null,
-                'from_date' => '2026-12-01',
-                'to_date' => '2026-12-02',
+                'from_date' => $bookingStart->toDateString(),
+                'to_date' => $bookingEnd->toDateString(),
             ]],
         ];
         self::assertTrue($trustedQuoteMethod->invoke($flow, $trustedParams, ServiceType::findOrFail(self::SERVICE_ID)));
@@ -631,8 +677,8 @@ class TourItineraryTest extends TestCase
             'booking_id' => '596bf486-98a5-4dfb-8dbf-3128fba381e2',
             'vehicle_class_id' => self::CLASS_ID,
             'pricing_basis' => 'vehicle_class',
-            'from_date' => '2026-12-01',
-            'to_date' => '2026-12-01',
+            'from_date' => $bookingStart->toDateString(),
+            'to_date' => $bookingStart->toDateString(),
         ]);
 
         $this->expectException(\Illuminate\Validation\ValidationException::class);
@@ -774,8 +820,20 @@ class TourItineraryTest extends TestCase
             'id' => $contextId, 'user_id' => self::USER_ID, 'context_type' => 'customer',
             'context_id' => $customerId, 'is_active' => true,
         ]);
+        $settings = \Mockery::mock(WebsiteSettingsService::class);
+        $settings->shouldReceive('getTourService')->with(true)->andReturnUsing(
+            fn () => ServiceType::findOrFail(self::SERVICE_ID)
+        );
+        $settings->shouldReceive('get')->with('tour_round_trip_default', true)->andReturn(false);
+        app()->instance(WebsiteSettingsService::class, $settings);
+        $draft = $this->payload($destinationId, $activityId);
+        unset($draft['days'][0]['start_destination_id'], $draft['days'][0]['end_destination_id']);
+        $draft['days'][0]['start_location'] = ['name' => 'London pickup', 'latitude' => 51.5072, 'longitude' => -0.1276];
+        $draft['days'][0]['end_location'] = ['name' => 'Paris drop-off', 'latitude' => 48.8566, 'longitude' => 2.3522];
+        unset($draft['days'][1]['start_destination_id']);
+        $draft['days'][1]['start_location'] = $draft['days'][0]['end_location'];
         $itinerary = (new TourItineraryController)->store(
-            $this->request($this->payload($destinationId, $activityId))
+            $this->request($draft)
         )->getData(true)['data'];
         $quoteId = '35f1716b-2dfc-4a4f-9db6-161df50fb524';
         DB::table('tour_quotes')->insert([
@@ -953,6 +1011,45 @@ class TourItineraryTest extends TestCase
             ->assertForbidden();
     }
 
+    private function plannerDaySuggestions(array $days, float $originalFirstDayKm, float $suggestedFirstDayKm): array
+    {
+        $plans = [];
+        foreach (array_values($days) as $index => $day) {
+            $stops = [$day['start'], ...$day['visits'], $day['end']];
+            $originalDistance = $index === 0 ? $originalFirstDayKm : 0.0;
+            $suggestedDistance = $index === 0 ? $suggestedFirstDayKm : 0.0;
+            $route = [
+                'stops' => $stops,
+                'legs' => [],
+                'distance_km' => $originalDistance,
+                'duration_seconds' => 1800,
+                'visit_duration_seconds' => 4500,
+                'waiting_duration_seconds' => 0,
+                'total_duration_seconds' => 6300,
+                'schedule' => [],
+                'timing_issues' => [],
+            ];
+            $suggested = $route;
+            $suggested['distance_km'] = $suggestedDistance;
+            $plans[] = [
+                'day_number' => $day['day_number'],
+                'start_time' => $day['start_time'],
+                'original' => $route,
+                'suggested' => $suggested,
+                'suggested_stop_ids' => array_column($day['visits'], 'id'),
+                'changed' => $originalDistance !== $suggestedDistance,
+                'issues' => [],
+            ];
+        }
+
+        return [
+            'days' => $plans,
+            'status' => 'ready',
+            'changed' => collect($plans)->contains(fn (array $day): bool => $day['changed']),
+            'issues' => [],
+        ];
+    }
+
     private function createCatalogueStops(): array
     {
         DB::table('predefined_locations')->insert([
@@ -975,7 +1072,7 @@ class TourItineraryTest extends TestCase
         $activityId = '030b23f4-b676-4bd1-8279-2db1381756db';
         DB::table('tour_activities')->insert([
             'id' => $activityId, 'tour_destination_id' => $destinationId, 'predefined_location_id' => $activityLocationId,
-            'code' => 'garden-visit', 'name' => 'Garden visit', 'visit_duration_minutes' => 75, 'is_published' => true,
+            'code' => 'garden-visit', 'name' => 'Garden visit', 'visit_duration_minutes' => 75, 'is_published' => true, 'is_selectable' => true,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
@@ -986,7 +1083,7 @@ class TourItineraryTest extends TestCase
     {
         return [
             'vehicle_class_id' => self::CLASS_ID,
-            'start_date' => '2026-12-01',
+            'start_date' => today()->addDays(2)->toDateString(),
             'duration_days' => 2,
             'adult_count' => 2,
             'child_count' => 0,
