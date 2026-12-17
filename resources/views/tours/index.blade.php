@@ -165,9 +165,6 @@
         .tour-page .tour-summary-head h2 { font-size: 1.08rem; }
         .tour-page .tour-summary-body { padding: 1rem 1.1rem; }
         .tour-page .tour-sidebar-vehicle legend { color: var(--tour-ink); font-size: 0.85rem; font-weight: 750; letter-spacing: 0; text-transform: none; }
-        .tour-page .tour-summary-fact-card { padding: 0.6rem 0.7rem; }
-        .tour-page .tour-summary-fact-card dt { font-size: 0.6rem; }
-        .tour-page .tour-summary-fact-card dd { font-size: 0.77rem; }
         .tour-page .tour-summary-map { padding: 0.75rem; background: #f8fafc; }
         .tour-page #tour-route-map { min-height: 210px; }
         .tour-page .tour-summary-total-amount { font-size: 1.65rem; }
@@ -214,7 +211,6 @@
             .tour-page .tour-planner-controls { padding: 0.85rem; }
             .tour-page .tour-summary-aside { gap: 0.75rem !important; }
             .tour-page .tour-summary-body { padding: 0.85rem; }
-            .tour-page .tour-summary-facts { gap: 0.35rem; }
             .tour-page #tour-route-map { min-height: 175px; }
             .tour-page .tour-mobile-summary { padding: 0.55rem 0.4rem !important; }
             .tour-page .tour-mobile-summary .container { padding-right: 0.25rem; padding-left: 0.25rem; }
@@ -725,10 +721,6 @@
         .tour-summary-lock { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: #34d399; white-space: nowrap; }
         .tour-summary-lock-dot { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: #10b981; }
         .tour-summary-body { padding: 0.85rem 1rem; }
-        .tour-summary-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; margin-bottom: 0.8rem; }
-        .tour-summary-fact-card { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 0.65rem; padding: 0.45rem 0.6rem; min-width: 0; }
-        .tour-summary-fact-card dt { color: #64748b; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.18rem; }
-        .tour-summary-fact-card dd { margin: 0; color: #0f172a; font-size: 0.8rem; font-weight: 700; line-height: 1.3; word-break: break-word; }
         .tour-summary-route { padding-bottom: 0.7rem; border-bottom: 1px solid #f1f5f9; }
         .tour-summary-route-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin-bottom: 0.4rem; }
         .tour-summary-route ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.78rem; }
@@ -1038,12 +1030,7 @@
                         </div>
 
                         <div class="row g-2 mb-1">
-                            <div class="col-md-6" id="tour-package-field">
-                                <label for="tour-package" class="form-label">Ready-made tour <span class="text-lowercase fw-normal tour-muted">(optional)</span></label>
-                                <select id="tour-package" class="form-select no-nice">
-                                    <option value="">Choose later</option>
-                                </select>
-                            </div>
+                            <select id="tour-package" class="d-none" aria-hidden="true" tabindex="-1"><option value=""></option></select>
                             <div class="col-sm-6 col-md-4">
                                 <label for="tour-date" class="form-label">Start date *</label>
                                 <input id="tour-date" type="date" class="form-control" required>
@@ -1154,25 +1141,6 @@
                         </header>
 
                         <div class="tour-summary-body">
-                            <dl class="tour-summary-facts" aria-live="polite">
-                                <div class="tour-summary-fact-card">
-                                    <dt>Trip Dates</dt>
-                                    <dd id="tour-summary-dates">Choose your travel dates</dd>
-                                </div>
-                                <div class="tour-summary-fact-card">
-                                    <dt>Party Size</dt>
-                                    <dd id="tour-summary-travellers">2 Adults</dd>
-                                </div>
-                                <div class="tour-summary-fact-card">
-                                    <dt>Start Location</dt>
-                                    <dd id="tour-summary-pickup">Choose a place</dd>
-                                </div>
-                                <div class="tour-summary-fact-card">
-                                    <dt>Driver Language</dt>
-                                    <dd>Fluent English</dd>
-                                </div>
-                            </dl>
-
                             <fieldset class="tour-sidebar-vehicle border-0 p-0 mb-3 pb-3">
                                 <legend class="tour-summary-route-label mb-2">Choose your private vehicle *</legend>
                                 <div id="tour-class-cards" class="tour-sidebar-vehicles row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
@@ -1542,28 +1510,12 @@
                 note.hidden = false;
             }
             function renderTourSummaryDetails(routeOptions = null, routeChoice = preferredRouteChoice) {
-                const date = document.getElementById('tour-date').value;
                 const dayCount = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
-                const adults = Number(document.getElementById('tour-adults').value || 0);
-                const children = Number(document.getElementById('tour-children').value || 0);
-                const luggage = Number(document.getElementById('tour-luggage').value || 0);
                 const start = endpointLocation(startSelect);
                 const selectedClass = classSelect.selectedOptions[0]?.textContent?.trim() || 'Choose your vehicle';
                 const classDetails = (currentService()?.classes || []).find(item => String(item.id) === String(classSelect.value));
                 document.getElementById('tour-summary-duration').textContent = formatTourDuration(dayCount);
                 document.getElementById('tour-summary-vehicle').textContent = classDetails?.display_name || selectedClass;
-                document.getElementById('tour-summary-travellers').textContent = `${adults} ${adults === 1 ? 'Adult' : 'Adults'}${children ? `, ${children} ${children === 1 ? 'Child' : 'Children'}` : ''}, ${luggage} ${luggage === 1 ? 'Bag' : 'Bags'}`;
-                document.getElementById('tour-summary-pickup').textContent = start?.name || 'Choose a place';
-                if (date) {
-                    const startDate = new Date(`${date}T00:00:00`);
-                    const endDate = new Date(startDate);
-                    endDate.setDate(endDate.getDate() + dayCount - 1);
-                    const formatDate = value => value.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-                    document.getElementById('tour-summary-dates').textContent = dayCount > 1 ? `${formatDate(startDate)} – ${formatDate(endDate)}` : formatDate(startDate);
-                } else {
-                    document.getElementById('tour-summary-dates').textContent = 'Choose your travel dates';
-                }
-
                 const selectedRoute = routeOptions?.[routeChoice];
                 renderTourItinerarySummary();
                 const routeReviewIsVisible = !results.hidden;
@@ -2759,12 +2711,7 @@
                 const service = currentService();
                 const packages = service?.packages || [];
                 classSelect.innerHTML = '<option value="">Choose a vehicle type</option>' + (service?.classes || []).map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.display_name || item.name)}${item.max_passengers ? ` — up to ${escapeHtml(item.max_passengers)} passengers` : ''}</option>`).join('');
-                packageSelect.innerHTML = '<option value="">Choose later</option>' + packages.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
-                if (packages.length === 1) packageSelect.value = packages[0].id;
-                const packageField = document.getElementById('tour-package-field');
-                packageField.hidden = packages.length <= 1;
-                packageField.classList.toggle('col-md-12', packages.length > 1);
-                packageField.classList.toggle('col-md-6', packages.length <= 1);
+                packageSelect.innerHTML = '<option value=""></option>' + packages.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
                 const aiAvailable = Boolean(service?.ai_itinerary_helper_enabled && service?.ai_itinerary_helper_configured);
                 document.getElementById('tour-prompt').disabled = !aiAvailable;
                 document.getElementById('tour-ai-suggest').disabled = !aiAvailable;
@@ -3522,17 +3469,14 @@
             function renderQuickTemplates() {
                 const container = document.getElementById('tour-quick-templates');
                 const quickStart = document.getElementById('tour-quick-start');
-                const packageField = document.getElementById('tour-package-field');
                 if (!container || !catalogue) return;
                 const packages = (currentService()?.packages || []).filter(p => p.tour_itinerary_template?.days?.length);
                 if (packages.length) {
                     container.innerHTML = `<div class="tour-quick-start-list d-flex flex-wrap align-items-center">${packages.map(p => `<button type="button" class="btn btn-sm btn-outline-secondary" data-quick-package="${escapeHtml(p.id)}">${escapeHtml(p.name)} · ${p.tour_itinerary_template.days.length} days</button>`).join('')}</div>`;
                     container.hidden = false;
                     if (quickStart) quickStart.hidden = false;
-                    if (packageField) packageField.hidden = true;
                     return;
                 }
-                if (packageField) packageField.hidden = false;
                 const byName = name => (catalogue.destinations || []).find(d => d.name.toLowerCase().includes(name.toLowerCase()));
                 const presets = [
                     { label: 'Cultural & Tea (4D)', days: 4, names: ['Sigiriya', 'Kandy', 'Nuwara Eliya', 'Ella'] },

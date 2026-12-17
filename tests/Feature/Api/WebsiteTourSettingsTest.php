@@ -157,7 +157,20 @@ it('loads and saves tour settings and service options through website settings',
     expect($saveResponse->getStatusCode())->toBe(200)
         ->and(BusinessSetting::getSetting('tours_enabled'))->toBe('false')
         ->and(BusinessSetting::getSetting('tour_service_type_id'))->toBe($tourServiceId)
-        ->and(BusinessSetting::getSetting('tour_default_start_destination_id'))->toBe($tourStartDestinationId);
+        ->and(WebsiteSetting::query()->where('type', 'tour_default_start_destination_id')->value('value'))->toBe($tourStartDestinationId);
+
+    // The portal's reset action sends null and must remove the saved default.
+    $clearDefaultRequest = Request::create('/api/website-settings/category/booking', 'PUT', [
+        'settings' => [
+            'tour_default_start_destination_id' => null,
+        ],
+    ]);
+    $clearDefaultRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    $clearDefaultResponse = WebsiteSetting::withoutEvents(fn () => BusinessSetting::withoutEvents(
+        fn () => $websiteController->updateCategory($clearDefaultRequest, 'booking')
+    ));
+    expect($clearDefaultResponse->getStatusCode())->toBe(200)
+        ->and(WebsiteSetting::query()->where('type', 'tour_default_start_destination_id')->value('value'))->toBeNull();
 
     // BusinessSettingController remains consistent
     $businessController = $this->app->make(BusinessSettingController::class);
