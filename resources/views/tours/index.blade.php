@@ -163,6 +163,9 @@
         .tour-page .tour-location-trigger.tour-itinerary-route-place i { flex: 0 0 auto; color: #64748b; }
         .tour-page .tour-location-trigger.tour-itinerary-route-place:hover:not(:disabled) { border-color: #93c5fd; background: #dbeafe; color: #1e3a8a; }
         .tour-page .tour-location-trigger.tour-itinerary-route-place:disabled { border-color: #dbe3ed; background: #f1f5f9; color: #64748b; }
+        .tour-page .tour-route-location-synced { display: flex; width: 100%; min-width: 0; min-height: 38px; align-items: center; justify-content: space-between; gap: 0.35rem; overflow: hidden; padding: 0.42rem 0.55rem; border: 1px solid #dbe3ed; border-radius: 0.55rem; background: #f1f5f9; color: #64748b; font-size: 0.73rem; line-height: 1.2; }
+        .tour-page .tour-route-location-synced > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tour-page .tour-route-location-synced small { flex: 0 0 auto; font-size: 0.62rem; }
         .tour-page .tour-route-location-arrow { align-self: center; margin-bottom: 0.3rem; color: #94a3b8; font-size: 0.82rem; }
         .tour-page .tour-add-stop-inline { display: flex; width: 100%; align-items: center; gap: 0.45rem; margin-top: 0.6rem; padding: 0.65rem 0.75rem; border: 1px dashed #cbd5e1; border-radius: 0.65rem; background: #fff; color: #64748b; font-size: 0.78rem; font-weight: 500; text-align: left; cursor: pointer; }
         .tour-page .tour-add-stop-inline:hover { border-color: #93c5fd; background: #f8fbff; color: #334155; }
@@ -1089,21 +1092,6 @@
 
                     </section>
 
-                    <!-- Transparency & Planning Guarantee Callout -->
-                    <div class="tour-guarantee-box">
-                        <div class="d-flex align-items-start gap-3">
-                            <svg width="22" height="22" class="flex-shrink-0 mt-1" style="color: #b45309;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                            </svg>
-                            <div class="tour-guarantee-copy">
-                                <h3 class="tour-guarantee-title">Before You Book</h3>
-                                <p class="mb-0">
-                                    <strong>Activity tickets:</strong> The price covers travel between places. Entry tickets and activity bookings are not included.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
                     <section id="tour-step-2" class="tour-planner-controls" aria-labelledby="tour-summary-route-title">
                         <div id="tour-day-settings" hidden></div>
                         <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
@@ -1136,6 +1124,17 @@
                             <div id="tour-results" class="tour-results mt-3" hidden></div>
                         </section>
                     </section>
+                    <div class="tour-guarantee-box">
+                        <div class="d-flex align-items-start gap-3">
+                            <svg width="22" height="22" class="flex-shrink-0 mt-1" style="color: #b45309;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                            <div class="tour-guarantee-copy">
+                                <h3 class="tour-guarantee-title">Before You Book</h3>
+                                <p class="mb-0"><strong>Activity tickets:</strong> The price covers travel between places. Entry tickets and activity bookings are not included.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- RIGHT COLUMN: Tour Summary -->
@@ -2246,7 +2245,9 @@
                     const endName = endpointLocation(endSelect)?.name || (day === totalDays ? 'Select a finish location' : 'Select an overnight location');
                     const stops = selectedPlans[index]?.stops || [];
                     const stopNames = stops.map(stop => stop.name).filter(Boolean);
-                    const startTrigger = `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="${day === 1 ? 'start' : 'day'}" ${day === 1 ? '' : `data-day="${day - 1}"`} aria-haspopup="dialog" aria-expanded="false" aria-label="Search start location for Day ${day}" ${startControl?.disabled ? 'disabled title="Locked by tour settings"' : ''}>${escapeHtml(startName)} <i class="bi ${startControl?.disabled ? 'bi-lock-fill' : 'bi-chevron-down'} small" aria-hidden="true"></i></button>`;
+                    const startTrigger = day === 1
+                        ? `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="start" aria-haspopup="dialog" aria-expanded="false" aria-label="Search pickup location">${escapeHtml(startName)} <i class="bi bi-chevron-down small" aria-hidden="true"></i></button>`
+                        : `<span class="tour-route-location-synced" aria-label="Day ${day} start location, synced from previous day end"><span>${escapeHtml(startName)}</span><small>Synced</small></span>`;
                     const endTrigger = `<button type="button" class="tour-location-trigger tour-itinerary-route-place" data-location-trigger data-location-target="day" data-day="${day}" aria-haspopup="dialog" aria-expanded="false" aria-label="Search ${day === totalDays ? 'finish' : 'overnight'} location for Day ${day}" ${endControl?.disabled ? 'disabled title="Locked by tour settings"' : ''}>${escapeHtml(endName)} <i class="bi ${endControl?.disabled ? 'bi-lock-fill' : 'bi-chevron-down'} small" aria-hidden="true"></i></button>`;
                     const places = stopNames.length ? ` <span class="tour-summary-route-stops-text">${escapeHtml(stopNames.join(' · '))}</span>` : '';
                     return `<li><span class="tour-summary-day-num">${day}</span><span class="tour-summary-route-day-text"><strong>Day ${day}</strong>${places}<span class="tour-summary-route-locations"><span class="tour-route-location-field"><span class="tour-route-location-label">Start location</span>${startTrigger}</span><i class="bi bi-arrow-right tour-route-location-arrow" aria-hidden="true"></i><span class="tour-route-location-field"><span class="tour-route-location-label">End location</span>${endTrigger}</span></span><button type="button" class="tour-add-stop-inline" data-edit-day="${day}"><i class="bi bi-plus-lg" aria-hidden="true"></i>${stopNames.length ? 'Add another stop or activity' : 'Add stop or activity (e.g., Sigiriya Rock, Tea Factory)'}</button></span><button type="button" class="tour-summary-route-delete" data-delete-day="${day}" aria-label="Delete day ${day}" title="Delete day ${day}" ${totalDays <= 1 ? 'disabled hidden' : ''}><i class="bi bi-trash3" aria-hidden="true"></i></button></li>`;

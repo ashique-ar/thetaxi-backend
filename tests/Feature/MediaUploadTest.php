@@ -24,7 +24,7 @@ function mediaUploadRequest(UploadedFile $file, array $data = []): Request
 }
 
 it('compresses and resizes large images and records their actual stored size', function () {
-    $request = mediaUploadRequest(UploadedFile::fake()->image('photo.png', 3000, 1500)->size(12000), ['category' => 'gallery']);
+    $request = mediaUploadRequest(UploadedFile::fake()->image('photo.png', 3000, 1500)->size(12000), ['category' => 'banners']);
     $response = $this->controller->uploadFile($request);
     expect($response->getStatusCode())->toBe(201);
     $data = $response->getData(true)['data'];
