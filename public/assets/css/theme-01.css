@@ -346,7 +346,7 @@ body.theme-default .shared-hero-slider .swiper-slide,
 body.theme-default .shared-hero-slide__media { width: 100%; height: 100%; }
 body.theme-default .shared-hero-slider .swiper-slide > picture { display: block; width: 100%; height: 100%; }
 body.theme-default .shared-hero-slide__media { display: block; object-fit: cover; }
-body.theme-default .shared-hero-pagination {
+body.theme-default .shared-hero-controls {
     position: absolute;
     z-index: 4;
     right: 24px;
@@ -356,6 +356,33 @@ body.theme-default .shared-hero-pagination {
     align-items: center;
     gap: 8px;
     width: auto;
+}
+
+body.theme-default .shared-hero-pagination {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+}
+
+body.theme-default .shared-hero-rotation-toggle {
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(255 255 255 / 78%);
+    border-radius: 50%;
+    background: rgb(15 23 42 / 76%);
+    color: #fff;
+    cursor: pointer;
+}
+
+body.theme-default .shared-hero-rotation-toggle:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px rgb(15 23 42 / 85%);
 }
 
 body.theme-default .shared-hero-pagination .swiper-pagination-bullet {

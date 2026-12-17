@@ -130,14 +130,14 @@ it('keeps checkout styles scoped while retaining transactional page themes', fun
         ->toContain('.progress-bar');
 });
 
-it('documents legacy cart, booking success and mock gateway reachability', function () {
+it('keeps legacy cart and booking success aliases without a mock payment gateway', function () {
     expect($this->routes)
         ->toContain("Route::get('/cart', fn () => redirect()->route('checkout'))->name('cart')")
         ->not->toContain("view('cart'")
         ->not->toContain("view('booking.success'")
         ->not->toContain('mockGateway');
 
-    expect($this->controller)->toContain("view('checkout.mock-gateway'")
+    expect($this->controller)->not->toContain("view('checkout.mock-gateway'")
         ->and(file_exists($this->root . '/resources/views/checkout/mock-gateway.blade.php'))->toBeFalse();
 });
 

@@ -55,7 +55,7 @@ This baseline records the public Laravel presentation owners before Theme 03 rel
 
 ### Mock gateway
 
-`CheckoutController::mockGateway()` references the missing `checkout.mock-gateway` view, but no web/API route registers `mockGateway`. It is classified as an unregistered legacy method and excluded from public visual coverage unless a route is deliberately restored later.
+At the time of this baseline, `CheckoutController::mockGateway()` referenced the missing `checkout.mock-gateway` view without a registered route. The current local checkout controller has removed that obsolete handler and its unsigned mock callback path. This is a local source change and is not live until manually released.
 
 ### Other missing literal views
 

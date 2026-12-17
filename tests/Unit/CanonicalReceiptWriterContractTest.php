@@ -68,7 +68,7 @@ it('locks the booking and payment transaction before canonical receipt writes', 
     $paymentCallback = substr($payment, strpos($payment, 'public function paymentCallback('), strpos($payment, 'public function getPaymentStatus(') - strpos($payment, 'public function paymentCallback('));
     $checkout = file_get_contents(app_path('Http/Controllers/CheckoutController.php'));
     $callback = substr($checkout, strpos($checkout, 'public function webxpayCallback('), strpos($checkout, 'public function webxpayNotify(') - strpos($checkout, 'public function webxpayCallback('));
-    $notify = substr($checkout, strpos($checkout, 'public function webxpayNotify('), strpos($checkout, 'public function mockGateway(') - strpos($checkout, 'public function webxpayNotify('));
+    $notify = substr($checkout, strpos($checkout, 'public function webxpayNotify('), strpos($checkout, 'public function webxpayRedirect(') - strpos($checkout, 'public function webxpayNotify('));
 
     expect($receive)->not->toContain("DB::table('companies')", 'company_id', 'assertConsistent($booking,')
         ->and(strpos($receive, 'Booking::query()->lockForUpdate()'))->toBeLessThan(strpos($receive, "where('idempotency_key', \$data['idempotency_key'])"))

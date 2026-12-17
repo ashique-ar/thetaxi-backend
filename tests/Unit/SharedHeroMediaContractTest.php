@@ -137,6 +137,27 @@ it('renders the shared slider and media partial in the retained theme heroes', f
         ->not->toContain('width="1920" height="1080"');
 });
 
+it('provides accessible controls to stop and restart automatic hero rotation', function () {
+    $root = dirname(__DIR__, 2);
+    $defaultHero = file_get_contents($root . '/resources/views/partials/hero.blade.php');
+    $themeFourHero = file_get_contents($root . '/resources/views/partials/themes/theme-04/hero.blade.php');
+    $script = file_get_contents($root . '/public/assets/js/custom.js');
+    $defaultCss = file_get_contents($root . '/public/assets/css/theme-01.css');
+
+    expect($defaultHero)
+        ->toContain('aria-roledescription="carousel"')
+        ->toContain('aria-roledescription="slide"')
+        ->toContain('data-hero-toggle')
+        ->and($themeFourHero)->toContain('data-hero-toggle')
+        ->and($script)->toContain('instance.autoplay.stop()')
+        ->toContain('instance.autoplay.start()')
+        ->toContain('document.addEventListener("keydown"')
+        ->toContain('keyboardNavigation && instance.autoplay && instance.autoplay.running')
+        ->toContain('Pause automatic slide rotation')
+        ->toContain('Play automatic slide rotation')
+        ->and($defaultCss)->toContain('.shared-hero-rotation-toggle:focus-visible');
+});
+
 it('uses the selected banner format without losing saved carousel cards', function () {
     $cards = [
         ['type' => 'image', 'desktop' => 'first.jpg', 'video' => 'first.mp4'],

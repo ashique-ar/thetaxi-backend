@@ -447,6 +447,7 @@
     var pagination = slider.querySelector(".shared-hero-pagination");
     var previous = slider.querySelector(".t4-hero__prev");
     var next = slider.querySelector(".t4-hero__next");
+    var rotationToggle = slider.querySelector("[data-hero-toggle]");
     var highlightEl = slider.querySelector("[data-hero-highlight]");
     var highlightWrap = slider.querySelector("[data-hero-highlight-wrap]");
     var metaEl = slider.querySelector("[data-hero-meta]");
@@ -454,6 +455,7 @@
     var statusEl = slider.querySelector("[data-hero-status]");
     var slideCount = slider.querySelectorAll(".swiper-slide").length;
     var isInitialSync = true;
+    var keyboardNavigation = false;
     var swiperOptions = {
       slidesPerView: 1,
       rewind: slideCount > 1,
@@ -495,7 +497,45 @@
     }
     var instance = new Swiper(slider, swiperOptions);
 
+    function syncHeroRotationToggle() {
+      if (!rotationToggle) return;
+      var isRunning = Boolean(instance.autoplay && instance.autoplay.running);
+      rotationToggle.setAttribute("aria-label", isRunning ? "Pause automatic slide rotation" : "Play automatic slide rotation");
+      var icon = rotationToggle.querySelector("i");
+      if (icon) {
+        icon.classList.toggle("bi-pause-fill", isRunning);
+        icon.classList.toggle("bi-play-fill", !isRunning);
+      }
+    }
+
+    syncHeroRotationToggle();
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Tab") keyboardNavigation = true;
+    });
+    document.addEventListener("pointerdown", function () {
+      keyboardNavigation = false;
+    });
+
+    slider.addEventListener("focusin", function () {
+      if (keyboardNavigation && instance.autoplay && instance.autoplay.running) {
+        instance.autoplay.stop();
+        syncHeroRotationToggle();
+      }
+    });
+
     slider.addEventListener("click", function (event) {
+      var toggleBtn = event.target.closest("[data-hero-toggle]");
+      if (toggleBtn) {
+        event.preventDefault();
+        if (instance.autoplay && instance.autoplay.running) {
+          instance.autoplay.stop();
+        } else if (instance.autoplay) {
+          instance.autoplay.start();
+        }
+        syncHeroRotationToggle();
+        return;
+      }
       var prevBtn = event.target.closest(".t4-hero__prev, [data-hero-prev]");
       if (prevBtn) {
         event.preventDefault();

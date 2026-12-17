@@ -57,6 +57,9 @@
                             <button class="shared-hero-bar__arrow" type="button" data-hero-next aria-label="Next slide">
                                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
                             </button>
+                            <button class="shared-hero-bar__arrow" type="button" data-hero-toggle aria-label="Pause automatic slide rotation">
+                                <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
                 </div>

@@ -2118,90 +2118,6 @@ class CheckoutController extends Controller
                 return view('checkout.callback-error', ['message' => 'Booking not found. If you have been charged, contact support with your transaction details.']);
             }
 
-            // Check if this is from mock gateway (test mode)
-            if ($request->has('status') && !$this->webxPayService->isEnabled()) {
-                abort_unless(app()->environment(['local', 'testing']), 404);
-                $this->paymentEventService->recordEvent('mock_callback_processing', ['booking_id' => $booking->id, 'payload' => $request->all(), 'source' => 'webxpay']);
-                DB::beginTransaction();
-
-                if ($request->input('status') === 'success') {
-                    $this->paymentEventService->recordEvent('payment_success', ['booking_id' => $booking->id, 'transaction_id' => $request->input('transaction_id'), 'payload' => $request->all(), 'source' => 'webxpay', 'status' => 'success']);
-                    // Mock payment successful
-                    $wasPaid = $booking->payment_status === 'paid';
-                    $booking->update([
-                        'status' => config('booking.status.confirmed'),
-                        'payment_gateway_transaction_id' => $request->input('transaction_id'),
-                        'paid_at' => now(),
-                        'confirmed_at' => now(),
-                    ]);
-                    $this->recordGatewayReceipt($booking, [
-                        'transaction_id' => $request->input('transaction_id'),
-                        'amount' => $request->input('amount'),
-                        'currency' => $request->input('currency'),
-                        'paid_at' => now(),
-                        'source' => 'webxpay_mock',
-                        'payload' => $request->except(['signature']),
-                    ]);
-
-
-                    // Mark cart as checked out and record promo code usage
-                    $dbCart = $this->cartService->getOrCreateCart();
-
-                    // Record promo code usage if a promo code was applied
-                    if (!$wasPaid) {
-                        $this->recordPromoCodeUsageFromCart($dbCart, $booking);
-                    }
-
-                    $this->cartService->markAsCheckedOut($dbCart);
-
-                    // Send confirmation email
-                    try {
-                        if (!$wasPaid) {
-                            // Reload booking with eager loaded relations for email
-                            $bookingForEmail = $this->reloadBookingForEmail($booking);
-                            $this->sendBookingEmail($bookingForEmail, new CheckoutConfirmationMail($bookingForEmail));
-                        }
-                    } catch (\Exception $e) {
-                        Log::error('Failed to send confirmation email', [
-                            'booking_id' => $booking->id,
-                            'error' => $e->getMessage()
-                        ]);
-                    }
-
-                    DB::commit();
-
-                    \App\Services\PendingPaymentManager::invalidateLinksForBooking((string) $booking->id);
-
-                    // Clear session
-                    session()->forget(['pending_booking_id', 'pending_payment_amount']);
-
-                    return redirect()->route('checkout.success', [
-                        'type' => 'payment',
-                        'reference' => $booking->booking_number,
-                        'method' => 'online',
-                        'status' => 'confirmed',
-                        'initial_currency' => getBookingDisplayCurrency($booking),
-                    ])->with('success', 'Payment successful! Your booking is confirmed.');
-                } else {
-                    $this->paymentEventService->recordEvent('payment_failed', ['booking_id' => $booking->id, 'payload' => $request->all(), 'source' => 'webxpay', 'status' => 'failed']);
-                    // Mock payment failed
-                    $booking->update([
-                        'status' => config('booking.status.pending_payment'),
-                        'payment_status' => 'failed',
-                    ]);
-
-                    DB::commit();
-
-                    session()->forget(['pending_booking_id', 'pending_payment_amount']);
-
-                    if ($this->isTourBooking($booking) || $this->hasActivePaymentResumeLink($booking)) {
-                        return $this->redirectTourPaymentResume($booking, 'The payment did not go through. You can retry securely below.');
-                    }
-
-                    return redirect()->route('checkout')->with('error', 'Payment failed. Please try again.');
-                }
-            }
-
             // Real WebXPay verification (if not already performed)
             if ($verificationResult === null) {
                 $callbackData = $request->all();
@@ -2492,30 +2408,6 @@ class CheckoutController extends Controller
 
             return response()->json(['status' => 'error', 'message' => 'Processing error'], 500);
         }
-    }
-
-    /**
-     * Mock payment gateway (for testing when WebXPay is disabled)
-     */
-    public function mockGateway()
-    {
-        abort_unless(app()->environment(['local', 'testing']), 404);
-        $bookingId = session()->get('pending_booking_id');
-        $amount = session()->get('pending_payment_amount');
-
-        if (!$bookingId) {
-            return redirect()->route('home')->with('error', 'No pending booking found.');
-        }
-
-        $booking = Booking::find($bookingId);
-
-        if (!$booking) {
-            return redirect()->route('home')->with('error', 'Booking not found.');
-        }
-
-        $orderId = $booking->booking_number . '-' . time();
-
-        return view('checkout.mock-gateway', compact('booking', 'amount', 'orderId'));
     }
 
     /**

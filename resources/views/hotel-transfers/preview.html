@@ -134,6 +134,8 @@
       .hotel-transfer-trust-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.7rem; }
       .hotel-transfer-trust-item { font-size: 0.66rem; }
     }
+    .transfer-route-map { min-height: 220px; overflow: hidden; border-radius: 0.65rem; background: #e8edf2; }
+    @media (max-width: 767.98px) { .transfer-route-map { min-height: 200px; } }
 
     /* Primary action button hover darkening via color-mix */
     .btn-site-primary {
@@ -276,6 +278,14 @@
         <div id="desktop-summary" class="bg-siteTertiary rounded-xl border border-borderNeutral shadow-xs p-5">
           <!-- Summary injected by JS -->
         </div>
+        <section class="mt-4 rounded-xl border border-borderNeutral bg-siteTertiary p-4 shadow-xs" aria-labelledby="desktop-route-map-title">
+          <div class="mb-3">
+            <h2 id="desktop-route-map-title" class="text-sm font-bold text-ink">Route map</h2>
+            <p class="mt-1 text-xs text-siteSecondary">Your selected locations in transfer order.</p>
+          </div>
+          <div id="desktop-route-map" class="transfer-route-map" role="img" aria-label="Map showing transfer locations in itinerary order"></div>
+          <p id="desktop-route-map-help" class="mt-2 text-xs text-siteSecondary" aria-live="polite">Choose locations to see your transfer route.</p>
+        </section>
       </aside>
 
     </div>
@@ -301,6 +311,14 @@
     <div id="mobile-sheet-content" class="p-5">
       <!-- Summary injected by JS -->
     </div>
+    <section class="mx-5 mb-5 rounded-xl border border-borderNeutral bg-siteTertiary p-4 shadow-xs" aria-labelledby="mobile-route-map-title">
+      <div class="mb-3">
+        <h4 id="mobile-route-map-title" class="text-sm font-bold text-ink">Route map</h4>
+        <p class="mt-1 text-xs text-siteSecondary">Your selected locations in transfer order.</p>
+      </div>
+      <div id="mobile-route-map" class="transfer-route-map" role="img" aria-label="Map showing transfer locations in itinerary order"></div>
+      <p id="mobile-route-map-help" class="mt-2 text-xs text-siteSecondary" aria-live="polite">Choose locations to see your transfer route.</p>
+    </section>
   </div>
 
   <!-- Vehicle Picker Modal (Desktop) / Full-Height Sheet (Mobile) -->
@@ -347,17 +365,148 @@
     // 2. SAMPLE DATA (Simulated Google Places & Vehicle Groups)
     // =========================================================================
     const PLACES = [
-      { id: 'cmb', name: 'Bandaranaike International Airport (CMB)', subtitle: 'Katunayake, Sri Lanka', type: 'airport', zone: 1 },
-      { id: 'cinnamon', name: 'Cinnamon Grand Colombo', subtitle: '77 Galle Rd, Colombo', type: 'hotel', zone: 2 },
-      { id: 'shangrila_cmb', name: 'Shangri-La Colombo', subtitle: '1 Galle Face, Colombo', type: 'hotel', zone: 2 },
-      { id: 'kandalama', name: 'Heritance Kandalama', subtitle: 'Dambulla, Central Province', type: 'hotel', zone: 5 },
-      { id: 'amaya', name: 'Amaya Hills Kandy', subtitle: 'Heerassagala, Kandy', type: 'hotel', zone: 4 },
-      { id: 'lighthouse', name: 'Jetwing Lighthouse', subtitle: 'Dadella, Galle', type: 'hotel', zone: 6 },
-      { id: 'weligama', name: 'Cape Weligama', subtitle: 'Abimanagama Rd, Weligama', type: 'hotel', zone: 7 },
-      { id: 'galle_fort', name: 'Galle Fort', subtitle: 'Historic Landmark, Galle', type: 'place', zone: 6 },
-      { id: 'nine_arch', name: 'Ella Nine Arch Bridge', subtitle: 'Demodara, Ella', type: 'place', zone: 6 },
-      { id: 'hri', name: 'Mattala Rajapaksa International Airport (HRI)', subtitle: 'Mattala, Hambantota', type: 'airport', zone: 8 }
+      { id: 'cmb', name: 'Bandaranaike International Airport (CMB)', subtitle: 'Katunayake, Sri Lanka', type: 'airport', zone: 1, lat: 7.1808, lng: 79.8841 },
+      { id: 'cinnamon', name: 'Cinnamon Grand Colombo', subtitle: '77 Galle Rd, Colombo', type: 'hotel', zone: 2, lat: 6.9167, lng: 79.8483 },
+      { id: 'shangrila_cmb', name: 'Shangri-La Colombo', subtitle: '1 Galle Face, Colombo', type: 'hotel', zone: 2, lat: 6.9271, lng: 79.8434 },
+      { id: 'kandalama', name: 'Heritance Kandalama', subtitle: 'Dambulla, Central Province', type: 'hotel', zone: 5, lat: 7.5084, lng: 80.7514 },
+      { id: 'amaya', name: 'Amaya Hills Kandy', subtitle: 'Heerassagala, Kandy', type: 'hotel', zone: 4, lat: 7.277, lng: 80.613 },
+      { id: 'lighthouse', name: 'Jetwing Lighthouse', subtitle: 'Dadella, Galle', type: 'hotel', zone: 6, lat: 6.023, lng: 80.235 },
+      { id: 'weligama', name: 'Cape Weligama', subtitle: 'Abimanagama Rd, Weligama', type: 'hotel', zone: 7, lat: 5.951, lng: 80.475 },
+      { id: 'galle_fort', name: 'Galle Fort', subtitle: 'Historic Landmark, Galle', type: 'place', zone: 6, lat: 6.026, lng: 80.217 },
+      { id: 'nine_arch', name: 'Ella Nine Arch Bridge', subtitle: 'Demodara, Ella', type: 'place', zone: 6, lat: 6.8768, lng: 81.0608 },
+      { id: 'hri', name: 'Mattala Rajapaksa International Airport (HRI)', subtitle: 'Mattala, Hambantota', type: 'airport', zone: 8, lat: 6.2845, lng: 81.1241 }
     ];
+
+    let hotelTransfersMapPromise = null;
+    const hotelTransferMaps = { desktop: null, mobile: null };
+    const hotelTransferMapOverlays = { desktop: [], mobile: [] };
+
+    function loadHotelTransfersGoogleMaps() {
+      if (window.google?.maps) return Promise.resolve(window.google.maps);
+      if (hotelTransfersMapPromise) return hotelTransfersMapPromise;
+
+      hotelTransfersMapPromise = (async () => {
+        let apiKey = '';
+        try {
+          const response = await fetch('/api/places/config', { headers: { Accept: 'application/json' } });
+          if (response.ok) {
+            const config = await response.json();
+            apiKey = String(config.api_key || config.data?.api_key || config.data?.maps_api_key || '').trim();
+          }
+        } catch (_) {}
+        apiKey ||= String(window.GOOGLE_MAPS_API_KEY || '').trim();
+        if (!apiKey) throw new Error('Google Maps is not configured.');
+
+        await new Promise((resolve, reject) => {
+          const callbackName = 'initializeHotelTransfersGoogleMaps';
+          let timeoutId;
+          window[callbackName] = () => {
+            clearTimeout(timeoutId);
+            if (!window.google?.maps) return reject(new Error('Google Maps could not be initialized.'));
+            resolve();
+          };
+          const script = document.createElement('script');
+          script.async = true;
+          script.defer = true;
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&callback=${callbackName}`;
+          script.onerror = () => {
+            clearTimeout(timeoutId);
+            reject(new Error('Google Maps could not be loaded.'));
+          };
+          timeoutId = setTimeout(() => reject(new Error('Google Maps took too long to load.')), 15000);
+          document.head.appendChild(script);
+        });
+        return window.google.maps;
+      })().catch(error => {
+        hotelTransfersMapPromise = null;
+        throw error;
+      });
+
+      return hotelTransfersMapPromise;
+    }
+
+    function getTransferMapStops() {
+      const stops = [];
+      state.legs.forEach(leg => {
+        [leg.pickupId, leg.dropoffId].forEach(placeId => {
+          const place = getPlaceById(placeId);
+          if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lng)) return;
+          if (stops[stops.length - 1]?.id !== place.id) stops.push(place);
+        });
+      });
+      return stops;
+    }
+
+    function renderTransferMap(variant, stops) {
+      const mapElement = document.getElementById(`${variant}-route-map`);
+      const help = document.getElementById(`${variant}-route-map-help`);
+      if (!mapElement || !help || mapElement.offsetWidth === 0 || mapElement.offsetHeight === 0) return;
+      if (!window.google?.maps) {
+        help.textContent = 'Loading route map…';
+        loadHotelTransfersGoogleMaps()
+          .then(() => renderTransferMap(variant, getTransferMapStops()))
+          .catch(() => { help.textContent = 'The map is unavailable right now. Your transfer locations are listed above.'; });
+        return;
+      }
+
+      const maps = window.google.maps;
+      if (!hotelTransferMaps[variant]) {
+        hotelTransferMaps[variant] = new maps.Map(mapElement, {
+          center: { lat: 7.8731, lng: 80.7718 },
+          zoom: 7,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: true,
+          gestureHandling: 'cooperative'
+        });
+      }
+      const map = hotelTransferMaps[variant];
+      maps.event.trigger(map, 'resize');
+      hotelTransferMapOverlays[variant].forEach(overlay => overlay.setMap(null));
+      hotelTransferMapOverlays[variant] = [];
+
+      if (!stops.length) {
+        help.textContent = 'Choose locations to see your transfer route.';
+        map.setCenter({ lat: 7.8731, lng: 80.7718 });
+        map.setZoom(7);
+        return;
+      }
+
+      const bounds = new maps.LatLngBounds();
+      const path = stops.map(place => ({ lat: place.lat, lng: place.lng }));
+      path.forEach((position, index) => {
+        bounds.extend(position);
+        const marker = new maps.Marker({
+          map,
+          position,
+          title: `${index + 1}. ${stops[index].name}`,
+          label: { text: String(index + 1), color: '#ffffff', fontWeight: '700' },
+          icon: { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: '#BF2629', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 }
+        });
+        hotelTransferMapOverlays[variant].push(marker);
+      });
+      if (path.length > 1) {
+        hotelTransferMapOverlays[variant].push(new maps.Polyline({
+          map,
+          path,
+          strokeColor: '#BF2629',
+          strokeOpacity: 0.78,
+          strokeWeight: 4
+        }));
+      }
+      if (path.length > 1) map.fitBounds(bounds, 32);
+      else {
+        map.setCenter(path[0]);
+        map.setZoom(10);
+      }
+      help.textContent = `${stops.length} ${stops.length === 1 ? 'location' : 'locations'} shown in transfer order.`;
+    }
+
+    function renderTransferMaps() {
+      const stops = getTransferMapStops();
+      renderTransferMap('desktop', stops);
+      if (state.mobileSheetOpen) renderTransferMap('mobile', stops);
+    }
 
     const VEHICLE_CATEGORIES = [
       'All',
@@ -2047,6 +2196,7 @@
         backdrop.classList.add('hidden');
         sheet.classList.add('hidden');
       }
+      renderTransferMaps();
     }
 
     // Initialize with Preset 5 (Mixed Priced & Inquiry)
