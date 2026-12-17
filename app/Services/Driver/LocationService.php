@@ -448,24 +448,4 @@ class LocationService
         return true;
     }
 
-    /**
-     * Check if location is within Sri Lanka service area (approximate bounds).
-     *
-     * @param float $latitude The latitude
-     * @param float $longitude The longitude
-     * @return bool True if within bounds, false otherwise
-     */
-    public function isWithinServiceArea(float $latitude, float $longitude): bool
-    {
-        // Sri Lanka approximate bounds
-        $minLat = 5.9;
-        $maxLat = 9.9;
-        $minLng = 79.5;
-        $maxLng = 82.0;
-
-        return $latitude >= $minLat 
-            && $latitude <= $maxLat 
-            && $longitude >= $minLng 
-            && $longitude <= $maxLng;
-    }
 }

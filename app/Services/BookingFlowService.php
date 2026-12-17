@@ -30,7 +30,6 @@ use App\Models\Vehicle\Vehicle;
 use App\Models\Vehicle\VehicleAddon;
 use App\Models\Vehicle\VehicleAssignment;
 use App\Models\Vehicle\VehicleGroup;
-use App\Models\Vehicle\VehiclePricing\DistrictPricingAdjustment;
 use App\Models\Vehicle\VehiclePricing\PriceAdjustment;
 use App\Models\Vehicle\VehiclePricing\VehicleGroupCommonRatePricing;
 use App\Models\Vehicle\VehiclePricing\VehicleGroupPricing;
@@ -3490,74 +3489,6 @@ class BookingFlowService
         ];
     }
 
-    /**
-     * Resolve district pricing adjustment based on start location.
-     * Falls back to Colombo if no district pricing exists for the selected location.
-     */
-    private function resolveDistrictPricing(array $params, string $serviceTypeId, ?string $packageId = null, ?string $vehicleGroupId = null): ?array
-    {
-        // Extract district from pickup/start location
-        $districtId = null;
-
-        if (isset($params['pickup_location'])) {
-            $location = $params['pickup_location'];
-
-            // Location could be an array with district_id or a JSON-encoded string
-            if (is_array($location)) {
-                $districtId = $location['district_id'] ?? null;
-            } elseif (is_string($location)) {
-                $decoded = json_decode($location, true);
-                if (is_array($decoded)) {
-                    $districtId = $decoded['district_id'] ?? null;
-                }
-            }
-        }
-
-        if ($districtId) {
-            $adjustment = DistrictPricingAdjustment::resolveAdjustment(
-                $districtId,
-                $serviceTypeId,
-                $packageId,
-                $vehicleGroupId
-            );
-
-            if ($adjustment && $adjustment['percentage'] != 0) {
-                return [
-                    'district_id' => $districtId,
-                    'percentage_change' => $adjustment['percentage'],
-                    'is_available' => $adjustment['is_available'],
-                    'request_quote' => $adjustment['request_quote'],
-                    'adjustment_id' => $adjustment['id'],
-                ];
-            }
-        }
-
-        $colomboDistrictId = DB::table('districts')->where('name', 'Colombo')->value('id');
-
-        if ($colomboDistrictId && $colomboDistrictId !== $districtId) {
-            $colomboAdjustment = DistrictPricingAdjustment::resolveAdjustment(
-                $colomboDistrictId,
-                $serviceTypeId,
-                $packageId,
-                $vehicleGroupId
-            );
-
-            if ($colomboAdjustment && $colomboAdjustment['percentage'] != 0) {
-
-                return [
-                    'district_id' => $colomboDistrictId,
-                    'percentage_change' => $colomboAdjustment['percentage'],
-                    'is_available' => $colomboAdjustment['is_available'],
-                    'request_quote' => $colomboAdjustment['request_quote'],
-                    'adjustment_id' => $colomboAdjustment['id'],
-                    'is_fallback' => true,
-                ];
-            }
-        }
-
-        return null;
-    }
-
     public function confirmBooking(array $params): Booking
     {
         $this->assertGroupPricedBookingPath($params);
@@ -5784,9 +5715,9 @@ class BookingFlowService
                 }
             }
 
-            // Resolve district pricing adjustment
+            // No district fallback is applied. Pricing uses the configured
+            // calculation rules rather than a country-specific district default.
             $districtInfo = null;
-            // $districtInfo = $this->resolveDistrictPricing($params, $serviceTypeId, $params['package_id'] ?? null, $params['vehicle_group_id'] ?? null);
 
             $orchestration = app(PricingDefinitionOrchestrator::class)->resolve(
                 $calculationDefinitions,

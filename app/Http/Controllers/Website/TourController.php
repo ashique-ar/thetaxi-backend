@@ -196,8 +196,18 @@ class TourController extends Controller
             'plan.duration_days' => 'required|integer|min:1|max:60',
             'plan.days' => 'required|array|min:1|max:60',
             'plan.days.*.day_number' => 'required|integer|min:1|max:60|distinct',
-            'plan.days.*.start_destination_id' => 'required|uuid',
-            'plan.days.*.end_destination_id' => 'required|uuid',
+            'plan.days.*.start_destination_id' => 'required_without:plan.days.*.start_location|nullable|uuid',
+            'plan.days.*.start_location' => 'required_without:plan.days.*.start_destination_id|nullable|array:name,place_id,latitude,longitude',
+            'plan.days.*.start_location.name' => 'required_with:plan.days.*.start_location|string|max:255',
+            'plan.days.*.start_location.place_id' => 'nullable|string|max:255',
+            'plan.days.*.start_location.latitude' => 'required_with:plan.days.*.start_location|numeric|between:-90,90',
+            'plan.days.*.start_location.longitude' => 'required_with:plan.days.*.start_location|numeric|between:-180,180',
+            'plan.days.*.end_destination_id' => 'required_without:plan.days.*.end_location|nullable|uuid',
+            'plan.days.*.end_location' => 'required_without:plan.days.*.end_destination_id|nullable|array:name,place_id,latitude,longitude',
+            'plan.days.*.end_location.name' => 'required_with:plan.days.*.end_location|string|max:255',
+            'plan.days.*.end_location.place_id' => 'nullable|string|max:255',
+            'plan.days.*.end_location.latitude' => 'required_with:plan.days.*.end_location|numeric|between:-90,90',
+            'plan.days.*.end_location.longitude' => 'required_with:plan.days.*.end_location|numeric|between:-180,180',
             'plan.days.*.start_time' => 'required|date_format:H:i',
             'plan.days.*.stops' => 'present|array|max:38',
             'plan.days.*.stops.*.kind' => 'required|in:destination,activity',
@@ -214,8 +224,8 @@ class TourController extends Controller
         $tourService = app(WebsiteSettingsService::class)->getTourService(true);
         abort_unless($tourService, 404);
         $destinationIds = collect($plan['days'])->flatMap(fn (array $day) => [
-            $day['start_destination_id'],
-            $day['end_destination_id'],
+            $day['start_destination_id'] ?? null,
+            $day['end_destination_id'] ?? null,
             ...collect($day['stops'])->where('kind', 'destination')->pluck('catalogue_id')->all(),
         ])->unique()->all();
         $activityIds = collect($plan['days'])->flatMap(fn (array $day) => collect($day['stops'])
@@ -226,8 +236,8 @@ class TourController extends Controller
             ->whereHas('destination', fn ($query) => $query->where('service_type_id', $tourService->id)->where('is_published', true))
             ->whereIn('id', $activityIds)->pluck('name', 'id');
         $routeSummary = collect($plan['days'])->map(function (array $day) use ($destinationNames, $activityNames): array {
-            $start = $destinationNames->get($day['start_destination_id'], 'Start location');
-            $end = $destinationNames->get($day['end_destination_id'], 'End location');
+            $start = $destinationNames->get($day['start_destination_id'] ?? '', data_get($day, 'start_location.name', 'Start location'));
+            $end = $destinationNames->get($day['end_destination_id'] ?? '', data_get($day, 'end_location.name', 'End location'));
             $stops = collect($day['stops'])->map(fn (array $stop) => $stop['kind'] === 'activity'
                 ? $activityNames->get($stop['catalogue_id'], 'Activity')
                 : $destinationNames->get($stop['catalogue_id'], 'Tour stop'))
@@ -252,8 +262,10 @@ class TourController extends Controller
             'luggage_count' => $plan['luggage_count'],
             'days' => array_map(static fn (array $day): array => [
                 'day_number' => $day['day_number'],
-                'start_destination_id' => $day['start_destination_id'],
-                'end_destination_id' => $day['end_destination_id'],
+                'start_destination_id' => $day['start_destination_id'] ?? null,
+                'end_destination_id' => $day['end_destination_id'] ?? null,
+                'start_location' => $day['start_location'] ?? null,
+                'end_location' => $day['end_location'] ?? null,
                 'start_time' => $day['start_time'],
                 'stops' => array_map(static fn (array $stop, int $index): array => [
                     'visit_id' => 'day-'.$day['day_number'].'-stop-'.($index + 1),
