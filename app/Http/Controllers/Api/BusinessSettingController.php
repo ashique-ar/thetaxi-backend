@@ -32,9 +32,15 @@ class BusinessSettingController extends Controller
             'company_phone',
             'company_whatsapp',
             'company_address',
+            'business_address_street',
+            'business_address_locality',
+            'business_address_region',
+            'business_address_postal_code',
+            'business_address_country',
             'company_website',
             'business_support_24_7',
             'business_support_offline_text',
+            'business_opening_hours',
             'content_generation_url',
             'site_timezone',
             'default_currency',
@@ -306,11 +312,35 @@ class BusinessSettingController extends Controller
                 'default_country_code' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
                 'business_support_24_7' => ['sometimes', 'boolean'],
                 'business_support_offline_text' => ['sometimes', 'nullable', 'string', 'max:500'],
+                'business_address_street' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'business_address_locality' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'business_address_region' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'business_address_postal_code' => ['sometimes', 'nullable', 'string', 'max:32'],
+                'business_address_country' => ['sometimes', 'nullable', 'string', 'max:100'],
+                'business_opening_hours' => [
+                    'sometimes',
+                    'nullable',
+                    'string',
+                    'max:10000',
+                    function (string $attribute, mixed $value, \Closure $fail): void {
+                        try {
+                            \App\Support\BusinessOpeningHours::normalize($value);
+                        } catch (\InvalidArgumentException $exception) {
+                            $fail($exception->getMessage());
+                        }
+                    },
+                ],
             ]);
+            $countryValidator->after(function ($validator) use ($request): void {
+                $settings = $request->input('settings', []);
+                foreach (\App\Support\BusinessPostalAddress::missingRequiredSettings($settings) as $key) {
+                    $validator->errors()->add($key, 'Enter the street, city or locality, and country to publish a structured business address.');
+                }
+            });
             if ($countryValidator->fails()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Business settings are invalid. Check the country code and support options.',
+                    'message' => 'Business settings are invalid. Check the country code, support options, public address, and opening hours.',
                     'errors' => $countryValidator->errors(),
                 ], 422);
             }

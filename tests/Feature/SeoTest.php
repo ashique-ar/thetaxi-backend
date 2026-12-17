@@ -228,6 +228,192 @@ it('uses the configured language consistently for the document, Open Graph and s
         ->assertSee('<html lang="en-GB">', false)
         ->assertSee('property="og:locale" content="en_GB"', false)
         ->assertSee('"inLanguage":"en-GB"', false);
+
+    app(\App\Services\WebsiteSettingsService::class)->set('seo_default_locale', 'zh-Hans-CN');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<html lang="zh-Hans-CN">', false)
+        ->assertSee('property="og:locale" content="zh_CN"', false)
+        ->assertSee('"inLanguage":"zh-Hans-CN"', false);
+});
+
+it('rejects malformed SEO locale settings and normalizes legacy separators', function () {
+    $controller = app(\App\Http\Controllers\Api\Website\WebsiteSettingController::class);
+    $request = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['seo_default_locale' => 'zh-Hans-CN'],
+    ]);
+    $request->setUserResolver(fn () => (object) ['id' => 'editor']);
+
+    $validResponse = \App\Models\Website\WebsiteSetting::withoutEvents(
+        fn () => $controller->updateCategory($request, 'seo')
+    );
+
+    expect($validResponse->getStatusCode())->toBe(200)
+        ->and(app(\App\Services\WebsiteSettingsService::class)->getSeoSettings()['seo_default_locale'])->toBe('zh-Hans-CN');
+
+    $legacyRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['seo_default_locale' => 'en_GB'],
+    ]);
+    $legacyRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    $legacyResponse = \App\Models\Website\WebsiteSetting::withoutEvents(
+        fn () => $controller->updateCategory($legacyRequest, 'seo')
+    );
+
+    expect($legacyResponse->getStatusCode())->toBe(200)
+        ->and(app(\App\Services\WebsiteSettingsService::class)->getSeoSettings()['seo_default_locale'])->toBe('en-GB');
+
+    $invalidRequest = Illuminate\Http\Request::create('/api/website-settings/category/seo', 'PUT', [
+        'settings' => ['seo_default_locale' => 'en--US'],
+    ]);
+    $invalidRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    $invalidResponse = $controller->updateCategory($invalidRequest, 'seo');
+
+    expect($invalidResponse->getStatusCode())->toBe(422)
+        ->and(app(\App\Services\WebsiteSettingsService::class)->getSeoSettings()['seo_default_locale'])->toBe('en-GB');
+});
+
+it('uses the site language fallback when a stored SEO locale is malformed', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('seo_default_locale', 'en--US');
+    $fallbackLocale = str_replace('_', '-', (string) config('app.locale', 'en'));
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<html lang="' . $fallbackLocale . '">', false)
+        ->assertSee('"inLanguage":"' . $fallbackLocale . '"', false)
+        ->assertDontSee('en--US', false);
+});
+
+it('shows a company address in the default footer only when the client configured one', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('active_theme', 'default');
+    $settings->set('company_address', '');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertDontSee('123 Transport Avenue')
+        ->assertDontSee('footer-company-address', false);
+
+    $settings->set('company_address', 'Verified Example Street, Example City');
+
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<address class="footer-company-address">Verified Example Street, Example City</address>', false)
+        ->assertDontSee('href="#">Verified Example Street', false);
+});
+
+it('publishes complete public postal-address facts visibly and as PostalAddress schema', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('active_theme', 'default');
+    $settings->set('seo_business_type', 'AutoRental');
+    $settings->set('company_address', 'Legacy address text');
+
+    $withoutPostalAddress = get('/services/corporate-transfers')->assertOk();
+    preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $withoutPostalAddress->getContent(), $withoutAddressMatch);
+    $withoutAddressSchema = json_decode($withoutAddressMatch[1] ?? '', true);
+    expect($withoutAddressSchema['@graph'][0])->not->toHaveKey('address');
+
+    $controller = app(\App\Http\Controllers\Api\BusinessSettingController::class);
+    $partialRequest = Illuminate\Http\Request::create('/api/business-settings/category/general', 'PUT', [
+        'settings' => ['business_address_locality' => 'Example City'],
+    ]);
+    $partialRequest->setUserResolver(fn () => null);
+    expect($controller->updateCategory($partialRequest, 'general')->getStatusCode())->toBe(422);
+
+    $validAddress = [
+        'business_address_street' => '42 Example Road',
+        'business_address_locality' => 'Example City',
+        'business_address_region' => 'Example Region',
+        'business_address_postal_code' => '12345',
+        'business_address_country' => 'Example Country',
+    ];
+    $validRequest = Illuminate\Http\Request::create('/api/business-settings/category/general', 'PUT', [
+        'settings' => $validAddress,
+    ]);
+    $validRequest->setUserResolver(fn () => null);
+    expect($controller->updateCategory($validRequest, 'general')->getStatusCode())->toBe(200);
+
+    $page = get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<address class="footer-company-address">', false)
+        ->assertSee('42 Example Road', false)
+        ->assertSee('Example City, Example Region, 12345', false)
+        ->assertSee('Example Country', false)
+        ->assertDontSee('Legacy address text');
+    preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $page->getContent(), $addressMatch);
+    $schema = json_decode($addressMatch[1] ?? '', true);
+
+    expect($schema['@graph'][0]['address'])->toBe([
+        '@type' => 'PostalAddress',
+        'streetAddress' => '42 Example Road',
+        'addressLocality' => 'Example City',
+        'addressCountry' => 'Example Country',
+        'addressRegion' => 'Example Region',
+        'postalCode' => '12345',
+    ]);
+
+    $settings->set('active_theme', 'theme-04');
+    get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<address class="t4-footer__address">', false)
+        ->assertSee('42 Example Road', false)
+        ->assertSee('Example City, Example Region, 12345', false)
+        ->assertSee('Example Country', false);
+});
+
+it('publishes only configured business hours as visible LocalBusiness data', function () {
+    $settings = app(\App\Services\WebsiteSettingsService::class);
+    $settings->set('active_theme', 'default');
+    $settings->set('seo_business_type', 'LocalBusiness');
+    $settings->set('business_opening_hours', '');
+    expect(\App\Support\BusinessOpeningHours::normalize($settings->get('business_opening_hours')))->toBe([]);
+
+    $withoutHours = get('/services/corporate-transfers')->assertOk();
+    preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $withoutHours->getContent(), $withoutHoursMatch);
+    $withoutHoursSchema = json_decode($withoutHoursMatch[1] ?? '', true);
+
+    expect($withoutHoursSchema['@graph'][0])->not->toHaveKey('openingHoursSpecification')
+        ->and($withoutHours->getContent())->not->toContain('<section class="footer-business-hours"');
+
+    $hoursJson = json_encode([[
+        'dayOfWeek' => ['Monday', 'Tuesday'],
+        'opens' => '09:00',
+        'closes' => '17:00',
+    ]]);
+    $controller = app(\App\Http\Controllers\Api\BusinessSettingController::class);
+    $request = Illuminate\Http\Request::create('/api/business-settings/category/general', 'PUT', [
+        'settings' => ['business_opening_hours' => $hoursJson],
+    ]);
+    $request->setUserResolver(fn () => null);
+    $saveResponse = $controller->updateCategory($request, 'general');
+
+    expect($saveResponse->getStatusCode())->toBe(200);
+
+    $withHours = get('/services/corporate-transfers')->assertOk()
+        ->assertSee('<section class="footer-business-hours" aria-label="Office opening hours">', false)
+        ->assertSee('Monday, Tuesday', false)
+        ->assertSee('09:00', false)
+        ->assertSee('17:00', false);
+    preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $withHours->getContent(), $withHoursMatch);
+    $withHoursSchema = json_decode($withHoursMatch[1] ?? '', true);
+
+    expect($withHoursSchema['@graph'][0]['openingHoursSpecification'])->toBe([
+        [
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => ['https://schema.org/Monday', 'https://schema.org/Tuesday'],
+            'opens' => '09:00',
+            'closes' => '17:00',
+        ],
+    ]);
+
+    $invalidRequest = Illuminate\Http\Request::create('/api/business-settings/category/general', 'PUT', [
+        'settings' => ['business_opening_hours' => '[{"dayOfWeek":["Monday"],"opens":"25:00","closes":"17:00"}]'],
+    ]);
+    $invalidRequest->setUserResolver(fn () => null);
+    expect($controller->updateCategory($invalidRequest, 'general')->getStatusCode())->toBe(422)
+        ->and(app(\App\Services\WebsiteSettingsService::class)->get('business_opening_hours'))->toBe($hoursJson);
+
+    $settings->set('seo_business_type', 'Organization');
+    $organizationPage = get('/services/corporate-transfers')->assertOk();
+    preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $organizationPage->getContent(), $organizationMatch);
+    $organizationSchema = json_decode($organizationMatch[1] ?? '', true);
+    expect($organizationSchema['@graph'][0])->not->toHaveKey('openingHoursSpecification')
+        ->and($organizationPage->getContent())->toContain('<section class="footer-business-hours"');
 });
 
 it('keeps testimonial ratings optional without a default', function () {

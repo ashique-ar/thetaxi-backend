@@ -36,9 +36,15 @@ class WebsiteSettingsService
         'company_phone',
         'company_whatsapp',
         'company_address',
+        'business_address_street',
+        'business_address_locality',
+        'business_address_region',
+        'business_address_postal_code',
+        'business_address_country',
         'company_website',
         'business_support_24_7',
         'business_support_offline_text',
+        'business_opening_hours',
         'content_generation_url',
         'site_timezone',
         'default_currency',
@@ -1181,6 +1187,10 @@ class WebsiteSettingsService
                 $settings[$key] = $value;
             }
         }
+
+        $settings['seo_default_locale'] = \App\Support\SeoLocaleTag::normalize($settings['seo_default_locale'] ?? null)
+            ?? \App\Support\SeoLocaleTag::normalize((string) config('app.locale', 'en'))
+            ?? 'en';
 
         return $settings;
     }

@@ -61,7 +61,34 @@
                         @endif
                         <div class="address-area">
                             <span>{{ $settings['footer_company_tagline'] ?? ($settings['site_tagline'] ?? $settings['brand_tagline'] ?? 'Professional Services') }}</span>
-                            <a href="#">{{ $settings['company_address'] ?? '123 Transport Avenue, Suite 100, Your City, State 12345, Country' }}</a>
+                            @php
+                                $footerPostalAddressLines = \App\Support\BusinessPostalAddress::displayLines($settings);
+                            @endphp
+                            @if ($footerPostalAddressLines !== [])
+                                <address class="footer-company-address">
+                                    @foreach ($footerPostalAddressLines as $addressLine)
+                                        <span>{{ $addressLine }}</span>@if (!$loop->last)<br>@endif
+                                    @endforeach
+                                </address>
+                            @elseif (trim((string) ($settings['company_address'] ?? '')) !== '')
+                                <address class="footer-company-address">{{ trim((string) $settings['company_address']) }}</address>
+                            @endif
+                            @php
+                                $footerOpeningHours = \App\Support\BusinessOpeningHours::normalize($settings['business_opening_hours'] ?? null);
+                            @endphp
+                            @if ($footerOpeningHours !== [])
+                                <section class="footer-business-hours" aria-label="Office opening hours">
+                                    <span>Office hours</span>
+                                    <ul>
+                                        @foreach ($footerOpeningHours as $period)
+                                            <li>
+                                                <span>{{ implode(', ', array_map(static fn ($day) => str_replace('https://schema.org/', '', $day), $period['dayOfWeek'])) }}</span>
+                                                <span><time datetime="{{ $period['opens'] }}">{{ $period['opens'] }}</time>–<time datetime="{{ $period['closes'] }}">{{ $period['closes'] }}</time></span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </section>
+                            @endif
                         </div>
                         <ul class="social-list">
                             @if($settings['social_facebook'] ?? null)

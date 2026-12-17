@@ -127,10 +127,97 @@
         .tour-page #tour-step-1,
         .tour-page #tour-step-2 { scroll-margin-top: 5.5rem; }
 
+        /* Tours planner refresh: keep planning, route and price together on one screen. */
+        .tour-page { --tour-canvas: #f5f7fa; }
+        .tour-page .tour-hero { padding: 1.4rem 0; }
+        .tour-page .tour-hero > .container { max-width: 80rem; }
+        .tour-page .tour-hero-inner { max-width: 80rem; grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 0.8fr); gap: 1.5rem; }
+        .tour-page .tour-hero h1 { font-size: clamp(1.55rem, 2.7vw, 2.15rem); }
+        .tour-page .tour-hero-lead { font-size: 0.95rem; }
+        .tour-page .tour-trust-grid { display: flex; flex-wrap: wrap; gap: 0.55rem 1.25rem; padding: 0; border: 0; }
+        .tour-page .tour-trust-item { font-size: 0.73rem; }
+        .tour-page main.container { max-width: 80rem; padding-top: 1.25rem !important; }
+        .tour-page #tour-form { --bs-gutter-x: 1rem; --bs-gutter-y: 1rem; }
+        .tour-page #tour-form > .col-lg-8 { flex: 0 0 auto; width: 66.666667%; gap: 1rem !important; }
+        .tour-page #tour-form > .tour-summary-aside { flex: 0 0 auto; width: 33.333333%; position: sticky; top: 1rem; }
+        .tour-page .tour-card,
+        .tour-page .tour-sidebar-card { border-color: #e1e6ed; border-radius: 0.85rem; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035); }
+        .tour-page #tour-step-1 { padding: 1.1rem !important; }
+        .tour-page #tour-step-1 .tour-card-header { margin: 0 0 1rem; padding: 0 0 0.8rem; }
+        .tour-page .tour-card-title { font-size: 1.08rem; }
+        .tour-page .tour-card-subtitle { font-size: 0.78rem; }
+        .tour-page #tour-step-1 .tour-subpanel { padding: 0.75rem; }
+        .tour-page #tour-step-1 .form-label { margin-bottom: 0.35rem; font-size: 0.68rem; }
+        .tour-page #tour-step-1 .form-control,
+        .tour-page #tour-step-1 .form-select { min-height: 43px; padding: 0.55rem 0.7rem; font-size: 0.9rem !important; }
+        .tour-page .tour-planner-controls { padding: 1rem; background: #fff; border: 1px solid #e1e6ed; border-radius: 0.85rem; }
+        .tour-page .tour-summary-route { padding: 0; border: 0; }
+        .tour-page #tour-summary-route-title { color: var(--tour-ink); font-size: 1rem; letter-spacing: 0; text-transform: none; }
+        .tour-page #tour-summary-route-stops { gap: 0.55rem; margin-top: 0.8rem; }
+        .tour-page #tour-summary-route-stops > li { align-items: flex-start; gap: 0.65rem; padding: 0.7rem; border: 1px solid #edf0f4; border-radius: 0.7rem; background: #fbfcfd; }
+        .tour-page .tour-add-day { margin-top: 0.65rem; border: 1px dashed #cbd5e1; border-radius: 0.65rem; padding: 0.55rem 0.75rem; color: #475569; background: #fff; font-size: 0.78rem; font-weight: 650; }
+        .tour-page .tour-add-day:hover { border-color: var(--tour-primary); color: var(--tour-primary); background: var(--tour-primary-soft); }
+        .tour-page .tour-add-day:disabled { cursor: not-allowed; opacity: 0.5; }
+        .tour-page .tour-summary-day-num { width: 1.6rem; height: 1.6rem; font-size: 0.73rem; }
+        .tour-page .tour-summary-route-day-text { font-size: 0.82rem; }
+        .tour-page .tour-summary-route-locations { margin-top: 0.3rem; font-size: 0.72rem; }
+        .tour-page .tour-summary-head { padding: 1rem 1.1rem; background: #111827; }
+        .tour-page .tour-summary-head h2 { font-size: 1.08rem; }
+        .tour-page .tour-summary-body { padding: 1rem 1.1rem; }
+        .tour-page .tour-sidebar-vehicle legend { color: var(--tour-ink); font-size: 0.85rem; font-weight: 750; letter-spacing: 0; text-transform: none; }
+        .tour-page .tour-summary-fact-card { padding: 0.6rem 0.7rem; }
+        .tour-page .tour-summary-fact-card dt { font-size: 0.6rem; }
+        .tour-page .tour-summary-fact-card dd { font-size: 0.77rem; }
+        .tour-page .tour-summary-map { padding: 0.75rem; background: #f8fafc; }
+        .tour-page #tour-route-map { min-height: 210px; }
+        .tour-page .tour-summary-total-amount { font-size: 1.65rem; }
+        .tour-page .tour-summary-cta-primary { min-height: 48px; }
+        .tour-page .tour-guarantee-box { margin: 0; padding: 0.9rem 1rem; border-radius: 0.75rem; }
+        .tour-page .tour-guarantee-title { font-size: 0.82rem; }
+        .tour-page .tour-guarantee-copy { font-size: 0.76rem; }
+        .tour-page .tour-start-bar { margin-top: 1.15rem; padding: 0.9rem 1rem; background: #fff; border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 0.85rem; color: var(--tour-ink); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+        .tour-page .tour-ai-prompt-row { align-items: stretch; }
+        .tour-page .tour-ai-prompt-row textarea { min-height: 44px; max-height: 100px; resize: vertical; background: #f8fafc; }
+        .tour-page #tour-ai-helper { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+        .tour-page #tour-quick-start { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid #edf0f4; }
+        .tour-page #tour-quick-start strong { display: block; margin: 0; color: #475569; font-size: 0.72rem; font-weight: 650; }
+        .tour-page .tour-start-fresh { border: 0; padding: 0.25rem 0; color: #64748b; background: transparent; font-size: 0.72rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+        .tour-page .tour-start-fresh:hover { color: var(--tour-primary); }
+        .tour-page #tour-quick-templates .tour-quick-start-list { gap: 0.5rem !important; }
+        .tour-page #tour-quick-templates [data-quick-package],
+        .tour-page #tour-quick-templates [data-quick-preset] { min-height: 38px; padding: 0.4rem 0.7rem; border-radius: 0.6rem !important; font-size: 0.75rem; }
+        .tour-page .tour-summary-advice-card { padding: 0.75rem 0.9rem; }
+        @media (max-width: 991.98px) {
+            .tour-page .tour-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+            .tour-page #tour-form > .col-lg-8,
+            .tour-page #tour-form > .tour-summary-aside { width: 100%; }
+            .tour-page #tour-form > .tour-summary-aside { position: static; }
+        }
+
         @media (max-width: 767.98px) {
-            .tour-hero { padding: 1.5rem 0; }
+            .tour-page .tour-hero { padding: 1.05rem 0 1.2rem; }
             .tour-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-            .tour-trust-grid { padding: 0.9rem 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.24); }
+            .tour-page .tour-trust-grid { padding: 0.25rem 0 0; border: 0; }
+            .tour-page .tour-trust-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.7rem; }
+            .tour-page .tour-trust-item { font-size: 0.66rem; }
+            .tour-page .tour-start-bar { margin-top: 0.9rem; padding: 0.75rem; }
+            .tour-page .tour-ai-prompt-row { flex-wrap: wrap; }
+            .tour-page .tour-ai-prompt-row textarea { flex: 1 1 100%; }
+            .tour-page #tour-ai-suggest { width: 100%; }
+            .tour-page #tour-quick-templates .tour-quick-start-list { flex-wrap: nowrap !important; overflow-x: auto; padding-bottom: 0.2rem; }
+            .tour-page #tour-quick-templates [data-quick-package],
+            .tour-page #tour-quick-templates [data-quick-preset] { flex: 0 0 auto; }
+            .tour-page main.container { padding-top: 0.8rem !important; }
+            .tour-page #tour-form > .col-lg-8 { gap: 0.8rem !important; }
+            .tour-page #tour-step-1 { padding: 0.85rem !important; }
+            .tour-page #tour-step-1 .row { --bs-gutter-x: 0.65rem; --bs-gutter-y: 0.65rem; }
+            .tour-page .tour-planner-controls { padding: 0.85rem; }
+            .tour-page .tour-summary-aside { gap: 0.75rem !important; }
+            .tour-page .tour-summary-body { padding: 0.85rem; }
+            .tour-page .tour-summary-facts { gap: 0.35rem; }
+            .tour-page #tour-route-map { min-height: 175px; }
+            .tour-page .tour-mobile-summary { padding: 0.55rem 0.4rem !important; }
+            .tour-page .tour-mobile-summary .container { padding-right: 0.25rem; padding-left: 0.25rem; }
         }
 
         @media (max-width: 479.98px) {
@@ -868,6 +955,35 @@
                         </div>
                     </div>
                 </div>
+                    <section class="tour-start-bar" aria-label="Start planning your tour">
+                        <div id="tour-ai-helper" class="tour-ai-box">
+                            <label for="tour-prompt" class="visually-hidden">Describe your trip</label>
+                            <div class="tour-ai-prompt-row">
+                                <i class="bi bi-stars" aria-hidden="true"></i>
+                                <textarea id="tour-prompt" class="form-control" rows="1" maxlength="2000"
+                                    placeholder="Describe your trip in a few words, such as wildlife and quiet beaches"></textarea>
+                                <button id="tour-ai-suggest" class="btn tour-btn-primary" type="button"><span id="tour-ai-button-label">Plan my trip</span></button>
+                            </div>
+                            @if (config('services.turnstile.enabled'))
+                                <div id="tour-ai-turnstile" class="mt-2">
+                                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto" data-appearance="interaction-only"></div>
+                                </div>
+                                @once
+                                    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                                @endonce
+                            @endif
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
+                            </div>
+                        </div>
+                        <section id="tour-quick-start" aria-label="Suggested tours" hidden>
+                            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <strong>Or start with a suggested route</strong>
+                                <button type="button" id="tour-start-fresh" class="tour-start-fresh">Start from scratch</button>
+                            </div>
+                            <div id="tour-quick-templates" hidden></div>
+                        </section>
+                    </section>
             </div>
         </section>
 
@@ -898,30 +1014,8 @@
                         <span><strong class="d-block">Crafting your trip plan</strong><span class="small tour-muted">Reviewing your details and shaping a route…</span></span>
                     </div>
                 </div>
-                <!-- LEFT COLUMN: Step-by-Step Interactive Planner (8 Cols) -->
+                <!-- Trip planning workspace -->
                 <div class="col-lg-8 d-flex flex-column gap-4">
-
-                    <div id="tour-ai-helper" class="tour-ai-box">
-                        <label for="tour-prompt" class="visually-hidden">Describe your trip</label>
-                        <div class="tour-ai-prompt-row">
-                            <i class="bi bi-stars" aria-hidden="true"></i>
-                            <textarea id="tour-prompt" class="form-control" rows="1" maxlength="2000"
-                                placeholder="Or describe your trip in plain words (e.g. 5 days with wildlife and quiet beaches)"></textarea>
-                            <button id="tour-ai-suggest" class="btn tour-btn-primary" type="button"><span id="tour-ai-button-label">Plan My Trip</span></button>
-                        </div>
-                        @if (config('services.turnstile.enabled'))
-                            <div id="tour-ai-turnstile" class="mt-2">
-                                <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-action="tour_ai_suggestion" data-theme="auto" data-appearance="interaction-only"></div>
-                            </div>
-                            @once
-                                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-                            @endonce
-                        @endif
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                            <span id="tour-ai-status" class="small tour-muted" role="status" aria-live="polite"></span>
-                        </div>
-                    </div>
-
                     <!-- STEP 1: Trip Essentials & Vehicle Tier -->
                     <section id="tour-step-1" class="tour-card p-3 p-md-3">
                         <div class="tour-card-header">
@@ -1013,6 +1107,39 @@
                             </div>
                         </div>
                     </div>
+
+                    <section id="tour-step-2" class="tour-planner-controls" aria-labelledby="tour-summary-route-title">
+                        <div id="tour-day-settings" hidden></div>
+                        <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
+                        <section class="tour-summary-route" aria-labelledby="tour-summary-route-title">
+                            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="tour-step-badge" aria-hidden="true">2</span>
+                                    <div>
+                                        <h2 id="tour-summary-route-title" class="tour-summary-route-label mb-1">Day-by-day route builder</h2>
+                                        <p class="small tour-muted mb-0">Add places or activities for each day. You can adjust the route at any time.</p>
+                                    </div>
+                                </div>
+                                <span id="tour-stop-count" class="small tour-muted">0 stops added</span>
+                            </div>
+                            <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-2 mt-2 mb-2" hidden>
+                                <button type="button" id="tour-optimize-route" class="tour-text-action"><i class="bi bi-arrow-down-up" aria-hidden="true"></i> Optimize stop order</button>
+                                <button type="button" id="tour-optimize-plan" class="tour-text-action"><i class="bi bi-stars" aria-hidden="true"></i> Optimize entire plan</button>
+                                <button type="button" id="tour-undo-optimize" class="tour-text-action text-secondary" hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revert</button>
+                            </div>
+                            <ol id="tour-summary-route-stops" aria-live="polite">
+                                <li><span class="tour-summary-day-num">1</span><span class="tour-summary-route-day-text">Choose places to build your route</span></li>
+                            </ol>
+                            <button id="tour-add-day" type="button" class="tour-add-day"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a day</button>
+                            <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Search for a location</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
+                                <label for="tour-location-search" class="visually-hidden">Search locations</label>
+                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search locations…" autocomplete="off">
+                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
+                            </div>
+                            <div id="tour-results" class="tour-results mt-3" hidden></div>
+                        </section>
+                    </section>
                 </div>
 
                 <!-- RIGHT COLUMN: Tour Summary -->
@@ -1046,38 +1173,11 @@
                                 </div>
                             </dl>
 
-                    <!-- Compact itinerary and vehicle controls stay within the summary sidebar. -->
-                    <section id="tour-step-2" class="tour-planner-controls">
-                        <div id="tour-day-settings" hidden></div>
-                        <select id="tour-start" class="d-none no-nice" aria-hidden="true" tabindex="-1"><option value="">Choose a place</option></select>
-                        <fieldset class="tour-sidebar-vehicle border-0 p-0 mb-3 pb-3">
-                            <legend class="tour-summary-route-label mb-2">Choose your private vehicle *</legend>
-                            <div id="tour-class-cards" class="tour-sidebar-vehicles row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
-                            <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
-                        </fieldset>
-                        <section class="tour-summary-route" aria-labelledby="tour-summary-route-title">
-                            <div class="d-flex align-items-center justify-content-between gap-2">
-                                <h3 id="tour-summary-route-title" class="tour-summary-route-label mb-0">Planned Stops &amp; Route</h3>
-                                <span id="tour-stop-count" class="small tour-muted">0 stops added</span>
-                            </div>
-                            <div id="tour-quick-templates" class="mb-2" hidden></div>
-                            <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-2 mb-2" hidden>
-                                <button type="button" id="tour-optimize-route" class="tour-text-action"><i class="bi bi-arrow-down-up" aria-hidden="true"></i> Optimize stop order</button>
-                                <button type="button" id="tour-optimize-plan" class="tour-text-action"><i class="bi bi-stars" aria-hidden="true"></i> Optimize entire plan</button>
-                                <button type="button" id="tour-undo-optimize" class="tour-text-action text-secondary" hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revert</button>
-                            </div>
-                            <ol id="tour-summary-route-stops" aria-live="polite">
-                                <li><span class="tour-summary-day-num">1</span><span class="tour-summary-route-day-text">Choose places to build your route</span></li>
-                            </ol>
-                            <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Search for a location</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
-                                <label for="tour-location-search" class="visually-hidden">Search locations</label>
-                                <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search Google locations…" autocomplete="off">
-                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
-                            </div>
-                            <div id="tour-results" class="tour-results mt-3" hidden></div>
-                        </section>
-                    </section>
+                            <fieldset class="tour-sidebar-vehicle border-0 p-0 mb-3 pb-3">
+                                <legend class="tour-summary-route-label mb-2">Choose your private vehicle *</legend>
+                                <div id="tour-class-cards" class="tour-sidebar-vehicles row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
+                                <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
+                            </fieldset>
 
                             <section class="tour-subpanel tour-summary-map mt-3" aria-labelledby="tour-map-title">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -1445,6 +1545,7 @@
                 const routeReviewIsVisible = !results.hidden;
                 document.getElementById('tour-summary-route-title').hidden = routeReviewIsVisible;
                 document.getElementById('tour-summary-route-stops').hidden = routeReviewIsVisible;
+                document.getElementById('tour-add-day').hidden = routeReviewIsVisible;
                 if (!currentTourQuote && !selectedRoute?.quote) {
                     const routeKm = selectedRoute?.distance_km == null ? 0 : Number(selectedRoute.distance_km);
                 document.getElementById('tour-summary-price-class').textContent = `${classDetails?.display_name || selectedClass} (${formatTourDuration(dayCount)})`;
@@ -2096,6 +2197,8 @@
                 if (!catalogue || !itineraryDaysSummary) return;
                 syncTourEndpointInputs();
                 const totalDays = Math.max(1, Number(document.getElementById('tour-days').value) || 1);
+                const addDayButton = document.getElementById('tour-add-day');
+                if (addDayButton) addDayButton.disabled = totalDays >= (Number(document.getElementById('tour-days').max) || 60);
                 const selectedPlans = buildSelectedTourDayPlans();
                 const stopCount = destinationList.querySelectorAll('.tour-destination:checked, .tour-activity:checked').length;
                 document.getElementById('tour-stop-count').textContent = `${stopCount} ${stopCount === 1 ? 'stop' : 'stops'} added`;
@@ -3333,22 +3436,28 @@
             }
             function renderQuickTemplates() {
                 const container = document.getElementById('tour-quick-templates');
+                const quickStart = document.getElementById('tour-quick-start');
+                const packageField = document.getElementById('tour-package-field');
                 if (!container || !catalogue) return;
                 const packages = (currentService()?.packages || []).filter(p => p.tour_itinerary_template?.days?.length);
                 if (packages.length) {
-                    container.innerHTML = `<details class="tour-quick-start"><summary>Quick-start ideas</summary><div class="d-flex flex-wrap align-items-center gap-1 mt-1">${packages.map(p => `<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-quick-package="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${p.tour_itinerary_template.days.length}D)</button>`).join('')}</div></details>`;
+                    container.innerHTML = `<div class="tour-quick-start-list d-flex flex-wrap align-items-center">${packages.map(p => `<button type="button" class="btn btn-sm btn-outline-secondary" data-quick-package="${escapeHtml(p.id)}">${escapeHtml(p.name)} · ${p.tour_itinerary_template.days.length} days</button>`).join('')}</div>`;
                     container.hidden = false;
+                    if (quickStart) quickStart.hidden = false;
+                    if (packageField) packageField.hidden = true;
                     return;
                 }
+                if (packageField) packageField.hidden = false;
                 const byName = name => (catalogue.destinations || []).find(d => d.name.toLowerCase().includes(name.toLowerCase()));
                 const presets = [
                     { label: 'Cultural & Tea (4D)', days: 4, names: ['Sigiriya', 'Kandy', 'Nuwara Eliya', 'Ella'] },
                     { label: 'East Coast Beaches (3D)', days: 3, names: ['Kalkudah', 'Batticaloa', 'Arugam Bay'] },
                     { label: 'South Coast & Safari (3D)', days: 3, names: ['Galle', 'Mirissa', 'Yala'] },
                 ].map(p => ({ ...p, items: p.names.map(byName).filter(Boolean) })).filter(p => p.items.length >= 2);
-                if (!presets.length) { container.hidden = true; return; }
-                container.innerHTML = `<details class="tour-quick-start"><summary>Quick-start ideas</summary><div class="d-flex flex-wrap align-items-center gap-1 mt-1">${presets.map((p, i) => `<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-quick-preset="${i}">${escapeHtml(p.label)}</button>`).join('')}</div></details>`;
+                if (!presets.length) { container.hidden = true; if (quickStart) quickStart.hidden = true; return; }
+                container.innerHTML = `<div class="tour-quick-start-list d-flex flex-wrap align-items-center">${presets.map((p, i) => `<button type="button" class="btn btn-sm btn-outline-secondary" data-quick-preset="${i}">${escapeHtml(p.label)}</button>`).join('')}</div>`;
                 container.hidden = false;
+                if (quickStart) quickStart.hidden = false;
                 container._presets = presets;
             }
             document.getElementById('tour-quick-templates')?.addEventListener('click', event => {
@@ -3383,6 +3492,33 @@
                 renderTourSummaryDetails();
                 invalidateDisplayedQuote();
                 saveLocalDraft();
+            });
+            document.getElementById('tour-start-fresh')?.addEventListener('click', () => {
+                packageSelect.value = '';
+                selectedTemplateDays = [];
+                currentLiveRouteOptions = null;
+                currentRouteOptions = null;
+                preferredRouteChoice = 'original';
+                limitPackageClasses();
+                destinationList.querySelectorAll('.tour-destination, .tour-activity').forEach(input => { input.checked = false; });
+                destinationList.querySelectorAll('.tour-place-day, .tour-activity-day').forEach(select => { select.value = ''; });
+                daySettings.querySelectorAll('.tour-day-end').forEach(select => { select.value = startSelect.value; });
+                syncStopSearchSelection();
+                syncStopDaySelectors();
+                renderDaySettings();
+                renderSelectedTourMap();
+                renderTourItinerarySummary();
+                renderTourSummaryDetails();
+                invalidateDisplayedQuote();
+                saveLocalDraft();
+            });
+            document.getElementById('tour-add-day')?.addEventListener('click', () => {
+                const daysInput = document.getElementById('tour-days');
+                const currentDays = Math.max(1, Number(daysInput.value) || 1);
+                const maxDays = Number(daysInput.max) || 60;
+                if (currentDays >= maxDays) return;
+                daysInput.value = String(currentDays + 1);
+                daysInput.dispatchEvent(new Event('change', { bubbles: true }));
             });
             function orderDestinationsNearest(startPt, items) {
                 const remaining = [...items];

@@ -8,7 +8,13 @@ it('accepts Tour settings in application booking settings', function () {
         ->getValue();
 
     expect($categories['booking'])->toContain('tour_ai_itinerary_enabled', 'tour_round_trip_default');
-    expect($categories['general'])->toContain('business_support_24_7', 'business_support_offline_text');
+    expect($categories['general'])->toContain(
+        'business_support_24_7',
+        'business_support_offline_text',
+        'business_address_street',
+        'business_address_locality',
+        'business_address_country',
+    );
 });
 
 it('uses response wording without an unsupported time promise', function () {
@@ -48,6 +54,7 @@ it('provides neutral wording when business availability is not round the clock',
     $settingsSource = file_get_contents(app_path('Services/SettingsCategoryService.php'));
 
     expect($composerSource)->toContain('Contact the team to confirm availability.')
-        ->and($settingsSource)->toContain('Message When 24/7 Is Off')
-        ->and($settingsSource)->toContain('Shown in place of availability wording');
+        ->and($settingsSource)->toContain('Show 24/7 support wording')
+        ->and($settingsSource)->toContain('Alternate support message')
+        ->and($settingsSource)->toContain('booking and contact actions remain available');
 });

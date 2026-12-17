@@ -13597,17 +13597,35 @@ header.style-3.two .main-menu>ul>li.active>a i {
   margin-bottom: 10px;
 }
 
-.footer-section .footer-menu-wrap .footer-logo-and-addition-info .address-area a {
+.footer-section .footer-menu-wrap .footer-logo-and-addition-info .address-area a,
+.footer-section .footer-menu-wrap .footer-logo-and-addition-info .address-area address {
   color: var(--white-text-color);
   font-family: var(--font-roboto);
   font-weight: 400;
   font-size: 16px;
   line-height: 24px;
   transition: 0.5s;
+  font-style: normal;
 }
 
 .footer-section .footer-menu-wrap .footer-logo-and-addition-info .address-area a:hover {
   color: var(--primary-color1);
+}
+
+.footer-section .footer-menu-wrap .footer-logo-and-addition-info .address-area .footer-business-hours ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.footer-section .footer-menu-wrap .footer-logo-and-addition-info .address-area .footer-business-hours li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  font-family: var(--font-roboto);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 @media (max-width: 576px) {

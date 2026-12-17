@@ -45,6 +45,12 @@ class SettingsViewComposer
             || !array_key_exists('default_currency', $cached)
             || !array_key_exists('business_support_24_7', $cached)
             || !array_key_exists('business_support_offline_text', $cached)
+            || !array_key_exists('business_opening_hours', $cached)
+            || !array_key_exists('business_address_street', $cached)
+            || !array_key_exists('business_address_locality', $cached)
+            || !array_key_exists('business_address_region', $cached)
+            || !array_key_exists('business_address_postal_code', $cached)
+            || !array_key_exists('business_address_country', $cached)
             || !array_key_exists('site_loader_gif', $cached)
         )) {
             // Replace cached payloads from before the shared banner or copyright link fields were included.
@@ -63,8 +69,14 @@ class SettingsViewComposer
                     'company_phone',
                     'business_support_24_7',
                     'business_support_offline_text',
+                    'business_opening_hours',
                     'company_email',
                     'company_address',
+                    'business_address_street',
+                    'business_address_locality',
+                    'business_address_region',
+                    'business_address_postal_code',
+                    'business_address_country',
                     'default_currency',
                     'company_whatsapp',
                     'primary_color',

@@ -11,6 +11,7 @@ use App\Http\Resources\Website\WebsiteSettingResource;
 use App\Services\WebsiteSettingsService;
 use App\Services\Hr\Attendance\AttendanceIngestionActivationGuard;
 use App\Support\RobotsRules;
+use App\Support\SeoLocaleTag;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -453,6 +454,28 @@ class WebsiteSettingController extends Controller
             }
         }
 
+        if ($category === 'seo' && array_key_exists('seo_default_locale', $request->input('settings', []))) {
+            $localeValidator = Validator::make($request->input('settings', []), [
+                'seo_default_locale' => [
+                    'nullable',
+                    'string',
+                    'max:255',
+                    function (string $attribute, mixed $value, \Closure $fail): void {
+                        if (is_string($value) && trim($value) !== '' && SeoLocaleTag::normalize($value) === null) {
+                            $fail('Enter a valid BCP 47 language tag, such as en-GB or zh-Hans-CN.');
+                        }
+                    },
+                ],
+            ]);
+            if ($localeValidator->fails()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Check the default language tag.',
+                    'errors' => $localeValidator->errors(),
+                ], 422);
+            }
+        }
+
         if ($category === 'seo' && array_key_exists('google_maps_browser_api_key', $request->input('settings', []))) {
             $mapsKeyValidator = Validator::make($request->input('settings', []), [
                 'google_maps_browser_api_key' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9_-]*$/'],
@@ -680,6 +703,9 @@ class WebsiteSettingController extends Controller
             $settings = $category === 'booking'
                 ? $this->normalizeBookingWorkflowSettings($request->settings)
                 : $request->settings;
+            if ($category === 'seo' && array_key_exists('seo_default_locale', $settings)) {
+                $settings['seo_default_locale'] = SeoLocaleTag::normalize($settings['seo_default_locale']) ?? '';
+            }
             foreach ($settings as $type => $value) {
                 $this->validateIndexNowKeySetting((string) $type, $value);
                 $this->validateRobotsRulesSetting((string) $type, $value);

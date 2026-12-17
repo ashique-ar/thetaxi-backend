@@ -139,7 +139,37 @@
             @if ($theme04PhoneHref !== '')<a href="tel:{{ $theme04PhoneHref }}"><i class="bi bi-telephone" aria-hidden="true"></i>{{ $theme04Phone }}</a>@endif
             @if ($theme04WhatsappHref !== '')<a href="https://wa.me/{{ $theme04WhatsappHref }}"><i class="bi bi-whatsapp" aria-hidden="true"></i>{{ $theme04Whatsapp }}</a>@endif
             @if ($theme04Email !== '')<a href="mailto:{{ $theme04Email }}"><i class="bi bi-envelope" aria-hidden="true"></i>{{ $theme04Email }}</a>@endif
-            @if (!empty($settings['company_address']))<address><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ $settings['company_address'] }}</address>@endif
+            @php
+                $theme04PostalAddressLines = \App\Support\BusinessPostalAddress::displayLines($settings);
+            @endphp
+            @if ($theme04PostalAddressLines !== [])
+                <address class="t4-footer__address">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <span class="t4-footer__address-lines">
+                        @foreach ($theme04PostalAddressLines as $addressLine)
+                            <span>{{ $addressLine }}</span>
+                        @endforeach
+                    </span>
+                </address>
+            @elseif (!empty($settings['company_address']))
+                <address class="t4-footer__address"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ $settings['company_address'] }}</address>
+            @endif
+            @php
+                $theme04OpeningHours = \App\Support\BusinessOpeningHours::normalize($settings['business_opening_hours'] ?? null);
+            @endphp
+            @if ($theme04OpeningHours !== [])
+                <section class="t4-footer__hours" aria-label="Office opening hours">
+                    <h4>Office hours</h4>
+                    <ul>
+                        @foreach ($theme04OpeningHours as $period)
+                            <li>
+                                <span>{{ implode(', ', array_map(static fn ($day) => str_replace('https://schema.org/', '', $day), $period['dayOfWeek'])) }}</span>
+                                <span><time datetime="{{ $period['opens'] }}">{{ $period['opens'] }}</time>–<time datetime="{{ $period['closes'] }}">{{ $period['closes'] }}</time></span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         </div>
         @if ($theme04NewsletterEnabled)
             <section class="t4-footer__newsletter" aria-labelledby="t4-newsletter-title">

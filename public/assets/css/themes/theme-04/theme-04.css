@@ -2267,6 +2267,34 @@ body.theme-theme-04 .t4-footer__contact :where(address, a) {
     line-height: 1.5;
 }
 
+body.theme-theme-04 .t4-footer__address-lines {
+    display: flex;
+    flex-direction: column;
+}
+
+body.theme-theme-04 .t4-footer__hours h4 {
+    margin: 8px 0 0;
+    color: inherit;
+    font-size: .9rem;
+}
+
+body.theme-theme-04 .t4-footer__hours ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+body.theme-theme-04 .t4-footer__hours li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    justify-content: space-between;
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
 body.theme-theme-04 .t4-footer__contact i {
     color: #fff;
 }

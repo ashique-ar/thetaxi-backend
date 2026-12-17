@@ -105,14 +105,10 @@
             ? 'noindex, follow'
             : ($settings['seo_robots'] ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'));
     $configuredLocale = trim((string) ($settings['seo_default_locale'] ?? ''));
-    $locale = str_replace('_', '-', $configuredLocale !== '' ? $configuredLocale : (string) config('app.locale', 'en'));
-    $localeParts = explode('-', $locale);
-    $localeLanguage = $localeParts[0] ?? '';
-    $localeRegion = count($localeParts) === 2 ? $localeParts[1] : '';
-    $ogLocale = preg_match('/^[a-z]{2,3}$/i', $localeLanguage)
-        && preg_match('/^(?:[a-z]{2}|[0-9]{3})$/i', $localeRegion)
-            ? strtolower($localeLanguage) . '_' . strtoupper($localeRegion)
-            : null;
+    $locale = \App\Support\SeoLocaleTag::normalize($configuredLocale)
+        ?? \App\Support\SeoLocaleTag::normalize((string) config('app.locale', 'en'))
+        ?? 'en';
+    $ogLocale = \App\Support\SeoLocaleTag::openGraphLocale($locale);
     $ogTypeSlug = !empty($model) && $model instanceof \App\Models\Website\CmsContent
         ? ($model->contentType->slug ?? null)
         : null;
@@ -161,6 +157,8 @@
         $siteUrl = $canonicalOrigin . '/';
         $organizationId = $siteUrl . '#organization';
         $websiteId = $siteUrl . '#website';
+        $businessOpeningHours = \App\Support\BusinessOpeningHours::normalize($settings['business_opening_hours'] ?? null);
+        $postalAddress = \App\Support\BusinessPostalAddress::schemaValue($settings);
         $organization = array_filter([
             '@type' => $businessType,
             '@id' => $organizationId,
@@ -169,7 +167,6 @@
             'description' => $organizationSummary ?: null,
             'telephone' => $settings['company_phone'] ?? null,
             'email' => $settings['company_email'] ?? null,
-            'address' => $settings['company_address'] ?? null,
             'areaServed' => $settings['seo_service_area'] ?? null,
             'priceRange' => $settings['seo_price_range'] ?? null,
             'logo' => !empty($settings['logo_header'])
@@ -185,6 +182,13 @@
             ], static fn ($url) => filter_var($url, FILTER_VALIDATE_URL))),
             'knowsAbout' => $topics ?: null,
         ], static fn ($value) => $value !== null && $value !== '' && $value !== []);
+        if ($postalAddress !== null) {
+            $organization['address'] = $postalAddress;
+        }
+        if (in_array($businessType, ['LocalBusiness', 'AutoRental', 'TravelAgency', 'AutomotiveBusiness'], true)
+            && $businessOpeningHours !== []) {
+            $organization['openingHoursSpecification'] = $businessOpeningHours;
+        }
 
         $jsonLd = [
             '@context' => 'https://schema.org',

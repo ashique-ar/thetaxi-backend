@@ -118,6 +118,31 @@ class SettingsCategoryService
                     'placeholder' => 'Street, city, region, postal code, country',
                     'description' => 'Full company address'
                 ],
+                'business_address_street' => [
+                    'label' => 'Public street address',
+                    'type' => 'text',
+                    'description' => 'Street address for public pages and structured data. Enter only a confirmed public address.'
+                ],
+                'business_address_locality' => [
+                    'label' => 'Public city or locality',
+                    'type' => 'text',
+                    'description' => 'City or locality for the public business address.'
+                ],
+                'business_address_region' => [
+                    'label' => 'Public region or state (optional)',
+                    'type' => 'text',
+                    'description' => 'Region, province, or state for the public business address, if applicable.'
+                ],
+                'business_address_postal_code' => [
+                    'label' => 'Public postal code (optional)',
+                    'type' => 'text',
+                    'description' => 'Postal code for the public business address, if applicable.'
+                ],
+                'business_address_country' => [
+                    'label' => 'Public address country',
+                    'type' => 'text',
+                    'description' => 'Country name or ISO country code for the public business address.'
+                ],
                 'company_website' => [
                     'label' => 'Company Website',
                     'type' => 'url',
@@ -125,14 +150,20 @@ class SettingsCategoryService
                     'description' => 'Company website URL'
                 ],
                 'business_support_24_7' => [
-                    'label' => 'Business provides 24/7 service',
+                    'label' => 'Show 24/7 support wording',
                     'type' => 'toggle',
-                    'description' => 'When enabled, public pages may show 24/7 availability wording. Enabled by default.'
+                    'description' => 'When enabled, public pages may describe support as available 24/7. When disabled, the alternate message is shown and booking and contact actions remain available. Enabled by default.'
                 ],
                 'business_support_offline_text' => [
-                    'label' => 'Message When 24/7 Is Off',
+                    'label' => 'Alternate support message',
                     'type' => 'textarea',
                     'description' => 'Shown in place of availability wording when the setting above is disabled.'
+                ],
+                'business_opening_hours' => [
+                    'label' => 'Public office opening hours',
+                    'type' => 'textarea',
+                    'placeholder' => '[{"dayOfWeek":["Monday"],"opens":"09:00","closes":"17:00"}]',
+                    'description' => 'Optional real office hours, stored in the client settings. Enter a JSON list of weekday time periods in 24-hour HH:MM format, or leave blank. These hours do not change booking, dispatch, or support availability.'
                 ],
                 'site_timezone' => [
                     'label' => 'Site Timezone',
