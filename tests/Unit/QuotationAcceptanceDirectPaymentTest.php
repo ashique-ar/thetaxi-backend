@@ -7,6 +7,7 @@ use App\Services\MailDispatchService;
 use App\Services\WebXPayService;
 use App\Support\Foundation\CanonicalJson;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -141,6 +142,9 @@ function setupQuotationDirectPaymentSchema(): void
         $table->uuid('booking_id');
         $table->string('token')->unique();
         $table->string('type');
+        $table->string('creation_source')->default('system');
+        $table->string('payment_purpose')->default('booking_payment');
+        $table->string('gateway_order_id')->nullable();
         $table->json('booking_context')->nullable();
         $table->decimal('amount_due', 12, 2)->default(0);
         $table->timestamp('expires_at')->nullable();
@@ -200,6 +204,7 @@ function setupQuotationDirectPaymentSchema(): void
 }
 
 it('redirects directly from quotation acceptance to WebXPay and supports cancel retry', function () {
+    Http::fake();
     setupQuotationDirectPaymentSchema();
     activity()->disableLogging();
 
@@ -315,4 +320,5 @@ it('redirects directly from quotation acceptance to WebXPay and supports cancel 
     // Cancelling at WebXPay redirects to payment-resume to allow retry instead of empty checkout
     $this->get(route('checkout.webxpay.cancel'))
         ->assertRedirect(route('checkout.payment-resume', ['token' => $paymentToken]));
+    Http::assertNothingSent();
 });

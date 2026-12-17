@@ -18,7 +18,12 @@ class FAQ extends BaseModel
             if (! $faq->is_active && ! $faq->getOriginal('is_active')) return;
             $baseUrl = rtrim((string) config('app.url'), '/');
             $urls = [$baseUrl . '/faq'];
-            if ($slug = $faq->category()->value('slug')) $urls[] = $baseUrl . '/faq/category/' . $slug;
+            if ($slug = $faq->category()->value('slug')) {
+                $urls[] = $baseUrl . '/faq/category/' . $slug;
+                if ($slug === 'tours' && app(\App\Services\WebsiteSettingsService::class)->getTourService(true)) {
+                    $urls[] = route('tours.faqs');
+                }
+            }
             app(\App\Services\IndexNowService::class)->submit(...$urls);
         });
 
@@ -26,7 +31,12 @@ class FAQ extends BaseModel
             if (! $faq->is_active) return;
             $baseUrl = rtrim((string) config('app.url'), '/');
             $urls = [$baseUrl . '/faq'];
-            if ($slug = $faq->category()->value('slug')) $urls[] = $baseUrl . '/faq/category/' . $slug;
+            if ($slug = $faq->category()->value('slug')) {
+                $urls[] = $baseUrl . '/faq/category/' . $slug;
+                if ($slug === 'tours' && app(\App\Services\WebsiteSettingsService::class)->getTourService(true)) {
+                    $urls[] = route('tours.faqs');
+                }
+            }
             app(\App\Services\IndexNowService::class)->submit(...$urls);
         });
     }

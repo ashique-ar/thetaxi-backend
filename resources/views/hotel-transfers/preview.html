@@ -101,55 +101,6 @@
 </head>
 <body class="min-h-screen pb-28 lg:pb-12">
 
-  <!-- PROTOTYPE-ONLY INSPECTION BAR (Outside the public website page) -->
-  <div class="sticky top-0 z-40 bg-slate-900 text-slate-100 border-b border-slate-800 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col gap-2">
-      <!-- Row 1: Prototype States Switcher -->
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Prototype Only · States</span>
-        </div>
-        <div id="state-switcher" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <!-- State buttons injected by JS -->
-        </div>
-      </div>
-
-      <!-- Row 2: Theme Config Tester -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/90 text-xs">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Theme Config Tester:</span>
-          <select id="theme-preset-select" onchange="applyThemePreset(this.value)"
-            class="bg-slate-800 text-slate-100 border border-slate-700 rounded-md px-2.5 py-1 text-xs focus:outline-none focus:border-slate-500">
-            <option value="default">Default Fallback (#BF2629 / #717171 / #FFFFFF)</option>
-            <option value="navy">Coastal Navy (#1D4ED8 / #64748B / #FFFFFF)</option>
-            <option value="olive">Boutique Olive (#2F5D50 / #6B7280 / #FCFBF8)</option>
-            <option value="gold">High-Contrast Gold (#D97706 / #52525B / #FFFFFF)</option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-            <span>Primary</span>
-            <input type="color" id="picker-primary" value="#BF2629" oninput="updateCustomTheme()" class="w-5 h-5 rounded border border-slate-600 bg-transparent cursor-pointer" />
-          </label>
-          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-            <span>Secondary</span>
-            <input type="color" id="picker-secondary" value="#717171" oninput="updateCustomTheme()" class="w-5 h-5 rounded border border-slate-600 bg-transparent cursor-pointer" />
-          </label>
-          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-            <span>Tertiary</span>
-            <input type="color" id="picker-tertiary" value="#FFFFFF" oninput="updateCustomTheme()" class="w-5 h-5 rounded border border-slate-600 bg-transparent cursor-pointer" />
-          </label>
-          <button type="button" onclick="resetTheme()"
-            class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-200 border border-slate-700 transition">
-            Reset
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MAIN PUBLIC HOTEL TRANSFERS BOOKING MODULE -->
   <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
     <!-- Page Heading -->
@@ -163,7 +114,6 @@
     <section class="mb-6 rounded-xl border border-borderNeutral bg-siteTertiary p-5 shadow-xs" aria-labelledby="client-review-title">
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
         <div>
-          <p class="text-[11px] font-semibold uppercase tracking-wider text-sitePrimary">Private client review</p>
           <h2 id="client-review-title" class="mt-1 text-lg font-bold text-ink">Review the Hotel Transfers concept</h2>
           <p class="mt-1.5 text-sm leading-6 text-siteSecondary">
             This is an interactive UI prototype. Vehicles, locations, and prices are sample data. Booking and payment are not connected.
@@ -343,61 +293,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. THEME CONFIGURATION & AUTO-CONTRAST LUMINANCE ENGINE
-    // =========================================================================
-    const THEME_PRESETS = {
-      default: { primary: '#BF2629', secondary: '#717171', tertiary: '#FFFFFF' },
-      navy:    { primary: '#1D4ED8', secondary: '#64748B', tertiary: '#FFFFFF' },
-      olive:   { primary: '#2F5D50', secondary: '#6B7280', tertiary: '#FCFBF8' },
-      gold:    { primary: '#D97706', secondary: '#52525B', tertiary: '#FFFFFF' }
-    };
-
-    function getAccessibleForeground(hexColor) {
-      const hex = hexColor.replace('#', '');
-      if (hex.length !== 6) return '#FFFFFF';
-      const r = parseInt(hex.substring(0, 2), 16) / 255;
-      const g = parseInt(hex.substring(2, 4), 16) / 255;
-      const b = parseInt(hex.substring(4, 6), 16) / 255;
-
-      const toLinear = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-      const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-
-      // WCAG contrast threshold: use dark ink on bright primaries (e.g. gold/amber)
-      return luminance > 0.36 ? '#111827' : '#FFFFFF';
-    }
-
-    function applyThemeColors(primary, secondary, tertiary) {
-      const root = document.documentElement;
-      const fg = getAccessibleForeground(primary);
-      root.style.setProperty('--site-primary', primary);
-      root.style.setProperty('--site-secondary', secondary);
-      root.style.setProperty('--site-tertiary', tertiary);
-      root.style.setProperty('--site-primary-fg', fg);
-
-      document.getElementById('picker-primary').value = primary;
-      document.getElementById('picker-secondary').value = secondary;
-      document.getElementById('picker-tertiary').value = tertiary;
-    }
-
-    function applyThemePreset(presetKey) {
-      const theme = THEME_PRESETS[presetKey] || THEME_PRESETS.default;
-      applyThemeColors(theme.primary, theme.secondary, theme.tertiary);
-    }
-
-    function updateCustomTheme() {
-      const p = document.getElementById('picker-primary').value;
-      const s = document.getElementById('picker-secondary').value;
-      const t = document.getElementById('picker-tertiary').value;
-      applyThemeColors(p, s, t);
-    }
-
-    function resetTheme() {
-      const select = document.getElementById('theme-preset-select');
-      if (select) select.value = 'default';
-      applyThemePreset('default');
-    }
-
     // =========================================================================
     // 2. SAMPLE DATA (Simulated Google Places & Vehicle Groups)
     // =========================================================================
@@ -895,10 +790,12 @@
     }
 
     function addLeg(isReturn = false) {
-      const prev = state.legs[state.legs.length - 1];
+      const returnIndex = state.legs.findIndex(leg => leg.isReturn);
+      const previousLegIndex = returnIndex === -1 ? state.legs.length - 1 : returnIndex - 1;
+      const prev = state.legs[previousLegIndex] || state.legs[0];
       const first = state.legs[0];
 
-      if (prev && isLegComplete(prev, state.legs.length - 1, state.legs)) {
+      if (prev && isLegComplete(prev, previousLegIndex, state.legs)) {
         prev.collapsed = true;
       }
 
@@ -918,7 +815,23 @@
         inheritedVehicle: !!(prev && prev.vehicleId)
       };
 
-      state.legs.push(newLeg);
+      if (isReturn && returnIndex !== -1) return;
+      if (returnIndex === -1) {
+        state.legs.push(newLeg);
+      } else {
+        state.legs.splice(returnIndex, 0, newLeg);
+        const returnLeg = state.legs[returnIndex + 1];
+        if (returnLeg.inheritedPickup) {
+          returnLeg.pickupId = newLeg.dropoffId;
+          returnLeg.pickupText = newLeg.dropoffText;
+        }
+        if (returnLeg.inheritedDate && newLeg.date) {
+          returnLeg.date = addDays(newLeg.date, 1);
+        }
+        if (returnLeg.inheritedVehicle) {
+          returnLeg.vehicleId = newLeg.vehicleId;
+        }
+      }
       render();
       setTimeout(() => {
         const el = document.getElementById(`leg-card-${newLeg.id}`);
@@ -929,6 +842,16 @@
     function removeLeg(legId) {
       if (state.legs.length <= 1) return;
       state.legs = state.legs.filter(l => l.id !== legId);
+      const returnLeg = state.legs.find(leg => leg.isReturn);
+      const previousLeg = returnLeg ? state.legs[state.legs.indexOf(returnLeg) - 1] : null;
+      if (returnLeg && previousLeg) {
+        if (returnLeg.inheritedPickup) {
+          returnLeg.pickupId = previousLeg.dropoffId;
+          returnLeg.pickupText = previousLeg.dropoffText;
+        }
+        if (returnLeg.inheritedDate && previousLeg.date) returnLeg.date = addDays(previousLeg.date, 1);
+        if (returnLeg.inheritedVehicle) returnLeg.vehicleId = previousLeg.vehicleId;
+      }
       if (state.legs.length === 1) {
         state.legs[0].collapsed = false;
       }
@@ -963,6 +886,7 @@
       } else {
         leg.dropoffText = value;
         leg.dropoffId = '';
+        syncInheritedReturnPickup(leg);
       }
       state.openAutocomplete = { legId, field };
       renderAutocompleteDropdown(legId, field);
@@ -991,6 +915,7 @@
       } else {
         leg.dropoffId = place.id;
         leg.dropoffText = place.name;
+        syncInheritedReturnPickup(leg);
       }
       state.openAutocomplete = null;
       render();
@@ -1008,6 +933,7 @@
       } else {
         leg.dropoffId = '';
         leg.dropoffText = '';
+        syncInheritedReturnPickup(leg);
       }
       state.openAutocomplete = { legId, field };
       render();
@@ -1015,6 +941,14 @@
         const input = document.getElementById(`input-${field}-${legId}`);
         if (input) input.focus();
       }, 20);
+    }
+
+    function syncInheritedReturnPickup(sourceLeg) {
+      const sourceIndex = state.legs.findIndex(leg => leg.id === sourceLeg.id);
+      const returnLeg = state.legs.find(leg => leg.isReturn);
+      if (!returnLeg || !returnLeg.inheritedPickup || sourceIndex !== state.legs.length - 2) return;
+      returnLeg.pickupId = sourceLeg.dropoffId;
+      returnLeg.pickupText = sourceLeg.dropoffText;
     }
 
     function updateDate(legId, value) {
@@ -1436,29 +1370,11 @@
     // 7. RENDERING FUNCTIONS
     // =========================================================================
     function render() {
-      renderStateSwitcher();
       renderTravellers();
       renderLegs();
       renderItineraryControls();
       renderSummary();
       renderVehiclePicker();
-    }
-
-    function renderStateSwitcher() {
-      const container = document.getElementById('state-switcher');
-      container.innerHTML = PRESETS.map(p => {
-        const active = state.activePreset === p.id;
-        return `
-          <button type="button" onclick="loadPreset('${p.id}')"
-            class="shrink-0 px-2.5 py-1 rounded-md text-xs font-medium transition ${
-              active
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
-            }">
-            ${p.label}
-          </button>
-        `;
-      }).join('');
     }
 
     function renderTravellers() {
@@ -2083,8 +1999,7 @@
       }
     }
 
-    // Initialize with Default Fallback Theme & Preset 5 (Mixed Priced & Inquiry)
-    applyThemePreset('default');
+    // Initialize with Preset 5 (Mixed Priced & Inquiry)
     loadPreset('mixed');
   </script>
   <script>

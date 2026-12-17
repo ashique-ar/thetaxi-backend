@@ -7,7 +7,11 @@
     @include('partials.seo', [
         'pageTitle' => 'Tour FAQs',
         'metaDescription' => 'Find answers to common questions about planning, pricing and booking a private tour.',
-        'canonicalUrl' => route('tours.faqs'),
+        'canonicalUrl' => $search === '' && $faqs->currentPage() > 1
+            ? route('tours.faqs', ['page' => $faqs->currentPage()])
+            : route('tours.faqs'),
+        'preserveCanonicalQuery' => $search === '' && $faqs->currentPage() > 1,
+        'faqItems' => $search === '' ? $faqs->items() : [],
         'seoOverride' => ['is_indexable' => $search === ''],
     ])
 @endpush

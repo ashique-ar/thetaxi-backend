@@ -20,6 +20,9 @@ class FAQCategory extends BaseModel
             $urls = [$baseUrl . '/faq'];
             if ($category->slug) $urls[] = $baseUrl . '/faq/category/' . $category->slug;
             if ($category->wasChanged('slug') && $category->getOriginal('slug')) $urls[] = $baseUrl . '/faq/category/' . $category->getOriginal('slug');
+            if ($category->slug === 'tours' && app(\App\Services\WebsiteSettingsService::class)->getTourService(true)) {
+                $urls[] = route('tours.faqs');
+            }
             app(\App\Services\IndexNowService::class)->submit(...$urls);
         });
 
@@ -27,6 +30,9 @@ class FAQCategory extends BaseModel
             $baseUrl = rtrim((string) config('app.url'), '/');
             $urls = [$baseUrl . '/faq'];
             if ($category->slug) $urls[] = $baseUrl . '/faq/category/' . $category->slug;
+            if ($category->slug === 'tours' && app(\App\Services\WebsiteSettingsService::class)->getTourService(true)) {
+                $urls[] = route('tours.faqs');
+            }
             app(\App\Services\IndexNowService::class)->submit(...$urls);
         });
     }

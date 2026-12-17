@@ -3,6 +3,8 @@
 use App\Http\Controllers\CheckoutController;
 use App\Models\Booking\Booking;
 use App\Services\BookingPaymentLedgerService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 function webxpayReceiptCurrencyFacts(array $snapshot): array
 {
@@ -46,6 +48,15 @@ it('rejects missing rate or malformed evidence instead of inventing a conversion
 ])->throws(RuntimeException::class);
 
 it('passes saved currency evidence and advance stage into the canonical receipt writer', function () {
+    Schema::create('pending_payment_links', function (Blueprint $table) {
+        $table->uuid('booking_id')->nullable();
+        $table->string('gateway_order_id')->nullable();
+        $table->string('payment_transaction_id')->nullable();
+        $table->timestamp('paid_at')->nullable();
+        $table->timestamp('deleted_at')->nullable();
+        $table->timestamps();
+    });
+
     $booking = new Booking();
     $booking->currency = 'INR';
     $booking->payment_type = 'advance';

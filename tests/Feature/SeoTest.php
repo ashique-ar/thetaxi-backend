@@ -513,6 +513,12 @@ it('serves sitemap.xml and contains key urls', function () {
 });
 
 it('lists the Tour FAQ page only when it has active public answers', function () {
+    Http::fake();
+    config(['app.seo_indexable' => true]);
+    $websiteSettings = app(\App\Services\WebsiteSettingsService::class);
+    $websiteSettings->set('seo_indexable', true);
+    $websiteSettings->set('indexnow_key', 'a1b2c3d4');
+
     $tourService = \App\Models\Service\ServiceType::create([
         'code' => 'tour-sitemap-test',
         'name' => 'Tours',
@@ -522,25 +528,27 @@ it('lists the Tour FAQ page only when it has active public answers', function ()
     ]);
     \App\Models\BusinessSetting::setSetting('tours_enabled', 'true');
     \App\Models\BusinessSetting::setSetting('tour_service_type_id', $tourService->id);
+    expect(app(\App\Services\WebsiteSettingsService::class)->getTourService(true)?->id)->toBe($tourService->id);
 
     $category = \App\Models\Website\FAQCategory::create([
         'name' => 'Tours',
         'slug' => 'tours',
         'is_active' => true,
     ]);
-    $faq = \App\Models\Website\FAQ::withoutEvents(fn () => \App\Models\Website\FAQ::create([
+    $faq = \App\Models\Website\FAQ::create([
         'faq_category_id' => $category->id,
         'question' => 'How does a tour booking work?',
         'answer' => 'The operator confirms the itinerary before payment.',
         'is_active' => true,
-    ]));
+    ]);
+    Http::assertSent(fn ($request) => $request->url() === 'https://api.indexnow.org/indexnow'
+        && in_array(route('tours.faqs'), $request['urlList'], true));
 
     $cacheKey = 'sitemap:' . sha1((string) config('app.url'));
     \Illuminate\Support\Facades\Cache::forget($cacheKey);
     get('/sitemap.xml')->assertOk()->assertSee(route('tours.faqs'), false);
 
     $faq->update(['is_active' => false]);
-    \Illuminate\Support\Facades\Cache::forget($cacheKey);
     get('/sitemap.xml')->assertOk()->assertDontSee(route('tours.faqs'), false);
 });
 

@@ -4,13 +4,16 @@ use App\Http\Controllers\CheckoutController;
 use App\Models\Booking\Booking;
 use App\Services\WebXPayService;
 use App\Services\CurrencyService;
+use Illuminate\Support\Facades\Http;
 
 it('uses the configured gateway currency while retaining website currency and receipt evidence', function (string $bookingCurrency, string $gatewayCurrency, float $expectedGatewayAmount) {
+    Http::fake();
     $currencyService = Mockery::mock(CurrencyService::class)->makePartial();
     $currencyService->shouldReceive('isValidCurrency')->andReturnUsing(fn ($code) => in_array($code, ['LKR', 'USD'], true));
     $currencyService->shouldReceive('getExchangeRate')->with('INR', 'LKR')->andReturn(4.0);
     $currencyService->shouldReceive('getExchangeRate')->with('INR', 'USD')->andReturn(4 / 300);
     $currencyService->shouldReceive('getExchangeRate')->with('USD', 'LKR')->andReturn(300.0);
+    $currencyService->shouldReceive('roundAmount')->andReturnUsing(fn ($amount) => round($amount, 2));
     app()->instance(CurrencyService::class, $currencyService);
     config([
         'booking.webxpay.enabled' => true,
@@ -76,6 +79,7 @@ it('uses the configured gateway currency while retaining website currency and re
         ->toContain("'amount_to_pay' => \$paymentAmount")
         ->toContain('$this->processPayment($booking, $validated, $paymentAmount)')
         ->toContain('$this->webxPayService->createPayment($booking, $amount, $paymentType)');
+    Http::assertNothingSent();
 })->with([
     ['LKR', 'LKR', 750.0],
     ['INR', 'LKR', 3003.0],
