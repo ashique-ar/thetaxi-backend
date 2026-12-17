@@ -70,6 +70,20 @@ class FAQ extends BaseModel
 
     public function scopeSearch($query, $search)
     {
+        $search = trim((string) $search);
+        if ($search === '') {
+            return $query;
+        }
+
+        if ($query->getQuery()->getConnection()->getDriverName() === 'sqlite') {
+            $term = "%{$search}%";
+
+            return $query->where(function ($matches) use ($term): void {
+                $matches->where('question', 'like', $term)
+                    ->orWhere('answer', 'like', $term);
+            });
+        }
+
         return $query->whereFullText(['question', 'answer'], $search);
     }
 }

@@ -303,6 +303,82 @@ class TourCatalogueTest extends TestCase
         }
     }
 
+    public function test_tour_faq_page_shows_published_answers_and_noindexes_search_results(): void
+    {
+        Schema::create('cms_content_types', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('slug');
+            $table->softDeletes();
+        });
+        Schema::create('cms_contents', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('cms_content_type_id')->nullable();
+            $table->string('title');
+            $table->string('slug')->nullable();
+            $table->text('excerpt')->nullable();
+            $table->text('thumbnail')->nullable();
+            $table->string('status');
+            $table->boolean('is_active');
+            $table->timestamp('published_at')->nullable();
+            $table->unsignedInteger('display_order')->default(0);
+            $table->softDeletes();
+        });
+        Schema::create('navigation_menus', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('parent_id')->nullable();
+            $table->string('title');
+            $table->text('url')->nullable();
+            $table->string('route_name')->nullable();
+            $table->json('route_params')->nullable();
+            $table->string('target')->nullable();
+            $table->string('icon')->nullable();
+            $table->text('description')->nullable();
+            $table->unsignedInteger('sort_order')->default(0);
+            $table->boolean('is_active')->default(true);
+            $table->boolean('show_in_header')->default(false);
+            $table->boolean('show_in_footer')->default(false);
+            $table->json('permissions')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+        Schema::create('faqs', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('faq_category_id')->nullable();
+            $table->string('question');
+            $table->text('answer');
+            $table->string('category')->nullable();
+            $table->integer('sort_order')->default(0);
+            $table->boolean('is_featured')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        DB::table('faq_categories')->insert([
+            'id' => 'd38bf9ad-b72d-4f7b-9658-018f10504b93',
+            'name' => 'Tour questions',
+            'slug' => 'tours',
+            'is_active' => true,
+        ]);
+        DB::table('faqs')->insert([
+            'id' => '2549f915-c53d-46a6-b0ee-f76bcfb91632',
+            'faq_category_id' => 'd38bf9ad-b72d-4f7b-9658-018f10504b93',
+            'question' => 'How does a sample tour work?',
+            'answer' => 'This answer is visible to visitors.',
+            'is_active' => true,
+        ]);
+
+        $this->get(route('tours.faqs'))
+            ->assertOk()
+            ->assertSee('This answer is visible to visitors.')
+            ->assertSee('name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', false);
+
+        $this->get(route('tours.faqs', ['search' => 'sample']))
+            ->assertOk()
+            ->assertSee('This answer is visible to visitors.')
+            ->assertSee('name="robots" content="noindex, follow"', false);
+    }
+
     public function test_tour_planner_uses_neutral_location_copy_and_the_site_timezone_fallback(): void
     {
         $blade = file_get_contents(resource_path('views/tours/index.blade.php'));

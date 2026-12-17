@@ -62,6 +62,14 @@ return [
         'key' => env('INDEXNOW_KEY'),
     ],
 
+    'hotel_transfers_preview' => [
+        'enabled' => env('HOTEL_TRANSFERS_PREVIEW_ENABLED', false),
+        'access_keys' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('HOTEL_TRANSFERS_PREVIEW_KEYS', '')),
+        ))),
+    ],
+
     'firebase' => [
         'project_id' => env('FIREBASE_PROJECT_ID'),
         'credentials' => env('FIREBASE_CREDENTIALS'),

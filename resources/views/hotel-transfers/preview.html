@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Transfers — Theme-Adaptable Booking Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#F6F7F9',
+            ink: '#1F2937',
+            borderNeutral: '#E5E7EB',
+            sitePrimary: 'var(--site-primary)',
+            sitePrimaryFg: 'var(--site-primary-fg)',
+            sitePrimaryTint: 'var(--site-primary-tint)',
+            siteSecondary: 'var(--site-secondary)',
+            siteTertiary: 'var(--site-tertiary)',
+            confirmed: {
+              text: '#15803D',
+              bg: '#F0FDF4',
+              border: '#BBF7D0',
+            },
+            inquiry: {
+              text: '#92400E',
+              bg: '#FFFBEB',
+              border: '#FDE68A',
+            },
+            danger: {
+              text: '#991B1B',
+              bg: '#FEF2F2',
+              border: '#FECACA',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      /* Mapped to existing website theme settings with exact fallbacks */
+      --site-primary: #BF2629;
+      --site-secondary: #717171;
+      --site-tertiary: #FFFFFF;
+      --site-primary-fg: #FFFFFF;
+      --site-primary-tint: #FDF2F2;
+      --site-primary-tint: color-mix(in srgb, var(--site-primary) 7%, var(--site-tertiary));
+      --site-primary-ring: color-mix(in srgb, var(--site-primary) 22%, transparent);
+      --site-font-family: inherit;
+    }
+
+    html {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #F6F7F9;
+      color: #1F2937;
+      font-family: var(--site-font-family, inherit);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Primary action button hover darkening via color-mix */
+    .btn-site-primary {
+      background-color: var(--site-primary);
+      color: var(--site-primary-fg);
+    }
+    .btn-site-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--site-primary) 88%, #000000);
+    }
+
+    /* Accessible focus ring using site primary */
+    .input-site-focus:focus {
+      outline: none;
+      border-color: var(--site-primary);
+      box-shadow: 0 0 0 3px var(--site-primary-ring);
+    }
+
+    /* Subtle custom scrollbar for horizontal preset bar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Shimmer animation for loading skeletons */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite linear;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 lg:pb-12">
+
+  <!-- PROTOTYPE-ONLY INSPECTION BAR (Outside the public website page) -->
+  <div class="sticky top-0 z-40 bg-slate-900 text-slate-100 border-b border-slate-800 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col gap-2">
+      <!-- Row 1: Prototype States Switcher -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Prototype Only · States</span>
+        </div>
+        <div id="state-switcher" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <!-- State buttons injected by JS -->
+        </div>
+      </div>
+
+      <!-- Row 2: Theme Config Tester -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/90 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Theme Config Tester:</span>
+          <select id="theme-preset-select" onchange="applyThemePreset(this.value)"
+            class="bg-slate-800 text-slate-100 border border-slate-700 rounded-md px-2.5 py-1 text-xs focus:outline-none focus:border-slate-500">
+            <option value="default">Default Fallback (#BF2629 / #717171 / #FFFFFF)</option>
+            <option value="navy">Coastal Navy (#1D4ED8 / #64748B / #FFFFFF)</option>
+            <option value="olive">Boutique Olive (#2F5D50 / #6B7280 / #FCFBF8)</option>
+            <option value="gold">High-Contrast Gold (#D97706 / #52525B / #FFFFFF)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <span>Primary</span>
+            <input type="color" id="picker-primary" value="#BF2629" oninput="updateCustomTheme()" class="w-5 h-5 rounded border border-slate-600 bg-transparent cursor-pointer" />
+          </label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <span>Secondary</span>
+            <input type="color" id="picker-secondary" value="#717171" oninput="updateCustomTheme()" class="w-5 h-5 rounded border border-slate-600 bg-transparent cursor-pointer" />
+          </label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <span>Tertiary</span>
+            <input type="color" id="picker-tertiary" value="#FFFFFF" oninput="updateCustomTheme()" class="w-5 h-5 rounded border border-slate-600 bg-transparent cursor-pointer" />
+          </label>
+          <button type="button" onclick="resetTheme()"
+            class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-200 border border-slate-700 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PUBLIC HOTEL TRANSFERS BOOKING MODULE -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+    <!-- Page Heading -->
+    <div class="mb-6 sm:mb-8">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Hotel Transfers</h1>
+      <p class="mt-1.5 text-sm sm:text-base text-siteSecondary">
+        Plan one or more private transfers between airports, hotels, and destinations.
+      </p>
+    </div>
+
+    <section class="mb-6 rounded-xl border border-borderNeutral bg-siteTertiary p-5 shadow-xs" aria-labelledby="client-review-title">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-sitePrimary">Private client review</p>
+          <h2 id="client-review-title" class="mt-1 text-lg font-bold text-ink">Review the Hotel Transfers concept</h2>
+          <p class="mt-1.5 text-sm leading-6 text-siteSecondary">
+            This is an interactive UI prototype. Vehicles, locations, and prices are sample data. Booking and payment are not connected.
+          </p>
+        </div>
+        <form id="client-review-form" class="space-y-3">
+          <fieldset>
+            <legend class="mb-2 text-sm font-semibold text-ink">Your decision</legend>
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              <label class="inline-flex items-center gap-2 text-sm text-ink">
+                <input type="radio" name="decision" value="approved" class="accent-sitePrimary" /> Approve this direction
+              </label>
+              <label class="inline-flex items-center gap-2 text-sm text-ink">
+                <input type="radio" name="decision" value="changes_requested" class="accent-sitePrimary" /> Suggest changes
+              </label>
+              <label class="inline-flex items-center gap-2 text-sm text-ink">
+                <input type="radio" name="decision" value="reviewing" checked class="accent-sitePrimary" /> Still reviewing
+              </label>
+            </div>
+          </fieldset>
+          <label for="client-review-feedback" class="block text-sm font-semibold text-ink">Suggestions or approval notes</label>
+          <textarea id="client-review-feedback" name="feedback" rows="3" maxlength="5000"
+            class="input-site-focus w-full rounded-lg border border-gray-300 bg-siteTertiary px-3 py-2 text-sm text-ink"
+            placeholder="Add details about anything you would like changed or approved."></textarea>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="submit" class="btn-site-primary rounded-lg px-4 py-2.5 text-sm font-semibold">Download review feedback</button>
+            <p class="text-xs text-siteSecondary">Nothing is submitted online. Download the review and send it back to us.</p>
+          </div>
+          <p id="client-review-status" class="text-sm text-siteSecondary" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Two-Column Desktop Layout / Single-Column Mobile -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- Left Column (~65%): Travellers & Ordered Itinerary Builder -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- Travellers & Luggage Card -->
+        <section class="bg-siteTertiary rounded-xl border border-borderNeutral shadow-xs p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-siteSecondary">Travellers &amp; Luggage</h2>
+            <span id="total-party-pill" class="text-xs font-medium text-ink bg-canvas border border-borderNeutral px-2.5 py-1 rounded-full">
+              2 passengers · 2 bags
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Adults Stepper -->
+            <div class="flex items-center justify-between sm:flex-col sm:items-start sm:gap-2 p-3 rounded-lg bg-canvas border border-borderNeutral">
+              <div>
+                <div class="text-sm font-semibold text-ink">Adults</div>
+                <div class="text-xs text-siteSecondary">Min 1</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="updateCount('adults', -1)" aria-label="Decrease adults"
+                  class="w-9 h-9 rounded-lg border border-gray-300 bg-siteTertiary text-ink hover:bg-gray-50 active:bg-gray-100 flex items-center justify-center font-semibold text-lg transition disabled:opacity-40" id="btn-adults-minus">−</button>
+                <span id="count-adults" class="w-6 text-center text-sm font-semibold text-ink">2</span>
+                <button type="button" onclick="updateCount('adults', 1)" aria-label="Increase adults"
+                  class="w-9 h-9 rounded-lg border border-gray-300 bg-siteTertiary text-ink hover:bg-gray-50 active:bg-gray-100 flex items-center justify-center font-semibold text-lg transition">+</button>
+              </div>
+            </div>
+
+            <!-- Children Stepper -->
+            <div class="flex items-center justify-between sm:flex-col sm:items-start sm:gap-2 p-3 rounded-lg bg-canvas border border-borderNeutral">
+              <div>
+                <div class="text-sm font-semibold text-ink">Children</div>
+                <div class="text-xs text-siteSecondary">Optional</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="updateCount('children', -1)" aria-label="Decrease children"
+                  class="w-9 h-9 rounded-lg border border-gray-300 bg-siteTertiary text-ink hover:bg-gray-50 active:bg-gray-100 flex items-center justify-center font-semibold text-lg transition disabled:opacity-40" id="btn-children-minus">−</button>
+                <span id="count-children" class="w-6 text-center text-sm font-semibold text-ink">0</span>
+                <button type="button" onclick="updateCount('children', 1)" aria-label="Increase children"
+                  class="w-9 h-9 rounded-lg border border-gray-300 bg-siteTertiary text-ink hover:bg-gray-50 active:bg-gray-100 flex items-center justify-center font-semibold text-lg transition">+</button>
+              </div>
+            </div>
+
+            <!-- Luggage Stepper -->
+            <div class="flex items-center justify-between sm:flex-col sm:items-start sm:gap-2 p-3 rounded-lg bg-canvas border border-borderNeutral">
+              <div>
+                <div class="text-sm font-semibold text-ink">Luggage</div>
+                <div class="text-xs text-siteSecondary">Suitcases / bags</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="updateCount('luggage', -1)" aria-label="Decrease luggage"
+                  class="w-9 h-9 rounded-lg border border-gray-300 bg-siteTertiary text-ink hover:bg-gray-50 active:bg-gray-100 flex items-center justify-center font-semibold text-lg transition disabled:opacity-40" id="btn-luggage-minus">−</button>
+                <span id="count-luggage" class="w-6 text-center text-sm font-semibold text-ink">2</span>
+                <button type="button" onclick="updateCount('luggage', 1)" aria-label="Increase luggage"
+                  class="w-9 h-9 rounded-lg border border-gray-300 bg-siteTertiary text-ink hover:bg-gray-50 active:bg-gray-100 flex items-center justify-center font-semibold text-lg transition">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ordered Transfer Legs Timeline -->
+        <div id="legs-container" class="relative space-y-4">
+          <!-- Leg cards injected by JS -->
+        </div>
+
+        <!-- Add Transfer & Return Option Controls -->
+        <div id="itinerary-controls" class="pt-1 flex flex-col sm:flex-row gap-3">
+          <!-- Controls injected by JS -->
+        </div>
+
+      </div>
+
+      <!-- Right Column (~35%): Desktop Sticky Pricing & Handoff Summary -->
+      <aside class="hidden lg:block lg:col-span-4 sticky top-28">
+        <div id="desktop-summary" class="bg-siteTertiary rounded-xl border border-borderNeutral shadow-xs p-5">
+          <!-- Summary injected by JS -->
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Summary Bar (< 1024px) -->
+  <div id="mobile-sticky-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-siteTertiary border-t border-borderNeutral shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+    <!-- Injected by JS -->
+  </div>
+
+  <!-- Mobile Expandable Summary Bottom Sheet -->
+  <div id="mobile-sheet-backdrop" onclick="toggleMobileSheet(false)"
+    class="lg:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] hidden transition-opacity"></div>
+  <div id="mobile-sheet"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-siteTertiary rounded-t-2xl border-t border-borderNeutral shadow-2xl max-h-[82vh] overflow-y-auto hidden">
+    <div class="sticky top-0 bg-siteTertiary px-5 pt-3 pb-3 border-b border-gray-100 flex items-center justify-between">
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto absolute left-1/2 -translate-x-1/2 top-2"></div>
+      <h3 class="text-sm font-semibold text-ink mt-2">Itinerary &amp; Pricing Summary</h3>
+      <button type="button" onclick="toggleMobileSheet(false)" class="mt-2 p-1.5 rounded-lg text-siteSecondary hover:bg-gray-100">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="mobile-sheet-content" class="p-5">
+      <!-- Summary injected by JS -->
+    </div>
+  </div>
+
+  <!-- Vehicle Picker Modal (Desktop) / Full-Height Sheet (Mobile) -->
+  <div id="vehicle-picker-backdrop" onclick="if(event.target === this) closeVehiclePicker()"
+    class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] hidden flex items-end sm:items-center justify-center sm:p-4">
+    <div id="vehicle-picker-modal"
+      class="bg-siteTertiary w-full sm:max-w-4xl h-[92vh] sm:h-auto sm:max-h-[88vh] rounded-t-2xl sm:rounded-2xl border border-borderNeutral shadow-2xl flex flex-col overflow-hidden">
+      <!-- Fixed Header -->
+      <div id="vp-header" class="px-5 py-4 border-b border-borderNeutral bg-siteTertiary shrink-0"></div>
+      <!-- Sticky Search & Filters -->
+      <div class="px-5 py-3.5 border-b border-borderNeutral bg-canvas shrink-0 space-y-3">
+        <!-- Search Input -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-siteSecondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="vp-search-input" type="text"
+            oninput="setPickerSearch(this.value)"
+            placeholder="Search 112 vehicles by model, make, or type — e.g. Vezel, Land Cruiser, KDH..."
+            class="w-full rounded-xl border border-gray-300 bg-siteTertiary pl-10 pr-9 py-2.5 text-sm text-ink placeholder:text-gray-400 input-site-focus transition" />
+          <button id="vp-search-clear" type="button" onclick="clearPickerSearch()" aria-label="Clear search"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-siteSecondary hover:text-ink">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <!-- Category Pills -->
+        <div id="vp-categories" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <!-- Secondary Filters Row -->
+        <div id="vp-controls" class="flex flex-wrap items-center justify-between gap-2.5 pt-1 text-xs"></div>
+      </div>
+      <!-- Scrollable Results Grid -->
+      <div id="vp-results" class="flex-1 overflow-y-auto p-5 bg-siteTertiary"></div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Direct Checkout Redirect Toast -->
+  <div id="checkout-toast" role="status" aria-live="polite"
+    class="fixed bottom-28 lg:bottom-6 right-4 left-4 sm:left-auto sm:max-w-md z-50 hidden">
+    <!-- Toast content injected by JS -->
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. THEME CONFIGURATION & AUTO-CONTRAST LUMINANCE ENGINE
+    // =========================================================================
+    const THEME_PRESETS = {
+      default: { primary: '#BF2629', secondary: '#717171', tertiary: '#FFFFFF' },
+      navy:    { primary: '#1D4ED8', secondary: '#64748B', tertiary: '#FFFFFF' },
+      olive:   { primary: '#2F5D50', secondary: '#6B7280', tertiary: '#FCFBF8' },
+      gold:    { primary: '#D97706', secondary: '#52525B', tertiary: '#FFFFFF' }
+    };
+
+    function getAccessibleForeground(hexColor) {
+      const hex = hexColor.replace('#', '');
+      if (hex.length !== 6) return '#FFFFFF';
+      const r = parseInt(hex.substring(0, 2), 16) / 255;
+      const g = parseInt(hex.substring(2, 4), 16) / 255;
+      const b = parseInt(hex.substring(4, 6), 16) / 255;
+
+      const toLinear = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+
+      // WCAG contrast threshold: use dark ink on bright primaries (e.g. gold/amber)
+      return luminance > 0.36 ? '#111827' : '#FFFFFF';
+    }
+
+    function applyThemeColors(primary, secondary, tertiary) {
+      const root = document.documentElement;
+      const fg = getAccessibleForeground(primary);
+      root.style.setProperty('--site-primary', primary);
+      root.style.setProperty('--site-secondary', secondary);
+      root.style.setProperty('--site-tertiary', tertiary);
+      root.style.setProperty('--site-primary-fg', fg);
+
+      document.getElementById('picker-primary').value = primary;
+      document.getElementById('picker-secondary').value = secondary;
+      document.getElementById('picker-tertiary').value = tertiary;
+    }
+
+    function applyThemePreset(presetKey) {
+      const theme = THEME_PRESETS[presetKey] || THEME_PRESETS.default;
+      applyThemeColors(theme.primary, theme.secondary, theme.tertiary);
+    }
+
+    function updateCustomTheme() {
+      const p = document.getElementById('picker-primary').value;
+      const s = document.getElementById('picker-secondary').value;
+      const t = document.getElementById('picker-tertiary').value;
+      applyThemeColors(p, s, t);
+    }
+
+    function resetTheme() {
+      const select = document.getElementById('theme-preset-select');
+      if (select) select.value = 'default';
+      applyThemePreset('default');
+    }
+
+    // =========================================================================
+    // 2. SAMPLE DATA (Simulated Google Places & Vehicle Groups)
+    // =========================================================================
+    const PLACES = [
+      { id: 'cmb', name: 'Bandaranaike International Airport (CMB)', subtitle: 'Katunayake, Sri Lanka', type: 'airport', zone: 1 },
+      { id: 'cinnamon', name: 'Cinnamon Grand Colombo', subtitle: '77 Galle Rd, Colombo', type: 'hotel', zone: 2 },
+      { id: 'shangrila_cmb', name: 'Shangri-La Colombo', subtitle: '1 Galle Face, Colombo', type: 'hotel', zone: 2 },
+      { id: 'kandalama', name: 'Heritance Kandalama', subtitle: 'Dambulla, Central Province', type: 'hotel', zone: 5 },
+      { id: 'amaya', name: 'Amaya Hills Kandy', subtitle: 'Heerassagala, Kandy', type: 'hotel', zone: 4 },
+      { id: 'lighthouse', name: 'Jetwing Lighthouse', subtitle: 'Dadella, Galle', type: 'hotel', zone: 6 },
+      { id: 'weligama', name: 'Cape Weligama', subtitle: 'Abimanagama Rd, Weligama', type: 'hotel', zone: 7 },
+      { id: 'galle_fort', name: 'Galle Fort', subtitle: 'Historic Landmark, Galle', type: 'place', zone: 6 },
+      { id: 'nine_arch', name: 'Ella Nine Arch Bridge', subtitle: 'Demodara, Ella', type: 'place', zone: 6 },
+      { id: 'hri', name: 'Mattala Rajapaksa International Airport (HRI)', subtitle: 'Mattala, Hambantota', type: 'airport', zone: 8 }
+    ];
+
+    const VEHICLE_CATEGORIES = [
+      'All',
+      'SUV & 4x4',
+      'Sedan',
+      'Van & MPV',
+      'Budget & Hatch',
+      'Luxury & Executive',
+      'Mini Coach & Bus'
+    ];
+
+    // 112 distinct vehicles across 6 categories
+    function buildVehicleCatalog() {
+      const raw = [
+        // 1. Budget & Hatch (16)
+        ['suzuki-wagon-r', 'Suzuki Wagon R', 'Budget & Hatch', 3, 2, true, 36, 9, false],
+        ['suzuki-alto', 'Suzuki Alto', 'Budget & Hatch', 3, 2, true, 32, 8, false],
+        ['toyota-vitz', 'Toyota Vitz', 'Budget & Hatch', 3, 2, true, 38, 9, false],
+        ['honda-fit', 'Honda Fit Hybrid', 'Budget & Hatch', 3, 2, true, 40, 10, false],
+        ['suzuki-swift', 'Suzuki Swift', 'Budget & Hatch', 3, 2, true, 39, 9, false],
+        ['perodua-axia', 'Perodua Axia', 'Budget & Hatch', 3, 2, true, 35, 8, false],
+        ['kia-picanto', 'Kia Picanto', 'Budget & Hatch', 3, 2, true, 37, 9, false],
+        ['toyota-passo', 'Toyota Passo', 'Budget & Hatch', 3, 2, true, 36, 9, false],
+        ['toyota-aqua', 'Toyota Aqua Hybrid', 'Budget & Hatch', 3, 2, true, 41, 10, false],
+        ['nissan-dayz', 'Nissan Dayz', 'Budget & Hatch', 3, 2, true, 35, 8, false],
+        ['suzuki-celerio', 'Suzuki Celerio', 'Budget & Hatch', 3, 2, true, 34, 8, false],
+        ['hyundai-grand-i10', 'Hyundai Grand i10', 'Budget & Hatch', 3, 2, true, 38, 9, false],
+        ['suzuki-spacia', 'Suzuki Spacia', 'Budget & Hatch', 3, 2, true, 37, 9, false],
+        ['daihatsu-mira', 'Daihatsu Mira', 'Budget & Hatch', 3, 2, true, 33, 8, false],
+        ['mazda-demio', 'Mazda Demio', 'Budget & Hatch', 3, 2, true, 40, 10, false],
+        ['toyota-yaris-hatch', 'Toyota Yaris Hatchback', 'Budget & Hatch', 3, 2, true, 42, 10, false],
+
+        // 2. Sedan (20)
+        ['toyota-prius', 'Toyota Prius', 'Sedan', 3, 3, true, 48, 12, true],
+        ['toyota-axio', 'Toyota Corolla Axio', 'Sedan', 3, 3, true, 46, 11, false],
+        ['toyota-allion', 'Toyota Allion 260', 'Sedan', 3, 3, true, 52, 13, false],
+        ['toyota-premio', 'Toyota Premio G-Superior', 'Sedan', 3, 3, true, 54, 13, false],
+        ['honda-grace', 'Honda Grace Hybrid', 'Sedan', 3, 3, true, 50, 12, false],
+        ['honda-civic', 'Honda Civic Turbo', 'Sedan', 3, 3, true, 58, 14, false],
+        ['toyota-corolla-altis', 'Toyota Corolla Altis', 'Sedan', 3, 3, true, 52, 12, false],
+        ['nissan-sylphy', 'Nissan Sylphy', 'Sedan', 3, 3, true, 49, 12, false],
+        ['toyota-belta', 'Toyota Belta', 'Sedan', 3, 3, true, 44, 11, false],
+        ['honda-insight', 'Honda Insight', 'Sedan', 3, 3, true, 47, 11, false],
+        ['honda-city', 'Honda City', 'Sedan', 3, 3, true, 46, 11, false],
+        ['suzuki-ciaz', 'Suzuki Ciaz', 'Sedan', 3, 3, true, 45, 11, false],
+        ['toyota-camry', 'Toyota Camry Hybrid', 'Sedan', 3, 3, true, 66, 15, false],
+        ['honda-accord', 'Honda Accord', 'Sedan', 3, 3, true, 68, 16, false],
+        ['mazda-3-sedan', 'Mazda 3 Sedan', 'Sedan', 3, 3, true, 53, 13, false],
+        ['hyundai-elantra', 'Hyundai Elantra', 'Sedan', 3, 3, true, 51, 12, false],
+        ['kia-cerato', 'Kia Cerato', 'Sedan', 3, 3, true, 51, 12, false],
+        ['nissan-bluebird', 'Nissan Bluebird Sylphy', 'Sedan', 3, 3, true, 47, 11, false],
+        ['mitsubishi-lancer', 'Mitsubishi Lancer EX', 'Sedan', 3, 3, true, 48, 12, false],
+        ['toyota-prius-prime', 'Toyota Prius Prime', 'Sedan', 3, 3, true, 55, 13, false],
+
+        // 3. SUV & 4x4 (26)
+        ['honda-vezel', 'Honda Vezel', 'SUV & 4x4', 4, 3, true, 58, 14, true],
+        ['honda-vezel-rs', 'Honda Vezel RS Sensing', 'SUV & 4x4', 4, 3, true, 64, 15, false],
+        ['toyota-lc-v8', 'Toyota Land Cruiser V8', 'SUV & 4x4', 5, 5, true, 125, 28, false],
+        ['toyota-lc-prado', 'Toyota Land Cruiser Prado', 'SUV & 4x4', 5, 4, true, 98, 22, false],
+        ['toyota-lc-300-vip', 'Toyota Land Cruiser 300 VIP', 'SUV & 4x4', 5, 5, false, 0, 0, false],
+        ['mitsubishi-montero', 'Mitsubishi Montero Sport', 'SUV & 4x4', 5, 4, true, 92, 21, false],
+        ['toyota-fortuner', 'Toyota Fortuner', 'SUV & 4x4', 5, 4, true, 94, 21, false],
+        ['toyota-rav4', 'Toyota RAV4 Hybrid', 'SUV & 4x4', 4, 4, true, 72, 17, false],
+        ['toyota-chr', 'Toyota C-HR', 'SUV & 4x4', 4, 3, true, 62, 15, false],
+        ['kia-sorento', 'Kia Sorento', 'SUV & 4x4', 5, 4, true, 84, 19, false],
+        ['nissan-xtrail', 'Nissan X-Trail', 'SUV & 4x4', 4, 4, true, 70, 16, false],
+        ['range-rover-auto', 'Range Rover Autobiography', 'SUV & 4x4', 4, 4, false, 0, 0, false],
+        ['range-rover-sport', 'Range Rover Sport', 'SUV & 4x4', 4, 4, false, 0, 0, false],
+        ['honda-crv', 'Honda CR-V', 'SUV & 4x4', 4, 4, true, 74, 17, false],
+        ['mitsubishi-outlander', 'Mitsubishi Outlander PHEV', 'SUV & 4x4', 4, 4, true, 76, 17, false],
+        ['toyota-harrier', 'Toyota Harrier', 'SUV & 4x4', 4, 4, true, 78, 18, false],
+        ['toyota-rush', 'Toyota Rush', 'SUV & 4x4', 5, 3, true, 66, 15, false],
+        ['toyota-raize', 'Toyota Raize', 'SUV & 4x4', 4, 3, true, 56, 13, false],
+        ['suzuki-vitara', 'Suzuki Vitara', 'SUV & 4x4', 4, 3, true, 60, 14, false],
+        ['hyundai-tucson', 'Hyundai Tucson', 'SUV & 4x4', 4, 4, true, 72, 16, false],
+        ['kia-sportage', 'Kia Sportage', 'SUV & 4x4', 4, 4, true, 72, 16, false],
+        ['mazda-cx5', 'Mazda CX-5', 'SUV & 4x4', 4, 4, true, 75, 17, false],
+        ['subaru-forester', 'Subaru Forester', 'SUV & 4x4', 4, 4, true, 74, 17, false],
+        ['toyota-hilux-4x4', 'Toyota Hilux Double Cab 4x4', 'SUV & 4x4', 4, 5, true, 82, 18, false],
+        ['land-rover-defender', 'Land Rover Defender 110', 'SUV & 4x4', 5, 5, false, 0, 0, false],
+        ['toyota-lc-sahara', 'Toyota Land Cruiser Sahara', 'SUV & 4x4', 5, 5, false, 0, 0, false],
+
+        // 4. Van & MPV (20)
+        ['toyota-kdh-flat', 'Toyota KDH Flat Roof', 'Van & MPV', 7, 6, true, 78, 18, true],
+        ['toyota-kdh-high', 'Toyota KDH High Roof', 'Van & MPV', 9, 8, true, 88, 20, false],
+        ['toyota-hiace-gl', 'Toyota HiAce Super GL', 'Van & MPV', 8, 7, true, 86, 19, false],
+        ['nissan-caravan', 'Nissan Caravan NV350', 'Van & MPV', 8, 7, true, 80, 18, false],
+        ['toyota-noah', 'Toyota Noah', 'Van & MPV', 6, 5, true, 74, 17, false],
+        ['toyota-voxy', 'Toyota Voxy', 'Van & MPV', 6, 5, true, 75, 17, false],
+        ['mercedes-v-class', 'Mercedes-Benz V-Class', 'Van & MPV', 6, 6, false, 0, 0, false],
+        ['hyundai-staria', 'Hyundai Staria VIP', 'Van & MPV', 7, 6, true, 105, 24, false],
+        ['kia-carnival', 'Kia Carnival', 'Van & MPV', 7, 6, true, 96, 22, false],
+        ['toyota-alphard', 'Toyota Alphard Executive', 'Van & MPV', 6, 5, false, 0, 0, false],
+        ['toyota-vellfire', 'Toyota Vellfire', 'Van & MPV', 6, 5, false, 0, 0, false],
+        ['toyota-kdh-commuter', 'Toyota KDH Commuter 14-Seater', 'Van & MPV', 12, 10, true, 108, 24, false],
+        ['nissan-urvan', 'Nissan Urvan High Roof', 'Van & MPV', 10, 8, true, 92, 21, false],
+        ['honda-stepwgn', 'Honda Stepwgn Spada', 'Van & MPV', 6, 5, true, 72, 16, false],
+        ['honda-freed', 'Honda Freed', 'Van & MPV', 5, 4, true, 64, 15, false],
+        ['suzuki-every', 'Suzuki Every Microvan', 'Van & MPV', 4, 4, true, 48, 11, false],
+        ['toyota-sienta', 'Toyota Sienta', 'Van & MPV', 5, 4, true, 62, 14, false],
+        ['mitsubishi-xpander', 'Mitsubishi Xpander', 'Van & MPV', 6, 4, true, 68, 15, false],
+        ['hyundai-h1', 'Hyundai H-1 Starex', 'Van & MPV', 8, 6, true, 84, 19, false],
+        ['toyota-esquire', 'Toyota Esquire Hybrid', 'Van & MPV', 6, 5, true, 76, 17, false],
+
+        // 5. Luxury & Executive (16)
+        ['mercedes-e-class', 'Mercedes-Benz E-Class', 'Luxury & Executive', 3, 3, true, 135, 30, false],
+        ['mercedes-s-class', 'Mercedes-Benz S-Class', 'Luxury & Executive', 3, 3, false, 0, 0, false],
+        ['bmw-5-series', 'BMW 5 Series', 'Luxury & Executive', 3, 3, true, 130, 28, false],
+        ['bmw-7-series', 'BMW 7 Series', 'Luxury & Executive', 3, 3, false, 0, 0, false],
+        ['audi-a6', 'Audi A6', 'Luxury & Executive', 3, 3, true, 128, 28, false],
+        ['lexus-es300h', 'Lexus ES 300h', 'Luxury & Executive', 3, 3, true, 122, 26, false],
+        ['lexus-lx570', 'Lexus LX 570', 'Luxury & Executive', 5, 5, false, 0, 0, false],
+        ['mercedes-c-class', 'Mercedes-Benz C-Class', 'Luxury & Executive', 3, 3, true, 112, 25, false],
+        ['bmw-3-series', 'BMW 3 Series', 'Luxury & Executive', 3, 3, true, 110, 24, false],
+        ['audi-a4', 'Audi A4', 'Luxury & Executive', 3, 3, true, 108, 24, false],
+        ['mercedes-gle', 'Mercedes-Benz GLE', 'Luxury & Executive', 4, 4, false, 0, 0, false],
+        ['bmw-x5', 'BMW X5', 'Luxury & Executive', 4, 4, false, 0, 0, false],
+        ['porsche-cayenne', 'Porsche Cayenne', 'Luxury & Executive', 4, 4, false, 0, 0, false],
+        ['jaguar-xf', 'Jaguar XF', 'Luxury & Executive', 3, 3, false, 0, 0, false],
+        ['toyota-crown', 'Toyota Crown Athlete', 'Luxury & Executive', 3, 3, true, 95, 22, false],
+        ['mercedes-maybach', 'Mercedes-Maybach S580', 'Luxury & Executive', 3, 3, false, 0, 0, false],
+
+        // 6. Mini Coach & Bus (14)
+        ['toyota-coaster-29', 'Toyota Coaster 29-Seater', 'Mini Coach & Bus', 25, 20, true, 165, 36, false],
+        ['mitsubishi-rosa', 'Mitsubishi Fuso Rosa 26-Seater', 'Mini Coach & Bus', 22, 18, true, 155, 34, false],
+        ['mercedes-sprinter-16', 'Mercedes-Benz Sprinter 16-Seater', 'Mini Coach & Bus', 15, 14, false, 0, 0, false],
+        ['king-long-33', 'King Long 33-Seater Coach', 'Mini Coach & Bus', 30, 28, false, 0, 0, false],
+        ['yutong-45', 'Yutong Luxury Coach 45-Seater', 'Mini Coach & Bus', 42, 40, false, 0, 0, false],
+        ['toyota-coaster-22', 'Toyota Coaster 22-Seater', 'Mini Coach & Bus', 20, 16, true, 148, 32, false],
+        ['nissan-civilian', 'Nissan Civilian 26-Seater', 'Mini Coach & Bus', 22, 18, true, 152, 33, false],
+        ['hyundai-county', 'Hyundai County 25-Seater', 'Mini Coach & Bus', 22, 18, true, 150, 32, false],
+        ['isuzu-journey', 'Isuzu Journey 28-Seater', 'Mini Coach & Bus', 24, 20, true, 160, 35, false],
+        ['higer-35', 'Higer Luxury Coach 35-Seater', 'Mini Coach & Bus', 32, 30, false, 0, 0, false],
+        ['yutong-51', 'Yutong Tour Coach 51-Seater', 'Mini Coach & Bus', 48, 45, false, 0, 0, false],
+        ['king-long-49', 'King Long 49-Seater Coach', 'Mini Coach & Bus', 46, 42, false, 0, 0, false],
+        ['mercedes-tourismo', 'Mercedes-Benz Tourismo Coach', 'Mini Coach & Bus', 44, 40, false, 0, 0, false],
+        ['ashok-leyland-ac', 'Ashok Leyland A/C Coach 40-Seater', 'Mini Coach & Bus', 38, 34, false, 0, 0, false]
+      ];
+
+      return raw.map(([id, name, category, maxPax, maxBags, bookable, basePrice, perZone, popular]) => ({
+        id,
+        name,
+        category,
+        maxPax,
+        maxBags,
+        bookable,
+        basePrice,
+        perZone,
+        popular,
+        desc: `Up to ${maxPax} passengers · ${maxBags} bags`
+      }));
+    }
+
+    const VEHICLES = buildVehicleCatalog();
+
+    const PRESETS = [
+      { id: 'empty', label: '1. Empty / First Leg' },
+      { id: 'one_done', label: '2. One Completed Leg' },
+      { id: 'multi_inherit', label: '3. Multi-Leg (Inheritance)' },
+      { id: 'return_added', label: '4. Return Leg Added' },
+      { id: 'mixed', label: '5. Mixed Priced & Inquiry' },
+      { id: 'errors', label: '6. Validation Errors' },
+      { id: 'loading', label: '7. Loading / No Results' }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    let nextLegUid = 100;
+    let state = {
+      activePreset: 'mixed',
+      adults: 2,
+      children: 1,
+      luggage: 3,
+      legs: [],
+      showValidation: false,
+      openAutocomplete: null,
+      mobileSheetOpen: false,
+      redirecting: false,
+      vehiclePicker: {
+        open: false,
+        legId: null,
+        search: '',
+        category: 'All',
+        pricing: 'all', // 'all' | 'priced' | 'quote'
+        sort: 'recommended',
+        fitOnly: true,
+        visibleCount: 24
+      }
+    };
+    let toastTimer = null;
+
+    // =========================================================================
+    // 4. HELPER FUNCTIONS
+    // =========================================================================
+    function addDays(dateStr, days) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return 'No date selected';
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return 'TBD';
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function getPlaceById(id) {
+      return PLACES.find(p => p.id === id) || null;
+    }
+
+    function getVehicleById(id) {
+      return VEHICLES.find(v => v.id === id) || null;
+    }
+
+    function calculatePrice(pickupId, dropoffId, vehicleId) {
+      const p1 = getPlaceById(pickupId);
+      const p2 = getPlaceById(dropoffId);
+      const v = getVehicleById(vehicleId);
+      if (!p1 || !p2 || !v || !v.bookable) return null;
+      const dist = Math.max(1, Math.abs(p1.zone - p2.zone));
+      return v.basePrice + dist * v.perZone;
+    }
+
+    function getLegScopes(index, totalLegs) {
+      return {
+        pickup: index === 0 ? 'any' : 'hotel',
+        dropoff: index === totalLegs - 1 ? 'any' : 'hotel'
+      };
+    }
+
+    function validateLeg(leg, index, allLegs) {
+      const errors = {};
+      const scopes = getLegScopes(index, allLegs.length);
+      const pickup = getPlaceById(leg.pickupId);
+      const dropoff = getPlaceById(leg.dropoffId);
+      const vehicle = getVehicleById(leg.vehicleId);
+      const totalPax = state.adults + state.children;
+
+      if (!pickup) {
+        errors.pickup = 'Select a pickup location from the suggestions.';
+      } else if (scopes.pickup === 'hotel' && pickup.type !== 'hotel') {
+        errors.pickup = 'Intermediate pickups must be hotels. Choose a hotel for this stop.';
+      }
+
+      if (!dropoff) {
+        errors.dropoff = 'Select a drop-off location from the suggestions.';
+      } else if (scopes.dropoff === 'hotel' && dropoff.type !== 'hotel') {
+        errors.dropoff = `Intermediate stops must be hotels. Change Leg ${index + 1} drop-off to a hotel, or remove later legs.`;
+      } else if (pickup && dropoff && pickup.id === dropoff.id) {
+        errors.dropoff = 'Drop-off must be different from pickup.';
+      }
+
+      if (!leg.date) {
+        errors.date = 'Choose a transfer date.';
+      } else if (index > 0 && allLegs[index - 1].date && leg.date < allLegs[index - 1].date) {
+        errors.date = `Transfer date cannot be earlier than Leg ${index} (${formatShortDate(allLegs[index - 1].date)}).`;
+      }
+
+      if (!vehicle) {
+        errors.vehicle = 'Select a vehicle group.';
+      } else if (totalPax > vehicle.maxPax || state.luggage > vehicle.maxBags) {
+        errors.capacity = `${vehicle.name} fits up to ${vehicle.maxPax} passengers and ${vehicle.maxBags} bags. Choose a larger vehicle or adjust traveller counts.`;
+      }
+
+      return errors;
+    }
+
+    function isLegComplete(leg, index, allLegs) {
+      return Object.keys(validateLeg(leg, index, allLegs)).length === 0;
+    }
+
+    function getItineraryMetrics() {
+      let confirmedTotal = 0;
+      let pricedCount = 0;
+      let inquiryCount = 0;
+      let validCount = 0;
+      let hasErrors = false;
+
+      state.legs.forEach((leg, idx) => {
+        const errs = validateLeg(leg, idx, state.legs);
+        const isValid = Object.keys(errs).length === 0;
+        if (isValid) validCount++;
+        else hasErrors = true;
+
+        const v = getVehicleById(leg.vehicleId);
+        if (v) {
+          if (v.bookable) {
+            const price = calculatePrice(leg.pickupId, leg.dropoffId, leg.vehicleId);
+            if (price !== null && leg.date) {
+              confirmedTotal += price;
+              pricedCount++;
+            }
+          } else {
+            inquiryCount++;
+          }
+        }
+      });
+
+      const allComplete = state.legs.length > 0 && validCount === state.legs.length;
+      return { confirmedTotal, pricedCount, inquiryCount, validCount, hasErrors, allComplete };
+    }
+
+    function renderInlineError(msg) {
+      return `
+        <div class="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger-text bg-danger-bg border border-danger-border rounded-lg px-2.5 py-1.5">
+          <svg class="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span>${msg}</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. PRESET STATE LOADER
+    // =========================================================================
+    function loadPreset(presetId) {
+      state.activePreset = presetId;
+      state.openAutocomplete = null;
+      state.showValidation = false;
+      state.mobileSheetOpen = false;
+      state.redirecting = false;
+      state.vehiclePicker.open = false;
+      hideCheckoutToast();
+      if (presetId === 'empty') {
+        state.adults = 2; state.children = 0; state.luggage = 2;
+        state.legs = [
+          {
+            id: ++nextLegUid,
+            pickupId: '', pickupText: '',
+            dropoffId: '', dropoffText: '',
+            date: '', vehicleId: '',
+            collapsed: false, isReturn: false
+          }
+        ];
+      } else if (presetId === 'one_done') {
+        state.adults = 2; state.children = 0; state.luggage = 2;
+        state.legs = [
+          {
+            id: ++nextLegUid,
+            pickupId: 'cmb', pickupText: 'Bandaranaike International Airport (CMB)',
+            dropoffId: 'cinnamon', dropoffText: 'Cinnamon Grand Colombo',
+            date: '2026-05-14', vehicleId: 'honda-vezel',
+            collapsed: false, isReturn: false
+          }
+        ];
+      } else if (presetId === 'multi_inherit') {
+        state.adults = 2; state.children = 1; state.luggage = 3;
+        state.legs = [
+          {
+            id: ++nextLegUid,
+            pickupId: 'cmb', pickupText: 'Bandaranaike International Airport (CMB)',
+            dropoffId: 'cinnamon', dropoffText: 'Cinnamon Grand Colombo',
+            date: '2026-05-14', vehicleId: 'honda-vezel',
+            collapsed: true, isReturn: false
+          },
+          {
+            id: ++nextLegUid,
+            pickupId: 'cinnamon', pickupText: 'Cinnamon Grand Colombo',
+            dropoffId: '', dropoffText: '',
+            date: '2026-05-15', vehicleId: 'honda-vezel',
+            collapsed: false, isReturn: false,
+            inheritedPickup: true, inheritedDate: true, inheritedVehicle: true
+          }
+        ];
+      } else if (presetId === 'return_added') {
+        state.adults = 2; state.children = 0; state.luggage = 2;
+        state.legs = [
+          {
+            id: ++nextLegUid,
+            pickupId: 'cmb', pickupText: 'Bandaranaike International Airport (CMB)',
+            dropoffId: 'shangrila_cmb', dropoffText: 'Shangri-La Colombo',
+            date: '2026-05-14', vehicleId: 'toyota-lc-prado',
+            collapsed: true, isReturn: false
+          },
+          {
+            id: ++nextLegUid,
+            pickupId: 'shangrila_cmb', pickupText: 'Shangri-La Colombo',
+            dropoffId: 'amaya', dropoffText: 'Amaya Hills Kandy',
+            date: '2026-05-16', vehicleId: 'toyota-lc-prado',
+            collapsed: true, isReturn: false
+          },
+          {
+            id: ++nextLegUid,
+            pickupId: 'amaya', pickupText: 'Amaya Hills Kandy',
+            dropoffId: 'cmb', dropoffText: 'Bandaranaike International Airport (CMB)',
+            date: '2026-05-17', vehicleId: 'toyota-lc-prado',
+            collapsed: false, isReturn: true,
+            inheritedPickup: true, inheritedDate: true, inheritedVehicle: true
+          }
+        ];
+      } else if (presetId === 'mixed') {
+        state.adults = 2; state.children = 1; state.luggage = 3;
+        state.legs = [
+          {
+            id: ++nextLegUid,
+            pickupId: 'cmb', pickupText: 'Bandaranaike International Airport (CMB)',
+            dropoffId: 'cinnamon', dropoffText: 'Cinnamon Grand Colombo',
+            date: '2026-05-14', vehicleId: 'honda-vezel',
+            collapsed: true, isReturn: false
+          },
+          {
+            id: ++nextLegUid,
+            pickupId: 'cinnamon', pickupText: 'Cinnamon Grand Colombo',
+            dropoffId: 'kandalama', dropoffText: 'Heritance Kandalama',
+            date: '2026-05-16', vehicleId: 'toyota-lc-300-vip',
+            collapsed: true, isReturn: false
+          },
+          {
+            id: ++nextLegUid,
+            pickupId: 'kandalama', pickupText: 'Heritance Kandalama',
+            dropoffId: 'cmb', dropoffText: 'Bandaranaike International Airport (CMB)',
+            date: '2026-05-18', vehicleId: 'toyota-kdh-flat',
+            collapsed: false, isReturn: true
+          }
+        ];
+      } else if (presetId === 'errors') {
+        state.adults = 4; state.children = 1; state.luggage = 4;
+        state.showValidation = true;
+        state.legs = [
+          {
+            id: ++nextLegUid,
+            pickupId: 'cmb', pickupText: 'Bandaranaike International Airport (CMB)',
+            dropoffId: 'galle_fort', dropoffText: 'Galle Fort', // Non-hotel intermediate error
+            date: '2026-05-16', vehicleId: 'toyota-prius', // Capacity exceeded (3 pax)
+            collapsed: false, isReturn: false
+          },
+          {
+            id: ++nextLegUid,
+            pickupId: 'cinnamon', pickupText: 'Cinnamon Grand Colombo',
+            dropoffId: '', dropoffText: '', // Missing drop-off
+            date: '2026-05-14', // Out-of-order date
+            vehicleId: '', // Missing vehicle
+            collapsed: false, isReturn: false
+          }
+        ];
+      } else if (presetId === 'loading') {
+        state.adults = 2; state.children = 0; state.luggage = 2;
+        const leg1Id = ++nextLegUid;
+        state.legs = [
+          {
+            id: leg1Id,
+            pickupId: 'cmb', pickupText: 'Bandaranaike International Airport (CMB)',
+            dropoffId: '', dropoffText: 'Xyzz Nonexistent Resort',
+            date: '2026-05-14', vehicleId: '',
+            collapsed: false, isReturn: false,
+            simulatedLoading: true,
+            simulatedNoResults: true
+          }
+        ];
+        state.openAutocomplete = { legId: leg1Id, field: 'dropoff' };
+      }
+
+      render();
+    }
+
+    // =========================================================================
+    // 6. USER INTERACTIONS
+    // =========================================================================
+    function updateCount(field, delta) {
+      if (field === 'adults') {
+        state.adults = Math.max(1, Math.min(12, state.adults + delta));
+      } else if (field === 'children') {
+        state.children = Math.max(0, Math.min(10, state.children + delta));
+      } else if (field === 'luggage') {
+        state.luggage = Math.max(0, Math.min(15, state.luggage + delta));
+      }
+      render();
+    }
+
+    function addLeg(isReturn = false) {
+      const prev = state.legs[state.legs.length - 1];
+      const first = state.legs[0];
+
+      if (prev && isLegComplete(prev, state.legs.length - 1, state.legs)) {
+        prev.collapsed = true;
+      }
+
+      const newDate = prev && prev.date ? addDays(prev.date, 1) : '2026-05-15';
+      const newLeg = {
+        id: ++nextLegUid,
+        pickupId: prev ? prev.dropoffId : '',
+        pickupText: prev ? prev.dropoffText : '',
+        dropoffId: isReturn && first ? first.pickupId : '',
+        dropoffText: isReturn && first ? first.pickupText : '',
+        date: newDate,
+        vehicleId: prev ? prev.vehicleId : '',
+        collapsed: false,
+        isReturn: isReturn,
+        inheritedPickup: !!(prev && prev.dropoffId),
+        inheritedDate: !!(prev && prev.date),
+        inheritedVehicle: !!(prev && prev.vehicleId)
+      };
+
+      state.legs.push(newLeg);
+      render();
+      setTimeout(() => {
+        const el = document.getElementById(`leg-card-${newLeg.id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+    }
+
+    function removeLeg(legId) {
+      if (state.legs.length <= 1) return;
+      state.legs = state.legs.filter(l => l.id !== legId);
+      if (state.legs.length === 1) {
+        state.legs[0].collapsed = false;
+      }
+      render();
+    }
+
+    function toggleCollapse(legId, collapsed) {
+      const leg = state.legs.find(l => l.id === legId);
+      if (!leg) return;
+      if (collapsed) {
+        const idx = state.legs.findIndex(l => l.id === legId);
+        if (!isLegComplete(leg, idx, state.legs)) {
+          state.showValidation = true;
+          render();
+          return;
+        }
+      }
+      leg.collapsed = collapsed;
+      state.openAutocomplete = null;
+      render();
+    }
+
+    function handlePlaceInput(legId, field, value) {
+      const leg = state.legs.find(l => l.id === legId);
+      if (!leg) return;
+      leg.simulatedNoResults = false;
+      leg.simulatedLoading = false;
+      if (field === 'pickup') {
+        leg.pickupText = value;
+        leg.pickupId = '';
+        leg.inheritedPickup = false;
+      } else {
+        leg.dropoffText = value;
+        leg.dropoffId = '';
+      }
+      state.openAutocomplete = { legId, field };
+      renderAutocompleteDropdown(legId, field);
+    }
+
+    function focusPlaceInput(legId, field) {
+      state.openAutocomplete = { legId, field };
+      render();
+      const input = document.getElementById(`input-${field}-${legId}`);
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+
+    function selectPlace(legId, field, placeId) {
+      const leg = state.legs.find(l => l.id === legId);
+      const place = getPlaceById(placeId);
+      if (!leg || !place) return;
+      leg.simulatedNoResults = false;
+      leg.simulatedLoading = false;
+      if (field === 'pickup') {
+        leg.pickupId = place.id;
+        leg.pickupText = place.name;
+        leg.inheritedPickup = false;
+      } else {
+        leg.dropoffId = place.id;
+        leg.dropoffText = place.name;
+      }
+      state.openAutocomplete = null;
+      render();
+    }
+
+    function clearPlace(legId, field) {
+      const leg = state.legs.find(l => l.id === legId);
+      if (!leg) return;
+      leg.simulatedNoResults = false;
+      leg.simulatedLoading = false;
+      if (field === 'pickup') {
+        leg.pickupId = '';
+        leg.pickupText = '';
+        leg.inheritedPickup = false;
+      } else {
+        leg.dropoffId = '';
+        leg.dropoffText = '';
+      }
+      state.openAutocomplete = { legId, field };
+      render();
+      setTimeout(() => {
+        const input = document.getElementById(`input-${field}-${legId}`);
+        if (input) input.focus();
+      }, 20);
+    }
+
+    function updateDate(legId, value) {
+      const leg = state.legs.find(l => l.id === legId);
+      if (!leg) return;
+      leg.date = value;
+      leg.inheritedDate = false;
+      render();
+    }
+
+    function selectVehicle(legId, vehicleId) {
+      const leg = state.legs.find(l => l.id === legId);
+      if (!leg) return;
+      leg.vehicleId = vehicleId;
+      leg.inheritedVehicle = false;
+      render();
+    }
+
+    // =========================================================================
+    // 6B. VEHICLE PICKER MODAL INTERACTIONS (112+ Vehicles)
+    // =========================================================================
+    function openVehiclePicker(legId) {
+      state.vehiclePicker = {
+        open: true,
+        legId: legId,
+        search: '',
+        category: 'All',
+        pricing: 'all',
+        sort: 'recommended',
+        fitOnly: true,
+        visibleCount: 24
+      };
+      const input = document.getElementById('vp-search-input');
+      if (input) input.value = '';
+      renderVehiclePicker();
+      setTimeout(() => {
+        if (input) input.focus();
+      }, 40);
+    }
+
+    function closeVehiclePicker() {
+      state.vehiclePicker.open = false;
+      renderVehiclePicker();
+    }
+
+    function setPickerSearch(value) {
+      state.vehiclePicker.search = value;
+      state.vehiclePicker.visibleCount = 24;
+      const clearBtn = document.getElementById('vp-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !value);
+      renderVehiclePickerBody();
+    }
+
+    function clearPickerSearch() {
+      state.vehiclePicker.search = '';
+      state.vehiclePicker.visibleCount = 24;
+      const input = document.getElementById('vp-search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      const clearBtn = document.getElementById('vp-search-clear');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderVehiclePickerBody();
+    }
+
+    function setPickerFilter(key, value) {
+      state.vehiclePicker[key] = value;
+      state.vehiclePicker.visibleCount = 24;
+      renderVehiclePickerBody();
+    }
+
+    function resetPickerFilters() {
+      state.vehiclePicker.search = '';
+      state.vehiclePicker.category = 'All';
+      state.vehiclePicker.pricing = 'all';
+      state.vehiclePicker.sort = 'recommended';
+      state.vehiclePicker.fitOnly = true;
+      state.vehiclePicker.visibleCount = 24;
+      const input = document.getElementById('vp-search-input');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('vp-search-clear');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderVehiclePickerBody();
+    }
+
+    function loadMoreVehicles() {
+      state.vehiclePicker.visibleCount += 24;
+      renderVehiclePickerBody();
+    }
+
+    function selectVehicleFromPicker(vehicleId) {
+      if (!state.vehiclePicker.legId) return;
+      selectVehicle(state.vehiclePicker.legId, vehicleId);
+      closeVehiclePicker();
+    }
+
+    function getPickerFilteredVehicles(leg, ignoreCategory = false) {
+      const vp = state.vehiclePicker;
+      const q = vp.search.trim().toLowerCase();
+      const totalPax = state.adults + state.children;
+
+      let list = VEHICLES.filter(v => {
+        if (!ignoreCategory && vp.category !== 'All' && v.category !== vp.category) return false;
+        if (vp.pricing === 'priced' && !v.bookable) return false;
+        if (vp.pricing === 'quote' && v.bookable) return false;
+        if (vp.fitOnly && (totalPax > v.maxPax || state.luggage > v.maxBags)) return false;
+        if (q) {
+          const hay = `${v.name} ${v.category} ${v.bookable ? 'instant price' : 'request a quote'}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const getPrice = (v) => calculatePrice(leg.pickupId, leg.dropoffId, v.id);
+
+      if (vp.sort === 'price_asc') {
+        list.sort((a, b) => {
+          const pa = a.bookable ? (getPrice(a) ?? 99999) : 999999;
+          const pb = b.bookable ? (getPrice(b) ?? 99999) : 999999;
+          return pa - pb;
+        });
+      } else if (vp.sort === 'price_desc') {
+        list.sort((a, b) => {
+          const pa = a.bookable ? (getPrice(a) ?? -1) : -10;
+          const pb = b.bookable ? (getPrice(b) ?? -1) : -10;
+          return pb - pa;
+        });
+      } else if (vp.sort === 'capacity') {
+        list.sort((a, b) => b.maxPax - a.maxPax || b.maxBags - a.maxBags);
+      } else if (vp.sort === 'name_asc') {
+        list.sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        // Recommended: popular first, then bookable, then capacity fit
+        list.sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || (b.bookable ? 1 : 0) - (a.bookable ? 1 : 0));
+      }
+
+      return list;
+    }
+
+    function renderVehiclePicker() {
+      const backdrop = document.getElementById('vehicle-picker-backdrop');
+      if (!state.vehiclePicker.open) {
+        backdrop.classList.add('hidden');
+        return;
+      }
+      backdrop.classList.remove('hidden');
+
+      const leg = state.legs.find(l => l.id === state.vehiclePicker.legId);
+      const legIdx = state.legs.findIndex(l => l.id === state.vehiclePicker.legId);
+      if (!leg) return;
+
+      const p1 = getPlaceById(leg.pickupId)?.name || 'Pickup';
+      const p2 = getPlaceById(leg.dropoffId)?.name || 'Drop-off';
+      const totalPax = state.adults + state.children;
+
+      document.getElementById('vp-header').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold uppercase tracking-wider text-sitePrimary">Leg ${legIdx + 1}</span>
+              <span class="text-xs text-gray-300">·</span>
+              <span class="text-xs font-medium text-ink">${formatDisplayDate(leg.date)}</span>
+              <span class="text-xs text-gray-300">·</span>
+              <span class="text-xs text-siteSecondary">${state.adults} Adults${state.children > 0 ? ` · ${state.children} ${state.children === 1 ? 'Child' : 'Children'}` : ''} · ${state.luggage} Bags</span>
+            </div>
+            <h3 class="mt-1 text-base sm:text-lg font-bold text-ink truncate">Choose a vehicle</h3>
+            <p class="text-xs text-siteSecondary truncate">${p1} → ${p2}</p>
+          </div>
+          <button type="button" onclick="closeVehiclePicker()" aria-label="Close vehicle picker"
+            class="p-2 rounded-lg text-siteSecondary hover:bg-canvas hover:text-ink transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `;
+
+      const clearBtn = document.getElementById('vp-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !state.vehiclePicker.search);
+
+      renderVehiclePickerBody();
+    }
+
+    function renderVehiclePickerBody() {
+      const leg = state.legs.find(l => l.id === state.vehiclePicker.legId);
+      if (!leg) return;
+      const vp = state.vehiclePicker;
+      const totalPax = state.adults + state.children;
+
+      // Category counts based on current search, pricing, and fitOnly filters
+      const baseMatches = getPickerFilteredVehicles(leg, true);
+      const countsByCat = { All: baseMatches.length };
+      VEHICLE_CATEGORIES.slice(1).forEach(cat => {
+        countsByCat[cat] = baseMatches.filter(v => v.category === cat).length;
+      });
+
+      document.getElementById('vp-categories').innerHTML = VEHICLE_CATEGORIES.map(cat => {
+        const active = vp.category === cat;
+        return `
+          <button type="button" onclick="setPickerFilter('category', '${cat}')"
+            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              active
+                ? 'bg-sitePrimary text-sitePrimaryFg border-sitePrimary'
+                : 'bg-siteTertiary text-ink border-borderNeutral hover:border-gray-300'
+            }">
+            ${cat} <span class="${active ? 'opacity-85' : 'text-siteSecondary'} ml-0.5">(${countsByCat[cat] || 0})</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('vp-controls').innerHTML = `
+        <label class="inline-flex items-center gap-2 cursor-pointer text-ink font-medium select-none">
+          <input type="checkbox" ${vp.fitOnly ? 'checked' : ''}
+            onchange="setPickerFilter('fitOnly', this.checked)"
+            class="w-4 h-4 rounded accent-[var(--site-primary)]" />
+          <span>Only show vehicles that fit my group (${totalPax} pax, ${state.luggage} bags)</span>
+        </label>
+
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-lg border border-borderNeutral bg-siteTertiary p-0.5">
+            ${[
+              ['all', 'All'],
+              ['priced', 'Instant price'],
+              ['quote', 'Request a quote']
+            ].map(([val, lbl]) => `
+              <button type="button" onclick="setPickerFilter('pricing', '${val}')"
+                class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                  vp.pricing === val ? 'bg-sitePrimary text-sitePrimaryFg' : 'text-siteSecondary hover:text-ink'
+                }">
+                ${lbl}
+              </button>
+            `).join('')}
+          </div>
+
+          <select onchange="setPickerFilter('sort', this.value)" aria-label="Sort vehicles"
+            class="rounded-lg border border-borderNeutral bg-siteTertiary px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none">
+            <option value="recommended" ${vp.sort === 'recommended' ? 'selected' : ''}>Sort: Recommended</option>
+            <option value="price_asc" ${vp.sort === 'price_asc' ? 'selected' : ''}>Price: Low to High</option>
+            <option value="price_desc" ${vp.sort === 'price_desc' ? 'selected' : ''}>Price: High to Low</option>
+            <option value="capacity" ${vp.sort === 'capacity' ? 'selected' : ''}>Capacity: Largest</option>
+            <option value="name_asc" ${vp.sort === 'name_asc' ? 'selected' : ''}>Name: A–Z</option>
+          </select>
+        </div>
+      `;
+
+      const filtered = getPickerFilteredVehicles(leg, false);
+      const visible = filtered.slice(0, vp.visibleCount);
+      const resultsEl = document.getElementById('vp-results');
+
+      if (filtered.length === 0) {
+        resultsEl.innerHTML = `
+          <div class="py-12 text-center">
+            <p class="text-sm font-semibold text-ink">No vehicles match your current filters</p>
+            <p class="mt-1 text-xs text-siteSecondary">Try clearing your search, switching categories, or unchecking the capacity filter.</p>
+            <button type="button" onclick="resetPickerFilters()"
+              class="mt-4 px-4 py-2 rounded-xl border border-gray-300 bg-siteTertiary text-xs font-semibold text-ink hover:bg-canvas transition">
+              Reset filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      resultsEl.innerHTML = `
+        <div class="mb-3 flex items-center justify-between text-xs text-siteSecondary">
+          <span>Showing <strong class="text-ink">${visible.length}</strong> of <strong class="text-ink">${filtered.length}</strong> vehicles</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${visible.map(v => {
+            const selected = leg.vehicleId === v.id;
+            const exceeds = totalPax > v.maxPax || state.luggage > v.maxBags;
+            const vPrice = calculatePrice(leg.pickupId, leg.dropoffId, v.id);
+
+            return `
+              <div class="p-3.5 rounded-xl border transition flex flex-col justify-between gap-3 ${
+                selected
+                  ? 'border-sitePrimary bg-sitePrimaryTint ring-1 ring-sitePrimary'
+                  : 'border-borderNeutral bg-siteTertiary hover:border-gray-300'
+              } ${exceeds ? 'opacity-60' : ''}">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-sm font-bold text-ink">${v.name}</span>
+                      ${selected ? `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-sitePrimary text-sitePrimaryFg">Selected</span>` : ''}
+                    </div>
+                    <div class="mt-1 flex items-center gap-2 flex-wrap text-xs text-siteSecondary">
+                      <span class="px-1.5 py-0.5 rounded bg-canvas border border-borderNeutral text-[11px] font-medium text-ink">${v.category}</span>
+                      <span>${v.desc}</span>
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    ${v.bookable && vPrice !== null
+                      ? `<div class="text-base font-bold text-ink">$${vPrice}</div>`
+                      : `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-inquiry-bg text-inquiry-text border border-inquiry-border">Request a quote</span>`
+                    }
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                  <div>
+                    ${exceeds
+                      ? `<span class="text-[11px] font-semibold text-danger-text">Exceeds capacity (${totalPax} pax / ${state.luggage} bags)</span>`
+                      : v.bookable
+                        ? `<span class="text-[11px] text-confirmed-text font-medium">Instant confirmation</span>`
+                        : `<span class="text-[11px] text-inquiry-text font-medium">Staff quote follow-up</span>`
+                    }
+                  </div>
+                  <button type="button" onclick="selectVehicleFromPicker('${v.id}')" ${exceeds ? 'disabled' : ''}
+                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      selected
+                        ? 'bg-sitePrimary text-sitePrimaryFg'
+                        : 'border border-gray-300 bg-siteTertiary text-ink hover:bg-canvas'
+                    } disabled:opacity-45 disabled:cursor-not-allowed">
+                    ${selected ? 'Selected' : 'Select'}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${visible.length < filtered.length ? `
+          <div class="mt-5 text-center">
+            <button type="button" onclick="loadMoreVehicles()"
+              class="px-5 py-2.5 rounded-xl border border-gray-300 bg-siteTertiary text-xs font-semibold text-ink hover:bg-canvas transition">
+              Load more vehicles (Showing ${visible.length} of ${filtered.length})
+            </button>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function handlePrimaryCTA() {
+      if (state.redirecting) return;
+      const metrics = getItineraryMetrics();
+      if (!metrics.allComplete) {
+        state.showValidation = true;
+        const firstInvalidIdx = state.legs.findIndex((l, idx) => !isLegComplete(l, idx, state.legs));
+        if (firstInvalidIdx !== -1) {
+          state.legs[firstInvalidIdx].collapsed = false;
+        }
+        render();
+        if (firstInvalidIdx !== -1) {
+          const el = document.getElementById(`leg-card-${state.legs[firstInvalidIdx].id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      state.mobileSheetOpen = false;
+      state.redirecting = true;
+      renderSummary();
+
+      setTimeout(() => {
+        state.redirecting = false;
+        renderSummary();
+        showCheckoutToast(metrics);
+      }, 650);
+    }
+
+    function showCheckoutToast(metrics) {
+      const toast = document.getElementById('checkout-toast');
+      if (!toast) return;
+      const totalLegs = state.legs.length;
+      const legLabel = `${totalLegs} ${totalLegs === 1 ? 'leg' : 'legs'}`;
+      const detailParts = [legLabel];
+      if (metrics.pricedCount > 0) {
+        detailParts.push(`Confirmed total: $${metrics.confirmedTotal}`);
+      }
+      if (metrics.inquiryCount > 0) {
+        detailParts.push(`${metrics.inquiryCount} ${metrics.inquiryCount === 1 ? 'quote' : 'quotes'} pending`);
+      }
+
+      toast.innerHTML = `
+        <div class="bg-slate-900 text-slate-100 rounded-xl border border-slate-700 shadow-xl px-4 py-3.5 flex items-start gap-3">
+          <div class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold text-white">Checkout handoff preview</div>
+            <div class="mt-0.5 text-[11px] font-mono text-emerald-300 truncate">/checkout?service=hotel-transfers · demo only</div>
+            <div class="mt-1 text-xs text-slate-300">${detailParts.join(' · ')}</div>
+          </div>
+          <button type="button" onclick="hideCheckoutToast()" aria-label="Dismiss notification"
+            class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `;
+      toast.classList.remove('hidden');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        hideCheckoutToast();
+      }, 6000);
+    }
+
+    function hideCheckoutToast() {
+      const toast = document.getElementById('checkout-toast');
+      if (toast) toast.classList.add('hidden');
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+    }
+
+    function toggleMobileSheet(open) {
+      state.mobileSheetOpen = open;
+      render();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (state.openAutocomplete && !e.target.closest('.autocomplete-wrapper')) {
+        state.openAutocomplete = null;
+        render();
+      }
+    });
+
+    // =========================================================================
+    // 7. RENDERING FUNCTIONS
+    // =========================================================================
+    function render() {
+      renderStateSwitcher();
+      renderTravellers();
+      renderLegs();
+      renderItineraryControls();
+      renderSummary();
+      renderVehiclePicker();
+    }
+
+    function renderStateSwitcher() {
+      const container = document.getElementById('state-switcher');
+      container.innerHTML = PRESETS.map(p => {
+        const active = state.activePreset === p.id;
+        return `
+          <button type="button" onclick="loadPreset('${p.id}')"
+            class="shrink-0 px-2.5 py-1 rounded-md text-xs font-medium transition ${
+              active
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+            }">
+            ${p.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTravellers() {
+      document.getElementById('count-adults').textContent = state.adults;
+      document.getElementById('count-children').textContent = state.children;
+      document.getElementById('count-luggage').textContent = state.luggage;
+
+      document.getElementById('btn-adults-minus').disabled = state.adults <= 1;
+      document.getElementById('btn-children-minus').disabled = state.children <= 0;
+      document.getElementById('btn-luggage-minus').disabled = state.luggage <= 0;
+
+      const totalPax = state.adults + state.children;
+      document.getElementById('total-party-pill').textContent =
+        `${totalPax} ${totalPax === 1 ? 'passenger' : 'passengers'} · ${state.luggage} ${state.luggage === 1 ? 'bag' : 'bags'}`;
+    }
+
+    function getFilteredPlaces(query, scope) {
+      const q = (query || '').trim().toLowerCase();
+      return PLACES.filter(p => {
+        if (scope === 'hotel' && p.type !== 'hotel') return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q);
+      });
+    }
+
+    function buildAutocompleteDropdownHTML(leg, field, scope) {
+      const query = field === 'pickup' ? leg.pickupText : leg.dropoffText;
+
+      if (leg.simulatedNoResults) {
+        return `
+          <div class="absolute z-30 left-0 right-0 mt-1.5 bg-siteTertiary rounded-xl border border-borderNeutral shadow-lg overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-canvas border-b border-borderNeutral flex items-center gap-2 text-xs text-siteSecondary">
+              <svg class="w-3.5 h-3.5 animate-spin text-sitePrimary" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>Searching Google Places…</span>
+            </div>
+            <div class="p-4 text-center">
+              <p class="text-sm font-medium text-ink">No matching ${scope === 'hotel' ? 'hotels' : 'locations'} found</p>
+              <p class="text-xs text-siteSecondary mt-1">
+                ${scope === 'hotel'
+                  ? 'Intermediate stops must be hotels. Try another hotel name.'
+                  : 'Try a hotel name, airport code (CMB), or landmark.'}
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      const matches = getFilteredPlaces(query, scope);
+      if (matches.length === 0) {
+        return `
+          <div class="absolute z-30 left-0 right-0 mt-1.5 bg-siteTertiary rounded-xl border border-borderNeutral shadow-lg p-4 text-center">
+            <p class="text-sm font-medium text-ink">No matching ${scope === 'hotel' ? 'hotels' : 'locations'} found</p>
+            <p class="text-xs text-siteSecondary mt-1">
+              ${scope === 'hotel'
+                ? 'Intermediate stops must be hotels.'
+                : 'Try a hotel name, airport, or landmark.'}
+            </p>
+          </div>
+        `;
+      }
+
+      const typeBadge = (type) => {
+        if (type === 'hotel') return `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-canvas text-ink border border-borderNeutral">Hotel</span>`;
+        if (type === 'airport') return `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-canvas text-siteSecondary border border-borderNeutral">Airport</span>`;
+        return `<span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-canvas text-siteSecondary">Place</span>`;
+      };
+
+      return `
+        <div class="absolute z-30 left-0 right-0 mt-1.5 bg-siteTertiary rounded-xl border border-borderNeutral shadow-lg max-h-60 overflow-y-auto divide-y divide-gray-100">
+          ${matches.map(p => `
+            <button type="button" onmousedown="event.preventDefault(); selectPlace(${leg.id}, '${field}', '${p.id}')"
+              class="w-full text-left px-3.5 py-2.5 hover:bg-canvas flex items-center justify-between gap-2 transition">
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-ink truncate">${p.name}</div>
+                <div class="text-xs text-siteSecondary truncate">${p.subtitle}</div>
+              </div>
+              <div class="shrink-0">${typeBadge(p.type)}</div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAutocompleteDropdown(legId, field) {
+      const leg = state.legs.find(l => l.id === legId);
+      const idx = state.legs.findIndex(l => l.id === legId);
+      if (!leg) return;
+      const scopes = getLegScopes(idx, state.legs.length);
+      const scope = field === 'pickup' ? scopes.pickup : scopes.dropoff;
+      const slot = document.getElementById(`dropdown-${field}-${legId}`);
+      if (slot) {
+        slot.innerHTML = buildAutocompleteDropdownHTML(leg, field, scope);
+      }
+    }
+
+    function renderLegs() {
+      const container = document.getElementById('legs-container');
+      const totalLegs = state.legs.length;
+
+      container.innerHTML = state.legs.map((leg, idx) => {
+        const scopes = getLegScopes(idx, totalLegs);
+        const errors = validateLeg(leg, idx, state.legs);
+        const showErr = state.showValidation || !!errors.capacity || (scopes.dropoff === 'hotel' && leg.dropoffId && getPlaceById(leg.dropoffId)?.type !== 'hotel');
+        const hasAnyError = Object.keys(errors).length > 0;
+        const vehicle = getVehicleById(leg.vehicleId);
+        const price = calculatePrice(leg.pickupId, leg.dropoffId, leg.vehicleId);
+        const isLast = idx === totalLegs - 1;
+
+        const connector = !isLast
+          ? `<div class="hidden sm:block absolute left-7 top-12 bottom-[-20px] w-0.5 bg-borderNeutral z-0"></div>`
+          : '';
+
+        // COLLAPSED SUMMARY CARD
+        if (leg.collapsed) {
+          const pickupName = getPlaceById(leg.pickupId)?.name || 'Pickup not set';
+          const dropoffName = getPlaceById(leg.dropoffId)?.name || 'Drop-off not set';
+
+          let priceOrBadge = `<span class="text-xs text-siteSecondary">Incomplete</span>`;
+          if (vehicle) {
+            if (vehicle.bookable && price !== null) {
+              priceOrBadge = `<span class="text-base font-bold text-ink">$${price}</span>`;
+            } else if (!vehicle.bookable) {
+              priceOrBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-inquiry-bg text-inquiry-text border border-inquiry-border">Request a quote</span>`;
+            }
+          }
+
+          return `
+            <div id="leg-card-${leg.id}" class="relative">
+              ${connector}
+              <div class="relative z-10 bg-siteTertiary rounded-xl border ${hasAnyError && showErr ? 'border-danger-border ring-1 ring-danger-border' : 'border-borderNeutral'} shadow-xs p-4 sm:p-5 transition hover:border-gray-300">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3.5 min-w-0">
+                    <div class="w-7 h-7 rounded-full ${hasAnyError && showErr ? 'bg-danger-bg text-danger-text border border-danger-border' : 'bg-sitePrimary text-sitePrimaryFg'} text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      ${hasAnyError && showErr ? '!' : idx + 1}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-siteSecondary">Leg ${idx + 1}</span>
+                        <span class="text-xs text-gray-300">·</span>
+                        <span class="text-xs font-medium text-ink">${formatDisplayDate(leg.date)}</span>
+                        ${leg.isReturn ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sitePrimaryTint text-sitePrimary border border-borderNeutral">Return</span>` : ''}
+                        ${hasAnyError && showErr ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-danger-bg text-danger-text border border-danger-border">Error: Needs attention</span>` : ''}
+                      </div>
+                      <div class="mt-1 text-sm font-semibold text-ink truncate">
+                        ${pickupName} <span class="text-siteSecondary font-normal mx-1">→</span> ${dropoffName}
+                      </div>
+                      <div class="mt-1 flex items-center gap-2 text-xs text-siteSecondary">
+                        <span>${vehicle ? vehicle.name : 'No vehicle selected'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 shrink-0">
+                    <div>${priceOrBadge}</div>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="toggleCollapse(${leg.id}, false)"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold text-ink bg-canvas border border-borderNeutral hover:bg-gray-100 transition">
+                        Edit
+                      </button>
+                      ${totalLegs > 1 ? `
+                        <button type="button" onclick="removeLeg(${leg.id})" aria-label="Remove leg ${idx + 1}"
+                          class="p-1.5 rounded-lg text-siteSecondary hover:text-danger-text hover:bg-danger-bg transition">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // EXPANDED EDITABLE CARD
+        const isPickupOpen = state.openAutocomplete && state.openAutocomplete.legId === leg.id && state.openAutocomplete.field === 'pickup';
+        const isDropoffOpen = state.openAutocomplete && state.openAutocomplete.legId === leg.id && state.openAutocomplete.field === 'dropoff';
+        const routeAndDateReady = !!(leg.pickupId && leg.dropoffId && leg.date && !errors.pickup && !errors.dropoff);
+        const totalPax = state.adults + state.children;
+
+        return `
+          <div id="leg-card-${leg.id}" class="relative">
+            ${connector}
+            <div class="relative z-10 bg-siteTertiary rounded-xl border ${hasAnyError && showErr ? 'border-danger-border' : 'border-borderNeutral'} shadow-sm p-5">
+              <!-- Card Header -->
+              <div class="flex items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                <div class="flex items-center gap-3">
+                  <div class="w-7 h-7 rounded-full bg-sitePrimary text-sitePrimaryFg text-xs font-bold flex items-center justify-center shrink-0">
+                    ${idx + 1}
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-bold text-ink">Transfer Leg ${idx + 1}</h3>
+                    ${leg.isReturn ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sitePrimaryTint text-sitePrimary border border-borderNeutral">Return transfer</span>` : ''}
+                    ${hasAnyError && showErr ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-danger-bg text-danger-text border border-danger-border">Action required</span>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${isLegComplete(leg, idx, state.legs) && totalLegs > 1 ? `
+                    <button type="button" onclick="toggleCollapse(${leg.id}, true)"
+                      class="px-2.5 py-1 rounded-lg text-xs font-medium text-siteSecondary hover:bg-canvas hover:text-ink transition">
+                      Done
+                    </button>
+                  ` : ''}
+                  ${totalLegs > 1 ? `
+                    <button type="button" onclick="removeLeg(${leg.id})"
+                      class="px-2.5 py-1 rounded-lg text-xs font-medium text-siteSecondary hover:text-danger-text hover:bg-danger-bg transition">
+                      Remove
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Form Body -->
+              <div class="mt-4 space-y-4">
+
+                <!-- Pickup & Drop-off -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <!-- Pickup -->
+                  <div class="autocomplete-wrapper relative">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label for="input-pickup-${leg.id}" class="text-xs font-semibold text-ink">Pickup location</label>
+                      <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                        scopes.pickup === 'hotel'
+                          ? 'bg-canvas text-ink border-gray-300'
+                          : 'bg-canvas text-siteSecondary border-borderNeutral'
+                      }">
+                        ${scopes.pickup === 'hotel' ? 'Hotel only' : 'Any location'}
+                      </span>
+                    </div>
+                    <div class="relative">
+                      <input
+                        id="input-pickup-${leg.id}"
+                        type="text"
+                        value="${leg.pickupText.replace(/"/g, '&quot;')}"
+                        onfocus="focusPlaceInput(${leg.id}, 'pickup')"
+                        oninput="handlePlaceInput(${leg.id}, 'pickup', this.value)"
+                        placeholder="${scopes.pickup === 'hotel' ? 'Search for a hotel...' : 'Airport, hotel, or address...'}"
+                        autocomplete="off"
+                        class="w-full rounded-lg border ${showErr && errors.pickup ? 'border-danger-text bg-danger-bg/40' : 'border-gray-300 bg-siteTertiary'} pl-3.5 pr-9 py-2.5 text-sm text-ink placeholder:text-gray-400 input-site-focus transition"
+                      />
+                      ${leg.pickupText ? `
+                        <button type="button" onclick="clearPlace(${leg.id}, 'pickup')" aria-label="Clear pickup"
+                          class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-siteSecondary hover:text-ink">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                      ` : ''}
+                    </div>
+                    <div id="dropdown-pickup-${leg.id}">
+                      ${isPickupOpen ? buildAutocompleteDropdownHTML(leg, 'pickup', scopes.pickup) : ''}
+                    </div>
+                    ${showErr && errors.pickup
+                      ? renderInlineError(errors.pickup)
+                      : leg.inheritedPickup
+                        ? `<p class="mt-1 text-xs text-siteSecondary">Pre-filled from Leg ${idx} drop-off</p>`
+                        : scopes.pickup === 'hotel'
+                          ? `<p class="mt-1 text-xs text-siteSecondary">Stops between start and end must be hotels.</p>`
+                          : ''}
+                  </div>
+
+                  <!-- Drop-off -->
+                  <div class="autocomplete-wrapper relative">
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label for="input-dropoff-${leg.id}" class="text-xs font-semibold text-ink">Drop-off location</label>
+                      <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                        scopes.dropoff === 'hotel'
+                          ? 'bg-canvas text-ink border-gray-300'
+                          : 'bg-canvas text-siteSecondary border-borderNeutral'
+                      }">
+                        ${scopes.dropoff === 'hotel' ? 'Hotel only' : 'Any location'}
+                      </span>
+                    </div>
+                    <div class="relative">
+                      <input
+                        id="input-dropoff-${leg.id}"
+                        type="text"
+                        value="${leg.dropoffText.replace(/"/g, '&quot;')}"
+                        onfocus="focusPlaceInput(${leg.id}, 'dropoff')"
+                        oninput="handlePlaceInput(${leg.id}, 'dropoff', this.value)"
+                        placeholder="${scopes.dropoff === 'hotel' ? 'Search for a hotel...' : 'Airport, hotel, or address...'}"
+                        autocomplete="off"
+                        class="w-full rounded-lg border ${showErr && errors.dropoff ? 'border-danger-text bg-danger-bg/40' : 'border-gray-300 bg-siteTertiary'} pl-3.5 pr-9 py-2.5 text-sm text-ink placeholder:text-gray-400 input-site-focus transition"
+                      />
+                      ${leg.simulatedLoading ? `
+                        <div class="absolute right-2.5 top-1/2 -translate-y-1/2">
+                          <svg class="w-4 h-4 animate-spin text-sitePrimary" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                          </svg>
+                        </div>
+                      ` : leg.dropoffText ? `
+                        <button type="button" onclick="clearPlace(${leg.id}, 'dropoff')" aria-label="Clear drop-off"
+                          class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-siteSecondary hover:text-ink">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                      ` : ''}
+                    </div>
+                    <div id="dropdown-dropoff-${leg.id}">
+                      ${isDropoffOpen ? buildAutocompleteDropdownHTML(leg, 'dropoff', scopes.dropoff) : ''}
+                    </div>
+                    ${showErr && errors.dropoff
+                      ? renderInlineError(errors.dropoff)
+                      : scopes.dropoff === 'hotel'
+                        ? `<p class="mt-1 text-xs text-siteSecondary">Stops between start and end must be hotels.</p>`
+                        : ''}
+                  </div>
+                </div>
+
+                <!-- Transfer Date -->
+                <div class="max-w-xs">
+                  <label for="input-date-${leg.id}" class="block text-xs font-semibold text-ink mb-1.5">Transfer date</label>
+                  <input
+                    id="input-date-${leg.id}"
+                    type="date"
+                    value="${leg.date}"
+                    onchange="updateDate(${leg.id}, this.value)"
+                    class="w-full rounded-lg border ${showErr && errors.date ? 'border-danger-text bg-danger-bg/40' : 'border-gray-300 bg-siteTertiary'} px-3.5 py-2.5 text-sm text-ink input-site-focus transition"
+                  />
+                  ${showErr && errors.date
+                    ? renderInlineError(errors.date)
+                    : leg.inheritedDate
+                      ? `<p class="mt-1 text-xs text-siteSecondary">Defaulted to day after Leg ${idx}</p>`
+                      : ''}
+                </div>
+
+                <!-- Vehicle Group Selector -->
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-semibold text-ink">Vehicle</label>
+                    ${leg.inheritedVehicle && vehicle ? `<span class="text-xs text-siteSecondary">Inherited from Leg ${idx}</span>` : ''}
+                  </div>
+
+                  ${errors.capacity ? `
+                    <div class="mb-3 p-3 rounded-lg bg-danger-bg border border-danger-border text-xs text-danger-text font-medium flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div class="flex items-start gap-2">
+                        <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span><strong>Capacity exceeded:</strong> ${errors.capacity}</span>
+                      </div>
+                      <button type="button" onclick="openVehiclePicker(${leg.id})"
+                        class="shrink-0 px-3 py-1.5 rounded-lg bg-siteTertiary border border-danger-border text-danger-text font-semibold hover:bg-danger-bg transition">
+                        Choose a larger vehicle
+                      </button>
+                    </div>
+                  ` : ''}
+
+                  ${leg.simulatedLoading ? `
+                    <div class="space-y-2.5">
+                      <div class="text-xs text-siteSecondary">Checking vehicle availability &amp; prices…</div>
+                      <div class="h-20 rounded-xl border border-borderNeutral p-3.5 flex flex-col justify-between">
+                        <div class="h-4 w-40 rounded skeleton"></div>
+                        <div class="h-3 w-56 rounded skeleton"></div>
+                      </div>
+                    </div>
+                  ` : !routeAndDateReady ? `
+                    <div class="p-4 rounded-xl border border-dashed border-gray-300 bg-canvas text-center">
+                      <p class="text-xs font-medium text-siteSecondary">
+                        Select pickup, drop-off, and date to browse ${VEHICLES.length} vehicles
+                      </p>
+                    </div>
+                  ` : vehicle ? `
+                    <div class="p-4 rounded-xl border ${errors.capacity ? 'border-danger-text bg-danger-bg/30' : 'border-sitePrimary bg-sitePrimaryTint'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-sm font-bold text-ink">${vehicle.name}</span>
+                          <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-siteTertiary border border-borderNeutral text-siteSecondary">${vehicle.category}</span>
+                        </div>
+                        <div class="mt-1 text-xs text-siteSecondary">${vehicle.desc}</div>
+                      </div>
+                      <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-200/70">
+                        <div>
+                          ${vehicle.bookable && price !== null
+                            ? `<span class="text-base font-bold text-ink">$${price}</span>`
+                            : `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-inquiry-bg text-inquiry-text border border-inquiry-border">Request a quote</span>`
+                          }
+                        </div>
+                        <button type="button" onclick="openVehiclePicker(${leg.id})"
+                          class="px-3 py-1.5 rounded-lg border border-gray-300 bg-siteTertiary text-xs font-semibold text-ink hover:bg-canvas transition">
+                          Change vehicle
+                        </button>
+                      </div>
+                    </div>
+                  ` : (() => {
+                    const fittingVehicles = VEHICLES.filter(v => totalPax <= v.maxPax && state.luggage <= v.maxBags);
+                    const quickPicks = fittingVehicles.filter(v => v.popular).slice(0, 3);
+                    const fallbackQuick = quickPicks.length >= 3 ? quickPicks : fittingVehicles.slice(0, 3);
+
+                    return `
+                      <div class="p-4 rounded-xl border border-borderNeutral bg-canvas space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div>
+                            <div class="text-sm font-semibold text-ink">Choose a vehicle for this leg</div>
+                            <div class="text-xs text-siteSecondary">${fittingVehicles.length} of ${VEHICLES.length} vehicles fit your group (${totalPax} pax, ${state.luggage} bags)</div>
+                          </div>
+                          <button type="button" onclick="openVehiclePicker(${leg.id})"
+                            class="btn-site-primary px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xs transition shrink-0">
+                            Browse all vehicles (${fittingVehicles.length} fit)
+                          </button>
+                        </div>
+                        ${fallbackQuick.length > 0 ? `
+                          <div class="pt-2.5 border-t border-borderNeutral">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-siteSecondary mb-2">Popular quick picks</div>
+                            <div class="flex flex-wrap gap-2">
+                              ${fallbackQuick.map(qv => {
+                                const qp = calculatePrice(leg.pickupId, leg.dropoffId, qv.id);
+                                return `
+                                  <button type="button" onclick="selectVehicle(${leg.id}, '${qv.id}')"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-300 bg-siteTertiary text-xs font-medium text-ink hover:border-sitePrimary transition">
+                                    <span>${qv.name}</span>
+                                    <span class="font-bold ${qv.bookable ? 'text-ink' : 'text-inquiry-text'}">${qv.bookable && qp !== null ? `$${qp}` : 'Quote'}</span>
+                                  </button>
+                                `;
+                              }).join('')}
+                            </div>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  })()}
+                  ${showErr && errors.vehicle ? renderInlineError(errors.vehicle) : ''}
+                </div>
+
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderItineraryControls() {
+      const container = document.getElementById('itinerary-controls');
+      const firstLeg = state.legs[0];
+      const canAddMore = firstLeg && firstLeg.pickupId && firstLeg.dropoffId;
+      const lastLeg = state.legs[state.legs.length - 1];
+      const alreadyReturnsToOrigin = state.legs.length > 1 && lastLeg.dropoffId === firstLeg.pickupId && lastLeg.isReturn;
+
+      container.innerHTML = `
+        <button type="button" onclick="addLeg(false)" ${!canAddMore ? 'disabled' : ''}
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-gray-300 bg-siteTertiary text-sm font-semibold text-ink hover:bg-canvas active:bg-gray-100 transition disabled:opacity-45 disabled:cursor-not-allowed shadow-2xs">
+          <svg class="w-4 h-4 text-sitePrimary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span>Add another transfer</span>
+        </button>
+
+        <button type="button" onclick="addLeg(true)" ${!canAddMore || alreadyReturnsToOrigin ? 'disabled' : ''}
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border ${
+            alreadyReturnsToOrigin
+              ? 'border-confirmed-border bg-confirmed-bg text-confirmed-text'
+              : 'border-gray-300 bg-siteTertiary text-ink hover:bg-canvas active:bg-gray-100'
+          } text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed shadow-2xs">
+          ${alreadyReturnsToOrigin ? `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Return transfer added</span>
+          ` : `
+            <svg class="w-4 h-4 text-sitePrimary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+            <span>Add return transfer</span>
+          `}
+        </button>
+      `;
+    }
+
+    function buildSummaryInnerHTML() {
+      const metrics = getItineraryMetrics();
+      const totalLegs = state.legs.length;
+      const totalPax = state.adults + state.children;
+
+      let ctaLabel = 'Continue to checkout';
+      if (metrics.pricedCount > 0 && metrics.inquiryCount > 0) {
+        ctaLabel = `Continue to checkout ($${metrics.confirmedTotal}) & request quote`;
+      } else if (metrics.pricedCount > 0) {
+        ctaLabel = `Continue to checkout · $${metrics.confirmedTotal}`;
+      } else if (metrics.inquiryCount > 0) {
+        ctaLabel = 'Submit quote request';
+      }
+
+      const hasAnyFilled = state.legs.some(l => l.pickupId || l.dropoffId || l.vehicleId);
+
+      const legsListHTML = !hasAnyFilled
+        ? `<div class="py-6 text-center text-sm text-siteSecondary">Add your first transfer details to see pricing and continue.</div>`
+        : `<div class="divide-y divide-gray-100">
+            ${state.legs.map((leg, idx) => {
+              const p1 = getPlaceById(leg.pickupId)?.name || 'Pickup TBD';
+              const p2 = getPlaceById(leg.dropoffId)?.name || 'Drop-off TBD';
+              const v = getVehicleById(leg.vehicleId);
+              const price = calculatePrice(leg.pickupId, leg.dropoffId, leg.vehicleId);
+
+              let priceCol = `<span class="text-xs text-siteSecondary">—</span>`;
+              if (v) {
+                if (v.bookable && price !== null && leg.date) {
+                  priceCol = `<span class="text-sm font-bold text-ink">$${price}</span>`;
+                } else if (!v.bookable) {
+                  priceCol = `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-inquiry-bg text-inquiry-text border border-inquiry-border">Quote required</span>`;
+                }
+              }
+
+              return `
+                <div class="py-3 first:pt-0">
+                  <div class="flex items-center justify-between gap-2 text-xs text-siteSecondary">
+                    <span class="font-semibold text-ink">Leg ${idx + 1} · ${formatShortDate(leg.date)} ${leg.isReturn ? '· Return' : ''}</span>
+                    ${priceCol}
+                  </div>
+                  <div class="mt-0.5 text-xs text-siteSecondary truncate">${p1} → ${p2}</div>
+                  <div class="mt-0.5 text-[11px] text-siteSecondary/80">${v ? v.name : 'Vehicle not selected'}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+
+      let totalBlock = '';
+      if (metrics.pricedCount > 0) {
+        const totalLabel = metrics.inquiryCount > 0
+          ? `Confirmed total (${metrics.pricedCount} of ${totalLegs} legs)`
+          : 'Total';
+        totalBlock = `
+          <div class="pt-3.5 mt-2 border-t border-borderNeutral flex items-baseline justify-between gap-2">
+            <span class="text-sm font-medium text-ink">${totalLabel}</span>
+            <span class="text-2xl font-bold text-ink">$${metrics.confirmedTotal}</span>
+          </div>
+        `;
+      } else if (metrics.inquiryCount > 0) {
+        totalBlock = `
+          <div class="pt-3.5 mt-2 border-t border-borderNeutral">
+            <div class="text-sm font-semibold text-ink">No payment required now</div>
+            <p class="text-xs text-siteSecondary mt-0.5">Our team will follow up with a quote for all ${totalLegs} ${totalLegs === 1 ? 'transfer' : 'transfers'}.</p>
+          </div>
+        `;
+      }
+
+      const mixedCallout = metrics.pricedCount > 0 && metrics.inquiryCount > 0
+        ? `
+          <div class="mt-4 p-3 rounded-xl bg-inquiry-bg border border-inquiry-border text-xs text-inquiry-text leading-relaxed">
+            <strong class="font-semibold">${metrics.inquiryCount} ${metrics.inquiryCount === 1 ? 'transfer requires' : 'transfers require'} a quote.</strong>
+            You'll pay $${metrics.confirmedTotal} now for confirmed legs. Our team will follow up with a quote for the remaining ${metrics.inquiryCount === 1 ? 'leg' : 'legs'}.
+          </div>
+        `
+        : '';
+
+      return `
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderNeutral">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-siteSecondary">Your Itinerary Summary</h2>
+          <span class="text-xs font-medium text-ink">${totalLegs} ${totalLegs === 1 ? 'leg' : 'legs'}</span>
+        </div>
+        <div class="mt-2.5 pb-3 border-b border-gray-100 text-xs text-siteSecondary">
+          ${state.adults} ${state.adults === 1 ? 'Adult' : 'Adults'}${state.children > 0 ? ` · ${state.children} ${state.children === 1 ? 'Child' : 'Children'}` : ''} · ${state.luggage} ${state.luggage === 1 ? 'Bag' : 'Bags'} (${totalPax} ${totalPax === 1 ? 'traveller' : 'travellers'})
+        </div>
+        <div class="mt-3">
+          ${legsListHTML}
+        </div>
+        ${totalBlock}
+        ${mixedCallout}
+        <button type="button" onclick="handlePrimaryCTA()" ${state.redirecting ? 'disabled' : ''}
+          class="btn-site-primary mt-5 w-full py-3 px-4 rounded-xl text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-80">
+          ${state.redirecting ? `
+            <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <span>Preparing checkout preview…</span>
+          ` : `
+            <span>${ctaLabel}</span>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          `}
+        </button>
+        <p class="mt-2.5 text-[11px] text-center text-siteSecondary">
+          Add-ons &amp; passenger contact details follow in checkout.
+        </p>
+      `;
+    }
+
+    function renderSummary() {
+      const summaryHTML = buildSummaryInnerHTML();
+      document.getElementById('desktop-summary').innerHTML = summaryHTML;
+      document.getElementById('mobile-sheet-content').innerHTML = summaryHTML;
+
+      const metrics = getItineraryMetrics();
+      const totalLegs = state.legs.length;
+      const bar = document.getElementById('mobile-sticky-bar');
+
+      let leftSummary = `<div class="text-xs text-siteSecondary">Complete transfer details</div>`;
+      if (metrics.pricedCount > 0) {
+        leftSummary = `
+          <div class="text-[11px] text-siteSecondary">${metrics.inquiryCount > 0 ? `Confirmed (${metrics.pricedCount}/${totalLegs})` : 'Total'}</div>
+          <div class="text-lg font-bold text-ink leading-tight">$${metrics.confirmedTotal}</div>
+        `;
+      } else if (metrics.inquiryCount > 0) {
+        leftSummary = `
+          <div class="text-[11px] text-inquiry-text font-semibold">Quote request</div>
+          <div class="text-xs text-siteSecondary">${totalLegs} ${totalLegs === 1 ? 'leg' : 'legs'}</div>
+        `;
+      }
+
+      const shortCTA = metrics.pricedCount === 0 && metrics.inquiryCount > 0 ? 'Request quote' : 'Continue';
+
+      bar.innerHTML = `
+        <button type="button" onclick="toggleMobileSheet(true)"
+          class="w-full px-4 py-1.5 bg-canvas border-b border-borderNeutral flex items-center justify-center gap-1.5 text-xs font-medium text-siteSecondary">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+          <span>View ${totalLegs} ${totalLegs === 1 ? 'leg' : 'legs'}${metrics.inquiryCount > 0 ? ` · ${metrics.inquiryCount} quote pending` : ''}</span>
+        </button>
+        <div class="px-4 py-3 flex items-center justify-between gap-4">
+          <div>${leftSummary}</div>
+          <button type="button" onclick="handlePrimaryCTA()" ${state.redirecting ? 'disabled' : ''}
+            class="btn-site-primary px-5 py-2.5 rounded-xl text-sm font-semibold shadow-xs transition inline-flex items-center gap-2 disabled:opacity-80">
+            ${state.redirecting ? `
+              <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>Preparing preview…</span>
+            ` : `${shortCTA} →`}
+          </button>
+        </div>
+      `;
+
+      const backdrop = document.getElementById('mobile-sheet-backdrop');
+      const sheet = document.getElementById('mobile-sheet');
+      if (state.mobileSheetOpen) {
+        backdrop.classList.remove('hidden');
+        sheet.classList.remove('hidden');
+      } else {
+        backdrop.classList.add('hidden');
+        sheet.classList.add('hidden');
+      }
+    }
+
+    // Initialize with Default Fallback Theme & Preset 5 (Mixed Priced & Inquiry)
+    applyThemePreset('default');
+    loadPreset('mixed');
+  </script>
+  <script>
+    document.getElementById('client-review-form')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const form = event.currentTarget;
+      const formData = new FormData(form);
+      const review = {
+        feature: 'Hotel Transfers',
+        decision: formData.get('decision'),
+        feedback: String(formData.get('feedback') || '').trim(),
+        submitted_at: new Date().toISOString(),
+        note: 'This file was created by the private UI prototype review page.',
+      };
+      const blob = new Blob([JSON.stringify(review, null, 2)], { type: 'application/json' });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `hotel-transfers-review-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+      const status = document.getElementById('client-review-status');
+      if (status) status.textContent = 'Review downloaded. Please send the file back to the project team.';
+    });
+  </script>
+</body>
+</html>

@@ -28,9 +28,35 @@ it('loads and saves tour settings and service options through website settings',
         $table->softDeletes();
         $table->timestamps();
     });
+    Schema::create('predefined_locations', function (Blueprint $table): void {
+        $table->uuid('id')->primary();
+        $table->string('name');
+        $table->string('code')->unique();
+        $table->string('type');
+        $table->string('city')->nullable();
+        $table->string('google_place_id')->nullable();
+        $table->boolean('is_active')->default(true);
+        $table->timestamps();
+        $table->softDeletes();
+    });
+    Schema::create('tour_destinations', function (Blueprint $table): void {
+        $table->uuid('id')->primary();
+        $table->uuid('service_type_id');
+        $table->uuid('predefined_location_id');
+        $table->string('code');
+        $table->string('name');
+        $table->string('timezone')->nullable();
+        $table->unsignedInteger('sort_order')->default(0);
+        $table->boolean('is_published')->default(false);
+        $table->timestamps();
+        $table->softDeletes();
+    });
 
     $tourServiceId = (string) Str::uuid();
     $nonTourServiceId = (string) Str::uuid();
+    $tourStartDestinationId = (string) Str::uuid();
+    $unpublishedDestinationId = (string) Str::uuid();
+    $tourLocationId = (string) Str::uuid();
     DB::table('service_types')->insert([
         [
             'id' => $tourServiceId,
@@ -49,10 +75,36 @@ it('loads and saves tour settings and service options through website settings',
             'is_active' => true,
         ],
     ]);
+    DB::table('predefined_locations')->insert([
+        'id' => $tourLocationId,
+        'name' => 'Example pickup',
+        'code' => 'example-pickup',
+        'type' => 'tour',
+        'city' => 'Example city',
+        'google_place_id' => 'test-place-id',
+        'is_active' => true,
+    ]);
+    DB::table('tour_destinations')->insert([
+        'id' => $tourStartDestinationId,
+        'service_type_id' => $tourServiceId,
+        'predefined_location_id' => $tourLocationId,
+        'code' => 'example-pickup',
+        'name' => 'Example pickup',
+        'is_published' => true,
+    ]);
+    DB::table('tour_destinations')->insert([
+        'id' => $unpublishedDestinationId,
+        'service_type_id' => $tourServiceId,
+        'predefined_location_id' => $tourLocationId,
+        'code' => 'unpublished-pickup',
+        'name' => 'Unpublished pickup',
+        'is_published' => false,
+    ]);
 
     DB::table('business_settings')->insert([
         ['id' => (string) Str::uuid(), 'type' => 'tours_enabled', 'value' => 'true'],
         ['id' => (string) Str::uuid(), 'type' => 'tour_service_type_id', 'value' => $tourServiceId],
+        ['id' => (string) Str::uuid(), 'type' => 'tour_default_start_destination_id', 'value' => $tourStartDestinationId],
     ]);
 
     $websiteController = $this->app->make(WebsiteSettingController::class);
@@ -63,6 +115,7 @@ it('loads and saves tour settings and service options through website settings',
     expect($loaded['status'])->toBe('success')
         ->and($loaded['data']['booking']['tours_enabled'])->toBeTrue()
         ->and($loaded['data']['booking']['tour_service_type_id'])->toBe($tourServiceId)
+        ->and($loaded['data']['booking']['tour_default_start_destination_id'])->toBe($tourStartDestinationId)
         ->and($loaded['meta']['tour_service_types'])->toBe([
             ['id' => $tourServiceId, 'name' => 'Multi-Day Tours'],
         ]);
@@ -78,11 +131,23 @@ it('loads and saves tour settings and service options through website settings',
     $invalidResponse = WebsiteSetting::withoutEvents(fn () => $websiteController->updateCategory($invalidRequest, 'booking'));
     expect($invalidResponse->getStatusCode())->toBe(422);
 
+    $invalidDestinationRequest = Request::create('/api/website-settings/category/booking', 'PUT', [
+        'settings' => [
+            'tours_enabled' => true,
+            'tour_service_type_id' => $tourServiceId,
+            'tour_default_start_destination_id' => $unpublishedDestinationId,
+        ],
+    ]);
+    $invalidDestinationRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
+    $invalidDestinationResponse = WebsiteSetting::withoutEvents(fn () => $websiteController->updateCategory($invalidDestinationRequest, 'booking'));
+    expect($invalidDestinationResponse->getStatusCode())->toBe(422);
+
     // Persists valid tour settings to business_settings via website-settings endpoint
     $saveRequest = Request::create('/api/website-settings/category/booking', 'PUT', [
         'settings' => [
             'tours_enabled' => false,
             'tour_service_type_id' => $tourServiceId,
+            'tour_default_start_destination_id' => $tourStartDestinationId,
         ],
     ]);
     $saveRequest->setUserResolver(fn () => (object) ['id' => 'editor']);
@@ -91,14 +156,22 @@ it('loads and saves tour settings and service options through website settings',
     ));
     expect($saveResponse->getStatusCode())->toBe(200)
         ->and(BusinessSetting::getSetting('tours_enabled'))->toBe('false')
-        ->and(BusinessSetting::getSetting('tour_service_type_id'))->toBe($tourServiceId);
+        ->and(BusinessSetting::getSetting('tour_service_type_id'))->toBe($tourServiceId)
+        ->and(BusinessSetting::getSetting('tour_default_start_destination_id'))->toBe($tourStartDestinationId);
 
     // BusinessSettingController remains consistent
     $businessController = $this->app->make(BusinessSettingController::class);
     $businessLoaded = $businessController->getAllCategorized()->getData(true);
     expect($businessLoaded['meta']['tour_service_types'])->toBe([
         ['id' => $tourServiceId, 'name' => 'Multi-Day Tours'],
-    ]);
+    ])
+        ->and($businessLoaded['meta']['tour_start_destinations'])->toBe([
+            [
+                'id' => $tourStartDestinationId,
+                'name' => 'Example pickup — Example city (Multi-Day Tours)',
+                'service_type_id' => $tourServiceId,
+            ],
+        ]);
 });
 
 it('caches missing website settings without repeated database reads', function () {

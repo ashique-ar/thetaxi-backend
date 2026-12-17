@@ -29,6 +29,31 @@ use App\Support\RobotsRules;
 
 // Company Website Routes
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/hotel-transfers/review/{accessKey}', function (string $accessKey) {
+    abort_unless(config('services.hotel_transfers_preview.enabled', false), 404);
+
+    $allowedKeys = config('services.hotel_transfers_preview.access_keys', []);
+    $authorized = is_array($allowedKeys) && collect($allowedKeys)->contains(
+        fn ($allowedKey): bool => is_string($allowedKey)
+            && $allowedKey !== ''
+            && hash_equals($allowedKey, $accessKey),
+    );
+    abort_unless($authorized, 404);
+
+    $prototypePath = resource_path('views/hotel-transfers/preview.html');
+    abort_unless(is_file($prototypePath), 404);
+
+    return response(file_get_contents($prototypePath), 200, [
+        'Cache-Control' => 'private, no-store, max-age=0',
+        'Content-Type' => 'text/html; charset=UTF-8',
+        'Referrer-Policy' => 'no-referrer',
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+    ]);
+})->where('accessKey', '[A-Za-z0-9_-]{32,128}')
+    ->middleware('throttle:20,1')
+    ->name('hotel-transfers.review');
+
 Route::middleware('tours.schema')->group(function (): void {
     Route::get('/tours', [TourController::class, 'index'])->name('tours.index');
     Route::get('/tours/faqs', [TourController::class, 'faqs'])->name('tours.faqs');

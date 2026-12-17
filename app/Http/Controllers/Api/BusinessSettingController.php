@@ -231,7 +231,9 @@ class BusinessSettingController extends Controller
         $categories['booking']['booking_approvals_enabled'] ??= false;
         $categories['booking']['booking_approval_steps'] ??= 1;
         $tourServices = $this->websiteSettingsService->getTourServiceOptions();
+        $tourStartDestinations = $this->websiteSettingsService->getTourStartDestinationOptions();
         $categories['booking']['tour_service_type_id'] ??= null;
+        $categories['booking']['tour_default_start_destination_id'] ??= null;
         $categories['booking']['tours_enabled'] ??= false;
         foreach ([
             'approval_manual_discount_enabled', 'approval_pricing_override_enabled',
@@ -246,7 +248,10 @@ class BusinessSettingController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => $categories,
-            'meta' => ['tour_service_types' => $tourServices],
+            'meta' => [
+                'tour_service_types' => $tourServices,
+                'tour_start_destinations' => $tourStartDestinations,
+            ],
         ]);
     }
 
@@ -293,6 +298,7 @@ class BusinessSettingController extends Controller
                 'approval_resource_swap_enabled' => ['sometimes', 'boolean'],
                 'tour_ai_itinerary_enabled' => ['sometimes', 'boolean'],
                 'tour_round_trip_default' => ['sometimes', 'boolean'],
+                'tour_default_start_destination_id' => ['sometimes', 'nullable', 'uuid', 'exists:tour_destinations,id'],
                 'add_trip_vehicle_group_pricing_enabled' => ['sometimes', 'boolean'],
             ]);
             if ($timingValidator->fails()) {

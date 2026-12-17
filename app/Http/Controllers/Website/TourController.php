@@ -38,6 +38,18 @@ class TourController extends Controller
         $settings = app(WebsiteSettingsService::class);
         $tourService = $settings->getTourService(true);
         abort_unless($tourService, 404);
+        $storedDefaultTourStartDestinationId = $settings->get('tour_default_start_destination_id');
+        $defaultTourStartDestinationId = $storedDefaultTourStartDestinationId
+            ? TourDestination::query()
+                ->whereKey($storedDefaultTourStartDestinationId)
+                ->where('service_type_id', $tourService->id)
+                ->where('is_published', true)
+                ->whereHas('location', fn ($query) => $query
+                    ->where('type', 'tour')
+                    ->where('is_active', true)
+                    ->whereNotNull('google_place_id'))
+                ->value('id')
+            : null;
 
         $tourCountry = self::tourCountryName((string) $tourService->id);
         $tourPageTitle = $tourCountry
@@ -88,6 +100,7 @@ class TourController extends Controller
             'guestBookingEnabled' => filter_var($bookingSettings['guest_booking_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN),
             'customerLookupEnabled' => filter_var($bookingSettings['checkout_returning_customer_lookup_enabled'] ?? true, FILTER_VALIDATE_BOOLEAN),
             'tourFaqs' => $tourFaqs,
+            'defaultTourStartDestinationId' => $defaultTourStartDestinationId,
             'tourPageTitle' => $tourPageTitle,
             'tourMetaTitle' => $tourMetaTitle,
             'tourMetaDescription' => $tourMetaDescription,

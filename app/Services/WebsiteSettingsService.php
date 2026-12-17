@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BusinessSetting;
 use App\Models\Service\ServiceType;
+use App\Models\Tours\TourDestination;
 use App\Models\Website\WebsiteSetting;
 use App\Support\InstallationCacheKey;
 use Carbon\Carbon;
@@ -102,6 +103,7 @@ class WebsiteSettingsService
         'feature_driver_management_enabled',
         'tours_enabled',
         'tour_service_type_id',
+        'tour_default_start_destination_id',
         'driver_form_public_enabled',
         'internal_pricing_mode',
         'driver_mobile_latest_version',
@@ -1445,6 +1447,7 @@ class WebsiteSettingsService
             'fleet_page_enabled',
             'tours_enabled',
             'tour_service_type_id',
+            'tour_default_start_destination_id',
             'tour_ai_itinerary_enabled',
             'tour_round_trip_default',
             'show_return_trip_toggle',
@@ -1476,6 +1479,7 @@ class WebsiteSettingsService
             : (int) config('booking.search_expiry_hours', 0);
         $settings['tours_enabled'] = filter_var($settings['tours_enabled'] ?? false, FILTER_VALIDATE_BOOL);
         $settings['tour_service_type_id'] = $settings['tour_service_type_id'] ?? null;
+        $settings['tour_default_start_destination_id'] = $settings['tour_default_start_destination_id'] ?? null;
         $settings['tour_ai_itinerary_enabled'] = filter_var($settings['tour_ai_itinerary_enabled'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['tour_round_trip_default'] = filter_var($settings['tour_round_trip_default'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['checkout_returning_customer_lookup_enabled'] = filter_var(
@@ -1650,6 +1654,40 @@ class WebsiteSettingsService
             ->all();
     }
 
+    /** Active, published Tour destinations that can be used as a planner's default pickup. */
+    public function getTourStartDestinationOptions(): array
+    {
+        $serviceIds = ServiceType::query()
+            ->active()
+            ->where('context', 'public')
+            ->where('pricing_basis', 'vehicle_class')
+            ->pluck('id');
+        if ($serviceIds->isEmpty()) {
+            return [];
+        }
+
+        return TourDestination::query()
+            ->with(['location:id,name,city', 'serviceType:id,name'])
+            ->whereIn('service_type_id', $serviceIds)
+            ->where('is_published', true)
+            ->whereHas('location', fn ($query) => $query
+                ->where('type', 'tour')
+                ->where('is_active', true)
+                ->whereNotNull('google_place_id'))
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'predefined_location_id', 'service_type_id'])
+            ->map(fn (TourDestination $destination): array => [
+                'id' => (string) $destination->id,
+                'name' => $destination->name
+                    .($destination->location?->city ? ' — '.$destination->location->city : '')
+                    .($destination->serviceType?->name ? ' ('.$destination->serviceType->name.')' : ''),
+                'service_type_id' => (string) $destination->service_type_id,
+            ])
+            ->values()
+            ->all();
+    }
+
     /**
      * Validate tour booking toggle and selected service type; returns a 422 payload on failure.
      */
@@ -1658,6 +1696,7 @@ class WebsiteSettingsService
         $validator = \Illuminate\Support\Facades\Validator::make($settings, [
             'tours_enabled' => ['sometimes', 'boolean'],
             'tour_service_type_id' => ['sometimes', 'nullable', 'uuid', 'exists:service_types,id'],
+            'tour_default_start_destination_id' => ['sometimes', 'nullable', 'uuid', 'exists:tour_destinations,id'],
         ]);
         if ($validator->fails()) {
             return [
@@ -1693,6 +1732,26 @@ class WebsiteSettingsService
                     'status' => 'error',
                     'message' => 'Tours require an active Website service with vehicle-class pricing.',
                     'errors' => ['settings.tour_service_type_id' => ['Select an active Website service using vehicle-class pricing.']],
+                ];
+            }
+        }
+
+        $defaultDestinationId = $settings['tour_default_start_destination_id'] ?? null;
+        if ($defaultDestinationId) {
+            $destinationIsAvailable = TourDestination::query()
+                ->whereKey($defaultDestinationId)
+                ->where('service_type_id', $selectedTourServiceId)
+                ->where('is_published', true)
+                ->whereHas('location', fn ($query) => $query
+                    ->where('type', 'tour')
+                    ->where('is_active', true)
+                    ->whereNotNull('google_place_id'))
+                ->exists();
+            if (! $destinationIsAvailable) {
+                return [
+                    'status' => 'error',
+                    'message' => 'Choose an active, mapped, published Tour destination for the default pickup.',
+                    'errors' => ['settings.tour_default_start_destination_id' => ['Choose an available destination for the selected Tour service.']],
                 ];
             }
         }

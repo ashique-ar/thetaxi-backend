@@ -1416,6 +1416,7 @@
             let tourMapInfoWindow = null;
             let tourMapRoutes = [];
             let tourMapHelpText = '';
+            let tourMapApiPromise = null;
             let routeMapOptions = null;
             let mapRouteSelection = 'suggested';
             let savedItinerary = null;
@@ -1782,6 +1783,61 @@
                     ].filter(item => item.point),
                 })).filter(day => day.points.length);
             }
+            function loadTourGoogleMaps() {
+                if (window.google?.maps) return Promise.resolve(window.google.maps);
+                if (tourMapApiPromise) return tourMapApiPromise;
+
+                tourMapApiPromise = (async () => {
+                    let apiKey = '';
+                    try {
+                        const response = await fetch('/api/places/config', { headers: { Accept: 'application/json' } });
+                        if (response.ok) {
+                            const config = await response.json();
+                            apiKey = String(config.api_key || config.data?.api_key || config.data?.maps_api_key || '').trim();
+                        }
+                    }
+                    catch (_) {}
+                    apiKey ||= String(window.GOOGLE_MAPS_API_KEY || '').trim();
+                    if (!apiKey) throw new Error('A Google Maps browser key is not configured.');
+
+                    await new Promise((resolve, reject) => {
+                        const callbackName = 'initializeTourGoogleMaps';
+                        let timeoutId;
+                        window[callbackName] = () => {
+                            clearTimeout(timeoutId);
+                            if (!window.google?.maps) {
+                                reject(new Error('Google Maps did not finish initializing.'));
+                                return;
+                            }
+                            resolve();
+                        };
+                        const script = document.createElement('script');
+                        script.async = true;
+                        script.defer = true;
+                        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&callback=${callbackName}`;
+                        script.onerror = () => {
+                            clearTimeout(timeoutId);
+                            reject(new Error('Google Maps could not be downloaded.'));
+                        };
+                        timeoutId = setTimeout(() => reject(new Error('Google Maps took too long to load.')), 15000);
+                        document.head.appendChild(script);
+                    });
+
+                    return window.google.maps;
+                })().then(maps => {
+                    if (routeMapOptions) drawComparedTourMap(mapRouteSelection);
+                    else renderSelectedTourMap();
+                    return maps;
+                }).catch(exception => {
+                    tourMapApiPromise = null;
+                    console.warn('Tour map could not be initialized.', exception);
+                    const help = document.getElementById('tour-map-help');
+                    if (help) help.textContent = 'The route map is unavailable right now. You can still plan and request your tour.';
+                    return null;
+                });
+
+                return tourMapApiPromise;
+            }
             function drawTourMap(dayRoutes, helpText, fitMap = true) {
                 const help = document.getElementById('tour-map-help');
                 const mapElement = document.getElementById('tour-route-map');
@@ -1790,15 +1846,7 @@
                 tourMapHelpText = helpText || 'Stops are grouped when they are close together. Select a marker to see its day and place.';
                 tourMapOverlays.forEach(overlay => overlay.setMap(null));
                 tourMapOverlays = [];
-                if (!validRoutes.length) {
-                    help.textContent = 'Choose places with a mapped location to see them here.';
-                    if (tourMap) {
-                        tourMap.setCenter({ lat: 7.8731, lng: 80.7718 });
-                        tourMap.setZoom(7);
-                    }
-                    return;
-                }
-                if (!window.google?.maps) { help.textContent = 'Loading Google Maps…'; return; }
+                if (!window.google?.maps) { help.textContent = 'Loading Google Maps…'; loadTourGoogleMaps(); return; }
                 if (!tourMap) {
                     tourMap = new google.maps.Map(mapElement, {
                         center: { lat: 7.8731, lng: 80.7718 },
@@ -1812,6 +1860,12 @@
                     tourMap.addListener('zoom_changed', () => {
                         if (tourMapRoutes.length) drawTourMap(tourMapRoutes, tourMapHelpText, false);
                     });
+                }
+                if (!validRoutes.length) {
+                    help.textContent = 'Choose places with a mapped location to see them here.';
+                    tourMap.setCenter({ lat: 7.8731, lng: 80.7718 });
+                    tourMap.setZoom(7);
+                    return;
                 }
                 const bounds = [];
                 const colors = ['#bf2629', '#126b9a', '#23835b', '#7650a0', '#c27616'];
@@ -2938,8 +2992,15 @@
                 const destinations = data.destinations || [];
                 startSelect.innerHTML += destinations.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
                 const validPreviousStart = destinations.some(item => String(item.id) === String(previousStart));
-                startSelect.value = validPreviousStart ? previousStart : '';
+                const configuredDefaultStart = @json((string) ($defaultTourStartDestinationId ?? ''));
+                const defaultStart = configuredDefaultStart
+                    ? destinations.find(item => String(item.id) === configuredDefaultStart)
+                    : null;
+                startSelect.value = validPreviousStart ? previousStart : (defaultStart?.id || '');
                 lastTourStart = startSelect.value;
+                if (destinations.length === 0) {
+                    showError('Tour pickup locations are not configured yet. Ask an administrator to add an active, Google-mapped location and publish a Tour destination in the Angular portal under Tours catalogue.');
+                }
                 destinationList.innerHTML = destinations.map((item, index) => {
                     const searchBlob = [item.name, item.category, item.description, item.location?.city, ...(item.activities || []).map(a => a.name)].filter(Boolean).join(' ').toLowerCase();
                     return `<div class="col-xl-4 col-md-6 tour-highlight-item" data-category="${escapeHtml(item.category || 'Other')}" data-search-text="${escapeHtml(searchBlob)}"><div class="tour-option d-flex flex-column">
@@ -3748,7 +3809,7 @@
                     updateMobileSummaryBar(formatted);
                 }
                 return loadCatalogue();
-            }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourItinerarySummary(); renderTourSummaryDetails(); renderSelectedTourMap(); loading.hidden = true; form.hidden = false; scheduleLiveRoutePreview(); }).catch(exception => { loading.hidden = true; showError(exception.message); });
+            }).then(() => { if (packageSelect.value) applyPackageTemplate(); initDraftAndShareRestore(); renderTourItinerarySummary(); renderTourSummaryDetails(); renderSelectedTourMap(); loadTourGoogleMaps(); loading.hidden = true; form.hidden = false; scheduleLiveRoutePreview(); }).catch(exception => { loading.hidden = true; showError(exception.message); });
         })();
     </script>
 @endpush
