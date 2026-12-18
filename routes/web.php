@@ -321,18 +321,21 @@ Route::get('/resources/{path}', [FileUploadController::class, 'assets'])
 // Dynamic CMS content routes - these handle all content types dynamically
 Route::get('/{parentType}/{childType}/{content}', [CmsController::class, 'nestedShow'])
     ->name('cms.nested-show')
-    ->where(['parentType' => '[a-zA-Z0-9-_]+', 'childType' => '[a-zA-Z0-9-_]+', 'content' => '[a-zA-Z0-9-_]+']);
+    // Reserve /api for Laravel's API route collection. If an API route is
+    // missing or stale in the route cache, the website CMS must not interpret
+    // its segments as content types and throw a misleading CMS 404.
+    ->where(['parentType' => '(?!api(?:/|$))[a-zA-Z0-9-_]+', 'childType' => '[a-zA-Z0-9-_]+', 'content' => '[a-zA-Z0-9-_]+']);
 Route::get('/{parentType}/{childType}', [CmsController::class, 'nestedIndex'])
     ->name('cms.nested-index')
-    ->where(['parentType' => '[a-zA-Z0-9-_]+', 'childType' => '[a-zA-Z0-9-_]+']);
+    ->where(['parentType' => '(?!api(?:/|$))[a-zA-Z0-9-_]+', 'childType' => '[a-zA-Z0-9-_]+']);
 
 Route::get('/{contentType}', [PageController::class, 'showOrCmsIndex'])
     ->name('cms.index')
-    ->where('contentType', '[a-zA-Z0-9-_]+'); // Simple pattern for content types
+    ->where('contentType', '(?!api(?:/|$))[a-zA-Z0-9-_]+'); // Keep the /api namespace out of website content routing.
 
 Route::get('/{contentType}/{content}', [CmsController::class, 'show'])
     ->name('cms.show')
-    ->where('contentType', '[a-zA-Z0-9-_]+') // Simple pattern for content types
+    ->where('contentType', '(?!api(?:/|$))[a-zA-Z0-9-_]+') // Keep the /api namespace out of website content routing.
     ->where('content', '[a-zA-Z0-9-_]+'); // Simple pattern for content slugs
 
 // Sitemap
