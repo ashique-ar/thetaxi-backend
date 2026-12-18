@@ -129,10 +129,22 @@ class DeviceController extends Controller
         );
         
         if (!$device) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Device not found. Please register the device first.',
-            ], 404);
+            // A valid authenticated app session can outlive a device row after
+            // cleanup, restore, or a reinstall. Recreate the caller's device
+            // record here so token refresh repairs registration in one call.
+            $device = $this->deviceService->registerDevice($driver, [
+                ...$request->only([
+                    'device_uuid', 'push_token', 'push_provider', 'device_name',
+                    'device_model', 'device_manufacturer', 'platform',
+                    'os_version', 'app_version', 'app_build',
+                ]),
+                'platform' => $request->input('platform', 'unknown'),
+            ]);
+
+            \Illuminate\Support\Facades\Log::notice('Driver device recreated during push token sync', [
+                'driver_id' => $driver->id,
+                'platform' => $request->input('platform'),
+            ]);
         }
         
         return response()->json([

@@ -294,6 +294,11 @@ class LocationService
         })->filter()->sortBy(fn (array $point) => $point['recorded_at']->timestamp)->values();
 
         if ($normalizedLocations->isEmpty()) {
+            $quarantineReasons = collect($outcomes)
+                ->where('status', 'quarantined')
+                ->countBy('reason')
+                ->all();
+
             return [
                 'saved_count' => 0,
                 'skipped_count' => 0,
@@ -303,6 +308,7 @@ class LocationService
                 'quarantined_count' => count($outcomes),
                 'retryable_count' => 0,
                 'outcomes' => array_values($outcomes),
+                'quarantine_reasons' => $quarantineReasons,
             ];
         }
 
@@ -377,6 +383,10 @@ class LocationService
         }
 
         $latestSavedPoint = $latestSavedPointRow ? new RoutePoint($latestSavedPointRow) : null;
+        $quarantineReasons = collect($outcomes)
+            ->where('status', 'quarantined')
+            ->countBy('reason')
+            ->all();
 
         return [
             'saved_count' => $savedCount,
@@ -387,6 +397,7 @@ class LocationService
             'quarantined_count' => collect($outcomes)->where('status', 'quarantined')->count(),
             'retryable_count' => 0,
             'outcomes' => collect($outcomes)->sortKeys()->values()->all(),
+            'quarantine_reasons' => $quarantineReasons,
         ];
     }
 

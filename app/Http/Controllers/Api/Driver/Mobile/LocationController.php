@@ -262,6 +262,7 @@ class LocationController extends Controller
                     'duplicate_count' => $result['duplicate_count'],
                     'quarantined_count' => $result['quarantined_count'],
                     'retryable_count' => $result['retryable_count'],
+                    'quarantine_reasons' => $result['quarantine_reasons'] ?? [],
                 ]);
             }
 
