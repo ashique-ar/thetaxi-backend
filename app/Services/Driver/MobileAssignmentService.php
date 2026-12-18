@@ -257,8 +257,10 @@ class MobileAssignmentService
                     $dispatchQuery->whereNotNull('dispatched_at')
                         ->whereIn('dispatch_status', ['dispatched', 'in_progress'])
                         ->where(function (Builder $dispatchQuery) {
-                            $dispatchQuery->whereColumn('booking_dispatches.driver_id', 'driver_assignments.driver_id')
-                                ->where(function (Builder $itemQuery) {
+                            $dispatchQuery->where(function (Builder $driverQuery) {
+                                $driverQuery->whereNull('booking_dispatches.driver_id')
+                                    ->orWhereColumn('booking_dispatches.driver_id', 'driver_assignments.driver_id');
+                            })->where(function (Builder $itemQuery) {
                                     $itemQuery->where(function (Builder $legacyItemQuery) {
                                         $legacyItemQuery
                                             // A booking-level dispatch has no item
