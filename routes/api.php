@@ -3664,3 +3664,19 @@ if (app()->environment(['local', 'testing', 'staging'])) {
         Route::get('quotation-request', [EmailTestController::class, 'testQuotationRequest']);
     });
 }
+
+// Keep every API route in this route file's `/api` group. Loading these files
+// from bootstrap's `then` callback can leave cached/production route tables
+// without driver routes, allowing the website CMS catch-all to intercept
+// `/api/driver/...` requests.
+Route::prefix('driver')->group(base_path('routes/api_driver.php'));
+Route::prefix('public')->group(base_path('routes/api_public.php'));
+
+// Register the fallback after all API sub-routes so it cannot shadow them.
+Route::fallback(function () {
+    return response()->json([
+        'status' => 'error',
+        'message' => 'API endpoint not found',
+        'code' => 404,
+    ], 404);
+});

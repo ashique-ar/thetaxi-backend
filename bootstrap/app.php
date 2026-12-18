@@ -16,34 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
         then: function () {
-            // Load driver mobile API routes with /api/driver prefix
-            Route::middleware('api')
-                ->prefix('api/driver')
-                ->group(base_path('routes/api_driver.php'));
-            
-            // Load public API routes with /api/public prefix
-            Route::middleware('api')
-                ->prefix('api/public')
-                ->group(base_path('routes/api_public.php'));
-
             // Register broadcast channel authorization routes
             // Portal and driver clients use Passport bearer tokens, matching
             // the guard used by the protected API routes.
             Broadcast::routes(['middleware' => ['auth:api']]);
-
-            // Keep the API catch-all after routes registered by this callback.
-            // The driver and public APIs are loaded here after routes/api.php,
-            // so registering the fallback in api.php can shadow these routes
-            // when Laravel uses the uncached route collection.
-            Route::middleware('api')->prefix('api')->group(function () {
-                Route::fallback(function () {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'API endpoint not found',
-                        'code' => 404,
-                    ], 404);
-                });
-            });
         }
     )
     ->withCommands([
