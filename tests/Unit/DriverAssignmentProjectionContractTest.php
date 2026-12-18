@@ -20,6 +20,19 @@ it('resolves notified assignments by ID while keeping them scoped to the driver'
         ->and($controller)->toContain('$this->assignmentService->getNotifiedAssignment($driver, $id)');
 });
 
+it('includes legacy completion evidence in driver hire history', function () {
+    $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
+    $history = Str::between($source, 'public function getDriverHires(', 'public function acceptAssignment(');
+
+    expect($history)
+        ->toContain('$this->reconcileCompletedBookingAssignments($driver)')
+        ->toContain("->where('trip_phase', TripPhase::COMPLETED)")
+        ->toContain("->orWhere('status', 'completed')")
+        ->toContain("->orWhereNotNull('trip_completed_at')")
+        ->toContain("->orWhereNotNull('actual_end')")
+        ->toContain('COALESCE(trip_completed_at, actual_end)');
+});
+
 
 it('uses an allowlisted driver assignment projection without raw model serialization', function () {
     $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));

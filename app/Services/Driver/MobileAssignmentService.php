@@ -114,7 +114,10 @@ class MobileAssignmentService
             $query->where('assigned_from', '<=', $to);
         }
 
-        $query->orderBy('assigned_from', 'desc');
+        // Put the oldest offer first. Accepting is serialized in this order
+        // too, so the driver's Activity screen always shows the actionable
+        // offer before later dispatched hires.
+        $query->orderBy('assigned_from')->orderBy('id');
 
         $perPage = (int) ($filters['per_page'] ?? 15);
         if ($perPage <= 0) {
@@ -319,22 +322,39 @@ class MobileAssignmentService
      */
     public function getDriverHires(Driver $driver, array $filters = []): LengthAwarePaginator
     {
+        // Older deployments could mark the parent booking complete without
+        // updating the driver's trip_phase. Repair those rows before history
+        // is queried, matching the assignments/current endpoints.
+        $this->reconcileCompletedBookingAssignments($driver);
+
         $query = $this->baseAssignmentQuery($driver)
-            ->where('trip_phase', TripPhase::COMPLETED);
+            ->where(function (Builder $completion) {
+                $completion->where('trip_phase', TripPhase::COMPLETED)
+                    ->orWhere('status', 'completed')
+                    ->orWhereNotNull('trip_completed_at')
+                    ->orWhereNotNull('actual_end');
+            });
 
         if (!empty($filters['date'])) {
-            $query->whereDate('trip_completed_at', Carbon::parse($filters['date'])->toDateString());
+            $query->whereRaw('DATE(COALESCE(trip_completed_at, actual_end)) = ?', [
+                Carbon::parse($filters['date'])->toDateString(),
+            ]);
         }
 
         if (!empty($filters['from'])) {
-            $query->where('trip_completed_at', '>=', Carbon::parse($filters['from'])->startOfDay());
+            $query->whereRaw('COALESCE(trip_completed_at, actual_end) >= ?', [
+                Carbon::parse($filters['from'])->startOfDay(),
+            ]);
         }
 
         if (!empty($filters['to'])) {
-            $query->where('trip_completed_at', '<=', Carbon::parse($filters['to'])->endOfDay());
+            $query->whereRaw('COALESCE(trip_completed_at, actual_end) <= ?', [
+                Carbon::parse($filters['to'])->endOfDay(),
+            ]);
         }
 
-        $query->orderByDesc('trip_completed_at');
+        $query->orderByRaw('COALESCE(trip_completed_at, actual_end) DESC')
+            ->orderByDesc('id');
 
         $perPage = (int) ($filters['per_page'] ?? 15);
         if ($perPage <= 0) {
@@ -875,7 +895,7 @@ class MobileAssignmentService
         $payload['allowed_actions'] = $this->tripTrackingService->getAssignmentAllowedActions($assignment, $stops);
         $payload['scheduled_from'] = $assignment->assigned_from?->toIso8601String();
         $payload['scheduled_to'] = $assignment->assigned_to?->toIso8601String();
-        $payload['trip_completed_at'] = $assignment->trip_completed_at?->toIso8601String();
+        $payload['trip_completed_at'] = ($assignment->trip_completed_at ?? $assignment->actual_end)?->toIso8601String();
 
         return $payload;
     }
