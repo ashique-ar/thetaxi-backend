@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\DriverAssignment;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,9 @@ use Throwable;
 class MonitorDriverNotifications extends Command
 {
     private const QUEUE_ALERT_THRESHOLD = 25;
+
     private const STALE_AFTER_MINUTES = 2;
+
     private const ALERT_COOLDOWN_MINUTES = 10;
 
     protected $signature = 'drivers:monitor-notifications';
@@ -72,13 +75,13 @@ class MonitorDriverNotifications extends Command
 
     private function countStaleDeliveries(): int
     {
-        if (!Schema::hasTable('driver_assignment_notifications')) {
+        if (! Schema::hasTable('driver_assignment_notifications')) {
             return 0;
         }
 
         $cutoff = now()->subMinutes(self::STALE_AFTER_MINUTES);
 
-        return DB::table('driver_assignment_notifications as notifications')
+        $query = DB::table('driver_assignment_notifications as notifications')
             ->join('driver_assignments as assignments', 'assignments.id', '=', 'notifications.assignment_id')
             ->whereIn('assignments.status', ['active', 'pending_approval', 'approved', 'confirmed'])
             ->where(function ($query) use ($cutoff): void {
@@ -92,27 +95,57 @@ class MonitorDriverNotifications extends Command
                         ->whereNotNull('notifications.meta->dispatch_generation')
                         ->where('notifications.delivered_at', '<=', $cutoff);
                 });
-            })
-            ->count();
+            });
+
+        $this->excludeTerminalTrips($query);
+
+        return $query->count();
     }
 
     private function countStuckFallbacks(): int
     {
-        if (!Schema::hasTable('driver_assignment_notifications')) {
+        if (! Schema::hasTable('driver_assignment_notifications')) {
             return 0;
         }
 
-        return DB::table('driver_assignment_notifications')
-            ->whereNull('acknowledged_at')
-            ->whereNull('fallback_checked_at')
-            ->where('fallback_due_at', '<=', now()->subMinutes(self::STALE_AFTER_MINUTES))
-            ->count();
+        $query = DB::table('driver_assignment_notifications as notifications')
+            ->join('driver_assignments as assignments', 'assignments.id', '=', 'notifications.assignment_id')
+            ->whereIn('assignments.status', ['active', 'pending_approval', 'approved', 'confirmed'])
+            ->whereNull('notifications.acknowledged_at')
+            ->whereNull('notifications.fallback_checked_at')
+            ->where('notifications.fallback_due_at', '<=', now()->subMinutes(self::STALE_AFTER_MINUTES));
+
+        $this->excludeTerminalTrips($query);
+
+        return $query->count();
+    }
+
+    /** Keep health counts scoped to trips that are still actionable. */
+    private function excludeTerminalTrips($query): void
+    {
+        if (Schema::hasTable('bookings')) {
+            $query->whereNotExists(function ($subquery): void {
+                $subquery->selectRaw('1')
+                    ->from('bookings as notification_bookings')
+                    ->whereColumn('notification_bookings.id', 'assignments.booking_id')
+                    ->whereIn('notification_bookings.status', DriverAssignment::TERMINAL_BOOKING_STATUSES);
+            });
+        }
+
+        if (Schema::hasTable('booking_items') && Schema::hasColumn('driver_assignments', 'booking_item_id')) {
+            $query->whereNotExists(function ($subquery): void {
+                $subquery->selectRaw('1')
+                    ->from('booking_items as notification_items')
+                    ->whereColumn('notification_items.id', 'assignments.booking_item_id')
+                    ->whereIn('notification_items.status', DriverAssignment::TERMINAL_ITEM_STATUSES);
+            });
+        }
     }
 
     private function countFailedNotificationJobs(): int
     {
         $table = (string) config('queue.failed.table', 'failed_jobs');
-        if (!Schema::hasTable($table)) {
+        if (! Schema::hasTable($table)) {
             return 0;
         }
 
