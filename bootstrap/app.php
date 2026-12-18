@@ -30,6 +30,20 @@ return Application::configure(basePath: dirname(__DIR__))
             // Portal and driver clients use Passport bearer tokens, matching
             // the guard used by the protected API routes.
             Broadcast::routes(['middleware' => ['auth:api']]);
+
+            // Keep the API catch-all after routes registered by this callback.
+            // The driver and public APIs are loaded here after routes/api.php,
+            // so registering the fallback in api.php can shadow these routes
+            // when Laravel uses the uncached route collection.
+            Route::middleware('api')->prefix('api')->group(function () {
+                Route::fallback(function () {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'API endpoint not found',
+                        'code' => 404,
+                    ], 404);
+                });
+            });
         }
     )
     ->withCommands([
