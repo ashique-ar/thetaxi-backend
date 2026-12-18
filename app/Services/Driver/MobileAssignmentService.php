@@ -261,7 +261,9 @@ class MobileAssignmentService
                                 ->where(function (Builder $itemQuery) {
                                     $itemQuery->where(function (Builder $legacyItemQuery) {
                                         $legacyItemQuery
-                                            ->whereNull('driver_assignments.booking_item_id')
+                                            // A booking-level dispatch has no item
+                                            // ID. It still authorizes the driver's
+                                            // linked assignment for that booking.
                                             ->whereNull('booking_dispatches.booking_item_id');
                                     })->orWhereColumn('booking_dispatches.booking_item_id', 'driver_assignments.booking_item_id');
                                 });
