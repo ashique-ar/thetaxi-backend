@@ -87,6 +87,12 @@ class BookingFlowService
     /** Reuse pricing metadata while ranking groups in one availability request. */
     private array $availabilityPricingDefinitionCache = [];
 
+    /** Reuse the shared extra-distance rate definition across vehicle groups in one search. */
+    private array $availabilityExtraKmDefinitionCache = [];
+
+    /** Avoid emitting the same missing-rate warning once for every vehicle group. */
+    private array $availabilityExtraKmWarningCache = [];
+
     protected CurrencyService $currencyService;
 
     protected PricingVariableService $pricingVariableService;
@@ -976,6 +982,8 @@ class BookingFlowService
 
         // Reset request-local pricing metadata caches for long-lived workers.
         $this->availabilityPricingDefinitionCache = [];
+        $this->availabilityExtraKmDefinitionCache = [];
+        $this->availabilityExtraKmWarningCache = [];
 
         $params = $this->sanitizeCanonicalLocationParam($params, 'pickup_location');
         $params = $this->sanitizeCanonicalLocationParam($params, 'dropoff_location');
@@ -6693,30 +6701,37 @@ class BookingFlowService
             }
 
             // Fallback: Try to get a default rate from the common rate definition itself
-            $commonRateDefinition = VehiclePricingCommonRateDefinition::where('code', 'extra_km_rate')
-                ->where(function ($query) use ($serviceTypeId) {
-                    $query->where('service_type_id', $serviceTypeId)
-                        ->orWhereNull('service_type_id');
-                })
-                ->where('is_active', true)
-                ->orderByRaw('CASE WHEN service_type_id = ? THEN 0 ELSE 1 END', [$serviceTypeId])
-                ->orderBy('priority', 'desc')
-                ->first();
+            if (!array_key_exists($serviceTypeId, $this->availabilityExtraKmDefinitionCache)) {
+                $this->availabilityExtraKmDefinitionCache[$serviceTypeId] = VehiclePricingCommonRateDefinition::where('code', 'extra_km_rate')
+                    ->where(function ($query) use ($serviceTypeId) {
+                        $query->where('service_type_id', $serviceTypeId)
+                            ->orWhereNull('service_type_id');
+                    })
+                    ->where('is_active', true)
+                    ->orderByRaw('CASE WHEN service_type_id = ? THEN 0 ELSE 1 END', [$serviceTypeId])
+                    ->orderBy('priority', 'desc')
+                    ->first();
+            }
+            $commonRateDefinition = $this->availabilityExtraKmDefinitionCache[$serviceTypeId];
 
-            if ($commonRateDefinition) {
-                Log::warning('Extra KM Rate not configured for vehicle group, no default available', [
+            $warningKey = $serviceTypeId . ':' . ($commonRateDefinition?->id ?? 'missing-definition');
+            if (!isset($this->availabilityExtraKmWarningCache[$warningKey])) {
+                $this->availabilityExtraKmWarningCache[$warningKey] = true;
+                if ($commonRateDefinition) {
+                    Log::warning('Extra KM Rate not configured for vehicle group, no default available', [
                     'vehicle_group_id' => $vehicleGroupId,
                     'vehicle_group_name' => $this->getVehicleGroupInfo($vehicleGroupId)['name'],
                     'service_type_id' => $serviceTypeId,
                     'service_type_name' => $this->resolveCalculationServiceType($serviceTypeId, [])?->name,
                     'common_rate_definition_id' => $commonRateDefinition->id,
                     'common_rate_definition_name' => $commonRateDefinition->name,
-                ]);
-            } else {
-                Log::warning('Extra KM Rate definition not found for service type', [
+                    ]);
+                } else {
+                    Log::warning('Extra KM Rate definition not found for service type', [
                     'service_type_id' => $serviceTypeId,
                     'service_type_name' => $this->resolveCalculationServiceType($serviceTypeId, [])?->name,
-                ]);
+                    ]);
+                }
             }
 
             return null;
