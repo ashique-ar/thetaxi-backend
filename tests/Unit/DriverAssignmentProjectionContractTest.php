@@ -20,6 +20,17 @@ it('resolves notified assignments by ID while keeping them scoped to the driver'
         ->and($controller)->toContain('$this->assignmentService->getNotifiedAssignment($driver, $id)');
 });
 
+it('treats the mobile pending and assigned filter pair as an active inbox request', function () {
+    $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
+
+    expect($source)
+        ->toContain("explode(',', \$statusFilter)")
+        ->toContain("['pending', 'assigned', 'upcoming']")
+        ->toContain("whereIn('status', ['active', 'pending_approval', 'confirmed', 'approved'])")
+        ->toContain('})->orWhereNull(\'assigned_to\');')
+        ->not->toContain("where('assigned_from', '>=', \$today)");
+});
+
 it('includes legacy completion evidence in driver hire history', function () {
     $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
     $history = Str::between($source, 'public function getDriverHires(', 'public function acceptAssignment(');

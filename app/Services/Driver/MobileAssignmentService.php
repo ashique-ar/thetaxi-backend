@@ -63,6 +63,14 @@ class MobileAssignmentService
         if (!empty($filters['status'])) {
             $statusFilter = strtolower((string) $filters['status']);
 
+            // The mobile client may request both inbox aliases together.
+            // Treat comma-separated inbox aliases like the pending view rather
+            // than comparing the entire string to a database status value.
+            $statusFilters = array_values(array_filter(array_map(
+                static fn (string $status): string => trim($status),
+                explode(',', $statusFilter),
+            )));
+
             switch ($statusFilter) {
                 // Mobile app friendly alias for upcoming/pending hires.
                 case 'pending':
@@ -79,6 +87,14 @@ class MobileAssignmentService
                     break;
 
                 default:
+                    if (count($statusFilters) > 1 && count(array_diff($statusFilters, ['pending', 'assigned', 'upcoming'])) === 0) {
+                        $query->whereIn('status', ['active', 'pending_approval', 'confirmed', 'approved'])
+                            ->where(fn (Builder $phase) => $phase->whereNull('trip_phase')->orWhereNotIn('trip_phase', [TripPhase::COMPLETED, TripPhase::DECLINED]));
+                        $this->excludeTerminalBookings($query);
+                        $this->excludeStaleOffers($query);
+                        break;
+                    }
+
                     $query->where('status', $filters['status']);
                     if (!in_array($statusFilter, ['completed', 'cancelled', 'declined'], true)) {
                         $this->excludeTerminalBookings($query);
@@ -279,7 +295,7 @@ class MobileAssignmentService
             });
     }
 
-    /** Keep replaced and expired unaccepted assignments out of the driver's inbox. */
+    /** Keep replaced and explicitly time-expired unaccepted assignments out of the driver's inbox. */
     private function excludeStaleOffers(Builder $query): void
     {
         $activeTripPhases = [
@@ -288,11 +304,12 @@ class MobileAssignmentService
             TripPhase::IN_PROGRESS,
         ];
         $now = Carbon::now();
-        $today = $now->copy()->startOfDay();
-
-        $query->where(function (Builder $query) use ($activeTripPhases, $now, $today) {
+        $query->where(function (Builder $query) use ($activeTripPhases, $now) {
             $query->whereIn('trip_phase', $activeTripPhases)
-                ->orWhere(function (Builder $offerQuery) use ($now, $today) {
+                ->orWhere(function (Builder $offerQuery) use ($now) {
+                    // An assignment's scheduled start is not an offer expiry.
+                    // Keep unbounded dispatched offers recoverable after a
+                    // missed push. Acceptance still verifies current dispatch.
                     $offerQuery->where(function (Builder $itemQuery) {
                         $itemQuery->whereNull('driver_assignments.booking_item_id')
                             ->orWhereHas('bookingItem', function (Builder $relatedItemQuery) {
@@ -306,16 +323,11 @@ class MobileAssignmentService
                                             ->orWhereNotIn('booking_items.status', DriverAssignment::TERMINAL_ITEM_STATUSES);
                                     });
                             });
-                    })->where(function (Builder $dateQuery) use ($now, $today) {
+                    })->where(function (Builder $dateQuery) use ($now) {
                         $dateQuery->where(function (Builder $boundedQuery) use ($now) {
                             $boundedQuery->whereNotNull('assigned_to')
                                 ->where('assigned_to', '>=', $now);
-                        })->orWhere(function (Builder $unboundedQuery) use ($today) {
-                            // Legacy offers without an end date should not stay
-                            // actionable forever after their scheduled day.
-                            $unboundedQuery->whereNull('assigned_to')
-                                ->where('assigned_from', '>=', $today);
-                        });
+                        })->orWhereNull('assigned_to');
                     });
                 });
         });
