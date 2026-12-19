@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class MobileAssignmentService
 {
+    private const MISSED_OFFER_RECOVERY_HOURS = 24;
+
     public function __construct(
         private NotificationTriggerService $notificationService,
         private TripTrackingService $tripTrackingService,
@@ -130,10 +132,7 @@ class MobileAssignmentService
             $query->where('assigned_from', '<=', $to);
         }
 
-        // Put the oldest offer first. Accepting is serialized in this order
-        // too, so the driver's Activity screen always shows the actionable
-        // offer before later dispatched hires.
-        $query->orderBy('assigned_from')->orderBy('id');
+        $this->orderAssignmentsByPickupProximity($query);
 
         $perPage = (int) ($filters['per_page'] ?? 15);
         if ($perPage <= 0) {
@@ -219,7 +218,21 @@ class MobileAssignmentService
         $this->excludeTerminalBookings($query);
         $this->excludeStaleOffers($query);
 
-        return $query->orderBy('assigned_from')->get();
+        $this->orderAssignmentsByPickupProximity($query);
+
+        return $query->get();
+    }
+
+    /** Order upcoming pickups soonest-first, then the most recently missed pickup. */
+    private function orderAssignmentsByPickupProximity(Builder $query): void
+    {
+        $now = Carbon::now('UTC');
+        $query
+            ->orderByRaw('CASE WHEN assigned_from >= ? THEN 0 ELSE 1 END ASC', [$now])
+            ->orderByRaw('CASE WHEN assigned_from >= ? THEN assigned_from END ASC', [$now])
+            ->orderByRaw('CASE WHEN assigned_from < ? THEN assigned_from END DESC', [$now])
+            ->orderBy('assigned_from')
+            ->orderBy('id');
     }
 
     /**
@@ -303,7 +316,7 @@ class MobileAssignmentService
             });
     }
 
-    /** Keep reassigned and terminal booking items out of the driver's inbox. */
+    /** Keep reassigned, terminal, and long-expired offers out of the driver's inbox. */
     private function excludeStaleOffers(Builder $query): void
     {
         $activeTripPhases = [
@@ -311,9 +324,11 @@ class MobileAssignmentService
             TripPhase::PICKUP_ARRIVED,
             TripPhase::IN_PROGRESS,
         ];
-        $query->where(function (Builder $query) use ($activeTripPhases) {
+        $now = Carbon::now('UTC');
+        $recoveryCutoff = $now->copy()->subHours(self::MISSED_OFFER_RECOVERY_HOURS);
+        $query->where(function (Builder $query) use ($activeTripPhases, $now, $recoveryCutoff) {
             $query->whereIn('trip_phase', $activeTripPhases)
-                ->orWhere(function (Builder $offerQuery) {
+                ->orWhere(function (Builder $offerQuery) use ($now, $recoveryCutoff) {
                     $offerQuery->where(function (Builder $itemQuery) {
                         $itemQuery->whereNull('driver_assignments.booking_item_id')
                             ->orWhereHas('bookingItem', function (Builder $relatedItemQuery) {
@@ -325,6 +340,25 @@ class MobileAssignmentService
                                     ->where(function (Builder $statusQuery) {
                                         $statusQuery->whereNull('booking_items.status')
                                             ->orWhereNotIn('booking_items.status', DriverAssignment::TERMINAL_ITEM_STATUSES);
+                                    });
+                            });
+                    })->where(function (Builder $dateQuery) use ($now, $recoveryCutoff) {
+                        $dateQuery->where('assigned_to', '>=', $now)
+                            ->orWhere(function (Builder $unboundedQuery) use ($recoveryCutoff) {
+                                $unboundedQuery->whereNull('assigned_to')
+                                    ->where('assigned_from', '>=', $recoveryCutoff);
+                            })
+                            ->orWhereExists(function ($dispatchQuery) use ($recoveryCutoff) {
+                                $dispatchQuery->selectRaw('1')
+                                    ->from('booking_dispatches')
+                                    ->whereColumn('booking_dispatches.booking_id', 'driver_assignments.booking_id')
+                                    ->whereColumn('booking_dispatches.driver_id', 'driver_assignments.driver_id')
+                                    ->whereNotNull('booking_dispatches.dispatched_at')
+                                    ->where('booking_dispatches.dispatched_at', '>=', $recoveryCutoff)
+                                    ->whereIn('booking_dispatches.dispatch_status', ['dispatched', 'in_progress'])
+                                    ->where(function ($itemQuery) {
+                                        $itemQuery->whereNull('booking_dispatches.booking_item_id')
+                                            ->orWhereColumn('booking_dispatches.booking_item_id', 'driver_assignments.booking_item_id');
                                     });
                             });
                     });
@@ -514,6 +548,29 @@ class MobileAssignmentService
             }
         }
 
+        if ($assignment->assigned_to && $assignment->assigned_to->isPast()
+            && !$this->hasRecentCurrentDispatch($assignment)) {
+            throw new \InvalidArgumentException('ASSIGNMENT_EXPIRED');
+        }
+
+    }
+
+    private function hasRecentCurrentDispatch(DriverAssignment $assignment): bool
+    {
+        $dispatchQuery = DB::table('booking_dispatches')
+            ->where('booking_id', $assignment->booking_id)
+            ->where('driver_id', $assignment->driver_id)
+            ->whereNotNull('dispatched_at')
+            ->where('dispatched_at', '>=', Carbon::now('UTC')->subHours(self::MISSED_OFFER_RECOVERY_HOURS))
+            ->whereIn('dispatch_status', ['dispatched', 'in_progress']);
+
+        if ($assignment->booking_item_id) {
+            $dispatchQuery->where('booking_item_id', $assignment->booking_item_id);
+        } else {
+            $dispatchQuery->whereNull('booking_item_id');
+        }
+
+        return $dispatchQuery->exists();
     }
 
     /** Keep offer ordering authoritative even when a driver's app has stale data. */
@@ -523,7 +580,7 @@ class MobileAssignmentService
             throw new \InvalidArgumentException('ASSIGNMENT_WAITING_FOR_EARLIER_ASSIGNMENT');
         }
 
-        $earlierOffers = $this->baseAssignmentQuery($driver)
+        $eligibleOffers = $this->baseAssignmentQuery($driver)
             ->whereIn('status', ['active', 'pending_approval'])
             ->where(function (Builder $query) {
                 $query->whereNull('trip_phase')
@@ -534,21 +591,13 @@ class MobileAssignmentService
                         TripPhase::PICKUP_ARRIVED,
                         TripPhase::IN_PROGRESS,
                     ]);
-            })
-            ->where(function (Builder $query) use ($assignment) {
-                $assignedFrom = $assignment->getRawOriginal('assigned_from');
-
-                $query->where('assigned_from', '<', $assignedFrom)
-                    ->orWhere(function (Builder $tieQuery) use ($assignment) {
-                        $tieQuery->where('assigned_from', $assignment->getRawOriginal('assigned_from'))
-                            ->where('id', '<', $assignment->id);
-                    });
             });
 
-        $this->excludeTerminalBookings($earlierOffers);
-        $this->excludeStaleOffers($earlierOffers);
+        $this->excludeTerminalBookings($eligibleOffers);
+        $this->excludeStaleOffers($eligibleOffers);
+        $this->orderAssignmentsByPickupProximity($eligibleOffers);
 
-        if ($earlierOffers->exists()) {
+        if ((string) $eligibleOffers->value('id') !== (string) $assignment->id) {
             throw new \InvalidArgumentException('ASSIGNMENT_WAITING_FOR_EARLIER_ASSIGNMENT');
         }
     }
@@ -586,9 +635,16 @@ class MobileAssignmentService
      */
     public function declineAssignment(Driver $driver, DriverAssignment $assignment, string $reason): DriverAssignment
     {
-        $updated = DB::transaction(function () use ($driver, $assignment, $reason): DriverAssignment {
+        $alreadyDeclined = false;
+        $updated = DB::transaction(function () use ($driver, $assignment, $reason, &$alreadyDeclined): DriverAssignment {
             $locked = DriverAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             $this->assertAssignmentOwnership($driver, $locked);
+
+            if ($locked->status === 'declined') {
+                $alreadyDeclined = true;
+
+                return $locked->fresh(['booking', 'bookingItem', 'driver.user']);
+            }
 
             if (!in_array($locked->status, ['active', 'pending_approval'], true)) {
                 throw new \InvalidArgumentException('ASSIGNMENT_INVALID_STATE');
@@ -614,8 +670,10 @@ class MobileAssignmentService
             return $locked->fresh(['booking', 'bookingItem', 'driver.user']);
         });
 
-        // Broadcast status change to admin panel for real-time sync
-        $this->broadcastStatusChange($updated, 'declined', $driver);
+        if (!$alreadyDeclined) {
+            // Broadcast only the transition, not an idempotent retry.
+            $this->broadcastStatusChange($updated, 'declined', $driver);
+        }
 
         return $updated;
     }

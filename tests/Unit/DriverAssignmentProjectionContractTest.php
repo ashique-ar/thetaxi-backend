@@ -29,7 +29,7 @@ it('treats the mobile pending and assigned filter pair as an active inbox reques
         ->toContain("whereIn('status', ['active', 'pending_approval', 'confirmed', 'approved'])");
 });
 
-it('keeps a current dispatched offer eligible after its scheduled end until it is resolved', function () {
+it('keeps a recently dispatched offer eligible after its scheduled end', function () {
     $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
     preg_match('/private function excludeStaleOffers\([\s\S]*?\n    \}/', $source, $staleFilterMatch);
     preg_match('/private function assertAssignmentStillCurrent\([\s\S]*?\n    \}/', $source, $acceptGuardsMatch);
@@ -40,15 +40,39 @@ it('keeps a current dispatched offer eligible after its scheduled end until it i
 
     expect($staleFilter)
         ->toContain('booking_items.driver_id')
-        ->not->toContain('assigned_to')
+        ->toContain("where('booking_dispatches.dispatched_at', '>=', \$recoveryCutoff)")
+        ->toContain("where('assigned_to', '>=', \$now)")
+        ->and($source)->toContain('MISSED_OFFER_RECOVERY_HOURS = 24')
         ->and($acceptGuards)
         ->toContain("whereIn('dispatch_status', ['dispatched', 'in_progress'])")
-        ->not->toContain('ASSIGNMENT_EXPIRED')
+        ->toContain('hasRecentCurrentDispatch')
+        ->toContain('ASSIGNMENT_EXPIRED')
         ->and($source)->toContain('TripPhase::PICKUP_ARRIVED')
         ->toContain('TripPhase::IN_PROGRESS')
         ->and($acknowledge)
         ->toContain("acknowledgeAssignment(\$assignment, (string) \$driver->id, 'opened')")
         ->not->toContain("\$assignment->update(");
+});
+
+it('orders driver inbox by nearest pickup and completed hires by latest finish', function () {
+    $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
+
+    expect($source)
+        ->toContain('private function orderAssignmentsByPickupProximity(Builder $query): void')
+        ->toContain("orderByRaw('CASE WHEN assigned_from >= ? THEN 0 ELSE 1 END ASC'")
+        ->toContain("orderByRaw('CASE WHEN assigned_from < ? THEN assigned_from END DESC'")
+        ->toContain("orderByRaw('COALESCE(trip_completed_at, actual_end) DESC')");
+});
+
+it('treats a repeated decline of the same assignment as an idempotent success', function () {
+    $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
+    preg_match('/public function declineAssignment\([\s\S]*?\n    \}/', $source, $declineMatch);
+    $decline = $declineMatch[0] ?? '';
+
+    expect($decline)
+        ->toContain("if (\$locked->status === 'declined')")
+        ->toContain('$alreadyDeclined = true;')
+        ->toContain('if (!$alreadyDeclined)');
 });
 
 it('includes legacy completion evidence in driver hire history', function () {

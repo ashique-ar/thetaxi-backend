@@ -1004,10 +1004,16 @@ it('records the mobile decline reason and releases the booking item for reassign
         $assignment,
         '  Vehicle issue  '
     );
+    $retried = $this->assignmentService->declineAssignment(
+        $driver,
+        $assignment,
+        'A duplicate retry must not replace the original reason'
+    );
 
     expect($declined->status)->toBe('declined')
         ->and($declined->trip_phase)->toBe(TripPhase::DECLINED)
         ->and($declined->decline_reason)->toBe('Vehicle issue')
+        ->and($retried->decline_reason)->toBe('Vehicle issue')
         ->and($item->fresh()->driver_id)->toBeNull();
 });
 
