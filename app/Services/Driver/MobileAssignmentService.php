@@ -158,10 +158,18 @@ class MobileAssignmentService
         $this->excludeStaleOffers($query);
 
         $activeAssignment = $query
-            ->where('assigned_from', '<=', $now)
             ->where(function (Builder $query) use ($now) {
-                $query->whereNull('assigned_to')
-                    ->orWhere('assigned_to', '>=', $now);
+                $query->where(function (Builder $scheduled) use ($now) {
+                    $scheduled->where('assigned_from', '<=', $now)
+                        ->where(function (Builder $end) use ($now) {
+                            $end->whereNull('assigned_to')
+                                ->orWhere('assigned_to', '>=', $now);
+                        });
+                })->orWhereIn('trip_phase', [
+                    TripPhase::ACCEPTED,
+                    TripPhase::PICKUP_ARRIVED,
+                    TripPhase::IN_PROGRESS,
+                ]);
             })
             ->orderByDesc('assigned_from')
             ->first();
@@ -295,7 +303,7 @@ class MobileAssignmentService
             });
     }
 
-    /** Keep replaced and explicitly time-expired unaccepted assignments out of the driver's inbox. */
+    /** Keep reassigned and terminal booking items out of the driver's inbox. */
     private function excludeStaleOffers(Builder $query): void
     {
         $activeTripPhases = [
@@ -303,13 +311,9 @@ class MobileAssignmentService
             TripPhase::PICKUP_ARRIVED,
             TripPhase::IN_PROGRESS,
         ];
-        $now = Carbon::now();
-        $query->where(function (Builder $query) use ($activeTripPhases, $now) {
+        $query->where(function (Builder $query) use ($activeTripPhases) {
             $query->whereIn('trip_phase', $activeTripPhases)
-                ->orWhere(function (Builder $offerQuery) use ($now) {
-                    // An assignment's scheduled start is not an offer expiry.
-                    // Keep unbounded dispatched offers recoverable after a
-                    // missed push. Acceptance still verifies current dispatch.
+                ->orWhere(function (Builder $offerQuery) {
                     $offerQuery->where(function (Builder $itemQuery) {
                         $itemQuery->whereNull('driver_assignments.booking_item_id')
                             ->orWhereHas('bookingItem', function (Builder $relatedItemQuery) {
@@ -323,11 +327,6 @@ class MobileAssignmentService
                                             ->orWhereNotIn('booking_items.status', DriverAssignment::TERMINAL_ITEM_STATUSES);
                                     });
                             });
-                    })->where(function (Builder $dateQuery) use ($now) {
-                        $dateQuery->where(function (Builder $boundedQuery) use ($now) {
-                            $boundedQuery->whereNotNull('assigned_to')
-                                ->where('assigned_to', '>=', $now);
-                        })->orWhereNull('assigned_to');
                     });
                 });
         });
@@ -515,9 +514,6 @@ class MobileAssignmentService
             }
         }
 
-        if ($assignment->assigned_to && $assignment->assigned_to->isPast()) {
-            throw new \InvalidArgumentException('ASSIGNMENT_EXPIRED');
-        }
     }
 
     /** Keep offer ordering authoritative even when a driver's app has stale data. */

@@ -26,9 +26,29 @@ it('treats the mobile pending and assigned filter pair as an active inbox reques
     expect($source)
         ->toContain("explode(',', \$statusFilter)")
         ->toContain("['pending', 'assigned', 'upcoming']")
-        ->toContain("whereIn('status', ['active', 'pending_approval', 'confirmed', 'approved'])")
-        ->toContain('})->orWhereNull(\'assigned_to\');')
-        ->not->toContain("where('assigned_from', '>=', \$today)");
+        ->toContain("whereIn('status', ['active', 'pending_approval', 'confirmed', 'approved'])");
+});
+
+it('keeps a current dispatched offer eligible after its scheduled end until it is resolved', function () {
+    $source = file_get_contents(app_path('Services/Driver/MobileAssignmentService.php'));
+    preg_match('/private function excludeStaleOffers\([\s\S]*?\n    \}/', $source, $staleFilterMatch);
+    preg_match('/private function assertAssignmentStillCurrent\([\s\S]*?\n    \}/', $source, $acceptGuardsMatch);
+    $staleFilter = $staleFilterMatch[0] ?? '';
+    $acceptGuards = $acceptGuardsMatch[0] ?? '';
+    $controller = file_get_contents(app_path('Http/Controllers/Api/Driver/Mobile/AssignmentController.php'));
+    $acknowledge = Str::between($controller, 'public function acknowledge(', 'public function history(');
+
+    expect($staleFilter)
+        ->toContain('booking_items.driver_id')
+        ->not->toContain('assigned_to')
+        ->and($acceptGuards)
+        ->toContain("whereIn('dispatch_status', ['dispatched', 'in_progress'])")
+        ->not->toContain('ASSIGNMENT_EXPIRED')
+        ->and($source)->toContain('TripPhase::PICKUP_ARRIVED')
+        ->toContain('TripPhase::IN_PROGRESS')
+        ->and($acknowledge)
+        ->toContain("acknowledgeAssignment(\$assignment, (string) \$driver->id, 'opened')")
+        ->not->toContain("\$assignment->update(");
 });
 
 it('includes legacy completion evidence in driver hire history', function () {
