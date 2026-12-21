@@ -1105,7 +1105,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const text = item.getAttribute('data-search') || '';
             const visible = (selectedCategory === '' || cat === selectedCategory)
                 && matchesSeats(seats)
-                && (searchTerm === '' || text.indexOf(searchTerm) !== -1);
+                && (searchTerm === '' || text.toLowerCase().indexOf(searchTerm) !== -1);
             item.classList.toggle('is-hidden', !visible);
             if (visible) visibleCount++;
         });

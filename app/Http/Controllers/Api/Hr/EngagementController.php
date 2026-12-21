@@ -32,12 +32,12 @@ class EngagementController extends Controller
             $map=fn($row)=>['value'=>(string)$row->id,'label'=>$row->name.' · '.$row->code,'metadata'=>['unit_type'=>$row->unit_type],'status'=>$row->status];
         }elseif($data['record_type']==='location'){
             $query=DB::table('hr_employment_assignments')->whereNotNull('location_code')->where('location_code','<>','')
-                ->when($selected,fn($q)=>$q->whereIn('location_code',$selected))->when($term!==''&&!$selected,fn($q)=>$q->whereLike('location_code','%'.$term.'%'))
+                ->when($selected,fn($q)=>$q->whereIn('location_code',$selected))->when($term!==''&&!$selected,fn($q)=>$q->whereLikeInsensitive('location_code',$term))
                 ->select('location_code')->distinct()->orderBy('location_code');
             $map=fn($row)=>['value'=>$row->location_code,'label'=>$row->location_code,'metadata'=>[],'status'=>'active'];
         }else{
             $query=DB::table('staff')->whereNull('deleted_at')->whereNull('employment_ended_at')->whereNotNull('staff_type')->where('staff_type','<>','')
-                ->when($selected,fn($q)=>$q->whereIn('staff_type',$selected))->when($term!==''&&!$selected,fn($q)=>$q->whereLike('staff_type','%'.$term.'%'))
+                ->when($selected,fn($q)=>$q->whereIn('staff_type',$selected))->when($term!==''&&!$selected,fn($q)=>$q->whereLikeInsensitive('staff_type',$term))
                 ->select('staff_type')->distinct()->orderBy('staff_type');
             $map=fn($row)=>['value'=>$row->staff_type,'label'=>$row->staff_type,'metadata'=>[],'status'=>'active'];
         }
@@ -327,7 +327,7 @@ class EngagementController extends Controller
         if (! empty($data['selected_id'])) $query->where('id', $data['selected_id']);
         elseif (! empty($data['search'])) {
             $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn ($match) => $match->whereLike('code', $term)->orWhereLike('name', $term));
+            $query->where(fn ($match) => $match->whereLikeInsensitive('code', $term)->orWhereLikeInsensitive('name', $term));
         }
         $rows = $query->select(['id', 'code', 'name', 'starts_at', 'ends_at'])
             ->orderBy('name')->orderBy('id')->paginate($data['per_page'] ?? 25);

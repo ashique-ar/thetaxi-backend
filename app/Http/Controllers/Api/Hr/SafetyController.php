@@ -22,7 +22,7 @@ class SafetyController extends Controller
         ]);
         $query = DB::table('hr_employment_assignments')->whereNotNull('location_code')->where('location_code', '<>', '');
         if (! empty($data['selected_id'])) $query->where('location_code', $data['selected_id']);
-        elseif (! empty($data['search'])) $query->whereLike('location_code', '%' . trim($data['search']) . '%');
+        elseif (! empty($data['search'])) $query->whereLikeInsensitive('location_code', trim($data['search']));
         $rows = $query->select('location_code')->distinct()->orderBy('location_code')->paginate($data['per_page'] ?? 25);
         $rows->getCollection()->transform(fn ($row) => [
             'value' => $row->location_code, 'label' => $row->location_code, 'metadata' => [], 'status' => 'active',

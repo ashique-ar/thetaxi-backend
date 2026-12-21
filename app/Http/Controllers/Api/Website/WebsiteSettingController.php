@@ -67,7 +67,7 @@ class WebsiteSettingController extends Controller
     {
         $q = WebsiteSetting::query();
         if ($request->filled('search')) {
-            $q->where('type', 'like', '%' . $request->search . '%');
+            $q->whereLikeInsensitive('type', $request->search);
         }
         return WebsiteSettingResource::collection(
             $q->paginate($request->per_page ?? 15)

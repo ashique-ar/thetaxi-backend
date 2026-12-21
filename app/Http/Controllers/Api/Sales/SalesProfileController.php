@@ -58,14 +58,14 @@ class SalesProfileController extends Controller
             ->with('staff.user')
             ->when($data['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when(trim((string) ($data['search'] ?? '')), function (Builder $query, string $search): void {
-                $term = '%'.trim($search).'%';
+                $term = trim($search);
                 $query->where(function (Builder $match) use ($term): void {
-                    $match->whereLike('sales_code', $term)
+                    $match->whereLikeInsensitive('sales_code', $term)
                         ->orWhereHas('staff', fn (Builder $staff) => $staff
-                            ->whereLike('code', $term)
+                            ->whereLikeInsensitive('code', $term)
                             ->orWhereHas('user', fn (Builder $user) => $user
-                                ->whereLike('first_name', $term)
-                                ->orWhereLike('last_name', $term)));
+                                ->whereLikeInsensitive('first_name', $term)
+                                ->orWhereLikeInsensitive('last_name', $term)));
                 });
             });
         $profiles = $this->scope->scopeProfiles(

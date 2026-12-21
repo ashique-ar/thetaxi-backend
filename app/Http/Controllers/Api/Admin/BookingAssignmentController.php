@@ -179,10 +179,10 @@ class BookingAssignmentController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('code', 'like', "%{$search}%")
+                $q->whereLikeInsensitive('code', $search)
                   ->orWhereHas('user', function ($uq) use ($search) {
-                      $uq->where('first_name', 'like', "%{$search}%")
-                          ->orWhere('last_name', 'like', "%{$search}%");
+                      $uq->whereLikeInsensitive('first_name', $search)
+                          ->orWhereLikeInsensitive('last_name', $search);
                   });
             });
         }

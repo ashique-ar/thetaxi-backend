@@ -33,10 +33,10 @@ class PageController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('content', 'like', "%{$search}%")
-                  ->orWhere('slug', 'like', "%{$search}%")
-                  ->orWhere('excerpt', 'like', "%{$search}%");
+                $q->whereLikeInsensitive('title', $search)
+                  ->orWhereLikeInsensitive('content', $search)
+                  ->orWhereLikeInsensitive('slug', $search)
+                  ->orWhereLikeInsensitive('excerpt', $search);
             });
         }
 

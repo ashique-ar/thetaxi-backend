@@ -41,10 +41,10 @@ class CmsContentController extends Controller
 
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {
-                $query->where('title', 'like', '%'.$request->search.'%')
-                    ->orWhere('slug', 'like', '%'.$request->search.'%')
-                    ->orWhere('author', 'like', '%'.$request->search.'%')
-                    ->orWhere('excerpt', 'like', '%'.$request->search.'%');
+                $query->whereLikeInsensitive('title', $request->search)
+                    ->orWhereLikeInsensitive('slug', $request->search)
+                    ->orWhereLikeInsensitive('author', $request->search)
+                    ->orWhereLikeInsensitive('excerpt', $request->search);
             });
         }
 

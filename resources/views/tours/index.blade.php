@@ -1299,7 +1299,7 @@
                     const query = input.value.trim().toLocaleLowerCase();
                     let visible = 0;
                     items.forEach(item => {
-                        const matches = !query || item.dataset.searchText.includes(query);
+                        const matches = !query || (item.dataset.searchText || '').toLocaleLowerCase().includes(query);
                         item.hidden = !matches;
                         if (matches) visible++;
                     });
@@ -2206,7 +2206,7 @@
                         || (activeDestinationCategory === 'route' && routeIds.has(String(placeId)))
                         || (activeDestinationCategory === 'selected' && selectedIds.has(placeId))
                         || (activeDestinationCategory !== 'route' && activeDestinationCategory !== 'selected' && activeDestinationCategory !== 'all' && card.dataset.category === activeDestinationCategory);
-                    const matchesQuery = !query || (card.dataset.searchText || '').includes(query);
+                    const matchesQuery = !query || (card.dataset.searchText || '').toLocaleLowerCase().includes(query);
                     const show = matchesCategory && matchesQuery;
                     card.hidden = !show;
                     if (show) visible++;

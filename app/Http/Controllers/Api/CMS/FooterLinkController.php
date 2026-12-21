@@ -32,9 +32,9 @@ class FooterLinkController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'ilike', "%{$search}%")
-                  ->orWhere('description', 'ilike', "%{$search}%")
-                  ->orWhere('url', 'ilike', "%{$search}%");
+                $q->whereLikeInsensitive('title', $search)
+                  ->orWhereLikeInsensitive('description', $search)
+                  ->orWhereLikeInsensitive('url', $search);
             });
         }
 
