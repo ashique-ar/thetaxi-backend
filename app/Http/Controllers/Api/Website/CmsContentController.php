@@ -375,6 +375,13 @@ class CmsContentController extends Controller
      */
     private function prepareContentData(array $data, ?CmsContent $existing = null): array
     {
+        // Some deployed schemas still enforce NOT NULL for rating even though
+        // the current CMS form treats it as optional. Persist the legacy
+        // "unrated" sentinel instead of sending SQL NULL.
+        if (array_key_exists('rating', $data) && $data['rating'] === null) {
+            $data['rating'] = $existing?->rating ?? 0;
+        }
+
         // Auto timestamp for published items
         if (($data['status'] ?? null) === 'published' && empty($data['published_at'])) {
             $data['published_at'] = now();
