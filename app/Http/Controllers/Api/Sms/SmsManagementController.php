@@ -358,8 +358,8 @@ class SmsManagementController extends Controller
         $query = Booking::query()
             ->when($data['selected_id'] ?? null, fn ($q, $id) => $q->whereKey($id));
         if (empty($data['selected_id']) && !empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn ($q) => $q->where('booking_number', 'like', $term)->orWhere('log_code', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($q) => $q->whereLikeInsensitive('booking_number', $term)->orWhereLikeInsensitive('log_code', $term));
         }
         $rows = $query->latest('created_at')->paginate($data['per_page'] ?? 25, ['id', 'booking_number', 'log_code', 'status', 'created_at']);
         $rows->getCollection()->transform(fn (Booking $booking) => [

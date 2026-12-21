@@ -58,10 +58,10 @@ class CmsController extends Controller
         if ($request->filled('search')) {
             $searchTerm = $request->get('search');
             $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('excerpt', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('body', 'like', '%' . $searchTerm . '%')
-                    ->orWhere('author', 'like', '%' . $searchTerm . '%');
+                $q->whereLikeInsensitive('title', $searchTerm)
+                    ->orWhereLikeInsensitive('excerpt', $searchTerm)
+                    ->orWhereLikeInsensitive('body', $searchTerm)
+                    ->orWhereLikeInsensitive('author', $searchTerm);
             });
         }
 
@@ -451,9 +451,9 @@ class CmsController extends Controller
             ->with(['contentType'])
             ->when($query, function ($q) use ($query) {
                 $q->where(function ($subQuery) use ($query) {
-                    $subQuery->where('title', 'like', "%{$query}%")
-                        ->orWhere('excerpt', 'like', "%{$query}%")
-                        ->orWhere('body', 'like', "%{$query}%");
+                    $subQuery->whereLikeInsensitive('title', $query)
+                        ->orWhereLikeInsensitive('excerpt', $query)
+                        ->orWhereLikeInsensitive('body', $query);
                 });
             })
             ->when($contentTypeSlug, function ($q) use ($contentTypeSlug) {

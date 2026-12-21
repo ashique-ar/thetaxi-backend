@@ -25,7 +25,7 @@ class RegionController extends Controller
     {
         $q = Region::query();
         if ($request->filled('search')) {
-            $q->where('name','like','%'.$request->search.'%');
+            $q->whereLikeInsensitive('name', $request->search);
         }
         return RegionResource::collection(
             $q->paginate($request->per_page ?? 15)

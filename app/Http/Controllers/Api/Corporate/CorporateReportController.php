@@ -52,11 +52,11 @@ class CorporateReportController extends Controller
             ->where('corporate_id', $request->corporate_id)
             ->with('user:id,first_name,last_name,email')
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
-                $query->where('employee_code', 'like', "%{$search}%")
+                $query->whereLikeInsensitive('employee_code', $search)
                     ->orWhereHas('user', fn ($userQuery) => $userQuery
-                        ->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%"));
+                        ->whereLikeInsensitive('first_name', $search)
+                        ->orWhereLikeInsensitive('last_name', $search)
+                        ->orWhereLikeInsensitive('email', $search));
             }))
             ->orderBy('created_at')
             ->limit(25)

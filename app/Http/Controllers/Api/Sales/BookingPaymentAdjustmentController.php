@@ -40,8 +40,8 @@ class BookingPaymentAdjustmentController extends Controller
             ->where('receipt.finality_status', 'confirmed');
         if ($profileIds !== null) $query->whereIn('attribution.collection_sales_profile_id', $profileIds);
         if ($search = trim((string) ($data['search'] ?? ''))) {
-            $query->where(fn ($q) => $q->where('booking.booking_number', 'like', "%{$search}%")
-                ->orWhere('receipt.reference', 'like', "%{$search}%"));
+            $query->where(fn ($q) => $q->whereLikeInsensitive('booking.booking_number', $search)
+                ->orWhereLikeInsensitive('receipt.reference', $search));
         }
 
         $policy = $this->policySettings->fxCorrectionsPolicy();

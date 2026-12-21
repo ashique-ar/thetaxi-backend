@@ -46,8 +46,8 @@ class SalesEvidenceController extends Controller
         if (! empty($data['selected_id'])) {
             $query->where('id', $data['selected_id']);
         } elseif (! empty($data['search'])) {
-            $term = '%'.addcslashes($data['search'], '%_\\').'%';
-            $query->where(fn ($q) => $q->where('file_name', 'like', $term)->orWhere('evidence_type', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($q) => $q->whereLikeInsensitive('file_name', $term)->orWhereLikeInsensitive('evidence_type', $term));
         }
         $map = static fn ($row) => [
             'value' => (string) $row->id,

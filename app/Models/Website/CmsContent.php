@@ -316,7 +316,7 @@ class CmsContent extends BaseModel
      */
     public function scopeByLocation($query, $location)
     {
-        return $query->where('location', 'like', "%{$location}%");
+        return $query->whereLikeInsensitive('location', $location);
     }
 
     /**

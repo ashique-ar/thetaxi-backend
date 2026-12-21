@@ -257,8 +257,8 @@ class VehicleGroupPricingController extends Controller
                 ->when(!$includeInactive, fn($q) => $q->where('is_active', true))
                 ->when($search, function ($q) use ($search) {
                     $q->where(function ($query) use ($search) {
-                        $query->where('name', 'like', "%{$search}%")
-                            ->orWhere('description', 'like', "%{$search}%");
+                        $query->whereLikeInsensitive('name', $search)
+                            ->orWhereLikeInsensitive('description', $search);
                     });
                 })
                 ->select(['id', 'name', 'description', 'is_active', 'grade_id', 'make_id', 'model_id'])
@@ -2169,8 +2169,8 @@ class VehicleGroupPricingController extends Controller
             ->when($request->filled('to_date'), fn ($query) => $query->whereDate('created_at', '<=', $request->input('to_date')))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->input('search');
-                $query->where(fn ($nested) => $nested->where('operation_name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%"));
+                $query->where(fn ($nested) => $nested->whereLikeInsensitive('operation_name', $search)
+                    ->orWhereLikeInsensitive('description', $search));
             })
             ->orderByDesc('created_at')
             ->paginate($request->integer('per_page', 20));

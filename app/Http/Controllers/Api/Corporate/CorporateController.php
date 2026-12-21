@@ -41,7 +41,7 @@ class CorporateController extends Controller
         $query = Corporate::withInactive();
 
         if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
+            $query->whereLikeInsensitive('name', $request->search);
         }
 
         // Only apply is_active filter if explicitly set (not 'all')

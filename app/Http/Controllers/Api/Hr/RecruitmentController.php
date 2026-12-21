@@ -31,7 +31,7 @@ class RecruitmentController extends Controller
             ->where(fn ($q) => $q->whereNull('effective_until')->orWhere('effective_until', '>', today()->toDateString()))
             ->when($data['selected_id'] ?? null, fn ($q, $id) => $q->where('id', $id))
             ->when($search !== '', fn ($q) => $q->where(fn ($match) => $match
-                ->where('position_number', 'like', '%'.$search.'%')->orWhere('title', 'like', '%'.$search.'%')))
+                ->whereLikeInsensitive('position_number', $search)->orWhereLikeInsensitive('title', $search)))
             ->orderBy('position_number')->limit(50)->get(['id', 'position_number', 'title', 'status']);
 
         return response()->json(['status' => 'success', 'data' => $rows->map(fn ($row) => [

@@ -132,9 +132,9 @@ class EssController extends Controller
             ->where(fn ($query) => $query->whereHas('user.permissions', fn ($permission) => $permission->where('name', 'hr.leave.approve'))
                 ->orWhereHas('user.roles.permissions', fn ($permission) => $permission->where('name', 'hr.leave.approve')))
             ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
-                ->where('staff.code', 'like', '%'.$search.'%')
-                ->orWhere('users.first_name', 'like', '%'.$search.'%')
-                ->orWhere('users.last_name', 'like', '%'.$search.'%')))
+                ->whereLikeInsensitive('staff.code', $search)
+                ->orWhereLikeInsensitive('users.first_name', $search)
+                ->orWhereLikeInsensitive('users.last_name', $search)))
             ->orderBy('users.first_name')->orderBy('users.last_name')->orderBy('staff.code')->limit(25)
             ->get(['staff.id', 'staff.code', 'users.first_name', 'users.last_name']);
 

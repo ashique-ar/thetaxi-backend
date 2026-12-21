@@ -637,7 +637,7 @@ class PeopleCoreController extends Controller
         $search = trim((string) ($data['search'] ?? ''));
         $options = HrEmploymentSpell::query()->where('staff_id', $staff->id)
             ->when($data['selected_id'] ?? null, fn($query, $id) => $query->whereKey($id))
-            ->when($search !== '', fn($query) => $query->where(fn($match) => $match->where('spell_number', 'like', '%' . $search . '%')->orWhere('status', 'like', '%' . $search . '%')))
+            ->when($search !== '', fn($query) => $query->where(fn($match) => $match->whereLikeInsensitive('spell_number', $search)->orWhereLikeInsensitive('status', $search)))
             ->orderByDesc('spell_number')->paginate((int) ($data['per_page'] ?? 25));
         $options->getCollection()->transform(fn($spell) => ['value' => (string) $spell->id, 'label' => 'Spell ' . $spell->spell_number, 'metadata' => ['joined' => $spell->joined_at?->toDateString(), 'ended' => $spell->terminated_at?->toDateString()], 'status' => $spell->status]);
 

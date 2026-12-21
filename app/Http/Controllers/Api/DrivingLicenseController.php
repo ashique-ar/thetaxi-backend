@@ -26,7 +26,7 @@ class DrivingLicenseController extends Controller
     {
         $q = DrivingLicense::with(['user','licenseType']);
         if ($request->filled('search')) {
-            $q->where('license_number','like','%'.$request->search.'%');
+            $q->whereLikeInsensitive('license_number', $request->search);
         }
         return DrivingLicenseResource::collection(
             $q->paginate($request->per_page ?? 15)

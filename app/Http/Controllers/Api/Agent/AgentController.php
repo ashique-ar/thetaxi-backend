@@ -103,12 +103,12 @@ class AgentController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $q->where(function ($query) use ($search) {
-                $query->where('code', 'like', '%'.$search.'%')
+                $query->whereLikeInsensitive('code', $search)
                         ->orWhereHas('user', function ($userQuery) use ($search) {
-                        $userQuery->where('first_name', 'like', '%'.$search.'%')
-                            ->orWhere('last_name', 'like', '%'.$search.'%')
-                            ->orWhere('email', 'like', '%'.$search.'%')
-                            ->orWhere('phone', 'like', '%'.$search.'%');
+                        $userQuery->whereLikeInsensitive('first_name', $search)
+                            ->orWhereLikeInsensitive('last_name', $search)
+                            ->orWhereLikeInsensitive('email', $search)
+                            ->orWhereLikeInsensitive('phone', $search);
                     });
             });
         }

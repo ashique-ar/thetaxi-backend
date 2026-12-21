@@ -2769,9 +2769,9 @@ class BookingFlowService
         // Apply search filter
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%");
+                $q->whereLikeInsensitive('name', $search)
+                    ->orWhereLikeInsensitive('description', $search)
+                    ->orWhereLikeInsensitive('category', $search);
             });
         }
 
@@ -10636,17 +10636,17 @@ class BookingFlowService
 
             $query->where(function ($itemQuery) use ($search) {
                 $itemQuery->whereHas('booking', function ($bookingQuery) use ($search) {
-                    $bookingQuery->where('booking_number', 'like', "%{$search}%")
-                        ->orWhere('invoice_number', 'like', "%{$search}%")
-                        ->orWhere('confirmation_number', 'like', "%{$search}%")
+                    $bookingQuery->whereLikeInsensitive('booking_number', $search)
+                        ->orWhereLikeInsensitive('invoice_number', $search)
+                        ->orWhereLikeInsensitive('confirmation_number', $search)
                         ->orWhereHas('customer.user', function ($userQuery) use ($search) {
-                            $userQuery->where('first_name', 'like', "%{$search}%")
-                                ->orWhere('last_name', 'like', "%{$search}%")
-                                ->orWhere('email', 'like', "%{$search}%")
-                                ->orWhere('phone', 'like', "%{$search}%");
+                            $userQuery->whereLikeInsensitive('first_name', $search)
+                                ->orWhereLikeInsensitive('last_name', $search)
+                                ->orWhereLikeInsensitive('email', $search)
+                                ->orWhereLikeInsensitive('phone', $search);
                         })
                         ->orWhereHas('corporateAccount', function ($corporateQuery) use ($search) {
-                            $corporateQuery->where('name', 'like', "%{$search}%");
+                            $corporateQuery->whereLikeInsensitive('name', $search);
                         })
                         ->orWhereExists(function ($employeeUserQuery) use ($search) {
                             $employeeUserQuery->selectRaw('1')
@@ -10655,26 +10655,26 @@ class BookingFlowService
                                 ->whereRaw('users.id::text = bookings.employee_id::text')
                                 ->whereNull('users.deleted_at')
                                 ->where(function ($identityQuery) use ($search) {
-                                    $identityQuery->where('users.first_name', 'like', "%{$search}%")
-                                        ->orWhere('users.last_name', 'like', "%{$search}%")
-                                        ->orWhere('users.email', 'like', "%{$search}%")
-                                        ->orWhere('users.phone', 'like', "%{$search}%");
+                                    $identityQuery->whereLikeInsensitive('users.first_name', $search)
+                                        ->orWhereLikeInsensitive('users.last_name', $search)
+                                        ->orWhereLikeInsensitive('users.email', $search)
+                                        ->orWhereLikeInsensitive('users.phone', $search);
                                 });
                         });
                 })
                     ->orWhereHas('serviceType', function ($serviceTypeQuery) use ($search) {
-                        $serviceTypeQuery->where('name', 'like', "%{$search}%");
+                        $serviceTypeQuery->whereLikeInsensitive('name', $search);
                     })
                     ->orWhereHas('vehicle', function ($vehicleQuery) use ($search) {
-                        $vehicleQuery->where('title', 'like', "%{$search}%")
-                            ->orWhere('license_plate', 'like', "%{$search}%")
-                            ->orWhere('registration_no', 'like', "%{$search}%");
+                        $vehicleQuery->whereLikeInsensitive('title', $search)
+                            ->orWhereLikeInsensitive('license_plate', $search)
+                            ->orWhereLikeInsensitive('registration_no', $search);
                     })
                     ->orWhereHas('driver.user', function ($driverUserQuery) use ($search) {
-                        $driverUserQuery->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('last_name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%")
-                            ->orWhere('phone', 'like', "%{$search}%");
+                        $driverUserQuery->whereLikeInsensitive('first_name', $search)
+                            ->orWhereLikeInsensitive('last_name', $search)
+                            ->orWhereLikeInsensitive('email', $search)
+                            ->orWhereLikeInsensitive('phone', $search);
                     });
             });
         }

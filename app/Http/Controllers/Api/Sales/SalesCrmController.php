@@ -47,8 +47,8 @@ class SalesCrmController extends Controller
             ->when($data['needs_owner_review'] ?? false, fn ($q) => $q->whereNotExists($activeOwner()))
             ->when($data['search'] ?? null, fn ($q, $search) => $q->where(function ($match) use ($search) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($search)).'%';
-                $match->where('opportunity_number', 'like', $term)
-                    ->orWhere('name', 'like', $term)->orWhere('prospect_name', 'like', $term);
+                $match->whereLikeInsensitive('opportunity_number', $term)
+                    ->orWhereLikeInsensitive('name', $term)->orWhereLikeInsensitive('prospect_name', $term);
             }))
             ->when($request->boolean('needs_follow_up'), fn ($q) => $q->whereNotIn('sales_opportunities.stage', ['won', 'lost'])
                 ->whereNotExists(fn ($tasks) => $tasks->selectRaw('1')->from('sales_tasks as task')
@@ -98,8 +98,8 @@ class SalesCrmController extends Controller
         else {
             $query->when($data['search'] ?? null, function ($profiles, $search) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($search)).'%';
-                $profiles->where(fn ($match) => $match->where('profile.sales_code', 'like', $term)
-                    ->orWhere('staff.code', 'like', $term));
+                $profiles->where(fn ($match) => $match->whereLikeInsensitive('profile.sales_code', $term)
+                    ->orWhereLikeInsensitive('staff.code', $term));
             });
         }
         $query->when($data['exclude_id'] ?? null, fn ($profiles, $id) => $profiles->where('profile.id', '!=', $id));
@@ -127,7 +127,7 @@ class SalesCrmController extends Controller
             ->when($data['selected_id'] ?? null, fn ($query, $id) => $query->where('booking.id', $id))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($query) use ($data) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($data['search'])).'%';
-                $query->where(fn ($match) => $match->where('booking.booking_number', 'like', $term)->orWhere('booking.log_code', 'like', $term));
+                $query->where(fn ($match) => $match->whereLikeInsensitive('booking.booking_number', $term)->orWhereLikeInsensitive('booking.log_code', $term));
             })
             ->orderByDesc('booking.created_at')->paginate($this->paginationSize($request, 25));
         $rows->getCollection()->transform(fn ($booking) => [
@@ -160,8 +160,8 @@ class SalesCrmController extends Controller
             if ($selected) $query->where('source.id', $data['selected_id']);
             else $query->when($data['search'] ?? null, function ($rows, $search) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($search)).'%';
-                $rows->where(fn ($match) => $match->where('source.inquiry_number', 'like', $term)
-                    ->orWhere('source.name', 'like', $term)->orWhere('source.subject', 'like', $term));
+                $rows->where(fn ($match) => $match->whereLikeInsensitive('source.inquiry_number', $term)
+                    ->orWhereLikeInsensitive('source.name', $term)->orWhereLikeInsensitive('source.subject', $term));
             });
             $columns = ['source.id', 'source.inquiry_number', 'source.name', 'source.subject', 'source.status', 'source.created_at'];
             if ($selected) array_push($columns, 'source.email', 'source.phone', 'source.customer_id');
@@ -184,8 +184,8 @@ class SalesCrmController extends Controller
             if ($selected) $query->where('source.id', $data['selected_id']);
             else $query->when($data['search'] ?? null, function ($rows, $search) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($search)).'%';
-                $rows->where(fn ($match) => $match->where('source.client_name', 'like', $term)
-                    ->orWhere('source.phone', 'like', $term)->orWhere('source.summary', 'like', $term));
+                $rows->where(fn ($match) => $match->whereLikeInsensitive('source.client_name', $term)
+                    ->orWhereLikeInsensitive('source.phone', $term)->orWhereLikeInsensitive('source.summary', $term));
             });
             $columns = ['source.id', 'source.client_name', 'source.phone', 'source.call_time'];
             if ($selected) $columns[] = 'source.summary';
@@ -590,8 +590,8 @@ class SalesCrmController extends Controller
             ->when($data['selected_id'] ?? null, fn ($q, $id) => $q->where('booking.id', $id))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($q) use ($data) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($data['search'])).'%';
-                $q->where(fn ($match) => $match->where('booking.booking_number', 'like', $term)
-                    ->orWhere('booking.log_code', 'like', $term));
+                $q->where(fn ($match) => $match->whereLikeInsensitive('booking.booking_number', $term)
+                    ->orWhereLikeInsensitive('booking.log_code', $term));
             })
             ->orderByDesc('booking.created_at')
             ->select(['booking.id', 'booking.booking_number', 'booking.log_code', 'booking.created_at']);
@@ -624,9 +624,9 @@ class SalesCrmController extends Controller
             ->when($data['selected_id'] ?? null, fn ($q, $id) => $q->where('inquiry.id', $id))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($q) use ($data) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($data['search'])).'%';
-                $q->where(fn ($match) => $match->where('inquiry.inquiry_number', 'like', $term)
-                    ->orWhere('inquiry.name', 'like', $term)->orWhere('inquiry.subject', 'like', $term)
-                    ->orWhere('inquiry.phone', 'like', $term)->orWhere('inquiry.email', 'like', $term));
+                $q->where(fn ($match) => $match->whereLikeInsensitive('inquiry.inquiry_number', $term)
+                    ->orWhereLikeInsensitive('inquiry.name', $term)->orWhereLikeInsensitive('inquiry.subject', $term)
+                    ->orWhereLikeInsensitive('inquiry.phone', $term)->orWhereLikeInsensitive('inquiry.email', $term));
             })
             ->orderByDesc('inquiry.created_at')
             ->select(['inquiry.id', 'inquiry.inquiry_number', 'inquiry.name', 'inquiry.subject', 'inquiry.status', 'inquiry.created_at']);
@@ -675,9 +675,9 @@ class SalesCrmController extends Controller
             ->when($data['selected_id'] ?? null, fn ($q, $id) => $q->where('customer.id', $id))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($q) use ($data) {
                 $term = '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($data['search'])).'%';
-                $q->where(fn ($match) => $match->where('contact.first_name', 'like', $term)
-                    ->orWhere('contact.last_name', 'like', $term)->orWhere('contact.email', 'like', $term)
-                    ->orWhere('contact.phone', 'like', $term)->orWhere('customer.code', 'like', $term));
+                $q->where(fn ($match) => $match->whereLikeInsensitive('contact.first_name', $term)
+                    ->orWhereLikeInsensitive('contact.last_name', $term)->orWhereLikeInsensitive('contact.email', $term)
+                    ->orWhereLikeInsensitive('contact.phone', $term)->orWhereLikeInsensitive('customer.code', $term));
             })
             ->orderBy('contact.first_name')->orderBy('contact.last_name')
             ->select(['customer.id', 'customer.code', 'contact.first_name', 'contact.last_name', 'contact.phone', 'contact.email'])

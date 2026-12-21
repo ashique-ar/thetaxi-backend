@@ -5018,9 +5018,9 @@ class BookingLifecycleService
         if ($selectedId) {
             $query->where('user_id', $selectedId);
         } elseif (! empty($filters['search'])) {
-            $term = '%'.addcslashes(trim($filters['search']), '%_\\').'%';
-            $query->where(fn ($staff) => $staff->where('code', 'like', $term)
-                ->orWhereHas('user', fn ($user) => $user->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)));
+            $term = trim($filters['search']);
+            $query->where(fn ($staff) => $staff->whereLikeInsensitive('code', $term)
+                ->orWhereHas('user', fn ($user) => $user->whereLikeInsensitive('first_name', $term)->orWhereLikeInsensitive('last_name', $term)));
         }
 
         $page = $query->with('user:id,first_name,last_name')->orderBy('code')->orderBy('id')

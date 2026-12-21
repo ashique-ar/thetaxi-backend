@@ -42,9 +42,9 @@ class AdminCorporateEmployeeController extends Controller
 
         if ($request->filled('search')) {
             $query->whereHas('user', function ($q) use ($request) {
-                $q->where('first_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('last_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('email', 'like', '%' . $request->search . '%');
+                $q->whereLikeInsensitive('first_name', $request->search)
+                  ->orWhereLikeInsensitive('last_name', $request->search)
+                  ->orWhereLikeInsensitive('email', $request->search);
             });
         }
 

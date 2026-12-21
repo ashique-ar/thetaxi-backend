@@ -42,9 +42,9 @@ class CorporateEmployeeController extends Controller
 
         if ($request->filled('search')) {
             $query->whereHas('user', function ($q) use ($request) {
-                $q->where('first_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('last_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('email', 'like', '%' . $request->search . '%');
+                $q->whereLikeInsensitive('first_name', $request->search)
+                  ->orWhereLikeInsensitive('last_name', $request->search)
+                  ->orWhereLikeInsensitive('email', $request->search);
             });
         }
 
@@ -94,7 +94,7 @@ class CorporateEmployeeController extends Controller
         if ($filters['record_type'] === 'department') {
             $query = CorporateDepartment::withInactive()->where('corporate_id', $request->corporate_id)
                 ->when($selectedId, fn ($query) => $query->whereKey($selectedId), fn ($query) => $query->where('is_active', true))
-                ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'))
+                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereLikeInsensitive('name', $search))
                 ->orderBy('name');
 
             $options = $query->paginate($perPage)->through(fn ($department) => [
@@ -114,7 +114,7 @@ class CorporateEmployeeController extends Controller
 
             $query = CorporateDivision::withInactive()->where('department_id', $department->id)
                 ->when($selectedId, fn ($query) => $query->whereKey($selectedId), fn ($query) => $query->where('is_active', true))
-                ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'))
+                ->when($filters['search'] ?? null, fn ($query, $search) => $query->whereLikeInsensitive('name', $search))
                 ->orderBy('name');
 
             $options = $query->paginate($perPage)->through(fn ($division) => [

@@ -709,18 +709,18 @@ class CorporateBookingService
         if (!empty($filters['search'])) {
             $search = trim((string) $filters['search']);
             $query->where(function ($q) use ($search) {
-                $q->where('booking_number', 'like', "%{$search}%")
+                $q->whereLikeInsensitive('booking_number', $search)
                     ->orWhereHas(
                         'customer',
                         fn($customerQuery) =>
-                        $customerQuery->where('name', 'like', "%{$search}%")
+                        $customerQuery->whereLikeInsensitive('name', $search)
                     )
                     ->orWhereHas(
                         'employee.user',
                         fn($userQuery) =>
-                        $userQuery->where('first_name', 'like', "%{$search}%")
-                            ->orWhere('last_name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%")
+                        $userQuery->whereLikeInsensitive('first_name', $search)
+                            ->orWhereLikeInsensitive('last_name', $search)
+                            ->orWhereLikeInsensitive('email', $search)
                     );
             });
         }

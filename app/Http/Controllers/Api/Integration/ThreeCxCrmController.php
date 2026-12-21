@@ -150,15 +150,15 @@ class ThreeCxCrmController extends Controller
         $connection = $this->authorizeCrmRequest($request);
         $term = '%'.addcslashes(trim($data['search']), '%_\\').'%';
         $contacts = $this->contacts($connection)->where(function ($query) use ($term): void {
-            $query->whereHas('user', fn ($user) => $user->where('first_name', 'like', $term)
-                ->orWhere('last_name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term))
+            $query->whereHas('user', fn ($user) => $user->whereLikeInsensitive('first_name', $term)
+                ->orWhereLikeInsensitive('last_name', $term)->orWhereLikeInsensitive('email', $term)->orWhereLikeInsensitive('phone', $term))
                 ->orWhereExists(function ($alias) use ($term): void {
                     $alias->selectRaw('1')->from('customer_user_aliases as customer_alias')
                         ->join('users as alias_user', 'alias_user.id', '=', 'customer_alias.user_id')
                         ->whereColumn('customer_alias.customer_id', 'customers.id')->whereNull('alias_user.deleted_at')
                         ->where(function ($identity) use ($term): void {
-                            $identity->where('alias_user.first_name', 'like', $term)->orWhere('alias_user.last_name', 'like', $term)
-                                ->orWhere('alias_user.email', 'like', $term)->orWhere('alias_user.phone', 'like', $term);
+                            $identity->whereLikeInsensitive('alias_user.first_name', $term)->orWhereLikeInsensitive('alias_user.last_name', $term)
+                                ->orWhereLikeInsensitive('alias_user.email', $term)->orWhereLikeInsensitive('alias_user.phone', $term);
                         });
                 });
         })->limit(20)->get();

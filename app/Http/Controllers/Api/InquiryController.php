@@ -82,11 +82,11 @@ class InquiryController extends Controller
                 ->incomingMessage()->latest('received_at')->limit(1),
         ]);
         if ($request->filled('search')) {
-            $term = '%'.$filters['search'].'%';
-            $q->where(fn ($query) => $query->where('subject', 'like', $term)
-                ->orWhere('name', 'like', $term)
-                ->orWhere('email', 'like', $term)
-                ->orWhere('inquiry_number', 'like', $term));
+            $term = trim($filters['search']);
+            $q->where(fn ($query) => $query->whereLikeInsensitive('subject', $term)
+                ->orWhereLikeInsensitive('name', $term)
+                ->orWhereLikeInsensitive('email', $term)
+                ->orWhereLikeInsensitive('inquiry_number', $term));
         }
         foreach (['service_id' => 'cms_content_id', 'workflow' => 'inquiry_type', 'status' => 'status'] as $filter => $column) {
             if (! empty($filters[$filter])) {
@@ -304,13 +304,13 @@ class InquiryController extends Controller
             ->whereNull('customers.deleted_at')
             ->when(! empty($data['selected_id']), fn ($query) => $query->where('customers.id', $data['selected_id']))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($query) use ($data, $phoneCallingCode): void {
-                $term = '%' . addcslashes(trim($data['search']), '%_\\') . '%';
+                $term = trim($data['search']);
                 $emailTerm = strtolower($term);
                 $phoneDigits = preg_replace('/\D+/', '', $data['search']);
                 $phoneSuffix = strlen($phoneDigits) >= 8 ? substr($phoneDigits, -8) : '';
-                $query->where(fn ($search) => $search->where('users.first_name', 'like', $term)
-                    ->orWhere('users.last_name', 'like', $term)->orWhereRaw('LOWER(users.email) LIKE ?', [$emailTerm])
-                    ->orWhere('users.phone', 'like', $term)->orWhere('customers.code', 'like', $term)
+                $query->where(fn ($search) => $search->whereLikeInsensitive('users.first_name', $term)
+                    ->orWhereLikeInsensitive('users.last_name', $term)->orWhereLikeInsensitive('users.email', $term)
+                    ->orWhereLikeInsensitive('users.phone', $term)->orWhereLikeInsensitive('customers.code', $term)
                     ->when($phoneDigits !== '', fn ($search) => $search->orWhereRaw(
                         PhoneNumberMatch::sqlExpression('users.phone', $phoneCallingCode).' LIKE ?',
                         ['%' . $phoneDigits . '%'],
@@ -346,9 +346,9 @@ class InquiryController extends Controller
             ->whereNull('bookings.deleted_at')
             ->when(! empty($data['selected_id']), fn ($query) => $query->where('bookings.id', $data['selected_id']))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($query) use ($data): void {
-                $term = '%' . addcslashes(trim($data['search']), '%_\\') . '%';
-                $query->where(fn ($search) => $search->where('bookings.booking_number', 'like', $term)
-                    ->orWhere('bookings.log_code', 'like', $term));
+                $term = trim($data['search']);
+                $query->where(fn ($search) => $search->whereLikeInsensitive('bookings.booking_number', $term)
+                    ->orWhereLikeInsensitive('bookings.log_code', $term));
             })
             ->select(['bookings.id', 'bookings.booking_number', 'bookings.log_code', 'bookings.created_at'])
             ->orderByDesc('bookings.created_at');
@@ -609,10 +609,10 @@ class InquiryController extends Controller
         if (! empty($data['selected_id'])) {
             $query->where('users.id', $data['selected_id']);
         } elseif (! empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn ($q) => $q->where('users.first_name', 'like', $term)
-                ->orWhere('users.last_name', 'like', $term)
-                ->orWhere('staff.code', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($q) => $q->whereLikeInsensitive('users.first_name', $term)
+                ->orWhereLikeInsensitive('users.last_name', $term)
+                ->orWhereLikeInsensitive('staff.code', $term));
         }
         $rows = $query->select(['users.id', 'users.first_name', 'users.last_name', 'staff.code'])
             ->orderBy('users.first_name')->orderBy('users.last_name')->paginate($data['per_page'] ?? 25);

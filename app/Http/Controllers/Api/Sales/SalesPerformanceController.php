@@ -95,9 +95,9 @@ class SalesPerformanceController extends Controller
         }
         if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%'.addcslashes($data['search'], '%_\\').'%';
-            $query->where(fn ($profiles) => $profiles->where('sales_code', 'like', $term)
-                ->orWhereHas('staff', fn ($staff) => $staff->where('code', 'like', $term)));
+            $term = trim($data['search']);
+            $query->where(fn ($profiles) => $profiles->whereLikeInsensitive('sales_code', $term)
+                ->orWhereHas('staff', fn ($staff) => $staff->whereLikeInsensitive('code', $term)));
         }
         $rows = $query->orderBy('sales_code')->orderBy('id')->paginate($data['per_page'] ?? 25);
         $rows->getCollection()->transform(fn ($profile) => $this->profileOption($profile));
@@ -130,10 +130,10 @@ class SalesPerformanceController extends Controller
             ->where(fn ($active) => $active->whereNull('staff.employment_ended_at')->orWhere('staff.employment_ended_at', '>', now()));
         if (! empty($data['selected_id'])) $query->where('users.id', $data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%'.addcslashes($data['search'], '%_\\').'%';
-            $query->where(fn ($match) => $match->where('staff.code', 'like', $term)
-                ->orWhere('users.first_name', 'like', $term)->orWhere('users.last_name', 'like', $term)
-                ->orWhere('users.email', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($match) => $match->whereLikeInsensitive('staff.code', $term)
+                ->orWhereLikeInsensitive('users.first_name', $term)->orWhereLikeInsensitive('users.last_name', $term)
+                ->orWhereLikeInsensitive('users.email', $term));
         }
         $rows = $query->select(['users.id', 'users.first_name', 'users.last_name'])
             ->selectRaw('MIN(staff.code) as code')->groupBy('users.id', 'users.first_name', 'users.last_name')

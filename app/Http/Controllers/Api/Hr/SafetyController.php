@@ -46,9 +46,9 @@ class SafetyController extends Controller
         if (!empty($data['selected_id'])) {
             $query->where('staff.id', $data['selected_id']);
         } elseif (!empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\\\') . '%';
-            $query->where(fn ($q) => $q->where('staff.code', 'like', $term)
-                ->orWhere('users.first_name', 'like', $term)->orWhere('users.last_name', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($q) => $q->whereLikeInsensitive('staff.code', $term)
+                ->orWhereLikeInsensitive('users.first_name', $term)->orWhereLikeInsensitive('users.last_name', $term));
         }
         $rows = $query->select(['staff.id', 'staff.code', 'users.first_name', 'users.last_name'])
             ->orderBy('staff.code')->orderBy('staff.id')->paginate($data['per_page'] ?? 25);
@@ -79,8 +79,8 @@ class SafetyController extends Controller
         if (!empty($data['selected_id'])) {
             $query->where('id', $data['selected_id']);
         } elseif (!empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\\\') . '%';
-            $query->where(fn($q) => $q->where('item_code', 'like', $term)->orWhere('item_name', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn($q) => $q->whereLikeInsensitive('item_code', $term)->orWhereLikeInsensitive('item_name', $term));
         }
         $rows = $query->select(['id', 'item_code', 'item_name', 'custody_type', 'assigned_at', 'status'])
             ->orderBy('item_code')->orderBy('id')->paginate($data['per_page'] ?? 25);
@@ -108,8 +108,8 @@ class SafetyController extends Controller
         if (!empty($d['selected_id']))
             $q->where('staff.id', $d['selected_id']);
         elseif (!empty($d['search'])) {
-            $term = '%' . addcslashes($d['search'], '%_\\') . '%';
-            $q->where(fn($b) => $b->where('staff.code', 'like', $term)->orWhere('users.first_name', 'like', $term)->orWhere('users.last_name', 'like', $term)->orWhere('users.email', 'like', $term));
+            $term = trim($d['search']);
+            $q->where(fn($b) => $b->whereLikeInsensitive('staff.code', $term)->orWhereLikeInsensitive('users.first_name', $term)->orWhereLikeInsensitive('users.last_name', $term)->orWhereLikeInsensitive('users.email', $term));
         }
         $rows = $q->select(['staff.id', 'staff.code', 'staff.staff_type', 'users.first_name', 'users.last_name', 'users.email'])->orderBy('users.first_name')->orderBy('users.last_name')->paginate($d['per_page'] ?? 25);
         $rows->getCollection()->transform(fn($row) => ['value' => (string) $row->id, 'label' => trim((trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')) ?: 'Authorized Staff member') . ' · ' . ($row->code ?: 'No Staff code')), 'metadata' => ['staff_type' => $row->staff_type, 'email' => $row->email], 'status' => 'active']);

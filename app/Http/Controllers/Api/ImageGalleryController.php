@@ -25,7 +25,7 @@ class ImageGalleryController extends Controller
     {
         $q = ImageGallery::withInactive();
         if ($request->filled('search')) {
-            $q->where('title','like','%'.$request->search.'%');
+            $q->whereLikeInsensitive('title', $request->search);
         }
         return ImageGalleryResource::collection(
             $q->paginate($request->per_page ?? 15)
@@ -48,7 +48,7 @@ class ImageGalleryController extends Controller
     {
         $q = ImageGallery::withInactive();
         if ($request->filled('q')) {
-            $q->where('title', 'like', '%' . $request->q . '%');
+            $q->whereLikeInsensitive('title', $request->q);
         }
 
         return ImageGalleryResource::collection(

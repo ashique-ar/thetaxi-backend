@@ -66,7 +66,7 @@ class RoleController extends Controller
         }
 
         if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
+            $query->whereLikeInsensitive('name', $request->search);
         }
 
         $query->where('guard_name', config('permissions.canonical_guard', 'api'));

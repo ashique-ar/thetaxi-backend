@@ -111,10 +111,10 @@ class PaymentLedgerReconciliationController extends Controller
         if (! empty($data['selected_id'])) {
             $query->where('receipt.id', $data['selected_id']);
         } elseif (! empty($data['search'])) {
-            $term = '%'.addcslashes($data['search'], '%_\\').'%';
-            $query->where(fn ($scope) => $scope->where('booking.booking_number', 'like', $term)
-                ->orWhere('receipt.payment_method', 'like', $term)
-                ->orWhere('receipt.payment_purpose', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($scope) => $scope->whereLikeInsensitive('booking.booking_number', $term)
+                ->orWhereLikeInsensitive('receipt.payment_method', $term)
+                ->orWhereLikeInsensitive('receipt.payment_purpose', $term));
         }
         $rows = $query->orderBy('booking.booking_number')->orderBy('receipt.received_at')
             ->select(['receipt.id', 'booking.booking_number', 'receipt.payment_purpose', 'receipt.payment_method', 'receipt.received_at'])
@@ -156,9 +156,9 @@ class PaymentLedgerReconciliationController extends Controller
             $query->where('booking.id', $data['selected_id']);
         } elseif (! empty($data['search'])) {
             $term = '%'.addcslashes(trim($data['search']), '%_\\').'%';
-            $query->where(fn ($search) => $search->where('booking.booking_number', 'like', $term)
-                ->orWhere('booking.payment_reference', 'like', $term)
-                ->orWhere('booking.payment_method', 'like', $term));
+            $query->where(fn ($search) => $search->whereLikeInsensitive('booking.booking_number', $term)
+                ->orWhereLikeInsensitive('booking.payment_reference', $term)
+                ->orWhereLikeInsensitive('booking.payment_method', $term));
         }
         $rows = $query->orderBy('booking.booking_number')
             ->select([

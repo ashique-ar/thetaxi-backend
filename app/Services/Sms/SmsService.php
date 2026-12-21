@@ -599,8 +599,8 @@ class SmsService
             ->when(!empty($filters['campaign_id']), fn($query) => $query->where('campaign_id', $filters['campaign_id']))
             ->when(!empty($filters['search']), function ($query) use ($filters) {
                 $query->where(function ($inner) use ($filters) {
-                    $inner->where('recipient', 'like', '%' . $filters['search'] . '%')
-                        ->orWhere('message', 'like', '%' . $filters['search'] . '%');
+                    $inner->whereLikeInsensitive('recipient', $filters['search'])
+                        ->orWhereLikeInsensitive('message', $filters['search']);
                 });
             })
             ->latest()
@@ -710,7 +710,7 @@ class SmsService
     {
         return SmsCampaign::query()
             ->when(!empty($filters['status']), fn($query) => $query->where('status', $filters['status']))
-            ->when(!empty($filters['search']), fn($query) => $query->where('name', 'like', '%' . $filters['search'] . '%'))
+            ->when(!empty($filters['search']), fn($query) => $query->whereLikeInsensitive('name', $filters['search']))
             ->latest()
             ->paginate((int) ($filters['per_page'] ?? 20));
     }

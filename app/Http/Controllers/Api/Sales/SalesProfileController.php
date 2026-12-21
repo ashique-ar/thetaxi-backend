@@ -469,9 +469,9 @@ class SalesProfileController extends Controller
         }
         if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn (Builder $staff) => $staff->where('code', 'like', $term)
-                ->orWhereHas('user', fn (Builder $user) => $user->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)));
+            $term = trim($data['search']);
+            $query->where(fn (Builder $staff) => $staff->whereLikeInsensitive('code', $term)
+                ->orWhereHas('user', fn (Builder $user) => $user->whereLikeInsensitive('first_name', $term)->orWhereLikeInsensitive('last_name', $term)));
         }
         $rows = $query->orderBy('code')->orderBy('id')->paginate($data['per_page'] ?? 25);
         $rows->getCollection()->transform(function (Staff $staff): array {
@@ -496,10 +496,10 @@ class SalesProfileController extends Controller
         $query = $this->scope->scopeProfiles($query, $request->user(), 'sales.profiles.manage-all', 'sales.profiles.manage-team');
         if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn (Builder $profile) => $profile->where('sales_code', 'like', $term)
-                ->orWhereHas('staff', fn (Builder $staff) => $staff->where('code', 'like', $term)
-                    ->orWhereHas('user', fn (Builder $user) => $user->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term))));
+            $term = trim($data['search']);
+            $query->where(fn (Builder $profile) => $profile->whereLikeInsensitive('sales_code', $term)
+                ->orWhereHas('staff', fn (Builder $staff) => $staff->whereLikeInsensitive('code', $term)
+                    ->orWhereHas('user', fn (Builder $user) => $user->whereLikeInsensitive('first_name', $term)->orWhereLikeInsensitive('last_name', $term))));
         }
         $rows = $query->orderBy('sales_code')->orderBy('id')->paginate($data['per_page'] ?? 25);
         $rows->getCollection()->transform(function (SalesProfile $profile): array {

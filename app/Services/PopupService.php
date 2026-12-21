@@ -35,8 +35,8 @@ class PopupService
         if (isset($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('content', 'like', "%{$search}%");
+                $q->whereLikeInsensitive('title', $search)
+                  ->orWhereLikeInsensitive('content', $search);
             });
         }
 

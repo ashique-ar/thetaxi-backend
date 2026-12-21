@@ -83,8 +83,7 @@ class CorporateDistancePolicyController extends Controller
         } else {
             $query->where('is_active', true);
             if (($search = trim((string) ($data['search'] ?? ''))) !== '') {
-                $term = '%' . mb_strtolower($search) . '%';
-                $query->where(fn ($matches) => $matches->whereRaw('LOWER(name) LIKE ?', [$term])->orWhereRaw('LOWER(address) LIKE ?', [$term]));
+                $query->where(fn ($matches) => $matches->whereLikeInsensitive('name', $search)->orWhereLikeInsensitive('address', $search));
             }
         }
         $rows = $query->select(['id', 'owner_type', 'name', 'address'])->orderBy('name')->orderBy('id')

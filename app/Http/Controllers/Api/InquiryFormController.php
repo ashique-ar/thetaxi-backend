@@ -33,8 +33,8 @@ class InquiryFormController extends Controller
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%'.$request->search.'%')
-                    ->orWhere('slug', 'like', '%'.$request->search.'%');
+                $q->whereLikeInsensitive('name', $request->search)
+                    ->orWhereLikeInsensitive('slug', $request->search);
             });
         }
 

@@ -1052,7 +1052,7 @@ class VehicleController extends Controller
         }
 
         if ($request->location) {
-            $query->where('current_location', 'like', '%' . $request->location . '%');
+            $query->whereLikeInsensitive('current_location', $request->location);
         }
 
         $vehicles = $query->with(['group.category', 'group.make', 'group.model'])->get();

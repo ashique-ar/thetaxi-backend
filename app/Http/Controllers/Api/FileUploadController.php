@@ -218,7 +218,7 @@ class FileUploadController extends Controller
                 ->orWhere('user_id', $request->user()->id);
         });
         if (!empty($filters['search'])) {
-            $query->where('original_name', 'like', '%' . $filters['search'] . '%');
+            $query->whereLikeInsensitive('original_name', $filters['search']);
         }
         if (!empty($filters['category'])) {
             $query->where('category', $filters['category']);

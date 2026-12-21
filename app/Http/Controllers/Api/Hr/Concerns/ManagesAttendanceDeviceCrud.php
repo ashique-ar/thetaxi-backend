@@ -106,11 +106,11 @@ trait ManagesAttendanceDeviceCrud
         if (! empty($data['selected_id'])) {
             $devices->whereKey($data['selected_id']);
         } elseif (! empty($data['search'])) {
-            $search = '%'.trim($data['search']).'%';
+            $search = trim($data['search']);
             $devices->where(fn ($query) => $query
-                ->where('site_code', 'like', $search)
-                ->orWhere('model', 'like', $search)
-                ->orWhere('serial_number', 'like', $search));
+                ->whereLikeInsensitive('site_code', $search)
+                ->orWhereLikeInsensitive('model', $search)
+                ->orWhereLikeInsensitive('serial_number', $search));
         }
 
         $results = $devices->select(['id', 'site_code', 'model', 'serial_number', 'status'])

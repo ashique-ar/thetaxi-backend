@@ -22,7 +22,7 @@ trait BookingCorporateTrait
         $query = Corporate::query()->where('is_active', true)->orderBy('name');
 
         if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%');
+            $query->whereLikeInsensitive('name', $request->search);
         }
 
         if ($request->boolean('booking_lookup')) {
@@ -89,7 +89,7 @@ trait BookingCorporateTrait
             ->where('corporate_id', $corporateId)
             ->where('is_active', true)
             ->when(!empty($validated['selected_id']), fn ($query) => $query->whereKey($validated['selected_id']))
-            ->when(!empty($validated['search']), fn ($query) => $query->where('name', 'like', '%' . trim($validated['search']) . '%'))
+            ->when(!empty($validated['search']), fn ($query) => $query->whereLikeInsensitive('name', trim($validated['search'])))
             ->orderBy('name')
             ->orderBy('id')
             ->paginate($validated['per_page'] ?? 25);
@@ -138,10 +138,10 @@ trait BookingCorporateTrait
 
         if ($request->filled('search')) {
             $query->whereHas('user', function ($userQuery) use ($request) {
-                $userQuery->where('first_name', 'like', '%' . $request->search . '%')
-                    ->orWhere('last_name', 'like', '%' . $request->search . '%')
-                    ->orWhere('email', 'like', '%' . $request->search . '%')
-                    ->orWhere('phone', 'like', '%' . $request->search . '%');
+                $userQuery->whereLikeInsensitive('first_name', $request->search)
+                    ->orWhereLikeInsensitive('last_name', $request->search)
+                    ->orWhereLikeInsensitive('email', $request->search)
+                    ->orWhereLikeInsensitive('phone', $request->search);
             });
         }
 
@@ -230,26 +230,25 @@ trait BookingCorporateTrait
             $query->whereKey($validated['selected_id']);
         } elseif (!empty($validated['search'])) {
             $term = trim($validated['search']);
-            $search = '%' . $term . '%';
             $nameParts = preg_split('/\s+/', $term, -1, PREG_SPLIT_NO_EMPTY);
-            $query->where(function ($query) use ($search, $nameParts) {
-                $query->where('employee_code', 'like', $search)
-                    ->orWhereHas('user', function ($userQuery) use ($search, $nameParts) {
-                        $userQuery->where('first_name', 'like', $search)
-                            ->orWhere('last_name', 'like', $search)
-                            ->orWhere('email', 'like', $search)
-                            ->orWhere('phone', 'like', $search)
+            $query->where(function ($query) use ($term, $nameParts) {
+                $query->whereLikeInsensitive('employee_code', $term)
+                    ->orWhereHas('user', function ($userQuery) use ($term, $nameParts) {
+                        $userQuery->whereLikeInsensitive('first_name', $term)
+                            ->orWhereLikeInsensitive('last_name', $term)
+                            ->orWhereLikeInsensitive('email', $term)
+                            ->orWhereLikeInsensitive('phone', $term)
                             ->orWhere(function ($nameQuery) use ($nameParts) {
                                 foreach ($nameParts as $part) {
                                     $nameQuery->where(function ($partQuery) use ($part) {
-                                        $partQuery->where('first_name', 'like', '%' . $part . '%')
-                                            ->orWhere('last_name', 'like', '%' . $part . '%');
+                                            $partQuery->whereLikeInsensitive('first_name', $part)
+                                                ->orWhereLikeInsensitive('last_name', $part);
                                     });
                                 }
                             });
                     })
-                    ->orWhereHas('department', fn ($departmentQuery) => $departmentQuery->where('name', 'like', $search))
-                    ->orWhereHas('division', fn ($divisionQuery) => $divisionQuery->where('name', 'like', $search));
+                    ->orWhereHas('department', fn ($departmentQuery) => $departmentQuery->whereLikeInsensitive('name', $term))
+                    ->orWhereHas('division', fn ($divisionQuery) => $divisionQuery->whereLikeInsensitive('name', $term));
             });
         }
 
@@ -427,7 +426,7 @@ trait BookingCorporateTrait
                 ->where('corporate_id', $corporateId)
                 ->where('is_active', true))
             ->when(!empty($validated['selected_id']), fn ($query) => $query->whereKey($validated['selected_id']))
-            ->when(!empty($validated['search']), fn ($query) => $query->where('name', 'like', '%' . trim($validated['search']) . '%'))
+            ->when(!empty($validated['search']), fn ($query) => $query->whereLikeInsensitive('name', trim($validated['search'])))
             ->orderBy('name')
             ->orderBy('id')
             ->paginate($validated['per_page'] ?? 25);

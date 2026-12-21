@@ -113,22 +113,22 @@ class PriceAdjustmentController extends Controller
                 $normalizedSearch = mb_strtolower($search);
 
                 $query->where(function (Builder $q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+                    $q->whereLikeInsensitive('name', $search)
+                        ->orWhereLikeInsensitive('description', $search);
                 })->where(function (Builder $q) use ($search, $normalizedSearch) {
                     $q->where(function (Builder $sub) use ($search) {
-                        $sub->where('name', 'like', "%{$search}%")
-                            ->orWhere('description', 'like', "%{$search}%")
+                        $sub->whereLikeInsensitive('name', $search)
+                            ->orWhereLikeInsensitive('description', $search)
                             ->orWhereHas('serviceType', function (Builder $serviceQuery) use ($search) {
                                 $serviceQuery->withInactive()->where(function (Builder $nameQuery) use ($search) {
-                                    $nameQuery->where('name', 'like', "%{$search}%")
-                                        ->orWhere('code', 'like', "%{$search}%");
+                                    $nameQuery->whereLikeInsensitive('name', $search)
+                                        ->orWhereLikeInsensitive('code', $search);
                                 });
                             })
                             ->orWhereHas('vehicleGroup', function (Builder $groupQuery) use ($search) {
                                 $groupQuery->withInactive()->where(function (Builder $nameQuery) use ($search) {
-                                    $nameQuery->where('name', 'like', "%{$search}%")
-                                        ->orWhere('description', 'like', "%{$search}%");
+                                    $nameQuery->whereLikeInsensitive('name', $search)
+                                        ->orWhereLikeInsensitive('description', $search);
                                 });
                             });
                     });

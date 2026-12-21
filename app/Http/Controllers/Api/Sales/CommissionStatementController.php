@@ -78,10 +78,10 @@ class CommissionStatementController extends Controller
         $this->applyProfileOptionScope($query, $request);
         if (! empty($data['selected_id'])) $query->where('sales_profiles.id', $data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%'.addcslashes($data['search'], '%_\\').'%';
-            $query->where(fn ($profiles) => $profiles->where('sales_profiles.sales_code', 'like', $term)
-                ->orWhereHas('staff', fn ($staff) => $staff->where('code', 'like', $term)
-                    ->orWhereHas('user', fn ($user) => $user->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)))
+            $term = trim($data['search']);
+            $query->where(fn ($profiles) => $profiles->whereLikeInsensitive('sales_profiles.sales_code', $term)
+                ->orWhereHas('staff', fn ($staff) => $staff->whereLikeInsensitive('code', $term)
+                    ->orWhereHas('user', fn ($user) => $user->whereLikeInsensitive('first_name', $term)->orWhereLikeInsensitive('last_name', $term)))
                 );
         }
 

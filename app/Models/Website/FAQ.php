@@ -86,12 +86,9 @@ class FAQ extends BaseModel
         }
 
         if ($query->getQuery()->getConnection()->getDriverName() === 'sqlite') {
-            $term = "%{$search}%";
-
-            return $query->where(function ($matches) use ($term): void {
-                $matches->where('question', 'like', $term)
-                    ->orWhere('answer', 'like', $term);
-            });
+            return $query->where(fn ($matches) => $matches
+                ->whereLikeInsensitive('question', $search)
+                ->orWhereLikeInsensitive('answer', $search));
         }
 
         return $query->whereFullText(['question', 'answer'], $search);

@@ -196,9 +196,9 @@ class WorkforceController extends Controller
             $query->whereKey($data['selected_id']);
         } elseif (!empty($data['search'])) {
             $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn($staff) => $staff->where('code', 'like', $term)
-                ->orWhereHas('user', fn($user) => $user->where('first_name', 'like', $term)
-                    ->orWhere('last_name', 'like', $term)->orWhere('email', 'like', $term)));
+            $query->where(fn($staff) => $staff->whereLikeInsensitive('code', trim($d['search']))
+                ->orWhereHas('user', fn($user) => $user->whereLikeInsensitive('first_name', trim($d['search']))
+                    ->orWhereLikeInsensitive('last_name', trim($d['search']))->orWhereLikeInsensitive('email', trim($d['search']))));
         }
         $rows = $query->orderBy('code')->orderBy('id')->paginate($data['per_page'] ?? 25);
         $rows->getCollection()->transform(function (Staff $staff) {

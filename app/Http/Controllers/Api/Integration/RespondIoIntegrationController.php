@@ -277,10 +277,10 @@ class RespondIoIntegrationController extends Controller
             ->when(! empty($data['selected_id']), fn ($query) => $query->whereKey($data['selected_id']))
             ->when(empty($data['selected_id']) && ! empty($data['search']), function ($query) use ($data): void {
                 $term = '%'.addcslashes(trim($data['search']), '%_\\').'%';
-                $query->where(fn ($search) => $search->where('name', 'like', $term)
-                    ->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('subject', 'like', $term)
+                $query->where(fn ($search) => $search->whereLikeInsensitive('name', $term)
+                    ->orWhereLikeInsensitive('email', $term)->orWhereLikeInsensitive('phone', $term)->orWhereLikeInsensitive('subject', $term)
                     ->orWhereHas('booking', function ($booking) use ($term): void {
-                        $booking->where('booking_number', 'like', $term);
+                        $booking->whereLikeInsensitive('booking_number', $term);
                     }));
             })
             ->with(['booking' => function ($booking): void {

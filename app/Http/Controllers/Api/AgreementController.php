@@ -32,7 +32,7 @@ class AgreementController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Agreement::query()->latest();
-        $query->when($request->filled('search'), fn ($q) => $q->where(fn ($x) => $x->where('title', 'like', '%'.$request->string('search').'%')->orWhere('description', 'like', '%'.$request->string('search').'%')));
+        $query->when($request->filled('search'), fn ($q) => $q->where(fn ($x) => $x->whereLikeInsensitive('title', (string) $request->string('search'))->orWhereLikeInsensitive('description', (string) $request->string('search'))));
         foreach (['status', 'type', 'priority'] as $filter) $query->when($request->filled($filter), fn ($q) => $q->where($filter, $request->input($filter)));
         return response()->json($request->filled('page') ? $query->paginate($request->integer('per_page', 20)) : $query->get());
     }

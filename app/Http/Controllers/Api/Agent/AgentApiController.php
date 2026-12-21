@@ -29,12 +29,12 @@ class AgentApiController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $q->where(function ($query) use ($search) {
-                $query->where('title', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%')
-                    ->orWhere('api_key', 'like', '%' . $search . '%')
+                $query->whereLikeInsensitive('title', $search)
+                    ->orWhereLikeInsensitive('description', $search)
+                    ->orWhereLikeInsensitive('api_key', $search)
                     ->orWhereHas('agent.user', function ($userQuery) use ($search) {
-                        $userQuery->where('first_name', 'like', '%' . $search . '%')
-                            ->orWhere('last_name', 'like', '%' . $search . '%');
+                        $userQuery->whereLikeInsensitive('first_name', $search)
+                            ->orWhereLikeInsensitive('last_name', $search);
                     });
             });
         }

@@ -33,9 +33,9 @@ class CommissionConfigurationController extends Controller
             $query = SalesCommissionPlanFamily::query()->where('status', 'approved');
             if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
             elseif (! empty($data['search'])) {
-                $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-                $query->where(fn ($match) => $match->where('code', 'like', $term)
-                    ->orWhere('name', 'like', $term)->orWhere('commission_category', 'like', $term));
+                $term = trim($data['search']);
+                $query->where(fn ($match) => $match->whereLikeInsensitive('code', $term)
+                    ->orWhereLikeInsensitive('name', $term)->orWhereLikeInsensitive('commission_category', $term));
             }
             $rows = $query->orderBy('code')->orderBy('id')->paginate($data['per_page'] ?? 25);
             $rows->getCollection()->transform(fn ($family) => [
@@ -48,8 +48,8 @@ class CommissionConfigurationController extends Controller
             $query = SalesCommissionCycleVersion::query()->where('status', 'approved');
             if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
             elseif (! empty($data['search'])) {
-                $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-                $query->where(fn ($match) => $match->where('code', 'like', $term)->orWhere('timezone', 'like', $term));
+                $term = trim($data['search']);
+                $query->where(fn ($match) => $match->whereLikeInsensitive('code', $term)->orWhereLikeInsensitive('timezone', $term));
             }
             $rows = $query->orderBy('code')->orderByDesc('version')->orderBy('id')->paginate($data['per_page'] ?? 25);
             $rows->getCollection()->transform(fn ($cycle) => [
@@ -63,9 +63,9 @@ class CommissionConfigurationController extends Controller
             $query = SalesCommissionBusinessCalendar::query()->where('status', $status);
             if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
             elseif (! empty($data['search'])) {
-                $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-                $query->where(fn ($match) => $match->where('code', 'like', $term)
-                    ->orWhere('name', 'like', $term)->orWhere('timezone', 'like', $term));
+                $term = trim($data['search']);
+                $query->where(fn ($match) => $match->whereLikeInsensitive('code', $term)
+                    ->orWhereLikeInsensitive('name', $term)->orWhereLikeInsensitive('timezone', $term));
             }
             $rows = $query->orderBy('code')->orderByDesc('effective_from')->orderBy('id')->paginate($data['per_page'] ?? 25);
             $rows->getCollection()->transform(fn ($calendar) => [
@@ -82,12 +82,12 @@ class CommissionConfigurationController extends Controller
                 ->whereNull('deleted_at')->where(fn ($employment) => $employment->whereNull('employment_ended_at')->orWhere('employment_ended_at', '>', now()));
         if (! empty($data['selected_id'])) $query->whereKey($data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\') . '%';
+            $term = trim($data['search']);
             $query->where(function ($match) use ($term, $data) {
-                $match->when($data['record_type'] === 'sales_profile', fn ($profile) => $profile->where('sales_code', 'like', $term))
-                    ->when($data['record_type'] === 'employee', fn ($staff) => $staff->where('code', 'like', $term))
+                $match->when($data['record_type'] === 'sales_profile', fn ($profile) => $profile->whereLikeInsensitive('sales_code', $term))
+                    ->when($data['record_type'] === 'employee', fn ($staff) => $staff->whereLikeInsensitive('code', $term))
                     ->orWhereHas($data['record_type'] === 'sales_profile' ? 'staff.user' : 'user', fn ($user) => $user
-                        ->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term));
+                        ->whereLikeInsensitive('first_name', $term)->orWhereLikeInsensitive('last_name', $term));
             });
         }
         $rows = $query->orderBy($data['record_type'] === 'sales_profile' ? 'sales_code' : 'code')->orderBy('id')->paginate($data['per_page'] ?? 25);
@@ -111,9 +111,9 @@ class CommissionConfigurationController extends Controller
             ->join('sales_commission_plan_families as family', 'family.id', '=', 'version.plan_family_id');
         if (! empty($data['selected_id'])) $query->where('version.id', $data['selected_id']);
         elseif (! empty($data['search'])) {
-            $term = '%' . addcslashes($data['search'], '%_\\') . '%';
-            $query->where(fn ($match) => $match->where('family.code', 'like', $term)
-                ->orWhere('family.name', 'like', $term)->orWhere('version.formula_kind', 'like', $term));
+            $term = trim($data['search']);
+            $query->where(fn ($match) => $match->whereLikeInsensitive('family.code', $term)
+                ->orWhereLikeInsensitive('family.name', $term)->orWhereLikeInsensitive('version.formula_kind', $term));
         }
         $rows = $query->select([
             'version.id', 'version.version', 'version.formula_kind', 'version.effective_from', 'version.status',

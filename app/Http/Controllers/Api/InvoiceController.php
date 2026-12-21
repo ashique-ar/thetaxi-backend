@@ -189,9 +189,9 @@ class InvoiceController extends Controller
             ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->when($request->search, function ($q, $s) {
                 $q->where(function ($inner) use ($s) {
-                    $inner->where('invoice_number', 'like', "%$s%")
-                          ->orWhere('customer_name', 'like', "%$s%")
-                          ->orWhere('customer_email', 'like', "%$s%");
+                    $inner->whereLikeInsensitive('invoice_number', $s)
+                          ->orWhereLikeInsensitive('customer_name', $s)
+                          ->orWhereLikeInsensitive('customer_email', $s);
                 });
             })
             ->orderByDesc('created_at')
