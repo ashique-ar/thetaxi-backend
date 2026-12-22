@@ -70,6 +70,39 @@ it('renders trip details and eligible option hooks in the v2 cart', function () 
     expect($html)->not->toContain('Minimum 20 km');
 });
 
+it('keeps add-on controls available for priced hotel transfer legs and omits them for inquiry-only legs', function () {
+    $this->app['events']->forget('composing: *');
+    $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('fractionDigits')->with('LKR')->andReturn(2));
+    $pricedLeg = [
+        'name' => 'Standard vehicle',
+        'service_type' => 'hotel_transfers',
+        'service_type_data' => ['code' => 'hotel_transfers', 'pricing_mode' => 'trip'],
+        'pickup_date' => '2026-12-23',
+        'return_date' => '2026-12-23',
+        'pickup_location' => 'Hotel A',
+        'dropoff_location' => 'Hotel B',
+        'total_price' => 12000,
+        'addons' => [['id' => 14, 'name' => 'Child seat', 'qty' => 1, 'calculated_amount' => 700]],
+    ];
+    $render = fn (array $item): string => \Illuminate\Support\Facades\Blade::render(
+        "@foreach (\$cart as \$key => \$item) @include('checkout.v2.cart-item') @endforeach",
+        [
+            'cart' => ['hotel-transfer-leg' => $item],
+            'currencySymbol' => 'LKR',
+            'displayCurrency' => 'LKR',
+            'formatCheckoutMoney' => fn ($amount) => number_format((float) $amount, 2),
+        ]
+    );
+
+    $pricedHtml = $render($pricedLeg);
+    expect($pricedHtml)->toContain('Hotel A', 'Hotel B', 'Child seat', 'checkout-toggle-addons', 'data-service-type="hotel_transfers"');
+
+    $inquiryLeg = [...$pricedLeg, 'is_hotel_transfer_inquiry_only' => true, 'total_price' => 0];
+    $inquiryHtml = $render($inquiryLeg);
+    expect($inquiryHtml)->toContain('Price on request')
+        ->not->toContain('checkout-toggle-addons', 'Child seat');
+});
+
 it('renders the v2 summary with live total hooks and refundable deposits', function () {
     $this->app['events']->forget('composing: *');
     $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true));
