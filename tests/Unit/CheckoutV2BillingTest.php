@@ -36,7 +36,7 @@ it('renders customer verification controls only when lookup is enabled', functio
 
 it('renders only enabled payment types and keeps the selected type bound to the form', function () {
     $this->app['events']->forget('composing: *');
-    $data = ['paymentMethods' => collect(['online' => true]), 'advancePaymentEnabled' => true, 'offlinePaymentEnabled' => false, 'paymentType' => 'advance', 'currencySymbol' => 'LKR', 'total' => 5000, 'advanceActualPercentage' => 30, 'advancePaymentAmount' => 1500, 'tourOnlyCheckout' => false];
+    $data = ['paymentMethods' => collect(['online' => true]), 'advancePaymentEnabled' => true, 'offlinePaymentEnabled' => false, 'paymentType' => 'advance', 'currencySymbol' => 'LKR', 'total' => 5000, 'advanceActualPercentage' => 30, 'advancePaymentAmount' => 1500, 'tourOnlyCheckout' => false, 'tourPlanPending' => false, 'tourPlanPendingIntent' => null, 'formatCheckoutMoney' => fn ($amount) => number_format((float) $amount, 2)];
     $html = view('checkout.v2.payment-options', $data)->render();
     expect($html)->toContain('value="full"', 'value="advance"', 'value="quotation"', 'form="checkout-form"')
         ->not->toContain('value="checkin"');
@@ -51,7 +51,10 @@ it('renders only enabled payment types and keeps the selected type bound to the 
 
 it('renders trip details and eligible option hooks in the v2 cart', function () {
     $this->app['events']->forget('composing: *');
-    $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true));
+    $this->mock(\App\Services\CurrencyService::class, function ($mock) {
+        $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true);
+        $mock->shouldReceive('fractionDigits')->with('LKR')->andReturn(2);
+    });
     $item = [
         'name' => 'Test vehicle', 'service_type' => 'airport_transfers',
         'service_type_data' => ['name' => 'Airport transfer', 'pricing_mode' => 'trip'],
@@ -62,11 +65,11 @@ it('renders trip details and eligible option hooks in the v2 cart', function () 
         'addons' => [['id' => 9, 'name' => 'Child seat', 'qty' => 1, 'calculated_amount' => 500]],
         'extra_km' => ['km' => 10],
     ];
-    $html = \Illuminate\Support\Facades\Blade::render("@foreach (\$cart as \$key => \$item) @include('checkout.v2.cart-item') @endforeach", ['cart' => ['a' => $item], 'currencySymbol' => 'LKR', 'displayCurrency' => 'LKR']);
+    $html = \Illuminate\Support\Facades\Blade::render("@foreach (\$cart as \$key => \$item) @include('checkout.v2.cart-item') @endforeach", ['cart' => ['a' => $item], 'currencySymbol' => 'LKR', 'displayCurrency' => 'LKR', 'formatCheckoutMoney' => fn ($amount) => number_format((float) $amount, 2)]);
     expect($html)->toContain('Test vehicle', 'Minimum 20 km', '7.5', 'Child seat', 'checkout-toggle-addons', 'checkout-toggle-extra-km', 'checkout-extra-km-count', 'data-cart-key="a"');
     $item['service_type'] = 'self_drive';
     $item['service_type_data']['pricing_mode'] = 'day';
-    $html = \Illuminate\Support\Facades\Blade::render("@foreach (\$cart as \$key => \$item) @include('checkout.v2.cart-item') @endforeach", ['cart' => ['a' => $item], 'currencySymbol' => 'LKR', 'displayCurrency' => 'LKR']);
+    $html = \Illuminate\Support\Facades\Blade::render("@foreach (\$cart as \$key => \$item) @include('checkout.v2.cart-item') @endforeach", ['cart' => ['a' => $item], 'currencySymbol' => 'LKR', 'displayCurrency' => 'LKR', 'formatCheckoutMoney' => fn ($amount) => number_format((float) $amount, 2)]);
     expect($html)->not->toContain('Minimum 20 km');
 });
 
@@ -105,20 +108,28 @@ it('keeps add-on controls available for priced hotel transfer legs and omits the
 
 it('renders the v2 summary with live total hooks and refundable deposits', function () {
     $this->app['events']->forget('composing: *');
-    $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true));
+    $this->mock(\App\Services\CurrencyService::class, function ($mock) {
+        $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true);
+        $mock->shouldReceive('fractionDigits')->with('LKR')->andReturn(2);
+        $mock->shouldReceive('roundAmount')->andReturnUsing(fn ($amount) => (float) $amount);
+    });
     $item = ['name' => 'Test vehicle', 'service_type' => 'self_drive', 'service_type_data' => ['pricing_mode' => 'day'], 'pickup_date' => '2026-10-14', 'return_date' => '2026-10-14', 'total_price' => 5000, 'refundable_deposit' => 1000];
     $html = view('checkout.v2.order-summary', [
         'cart' => ['a' => $item], 'cartData' => ['coupon_code' => 'SAVE'], 'currencySymbol' => 'LKR', 'displayCurrency' => 'LKR',
         'subtotal' => 5000, 'totals' => ['addon_charges' => 0, 'extra_km_charges' => 0], 'serviceFee' => 0,
         'taxLabel' => 'NBT', 'taxPercentageLabel' => 2, 'tax' => 100, 'vatLabel' => 'VAT', 'vatPercentageLabel' => 0, 'vat' => 0,
-        'discount' => 100, 'total' => 5000,
+        'discount' => 100, 'total' => 5000, 'formatCheckoutMoney' => fn ($amount) => number_format((float) $amount, 2), 'tourPlanPending' => false, 'tourPlanPendingIntent' => null,
     ])->render();
     expect($html)->toContain('Test vehicle', 'SAVE', 'data-summary-row="addon_charges"', 'data-summary-row="tax"', 'data-summary-field="total"', 'data-summary-field="pickup_total"', 'Refundable deposit');
 });
 
 it('assembles a v2 checkout with the form, summary and dialogs', function () {
     $this->app['events']->forget('composing: *');
-    $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true));
+    $this->mock(\App\Services\CurrencyService::class, function ($mock) {
+        $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true);
+        $mock->shouldReceive('fractionDigits')->with('LKR')->andReturn(2);
+        $mock->shouldReceive('roundAmount')->andReturnUsing(fn ($amount) => (float) $amount);
+    });
     $item = ['name' => 'Test vehicle', 'service_type' => 'self_drive', 'service_type_data' => ['pricing_mode' => 'day'], 'pickup_date' => '2026-10-14', 'return_date' => '2026-10-14', 'total_price' => 5000];
     $html = view('checkout.v2.layout', [
         'checkoutDesign' => '04', 'cart' => ['a' => $item], 'cartData' => [], 'currencySymbol' => 'LKR', 'displayCurrency' => 'LKR',
@@ -127,7 +138,7 @@ it('assembles a v2 checkout with the form, summary and dialogs', function () {
         'guestBookingEnabled' => true, 'customerLookupEnabled' => false, 'verifiedCheckoutCustomer' => null, 'tourCheckoutCustomer' => null,
         'hasAirportTransfer' => false, 'countries' => collect(), 'checkoutDefaultCountryName' => 'Sri Lanka', 'termsByService' => [], 'termsByPaymentType' => [],
         'paymentMethods' => collect(['online' => true]), 'advancePaymentEnabled' => true, 'offlinePaymentEnabled' => false,
-        'paymentType' => 'full', 'advanceActualPercentage' => 50, 'advancePaymentAmount' => 2500, 'paymentAmount' => 5000, 'tourOnlyCheckout' => false,
+        'paymentType' => 'full', 'advanceActualPercentage' => 50, 'advancePaymentAmount' => 2500, 'paymentAmount' => 5000, 'tourOnlyCheckout' => false, 'tourPlanPending' => false, 'tourPlanPendingIntent' => null, 'formatCheckoutMoney' => fn ($amount) => number_format((float) $amount, 2),
         'errors' => new ViewErrorBag(),
     ])->render();
     expect($html)->toContain('Finalize Your Reservation', 'id="checkout-form"', 'id="checkout-payment-layout"', 'id="checkoutAddonModal"', 'id="checkoutExtraKmModal"', 'Test vehicle');
@@ -142,7 +153,11 @@ it('renders the full v2 page and pushes its behavior and scoped stylesheet', fun
     $theme = getenv('CHECKOUT_V2_THEME') ?: 'default';
     config(['website_themes.themes.theme-04.released' => true]);
     $this->mock(\App\Services\WebsiteSettingsService::class, fn ($mock) => $mock->shouldReceive('get')->andReturn($theme)->byDefault());
-    $this->mock(\App\Services\CurrencyService::class, fn ($mock) => $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true)->byDefault());
+    $this->mock(\App\Services\CurrencyService::class, function ($mock) {
+        $mock->shouldReceive('isValidCurrency')->with('LKR')->andReturn(true)->byDefault();
+        $mock->shouldReceive('fractionDigits')->with('LKR')->andReturn(2)->byDefault();
+        $mock->shouldReceive('roundAmount')->andReturnUsing(fn ($amount) => (float) $amount)->byDefault();
+    });
     $lookupEnabled = getenv('CHECKOUT_V2_LOOKUP') === '1';
     $termFixture = getenv('CHECKOUT_V2_TERMS') === '1';
     $serviceTerm = (object) ['id' => 1, 'version' => 1, 'title' => 'Service terms', 'content' => '<p>Service policy</p>'];
@@ -157,7 +172,7 @@ it('renders the full v2 page and pushes its behavior and scoped stylesheet', fun
         'termsByPaymentType' => $termFixture ? ['full' => [$fullTerm], 'advance' => [$advanceTerm]] : [],
         'paymentMethods' => collect(['online' => true]), 'advancePaymentEnabled' => true, 'offlinePaymentEnabled' => false,
         'paymentType' => 'full', 'advancePercentage' => 50, 'advanceMinAmount' => 0, 'errors' => new ViewErrorBag(),
-        'checkoutDefaultCountry' => 'lk', 'verificationResendAfter' => 60,
+        'checkoutDefaultCountry' => 'lk', 'verificationResendAfter' => 60, 'tourPlanPending' => false, 'tourPlanPendingIntent' => null,
     ])->render();
     expect($html)->toContain('checkout-v2.css', 'id="checkout-v2"', 'id="checkout-form"', 'id="checkoutAddonModal"', 'function loadCheckoutAddons');
     if ($snapshot = getenv('CHECKOUT_V2_SNAPSHOT')) {
