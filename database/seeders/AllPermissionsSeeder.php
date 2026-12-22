@@ -12,9 +12,9 @@ use Spatie\Permission\PermissionRegistrar;
  * Canonical permission seeder. The day-to-day admin role receives every
  * permission except system and website settings administration.
  *
- * This is the single source of truth for application permissions. Existing
- * user-role assignments remain intact; system and website settings grants are
- * removed only from the day-to-day admin role.
+ * This is the single source of truth for application permissions. It manages
+ * only the admin and super-admin role definitions. Other roles and all user
+ * role assignments remain under manual administration.
  */
 class AllPermissionsSeeder extends Seeder
 {
@@ -584,15 +584,13 @@ class AllPermissionsSeeder extends Seeder
             $masterAdmin = Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => $guard]);
             $this->addPermissionsToRole($masterAdmin, $allGuardPermissionNames, $permissionModels[$guard]);
 
-            $this->seedBaselineRoles($guard, $permissionNames, $permissionModels[$guard]);
-            $this->mapLegacyCommunicationPermissions($guard, $permissionModels[$guard]);
         }
 
         $registrar->forgetCachedPermissions();
 
         $this->command?->info(
             sprintf(
-                'Permissions and baseline roles are synchronized for [%s] guards.',
+                'Permissions and admin roles are synchronized for [%s] guards.',
                 implode(', ', self::GUARDS)
             )
         );

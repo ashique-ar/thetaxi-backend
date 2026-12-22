@@ -1059,12 +1059,6 @@ class WebsiteSettingController extends Controller
      */
     public function optimizeClear(Request $request): JsonResponse
     {
-        if ($category === 'booking') {
-            if ($tourError = $this->settingsService->validateTourBookingSettings($request->input('settings', []))) {
-                return response()->json($tourError, 422);
-            }
-        }
-
         try {
             Artisan::call('optimize:clear');
             $this->settingsService->clearAllCache();
