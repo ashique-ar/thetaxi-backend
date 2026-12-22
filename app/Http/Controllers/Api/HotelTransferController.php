@@ -31,9 +31,8 @@ class HotelTransferController extends Controller
         $groups = VehicleGroup::query()
             ->where('is_active', true)
             ->whereHas('vehicles', fn ($query) => $query->where('is_active', true))
-            ->with(['vehicles' => fn ($query) => $query->where('is_active', true)->select(['id', 'vehicle_group_id', 'passengers_count', 'hand_luggages'])])
             ->orderBy('name')
-            ->get(['id', 'name', 'description', 'specs', 'images', 'thumbnail'])
+            ->get(['id', 'name', 'description', 'specs', 'images', 'thumbnail', 'passengers_count', 'hand_luggages'])
             ->map(function (VehicleGroup $group) use ($groupSettings): ?array {
                 $setting = $groupSettings->get((string) $group->id);
                 if ($setting && ($setting->trashed() || ! $setting->is_active || $setting->is_hidden)) {
@@ -48,8 +47,8 @@ class HotelTransferController extends Controller
                     'images' => $group->images,
                     'thumbnail' => $group->thumbnail,
                     'is_inquiry_only' => (bool) ($setting?->is_inquiry_only ?? $group->is_inquiry_only),
-                    'max_passengers' => (int) $group->vehicles->max('passengers_count'),
-                    'max_luggage' => (int) $group->vehicles->max('hand_luggages'),
+                    'max_passengers' => (int) $group->passengers_count,
+                    'max_luggage' => (int) $group->hand_luggages,
                 ];
             })
             ->filter()
