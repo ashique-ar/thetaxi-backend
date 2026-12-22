@@ -335,7 +335,7 @@ class GooglePlacesController extends Controller
             $cleanPlaceId = str_replace('places/', '', $placeId);
 
             $headers = $this->getGoogleHeaders($request, [
-                'X-Goog-FieldMask' => 'id,displayName,formattedAddress,location,addressComponents',
+                'X-Goog-FieldMask' => 'id,displayName,formattedAddress,location,addressComponents,types',
             ]);
 
             $response = Http::withHeaders($headers)
@@ -357,7 +357,7 @@ class GooglePlacesController extends Controller
 
                 foreach ($fallbacks as $fallbackReferer) {
                     $retryHeaders = $this->getGoogleHeaders($request, [
-                        'X-Goog-FieldMask' => 'id,displayName,formattedAddress,location,addressComponents',
+                        'X-Goog-FieldMask' => 'id,displayName,formattedAddress,location,addressComponents,types',
                     ], $fallbackReferer);
 
                     $retryResponse = Http::withHeaders($retryHeaders)
@@ -589,6 +589,7 @@ class GooglePlacesController extends Controller
             'place_id' => $placeId,
             'name' => $name,
             'address_components' => $normalizedComponents,
+            'types' => $place['types'] ?? [],
         ];
     }
 

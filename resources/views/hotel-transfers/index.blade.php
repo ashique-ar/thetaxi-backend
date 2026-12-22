@@ -33,6 +33,12 @@
     .ht-field label { display:block; color:#475569; font-size:.76rem; font-weight:650; margin-bottom:.35rem; }
     .ht-field input, .ht-field select { width:100%; min-height:2.75rem; border:1px solid #cbd5e1; border-radius:.7rem; padding:.65rem .75rem; color:var(--ht-ink); background:#fff; }
     .ht-field input:focus, .ht-field select:focus { outline:2px solid color-mix(in srgb, var(--ht-primary) 24%, transparent); border-color:var(--ht-primary); }
+    .ht-place-field { position:relative; }
+    .ht-place-suggestions { position:absolute; z-index:20; top:100%; left:0; right:0; max-height:15rem; overflow:auto; background:#fff; border:1px solid var(--ht-border); border-radius:.7rem; box-shadow:0 12px 28px #1720331c; }
+    .ht-place-suggestions[hidden] { display:none; }
+    .ht-place-option { display:block; width:100%; padding:.65rem .75rem; border:0; border-bottom:1px solid #edf0f4; background:#fff; color:var(--ht-ink); text-align:left; cursor:pointer; }
+    .ht-place-option:hover,.ht-place-option:focus { background:#f6f8fb; }
+    .ht-place-option small { display:block; color:var(--ht-muted); margin-top:.12rem; }
     .ht-leg-price { border-top:1px solid #edf0f4; margin-top:.85rem; padding-top:.7rem; display:flex; justify-content:space-between; gap:.75rem; font-size:.9rem; }
     .ht-status { color:var(--ht-muted); }
     .ht-inquiry { color:#8a4d0b; font-weight:650; }
@@ -139,64 +145,56 @@
                 const callback = 'hotelTransferMapsReady';
                 window[callback] = resolve;
                 const script = document.createElement('script');
-                script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=places&loading=async&callback=${callback}`;
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=${callback}`;
                 script.async = true;
                 script.onerror = reject;
                 document.head.appendChild(script);
             });
             state.map = new google.maps.Map($('ht-map'), {center:{lat:7.8731,lng:80.7718},zoom:7,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
-            attachAutocompletes();
             drawMap();
         })().catch(error => { state.mapsReady = null; throw error; });
         return state.mapsReady;
     }
 
-    function attachAutocompletes() {
-        if (!window.google?.maps?.places) return;
-        state.legs.forEach((leg, index) => ['pickup','dropoff'].forEach(field => {
-            const input = document.querySelector(`[data-place="${leg.id}:${field}"]`);
-            if (!input || input.dataset.placesBound === '1') return;
-            input.dataset.placesBound = '1';
-            const autocomplete = new google.maps.places.Autocomplete(input, {
-                fields:['place_id','name','formatted_address','geometry','types'],
-                ...(hotelOnly(index, field) ? {types:['lodging']} : {}),
-            });
-            autocomplete.addListener('place_changed', () => {
-                const place = autocomplete.getPlace();
-                if (!place.place_id || !place.geometry?.location) return;
-                const selected = {
-                    place_id: place.place_id,
-                    name: place.name || place.formatted_address,
-                    address: place.formatted_address || place.name || '',
-                    latitude: place.geometry.location.lat(), longitude: place.geometry.location.lng(),
-                    type: (place.types || []).some(type => ['lodging','hotel'].includes(type)) ? 'hotel' : 'place',
-                };
-                leg[field] = selected;
-                if (field === 'pickup') leg.inheritedPickup = false;
-                if (field === 'pickup' && index === 0) {
-                    const returnLeg = state.legs.find(item => item.isReturn);
-                    if (returnLeg?.inheritedDropoff) {
-                        returnLeg.dropoff = {...selected};
-                        returnLeg.quote = null;
-                    }
-                }
-                if (field === 'dropoff') {
-                    leg.inheritedDropoff = false;
-                    const returnLeg = state.legs.find(item => item.isReturn);
-                    const legIndex = state.legs.indexOf(leg);
-                    if (returnLeg?.inheritedPickup && legIndex === state.legs.length - 2) {
-                        returnLeg.pickup = {...selected};
-                        returnLeg.quote = null;
-                    }
-                }
-                leg.quote = null;
-                leg.error = '';
-                render();
-                quoteLeg(leg);
-                const returnLeg = state.legs.find(item => item.isReturn);
-                if (returnLeg && returnLeg !== leg && !returnLeg.quote) quoteLeg(returnLeg);
-            });
-        }));
+    function applySelectedPlace(leg, field, selected) {
+        const index = state.legs.indexOf(leg);
+        leg[field] = selected;
+        if (field === 'pickup') leg.inheritedPickup = false;
+        if (field === 'pickup' && index === 0) {
+            const returnLeg = state.legs.find(item => item.isReturn);
+            if (returnLeg?.inheritedDropoff) { returnLeg.dropoff = {...selected}; returnLeg.quote = null; }
+        }
+        if (field === 'dropoff') {
+            leg.inheritedDropoff = false;
+            const returnLeg = state.legs.find(item => item.isReturn);
+            if (returnLeg?.inheritedPickup && index === state.legs.length - 2) { returnLeg.pickup = {...selected}; returnLeg.quote = null; }
+        }
+        leg.quote = null; leg.error = '';
+        render(); quoteLeg(leg);
+        const returnLeg = state.legs.find(item => item.isReturn);
+        if (returnLeg && returnLeg !== leg && !returnLeg.quote) quoteLeg(returnLeg);
+    }
+
+    let placeSearchTimer;
+    let placeSearchSequence = 0;
+    async function searchTransferPlaces(input) {
+        const query = input.value.trim(), sequence = ++placeSearchSequence;
+        const menu = input.parentElement.querySelector('.ht-place-suggestions');
+        clearTimeout(placeSearchTimer);
+        menu.hidden = true; menu.innerHTML = '';
+        if (query.length < 2) return;
+        placeSearchTimer = setTimeout(async () => {
+            try {
+                const response = await fetch(`/api/places/search?query=${encodeURIComponent(query)}&limit=5`, {headers:{Accept:'application/json'}});
+                const result = await response.json();
+                if (sequence !== placeSearchSequence || !input.isConnected) return;
+                const matches = result.status === 'success' && Array.isArray(result.data) ? result.data : [];
+                menu.innerHTML = matches.length ? matches.map(item => `<button class="ht-place-option" type="button" role="option" data-place-result="${esc(item.place_id)}"><span>${esc(item.main_text || item.description)}</span><small>${esc(item.secondary_text || item.description || 'Google location')}</small></button>`).join('') : '<div class="ht-place-option" role="status">No locations found. Try another search.</div>';
+                menu.hidden = false;
+            } catch (_) {
+                if (sequence === placeSearchSequence && input.isConnected) { menu.innerHTML = '<div class="ht-place-option" role="status">Location search is unavailable. Please try again.</div>'; menu.hidden = false; }
+            }
+        }, 250);
     }
 
     async function quoteLeg(leg) {
@@ -233,8 +231,8 @@
             return `<article class="ht-leg" data-leg="${leg.id}">
                 <div class="ht-leg-head"><span class="ht-leg-title">${leg.isReturn ? 'Return transfer' : `Transfer ${index + 1}`}</span>${state.legs.length > 1 ? `<button class="ht-remove" type="button" data-remove="${leg.id}">Remove</button>`:''}</div>
                 <div class="ht-fields">
-                    <div class="ht-field"><label>Pickup ${hotelOnly(index,'pickup') ? '· Hotel' : ''}</label><input data-place="${leg.id}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off"></div>
-                    <div class="ht-field"><label>Drop-off ${hotelOnly(index,'dropoff') ? '· Hotel' : ''}</label><input data-place="${leg.id}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off"></div>
+                    <div class="ht-field"><label>Pickup ${hotelOnly(index,'pickup') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
+                    <div class="ht-field"><label>Drop-off ${hotelOnly(index,'dropoff') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
                     <div class="ht-field"><label>Date</label><input type="date" min="${today()}" data-date="${leg.id}" value="${esc(leg.date)}"></div>
                     <div class="ht-field"><label>Pickup time</label><input type="time" data-time="${leg.id}" value="${esc(leg.time)}"></div>
                     <div class="ht-field" style="grid-column:1/-1"><label>Vehicle group</label><select data-group="${leg.id}"><option value="">Choose a vehicle group</option>${options}</select></div>
@@ -242,7 +240,6 @@
                 <div class="ht-leg-price"><span class="ht-status">${status}</span><span>${leg.quote?.status === 'inquiry_only' ? 'Price confirmed by our team' : (leg.quote?.distance_km ? `${Number(leg.quote.distance_km).toFixed(1)} km` : '')}</span></div>
             </article>`;
         }).join('');
-        attachAutocompletes();
     }
     function renderSummary() {
         $('ht-summary-legs').innerHTML = state.legs.map((leg,index) => `<div class="ht-summary-row"><span>${leg.isReturn ? 'Return' : `Transfer ${index+1}`}<br><small>${esc(leg.pickup?.name || 'Choose pickup')} → ${esc(leg.dropoff?.name || 'Choose drop-off')}</small></span><strong>${leg.quote?.status === 'priced' ? money(leg.quote.total_amount,leg.quote.currency) : leg.quote?.status === 'inquiry_only' ? 'Inquiry' : '—'}</strong></div>`).join('');
@@ -274,6 +271,26 @@
     function render() { renderParty(); renderLegs(); renderSummary(); }
 
     document.addEventListener('click', event => {
+        const placeResult = event.target.closest('[data-place-result]');
+        if (placeResult) {
+            const input = placeResult.closest('.ht-place-field').querySelector('[data-place]');
+            const [legId, field] = input.dataset.place.split(':');
+            const leg = state.legs.find(item => item.id === legId);
+            const placeId = placeResult.dataset.placeResult;
+            placeResult.closest('.ht-place-suggestions').hidden = true;
+            fetch(`/api/places/details?place_id=${encodeURIComponent(placeId)}`, {headers:{Accept:'application/json'}})
+                .then(response => response.json())
+                .then(result => {
+                    const place = result.data;
+                    if (result.status !== 'success' || !place?.name || !Number.isFinite(Number(place.latitude)) || !Number.isFinite(Number(place.longitude))) throw new Error('We could not load that location. Please search again.');
+                    const selected = {place_id:place.place_id || placeId,name:place.name,address:place.formatted_address || place.name,latitude:Number(place.latitude),longitude:Number(place.longitude),type:(place.types || []).some(type=>['lodging','hotel'].includes(type))?'hotel':'place'};
+                    if (hotelOnly(state.legs.indexOf(leg), field) && selected.type !== 'hotel') { leg.error = 'Choose a hotel for this intermediate transfer location.'; render(); return; }
+                    applySelectedPlace(leg, field, selected);
+                })
+                .catch(error => { if (leg) { leg.error = error.message; render(); } });
+            return;
+        }
+        if (!event.target.closest('.ht-place-field')) document.querySelectorAll('.ht-place-suggestions').forEach(menu => menu.hidden = true);
         const count = event.target.closest('[data-count]');
         if (count) { const key=count.dataset.count, min=key==='adults'?1:0; state[key]=Math.max(min,state[key]+Number(count.dataset.delta)); state.legs.forEach(quoteLeg); render(); return; }
         const remove = event.target.closest('[data-remove]');
@@ -334,7 +351,7 @@
     document.addEventListener('input', event => {
         if (event.target.matches('[data-place]')) {
             const [id,field]=event.target.dataset.place.split(':');
-            const leg=state.legs.find(item=>item.id===id); if(leg) { leg[field]=null; leg.quote=null; leg.error=''; renderSummary(); }
+            const leg=state.legs.find(item=>item.id===id); if(leg) { leg[field]=null; leg.quote=null; leg.error=''; renderSummary(); searchTransferPlaces(event.target); }
         }
     });
     $('ht-checkout').addEventListener('click', async event => {
