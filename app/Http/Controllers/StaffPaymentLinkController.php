@@ -30,7 +30,7 @@ class StaffPaymentLinkController extends Controller
     {
         $user = $request->user();
         $canViewAll = $user?->can('payments.links.view-all') === true;
-        $base = StaffPaymentLink::query()->when(! $canViewAll, fn ($query) => $query->where('created_user_id', $user?->id));
+        $base = StaffPaymentLink::query()->when(! $canViewAll, fn ($query) => $query->where('staff_payment_links.created_user_id', $user?->id));
         $summary = (clone $base)->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'initiated' THEN 1 ELSE 0 END) as initiated, SUM(CASE WHEN status = 'initiated' THEN amount ELSE 0 END) as pending_amount, SUM(CASE WHEN status = 'paid' AND DATE(paid_at) = ? THEN 1 ELSE 0 END) as settled_today", [now()->toDateString()])->first();
         $query = (clone $base)->leftJoin('users', 'users.id', '=', 'staff_payment_links.created_user_id');
         if ($status = $request->string('status')->trim()->toString()) {
