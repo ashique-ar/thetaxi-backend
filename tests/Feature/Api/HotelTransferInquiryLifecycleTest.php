@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\InquiryController;
+use App\Http\Controllers\CheckoutController;
 use App\Models\Booking\Booking;
 use App\Models\Inquiry;
 use App\Services\MailDispatchService;
@@ -112,4 +113,24 @@ it('routes hotel transfer inquiry confirmations to configured internal recipient
 
     expect($recipients['cc'])->toContain('reservations@example.com', 'transfers@example.com')
         ->and($recipients['bcc'])->toContain('audit@example.com');
+});
+
+it('marks a paid mixed booking partially paid while inquiry legs remain', function (): void {
+    $booking = Booking::withoutEvents(fn (): Booking => Booking::create([
+        'booking_number' => 'HT-PARTIAL-001',
+        'status' => 'payment_processing',
+        'payment_status' => 'pending',
+        'workflow_data' => [
+            'hotel_transfer' => [
+                'needs_attention' => true,
+                'inquiry_count' => 1,
+            ],
+        ],
+    ]));
+
+    $controller = (new ReflectionClass(CheckoutController::class))->newInstanceWithoutConstructor();
+    $markPartial = new ReflectionMethod(CheckoutController::class, 'markHotelTransferBookingPartiallyPaid');
+    Booking::withoutEvents(fn () => $markPartial->invoke($controller, $booking));
+
+    expect($booking->fresh()->payment_status)->toBe('partially_paid');
 });
