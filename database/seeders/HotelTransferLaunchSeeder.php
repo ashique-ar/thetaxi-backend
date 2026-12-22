@@ -63,8 +63,8 @@ class HotelTransferLaunchSeeder extends Seeder
             }
 
             DB::table('business_settings')->insertOrIgnore([
-                ['type' => 'hotel_transfers_enabled', 'value' => 'false', 'created_at' => now(), 'updated_at' => now()],
-                ['type' => 'hotel_transfer_service_type_id', 'value' => (string) $service->id, 'created_at' => now(), 'updated_at' => now()],
+                ['id' => (string) Str::uuid(), 'type' => 'hotel_transfers_enabled', 'value' => 'false', 'created_at' => now(), 'updated_at' => now()],
+                ['id' => (string) Str::uuid(), 'type' => 'hotel_transfer_service_type_id', 'value' => (string) $service->id, 'created_at' => now(), 'updated_at' => now()],
             ]);
 
             $configuredServiceId = DB::table('business_settings')->where('type', 'hotel_transfer_service_type_id')->value('value');
