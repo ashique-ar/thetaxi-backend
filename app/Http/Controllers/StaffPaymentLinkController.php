@@ -19,11 +19,18 @@ class StaffPaymentLinkController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999999'],
             'currency' => ['sometimes', 'in:LKR'],
             'include_staff_name' => ['sometimes', 'boolean'],
+            'reference' => ['nullable', 'string', 'max:120'],
         ]);
         $user = $request->user();
         $staffName = trim(implode(' ', array_filter([$user->first_name ?? null, $user->last_name ?? null])));
 
-        return response()->json(['data' => $this->links->create((string) $user->id, (float) $data['amount'], (bool) ($data['include_staff_name'] ?? true), $staffName)], 201);
+        return response()->json(['data' => $this->links->create(
+            (string) $user->id,
+            (float) $data['amount'],
+            (bool) ($data['include_staff_name'] ?? true),
+            $staffName,
+            trim((string) ($data['reference'] ?? '')),
+        )], 201);
     }
 
     public function index(Request $request)

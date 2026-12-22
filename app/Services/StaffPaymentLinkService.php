@@ -12,14 +12,20 @@ class StaffPaymentLinkService
 {
     public function __construct(private readonly WebXPayService $webXPay) {}
 
-    public function create(string $userId, float $amount, bool $includeStaffName = true, ?string $staffName = null): array
+    public function create(string $userId, float $amount, bool $includeStaffName = true, ?string $staffName = null, ?string $customerReference = null): array
     {
         abort_unless($this->webXPay->isEnabled(), 503, 'WebXPay is not available. Contact an administrator.');
         abort_unless($this->webXPay->currency() === 'LKR', 503, 'Staff payment links require WebXPay to be configured for LKR.');
         $currencyService = app(CurrencyService::class);
         $amount = $currencyService->roundAmount($amount, 'LKR');
         abort_unless(is_finite($amount) && $amount >= 1 && floor($amount) === $amount, 422, 'Enter a positive whole-number LKR amount.');
-        $reference = $includeStaffName && trim((string) $staffName) !== '' ? trim((string) $staffName) : null;
+        $customerReference = preg_replace('/\s+/', ' ', str_replace('|', ' ', trim((string) $customerReference))) ?? '';
+        $staffName = preg_replace('/\s+/', ' ', str_replace('|', ' ', trim((string) $staffName))) ?? '';
+        $referenceParts = array_filter([
+            $customerReference,
+            $includeStaffName ? trim((string) $staffName) : '',
+        ], fn (string $part): bool => $part !== '');
+        $reference = $referenceParts ? mb_substr(implode(' · ', $referenceParts), 0, 160) : null;
 
         return DB::transaction(function () use ($userId, $amount, $reference): array {
             $id = (string) Str::uuid();
