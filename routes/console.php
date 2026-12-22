@@ -21,6 +21,9 @@ Schedule::command('performance:prune-telemetry')->dailyAt('03:50')->withoutOverl
 
 Schedule::command('short-urls:cleanup')->daily();
 
+Schedule::command('staff-payment-links:expire')->everyMinute()->withoutOverlapping();
+Schedule::command('staff-payment-links:reconcile')->everyFiveMinutes()->withoutOverlapping(4);
+
 if (config('sms.retention.enabled')) {
     Schedule::command('sms:apply-retention --execute')
         ->dailyAt('02:30')

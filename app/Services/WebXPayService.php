@@ -14,11 +14,14 @@ class WebXPayService
     protected string $secretKey;
     protected string $publicKey;
     protected string $apiUrl;
+    protected string $merchantApiUrl;
     protected string $checkoutUrl;
     protected string $currency;
     protected bool $enabled;
     protected ?string $apiUsername;
     protected ?string $apiPassword;
+    protected ?string $merchantNumber;
+    protected ?string $merchantApiToken = null;
     protected ?string $returnUrl;
     protected ?string $cancelUrl;
     protected ?string $notifyUrl;
@@ -29,6 +32,7 @@ class WebXPayService
         $this->secretKey = $this->getSettingValue('webxpay_merchant_secret', config('booking.webxpay.merchant_secret'));
         $this->publicKey = $this->getSettingValue('webxpay_public_key', config('booking.webxpay.public_key'));
         $this->apiUrl = $this->getSettingValue('webxpay_api_url', config('booking.webxpay.api_url'));
+        $this->merchantApiUrl = $this->getSettingValue('webxpay_merchant_api_url', config('booking.webxpay.merchant_api_url', ''));
         $this->checkoutUrl = $this->getSettingValue('webxpay_checkout_url', config('booking.webxpay.checkout_url'));
         $configuredCurrency = strtoupper(trim((string) $this->getSettingValue(
             'webxpay_currency',
@@ -42,6 +46,7 @@ class WebXPayService
         $this->enabled = $this->normalizeBoolean($settingEnabled, (bool) config('booking.webxpay.enabled', false));
         $this->apiUsername = $this->getSettingValue('webxpay_api_username', config('booking.webxpay.api_username'));
         $this->apiPassword = $this->getSettingValue('webxpay_api_password', config('booking.webxpay.api_password'));
+        $this->merchantNumber = $this->getSettingValue('webxpay_merchant_number', config('booking.webxpay.merchant_number', ''));
         $this->returnUrl = $this->getSettingValue('webxpay_return_url', config('booking.webxpay.return_url'));
         $this->cancelUrl = $this->getSettingValue('webxpay_cancel_url', config('booking.webxpay.cancel_url'));
         $this->notifyUrl = $this->getSettingValue('webxpay_notify_url', config('booking.webxpay.notify_url'));
@@ -58,6 +63,71 @@ class WebXPayService
     public function currency(): string
     {
         return $this->currency;
+    }
+
+    public function canRetrieveTransactions(): bool
+    {
+        return $this->merchantApiUrl !== '' && $this->merchantNumber !== ''
+            && $this->apiUsername !== null && $this->apiUsername !== ''
+            && $this->apiPassword !== null && $this->apiPassword !== '';
+    }
+
+    public function retrieveTransactionByMerchantReference(string $merchantReference): ?array
+    {
+        if (! $this->canRetrieveTransactions()) {
+            return null;
+        }
+
+        try {
+            if (! $this->merchantApiToken) {
+                $login = Http::asForm()->acceptJson()->timeout(20)->post($this->merchantApiEndpoint('apiLogin'), [
+                    'api_username' => $this->apiUsername,
+                    'api_password' => $this->apiPassword,
+                    'merchant_number' => $this->merchantNumber,
+                ]);
+                $token = $login->json('token') ?? $login->json('auth_token');
+                if (! $login->successful() || ! is_string($token) || $token === '') {
+                    Log::warning('WebXPay transaction retrieval authentication failed', ['status' => $login->status()]);
+
+                    return null;
+                }
+                $this->merchantApiToken = $token;
+            }
+
+            $response = Http::withToken($this->merchantApiToken)->asForm()->acceptJson()->timeout(20)
+                ->post($this->merchantApiEndpoint('getTransactionByMerchantReference'), [
+                    'merchant_ref' => $merchantReference,
+                    'merchant_reference' => $merchantReference,
+                ]);
+            if (! $response->successful() || ! is_array($response->json())) {
+                Log::warning('WebXPay transaction retrieval failed', ['status' => $response->status()]);
+
+                return null;
+            }
+
+            return $response->json();
+        } catch (\Throwable $exception) {
+            Log::warning('WebXPay transaction retrieval request failed', ['message' => $exception->getMessage()]);
+
+            return null;
+        }
+    }
+
+    private function merchantApiEndpoint(string $endpoint): string
+    {
+        $parts = parse_url($this->merchantApiUrl);
+        parse_str((string) ($parts['query'] ?? ''), $query);
+        if (isset($query['route'])) {
+            $query['route'] = rtrim((string) $query['route'], '/').'/'.$endpoint;
+            $url = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '');
+            if (isset($parts['port'])) {
+                $url .= ':'.$parts['port'];
+            }
+
+            return $url.($parts['path'] ?? '/index.php').'?'.http_build_query($query);
+        }
+
+        return rtrim($this->merchantApiUrl, '/').'/'.$endpoint;
     }
 
     public function createCorporateInvoicePayment(
@@ -478,6 +548,7 @@ class WebXPayService
                 || stripos((string) $statusCode, 'success') !== false;
 
             return [
+                'verified' => true,
                 'success' => $isSuccessful,
                 'order_id' => $orderId,
                 'transaction_id' => $referenceNumber,

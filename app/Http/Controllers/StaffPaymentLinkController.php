@@ -53,17 +53,27 @@ class StaffPaymentLinkController extends Controller
                     ->orWhereRaw('LOWER(COALESCE(users.last_name, ?)) LIKE ?', ['', $like]);
             });
         }
-        $page = $query->orderByDesc('staff_payment_links.created_at')->paginate(min(100, max(1, (int) $request->input('per_page', 10))), [
+        $page = $query->with('statusEvents')->orderByDesc('staff_payment_links.created_at')->paginate(min(100, max(1, (int) $request->input('per_page', 10))), [
             'staff_payment_links.id', 'staff_payment_links.amount', 'staff_payment_links.currency', 'staff_payment_links.status',
             'staff_payment_links.reference', 'staff_payment_links.gateway_transaction_id', 'staff_payment_links.paid_at', 'staff_payment_links.created_at',
+            'staff_payment_links.expires_at',
             'users.first_name', 'users.last_name',
         ]);
         $page->getCollection()->transform(fn ($link) => [
             'id' => $link->id, 'amount' => (float) $link->amount, 'currency' => $link->currency,
             'status' => $link->status, 'reference' => $link->reference, 'transaction_id' => $link->gateway_transaction_id,
             'paid_at' => $link->paid_at?->toIso8601String(), 'created_at' => $link->created_at?->toIso8601String(),
+            'expires_at' => $link->expires_at?->toIso8601String(),
             'creator' => trim(($link->first_name ?? '').' '.($link->last_name ?? '')) ?: 'Unknown staff',
-            'url' => $link->status === 'initiated' ? URL::temporarySignedRoute('checkout.staff-payment-link.redirect', now()->addDays(30), ['link' => $link->id]) : null,
+            'url' => $link->status === 'initiated' ? URL::temporarySignedRoute('checkout.staff-payment-link.redirect', $link->expires_at ?? $link->created_at->copy()->addDays(30), ['link' => $link->id]) : null,
+            'status_history' => $link->statusEvents->map(fn ($event) => [
+                'from_status' => $event->from_status,
+                'to_status' => $event->to_status,
+                'source' => $event->source,
+                'transaction_id' => $event->gateway_transaction_id,
+                'occurred_at' => $event->occurred_at?->toIso8601String(),
+                'metadata' => $event->metadata,
+            ])->values(),
         ]);
 
         return response()->json(['data' => $page->items(), 'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()], 'summary' => $summary, 'can_view_all' => $canViewAll]);
@@ -76,14 +86,27 @@ class StaffPaymentLinkController extends Controller
 
     public function cancel(string $link)
     {
-        $this->links->cancel($link);
+        $status = $this->links->cancel($link);
+        $paymentResult = match ($status) {
+            'cancelled' => 'cancelled',
+            'paid' => 'paid',
+            'failed' => 'failed',
+            'expired' => 'expired',
+            default => 'unavailable',
+        };
 
-        return redirect()->away(rtrim((string) config('app.portal_url', config('app.url')), '/').'/staff/payment-links?payment=cancelled');
+        return redirect()->away(rtrim((string) config('app.portal_url', config('app.url')), '/').'/staff/payment-links?payment='.$paymentResult);
     }
 
     public function callback(Request $request)
     {
-        $result = $this->links->complete($this->webXPay->verifyPayment($request->all()));
+        $verification = $this->webXPay->verifyPayment($request->all());
+        if (($verification['verified'] ?? false) !== true) {
+            Log::warning('WebXPay staff payment callback signature or payload validation failed');
+
+            return response()->view('checkout.callback-error', ['message' => 'Payment verification failed. If you were charged, contact support with your transaction reference.'], 422);
+        }
+        $result = $this->links->complete($verification, 'browser_callback');
         if ($result === null) {
             Log::warning('WebXPay staff payment callback did not match a link');
 
@@ -95,11 +118,17 @@ class StaffPaymentLinkController extends Controller
 
     public function notify(Request $request)
     {
-        $result = $this->links->complete($this->webXPay->verifyPayment($request->all()));
+        $verification = $this->webXPay->verifyPayment($request->all());
+        if (($verification['verified'] ?? false) !== true) {
+            Log::warning('WebXPay staff payment notification signature or payload validation failed');
+
+            return response()->json(['status' => 'error', 'message' => 'Payment verification failed.'], 422);
+        }
+        $result = $this->links->complete($verification, 'server_notification');
         if ($result === null) {
             return response()->json(['status' => 'error', 'message' => 'Payment link not found.'], 404);
         }
 
-        return response()->json(['status' => $result ? 'success' : 'error'], $result ? 200 : 422);
+        return response()->json(['status' => $result ? 'success' : 'failure_recorded'], 200);
     }
 }

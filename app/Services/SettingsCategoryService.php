@@ -498,6 +498,27 @@ class SettingsCategoryService
                     'placeholder' => 'https://tokenize.webxpay.com/v1/api',
                     'description' => 'WebXPay token API base URL'
                 ],
+                'webxpay_api_username' => [
+                    'label' => 'WebXPay Merchant API Username',
+                    'type' => 'text',
+                    'description' => 'API username for merchant authentication and transaction retrieval'
+                ],
+                'webxpay_api_password' => [
+                    'label' => 'WebXPay Merchant API Password',
+                    'type' => 'password',
+                    'description' => 'API password for merchant authentication and transaction retrieval'
+                ],
+                'webxpay_merchant_api_url' => [
+                    'label' => 'WebXPay Merchant Retrieval API URL',
+                    'type' => 'url',
+                    'placeholder' => 'https://webxpay.com/index.php?route=api/merchant_api',
+                    'description' => 'Merchant API base URL used to reconcile payment status when a callback is delayed or missed'
+                ],
+                'webxpay_merchant_number' => [
+                    'label' => 'WebXPay Merchant Number',
+                    'type' => 'text',
+                    'description' => 'Merchant number used by WebXPay transaction retrieval authentication'
+                ],
                 'webxpay_checkout_url' => [
                     'label' => 'WebXPay Checkout URL',
                     'type' => 'url',

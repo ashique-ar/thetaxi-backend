@@ -223,8 +223,8 @@
     function renderLegs() {
         $('ht-legs').innerHTML = state.legs.map((leg,index) => {
             const options = state.groups.map(group => `<option value="${esc(group.id)}" ${group.id === leg.vehicle_group_id ? 'selected':''}>${esc(group.name)}${group.is_inquiry_only ? ' · Inquiry' : ''}</option>`).join('');
-            const status = !leg.pickup || !leg.dropoff || !leg.date || !leg.vehicle_group_id ? 'Complete locations and date to get a price.'
-                : leg.error ? `<span class="ht-error">${esc(leg.error)}</span>`
+            const status = leg.error ? `<span class="ht-error">${esc(leg.error)}</span>`
+                : !leg.pickup || !leg.dropoff || !leg.date || !leg.vehicle_group_id ? 'Complete locations and date to get a price.'
                 : !leg.quote ? 'Calculating transfer…'
                 : leg.quote.status === 'inquiry_only' ? '<span class="ht-inquiry">Inquiry required</span>'
                 : money(leg.quote.total_amount, leg.quote.currency);

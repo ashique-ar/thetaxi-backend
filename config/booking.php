@@ -41,6 +41,8 @@ return [
         'api_url' => env('WEBXPAY_API_URL', 'https://tokenize.webxpay.com/v1/api'), // For token-based methods
         'api_username' => env('WEBXPAY_API_USERNAME', ''), // API authentication
         'api_password' => env('WEBXPAY_API_PASSWORD', ''), // API authentication
+        'merchant_api_url' => env('WEBXPAY_MERCHANT_API_URL', ''), // Merchant transaction retrieval API base URL
+        'merchant_number' => env('WEBXPAY_MERCHANT_NUMBER', ''), // Merchant MID for retrieval API authentication
         'checkout_url' => env('WEBXPAY_CHECKOUT_URL', 'https://webxpay.com/index.php?route=checkout/billing'), // Form POST target
         'return_url' => env('WEBXPAY_RETURN_URL', ''), // Success/failure callback
         'cancel_url' => env('WEBXPAY_CANCEL_URL', ''), // User cancellation

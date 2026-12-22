@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\StaffPaymentLinkStatus;
 use App\Models\Finance\StaffPaymentLink;
+use App\Models\Finance\StaffPaymentLinkStatusEvent;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -19,25 +21,27 @@ class StaffPaymentLinkService
         $currencyService = app(CurrencyService::class);
         $amount = $currencyService->roundAmount($amount, 'LKR');
         abort_unless(is_finite($amount) && $amount >= 1 && floor($amount) === $amount, 422, 'Enter a positive whole-number LKR amount.');
+
         $customerReference = preg_replace('/\s+/', ' ', str_replace('|', ' ', trim((string) $customerReference))) ?? '';
         $staffName = preg_replace('/\s+/', ' ', str_replace('|', ' ', trim((string) $staffName))) ?? '';
         $referenceParts = array_filter([
             $customerReference,
-            $includeStaffName ? trim((string) $staffName) : '',
+            $includeStaffName ? $staffName : '',
         ], fn (string $part): bool => $part !== '');
         $reference = $referenceParts ? mb_substr(implode(' · ', $referenceParts), 0, 160) : null;
 
         return DB::transaction(function () use ($userId, $amount, $reference): array {
             $id = (string) Str::uuid();
             $orderId = 'PL'.str_replace('-', '', $id);
-            $redirect = URL::temporarySignedRoute('checkout.staff-payment-link.redirect', now()->addDays(30), ['link' => $id]);
-            $cancel = URL::temporarySignedRoute('checkout.staff-payment-link.cancel', now()->addDays(30), ['link' => $id]);
+            $expiresAt = now()->addDays(30);
+            $redirect = URL::temporarySignedRoute('checkout.staff-payment-link.redirect', $expiresAt, ['link' => $id]);
+            $cancel = URL::temporarySignedRoute('checkout.staff-payment-link.cancel', $expiresAt, ['link' => $id]);
             $gateway = $this->webXPay->createCorporateInvoicePayment(
                 $orderId, $id, $orderId, 'staff', $amount, 'LKR', [],
                 route('checkout.staff-payment-link.callback'), $cancel,
                 route('checkout.staff-payment-link.notify'), implode('|', [$id, 'staff_payment_link', $orderId, $userId, $reference ?? '']),
             );
-            StaffPaymentLink::query()->create([
+            $link = StaffPaymentLink::query()->create([
                 'id' => $id, 'created_user_id' => $userId, 'order_id' => $orderId,
                 'amount' => $amount, 'currency' => 'LKR',
                 'gateway_amount' => $gateway['amount'], 'gateway_currency' => $gateway['currency'],
@@ -45,54 +49,212 @@ class StaffPaymentLinkService
                 'gateway_fx_rate_to_lkr' => $gateway['gateway_fx_rate_to_lkr'],
                 'fx_rate_at' => $gateway['fx_rate_at'],
                 'reference' => $reference,
+                'expires_at' => $expiresAt,
                 'gateway_payload' => Crypt::encryptString(json_encode($gateway, JSON_THROW_ON_ERROR)),
-                'status' => 'initiated',
+                'status' => StaffPaymentLinkStatus::Initiated->value,
             ]);
+            $this->recordTransition($link, null, StaffPaymentLinkStatus::Initiated, 'created');
 
-            return ['id' => $id, 'url' => $redirect, 'amount' => $amount, 'currency' => 'LKR', 'reference' => $reference,
-                'gateway_amount' => $gateway['amount'], 'gateway_currency' => $gateway['currency']];
+            return [
+                'id' => $id, 'url' => $redirect, 'amount' => $amount, 'currency' => 'LKR', 'reference' => $reference,
+                'gateway_amount' => $gateway['amount'], 'gateway_currency' => $gateway['currency'],
+            ];
         });
     }
 
     public function redirectPayload(string $id): array
     {
-        $link = StaffPaymentLink::query()->where('status', 'initiated')->findOrFail($id);
+        $this->expireOne($id);
+        $link = StaffPaymentLink::query()->where('status', StaffPaymentLinkStatus::Initiated->value)->findOrFail($id);
         abort_unless($link->gateway_payload, 410, 'This payment link is no longer available.');
 
         return json_decode(Crypt::decryptString($link->gateway_payload), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    public function cancel(string $id): void
+    public function cancel(string $id): ?string
     {
-        StaffPaymentLink::query()->whereKey($id)->where('status', 'initiated')->update(['status' => 'cancelled', 'gateway_payload' => null]);
+        return DB::transaction(function () use ($id): ?string {
+            $link = StaffPaymentLink::query()->lockForUpdate()->find($id);
+            if (! $link) {
+                return null;
+            }
+            if ($link->status === StaffPaymentLinkStatus::Initiated->value) {
+                $this->recordTransition($link, StaffPaymentLinkStatus::Initiated, StaffPaymentLinkStatus::Cancelled, 'customer_cancelled');
+            }
+
+            return $link->fresh()->status;
+        });
     }
 
-    public function complete(array $verification): ?bool
+    public function complete(array $verification, string $source = 'callback'): ?bool
     {
-        $id = StaffPaymentLink::query()->where('order_id', $verification['order_id'] ?? '')->value('id');
+        if (($verification['verified'] ?? false) !== true || blank($verification['order_id'] ?? null)) {
+            return null;
+        }
+
+        $id = StaffPaymentLink::query()->where('order_id', $verification['order_id'])->value('id');
         if (! $id) {
             return null;
         }
 
-        return DB::transaction(function () use ($id, $verification): bool {
+        return DB::transaction(function () use ($id, $verification, $source): bool {
             $link = StaffPaymentLink::query()->lockForUpdate()->findOrFail($id);
-            if ($link->status === 'paid') {
+            if ($link->status === StaffPaymentLinkStatus::Paid->value) {
                 return true;
             }
-            if ($link->status !== 'initiated') {
+
+            $current = StaffPaymentLinkStatus::tryFrom($link->status);
+            $next = ($verification['success'] ?? false) === true
+                ? StaffPaymentLinkStatus::Paid
+                : StaffPaymentLinkStatus::Failed;
+            if (! $current?->canTransitionTo($next)) {
                 return false;
             }
-            if (($verification['success'] ?? false) !== true) {
-                $link->update(['status' => 'failed', 'gateway_payload' => null]);
 
-                return false;
-            }
-            $link->update([
-                'status' => 'paid', 'gateway_transaction_id' => $verification['transaction_id'] ?? null,
-                'paid_at' => now(), 'gateway_payload' => null,
-            ]);
+            $this->recordTransition($link, $current, $next, $source, [
+                'status_code' => $verification['status_code'] ?? null,
+                'comment' => $verification['comment'] ?? null,
+            ], $verification['transaction_id'] ?? null);
 
-            return true;
+            return $next === StaffPaymentLinkStatus::Paid;
         });
+    }
+
+    public function reconcileDue(int $limit = 20): array
+    {
+        if (! $this->webXPay->canRetrieveTransactions()) {
+            return ['checked' => 0, 'updated' => 0, 'configured' => false];
+        }
+
+        $links = StaffPaymentLink::query()
+            ->whereIn('status', [
+                StaffPaymentLinkStatus::Initiated->value,
+                StaffPaymentLinkStatus::Failed->value,
+                StaffPaymentLinkStatus::Cancelled->value,
+                StaffPaymentLinkStatus::Expired->value,
+            ])
+            ->where('created_at', '>=', now()->subDays(60))
+            ->where(fn ($query) => $query->whereNull('last_reconciled_at')->orWhere('last_reconciled_at', '<=', now()->subMinutes(5)))
+            ->orderByRaw('CASE WHEN last_reconciled_at IS NULL THEN 0 ELSE 1 END')
+            ->orderBy('last_reconciled_at')
+            ->orderBy('created_at')
+            ->limit(max(1, min(500, $limit)))
+            ->get();
+
+        $checked = 0;
+        $updated = 0;
+        foreach ($links as $link) {
+            StaffPaymentLink::query()->whereKey($link->id)->update(['last_reconciled_at' => now()]);
+            $checked++;
+            $result = $this->webXPay->retrieveTransactionByMerchantReference($link->order_id);
+            if (! is_array($result)) {
+                continue;
+            }
+
+            $merchantReference = data_get($result, 'merchant_ref')
+                ?? data_get($result, 'merchant_reference')
+                ?? data_get($result, 'order_id');
+            if ($merchantReference !== null && (string) $merchantReference !== $link->order_id) {
+                continue;
+            }
+
+            $details = data_get($result, 'transaction_details', []);
+            $providerStatus = strtolower(trim((string) (data_get($result, 'status') ?? data_get($details, 'status') ?? '')));
+            $successStatuses = ['0', '00', 'approved', 'completed', 'paid', 'success', 'successful'];
+            $failureStatuses = ['15', 'cancelled', 'canceled', 'declined', 'failed', 'rejected'];
+            if (! in_array($providerStatus, [...$successStatuses, ...$failureStatuses], true)) {
+                continue;
+            }
+
+            $providerAmount = data_get($details, 'amount') ?? data_get($result, 'amount');
+            $providerCurrency = data_get($details, 'currency') ?? data_get($result, 'currency');
+            if (($providerAmount !== null && (float) $providerAmount !== (float) $link->gateway_amount)
+                || ($providerCurrency !== null && strtoupper((string) $providerCurrency) !== strtoupper((string) $link->gateway_currency))) {
+                continue;
+            }
+
+            $completed = $this->complete([
+                'verified' => true,
+                'success' => in_array($providerStatus, $successStatuses, true),
+                'order_id' => $link->order_id,
+                'transaction_id' => data_get($details, 'transaction_id')
+                    ?? data_get($details, 'reference_number')
+                    ?? data_get($result, 'transaction_id'),
+                'status_code' => $providerStatus,
+                'comment' => 'Confirmed through WebXPay transaction retrieval.',
+            ], 'provider_reconciliation');
+            if (($completed === true && $link->status !== StaffPaymentLinkStatus::Paid->value)
+                || ($completed === false && $link->status === StaffPaymentLinkStatus::Initiated->value)) {
+                $updated++;
+            }
+        }
+
+        return ['checked' => $checked, 'updated' => $updated, 'configured' => true];
+    }
+
+    public function expireDue(): int
+    {
+        $expired = 0;
+        StaffPaymentLink::query()
+            ->where('status', StaffPaymentLinkStatus::Initiated->value)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->orderBy('id')
+            ->chunkById(200, function ($links) use (&$expired): void {
+                foreach ($links as $link) {
+                    if ($this->expireOne((string) $link->id)) {
+                        $expired++;
+                    }
+                }
+            });
+
+        return $expired;
+    }
+
+    private function expireOne(string $id): bool
+    {
+        return DB::transaction(function () use ($id): bool {
+            $link = StaffPaymentLink::query()->lockForUpdate()->find($id);
+            if (! $link || $link->status !== StaffPaymentLinkStatus::Initiated->value || ! $link->expires_at || $link->expires_at->isFuture()) {
+                return false;
+            }
+
+            return $this->recordTransition($link, StaffPaymentLinkStatus::Initiated, StaffPaymentLinkStatus::Expired, 'expiry');
+        });
+    }
+
+    private function recordTransition(
+        StaffPaymentLink $link,
+        ?StaffPaymentLinkStatus $from,
+        StaffPaymentLinkStatus $to,
+        string $source,
+        array $metadata = [],
+        ?string $transactionId = null,
+    ): bool {
+        if ($from && ! $from->canTransitionTo($to)) {
+            return false;
+        }
+
+        $updates = ['status' => $to->value];
+        if ($to !== StaffPaymentLinkStatus::Initiated) {
+            $updates['gateway_payload'] = null;
+        }
+        if ($to === StaffPaymentLinkStatus::Paid) {
+            $updates['gateway_transaction_id'] = $transactionId;
+            $updates['paid_at'] = now();
+        }
+        $link->update($updates);
+
+        StaffPaymentLinkStatusEvent::query()->create([
+            'staff_payment_link_id' => $link->id,
+            'from_status' => $from?->value,
+            'to_status' => $to->value,
+            'source' => $source,
+            'gateway_transaction_id' => $transactionId,
+            'metadata' => array_filter($metadata, fn ($value) => $value !== null && $value !== ''),
+            'occurred_at' => now(),
+        ]);
+
+        return true;
     }
 }
