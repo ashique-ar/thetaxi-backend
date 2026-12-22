@@ -12,6 +12,7 @@ use App\Services\GoogleMapsService;
 use App\Services\WebsiteSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +32,7 @@ class HotelTransferController extends Controller
         $groups = VehicleGroup::query()
             ->where('is_active', true)
             ->whereHas('vehicles', fn ($query) => $query->where('is_active', true))
+            ->with(['vehicles' => fn ($query) => $query->where('is_active', true)->select(['id', 'vehicle_group_id', 'seats', 'bags'])])
             ->orderBy('name')
             ->get(['id', 'name', 'description', 'specs', 'images', 'thumbnail', 'passengers_count', 'hand_luggages'])
             ->map(function (VehicleGroup $group) use ($groupSettings): ?array {
@@ -47,8 +49,8 @@ class HotelTransferController extends Controller
                     'images' => $group->images,
                     'thumbnail' => $group->thumbnail,
                     'is_inquiry_only' => (bool) ($setting?->is_inquiry_only ?? $group->is_inquiry_only),
-                    'max_passengers' => (int) $group->passengers_count,
-                    'max_luggage' => (int) $group->hand_luggages,
+                    'max_passengers' => $this->capacityForGroup($group, 'passengers_count', 'seats'),
+                    'max_luggage' => $this->capacityForGroup($group, 'hand_luggages', 'bags'),
                 ];
             })
             ->filter()
@@ -88,11 +90,16 @@ class HotelTransferController extends Controller
         ]);
 
         $group = VehicleGroup::query()->where('is_active', true)->findOrFail($data['vehicle_group_id']);
-        $fitsParty = $group->vehicles()
-            ->where('is_active', true)
-            ->where('passengers_count', '>=', $data['passengers'])
-            ->where('hand_luggages', '>=', $data['luggage'])
-            ->exists();
+        $activeVehicles = $group->vehicles()->where('is_active', true)->get(['id', 'vehicle_group_id', 'seats', 'bags']);
+        $fitsParty = $activeVehicles->isNotEmpty();
+        $passengerCapacity = $this->capacityForGroup($group, 'passengers_count', 'seats', $activeVehicles);
+        $luggageCapacity = $this->capacityForGroup($group, 'hand_luggages', 'bags', $activeVehicles);
+        if ($fitsParty && $passengerCapacity > 0) {
+            $fitsParty = $passengerCapacity >= (int) $data['passengers'];
+        }
+        if ($fitsParty && $luggageCapacity > 0) {
+            $fitsParty = $luggageCapacity >= (int) $data['luggage'];
+        }
         abort_unless($fitsParty, 422, 'This vehicle group does not have a vehicle that fits the selected passengers and luggage.');
         $groupSetting = VehicleGroupServicePricingSetting::withTrashed()
             ->where('service_type_id', $service->id)
@@ -343,5 +350,17 @@ class HotelTransferController extends Controller
     private function isHotel(array $types): bool
     {
         return count(array_intersect(['lodging', 'hotel'], $types)) > 0;
+    }
+
+    private function capacityForGroup(VehicleGroup $group, string $groupField, string $vehicleField, ?Collection $vehicles = null): int
+    {
+        $groupCapacity = (int) ($group->{$groupField} ?? 0);
+        if ($groupCapacity > 0) {
+            return $groupCapacity;
+        }
+
+        $vehicles ??= $group->vehicles;
+
+        return (int) $vehicles->map(fn ($vehicle): int => max(0, (int) ($vehicle->{$vehicleField} ?? 0)))->max();
     }
 }

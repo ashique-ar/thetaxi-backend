@@ -75,6 +75,139 @@ it('requires every transfer leg to begin where its previous leg ended', function
     ])->assertUnprocessable()->assertJsonValidationErrors('legs.1.pickup');
 });
 
+it('validates party capacity from the vehicle group record', function () {
+    Schema::table('vehicle_groups', function (Blueprint $table): void {
+        $table->string('name')->default('Test group');
+        $table->boolean('is_active')->default(true);
+        $table->integer('passengers_count')->nullable();
+        $table->integer('hand_luggages')->nullable();
+        $table->softDeletes();
+    });
+    Schema::create('vehicles', function (Blueprint $table): void {
+        $table->uuid('id')->primary();
+        $table->uuid('vehicle_group_id');
+        $table->boolean('is_active')->default(true);
+        $table->string('seats')->nullable();
+        $table->string('bags')->nullable();
+        $table->softDeletes();
+    });
+
+    DB::table('vehicle_groups')->where('id', $this->vehicleGroupIds[0])->update([
+        'name' => 'Compact vehicle',
+        'is_active' => true,
+        'passengers_count' => 4,
+        'hand_luggages' => 2,
+    ]);
+    DB::table('vehicles')->insert([
+        'id' => (string) Str::uuid(),
+        'vehicle_group_id' => $this->vehicleGroupIds[0],
+        'is_active' => true,
+        'seats' => '14',
+        'bags' => '10',
+    ]);
+
+    $this->withoutMiddleware(WebsiteSettingsSecurity::class)
+        ->postJson('/api/public/hotel-transfers/quote', [
+            'vehicle_group_id' => $this->vehicleGroupIds[0],
+            'pickup' => ['place_id' => 'airport-1', 'name' => 'Airport'],
+            'dropoff' => ['place_id' => 'hotel-1', 'name' => 'Hotel'],
+            'date' => now()->addDays(2)->format('Y-m-d'),
+            'time' => '09:00',
+            'passengers' => 5,
+            'luggage' => 1,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This vehicle group does not have a vehicle that fits the selected passengers and luggage.');
+
+    DB::table('vehicle_groups')->where('id', $this->vehicleGroupIds[1])->update([
+        'name' => 'Fallback-capacity vehicle',
+        'is_active' => true,
+        'passengers_count' => null,
+        'hand_luggages' => null,
+    ]);
+    DB::table('vehicles')->insert([
+        'id' => (string) Str::uuid(),
+        'vehicle_group_id' => $this->vehicleGroupIds[1],
+        'is_active' => true,
+        'seats' => '4',
+        'bags' => '2',
+    ]);
+    $this->withoutMiddleware(WebsiteSettingsSecurity::class)
+        ->postJson('/api/public/hotel-transfers/quote', [
+            'vehicle_group_id' => $this->vehicleGroupIds[1],
+            'pickup' => ['place_id' => 'airport-1', 'name' => 'Airport'],
+            'dropoff' => ['place_id' => 'hotel-1', 'name' => 'Hotel'],
+            'date' => now()->addDays(2)->format('Y-m-d'),
+            'time' => '09:00',
+            'passengers' => 5,
+            'luggage' => 1,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This vehicle group does not have a vehicle that fits the selected passengers and luggage.');
+});
+
+it('returns configured group capacities and falls back to vehicle seats and bags for options', function () {
+    Schema::table('vehicle_groups', function (Blueprint $table): void {
+        $table->string('name')->default('Test group');
+        $table->text('description')->nullable();
+        $table->json('specs')->nullable();
+        $table->json('images')->nullable();
+        $table->json('thumbnail')->nullable();
+        $table->boolean('is_active')->default(true);
+        $table->boolean('is_inquiry_only')->default(false);
+        $table->integer('passengers_count')->nullable();
+        $table->integer('hand_luggages')->nullable();
+        $table->softDeletes();
+    });
+    Schema::create('vehicles', function (Blueprint $table): void {
+        $table->uuid('id')->primary();
+        $table->uuid('vehicle_group_id');
+        $table->boolean('is_active')->default(true);
+        $table->string('seats')->nullable();
+        $table->string('bags')->nullable();
+        $table->softDeletes();
+    });
+    Schema::create('vehicle_group_service_pricing_settings', function (Blueprint $table): void {
+        $table->uuid('id')->primary();
+        $table->uuid('vehicle_group_id');
+        $table->uuid('service_type_id');
+        $table->boolean('is_inquiry_only')->default(false);
+        $table->boolean('is_hidden')->default(false);
+        $table->boolean('is_active')->default(true);
+        $table->softDeletes();
+        $table->timestamps();
+    });
+
+    DB::table('vehicle_groups')->where('id', $this->vehicleGroupIds[0])->update([
+        'name' => 'Configured group',
+        'is_active' => true,
+        'passengers_count' => 6,
+        'hand_luggages' => 3,
+    ]);
+    DB::table('vehicle_groups')->where('id', $this->vehicleGroupIds[1])->update([
+        'name' => 'Vehicle-derived group',
+        'is_active' => true,
+        'passengers_count' => null,
+        'hand_luggages' => null,
+    ]);
+    foreach ([[$this->vehicleGroupIds[0], '14', '10'], [$this->vehicleGroupIds[1], '5', '2']] as [$groupId, $seats, $bags]) {
+        DB::table('vehicles')->insert([
+            'id' => (string) Str::uuid(),
+            'vehicle_group_id' => $groupId,
+            'is_active' => true,
+            'seats' => $seats,
+            'bags' => $bags,
+        ]);
+    }
+    $response = $this->withoutMiddleware(WebsiteSettingsSecurity::class)->getJson('/api/public/hotel-transfers/options');
+    $response->assertOk();
+    $groups = collect($response->json('data.vehicle_groups'))->keyBy('id');
+    expect($groups[$this->vehicleGroupIds[0]]['max_passengers'])->toBe(6)
+        ->and($groups[$this->vehicleGroupIds[0]]['max_luggage'])->toBe(3)
+        ->and($groups[$this->vehicleGroupIds[1]]['max_passengers'])->toBe(5)
+        ->and($groups[$this->vehicleGroupIds[1]]['max_luggage'])->toBe(2);
+});
+
 it('rolls back replaced itinerary cart items if a later transfer cannot be built', function () {
     Schema::create('vehicle_group_service_pricing_settings', function (Blueprint $table): void {
         $table->uuid('id')->primary();
@@ -90,6 +223,8 @@ it('rolls back replaced itinerary cart items if a later transfer cannot be built
         $table->string('name')->default('Test group');
         $table->boolean('is_active')->default(true);
         $table->boolean('is_inquiry_only')->default(true);
+        $table->integer('passengers_count')->nullable();
+        $table->integer('hand_luggages')->nullable();
         $table->json('thumbnail')->nullable();
         $table->softDeletes();
         $table->timestamps();
@@ -98,8 +233,8 @@ it('rolls back replaced itinerary cart items if a later transfer cannot be built
         $table->uuid('id')->primary();
         $table->uuid('vehicle_group_id');
         $table->boolean('is_active')->default(true);
-        $table->integer('passengers_count')->default(8);
-        $table->integer('hand_luggages')->default(8);
+        $table->string('seats')->nullable();
+        $table->string('bags')->nullable();
         $table->softDeletes();
         $table->timestamps();
     });
@@ -113,13 +248,13 @@ it('rolls back replaced itinerary cart items if a later transfer cannot be built
             'name' => 'Test group',
             'is_active' => true,
             'is_inquiry_only' => true,
+            'passengers_count' => 8,
+            'hand_luggages' => 8,
         ]);
         DB::table('vehicles')->insert([
             'id' => (string) Str::uuid(),
             'vehicle_group_id' => $groupId,
             'is_active' => true,
-            'passengers_count' => 8,
-            'hand_luggages' => 8,
         ]);
     }
 
@@ -194,6 +329,8 @@ it('preserves priced and inquiry-only transfer legs together for the shared chec
         $table->string('name')->default('Test group');
         $table->boolean('is_active')->default(true);
         $table->boolean('is_inquiry_only')->default(false);
+        $table->integer('passengers_count')->nullable();
+        $table->integer('hand_luggages')->nullable();
         $table->json('thumbnail')->nullable();
         $table->softDeletes();
         $table->timestamps();
@@ -202,20 +339,23 @@ it('preserves priced and inquiry-only transfer legs together for the shared chec
         $table->uuid('id')->primary();
         $table->uuid('vehicle_group_id');
         $table->boolean('is_active')->default(true);
-        $table->integer('passengers_count')->default(8);
-        $table->integer('hand_luggages')->default(8);
+        $table->string('seats')->nullable();
+        $table->string('bags')->nullable();
         $table->softDeletes();
         $table->timestamps();
     });
 
     foreach (array_slice($this->vehicleGroupIds, 0, 2) as $groupId) {
-        DB::table('vehicle_groups')->where('id', $groupId)->update(['name' => 'Test group', 'is_active' => true]);
+        DB::table('vehicle_groups')->where('id', $groupId)->update([
+            'name' => 'Test group',
+            'is_active' => true,
+            'passengers_count' => 8,
+            'hand_luggages' => 8,
+        ]);
         DB::table('vehicles')->insert([
             'id' => (string) Str::uuid(),
             'vehicle_group_id' => $groupId,
             'is_active' => true,
-            'passengers_count' => 8,
-            'hand_luggages' => 8,
         ]);
     }
 
