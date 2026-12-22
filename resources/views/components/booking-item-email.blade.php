@@ -55,6 +55,7 @@
     $vehicleGroupName = $item->vehicleGroup?->name ?? 'N/A';
     $serviceTypeName = $item->serviceType?->name ?? 'N/A';
     $servicePricingMode = $item->serviceType?->pricing_mode;
+    $isHotelTransferInquiry = (bool) data_get($item->metadata, 'hotel_transfer.inquiry_only', false);
     $durationDays = (int) ($item->duration_days ?? 0);
     $pickupAddress = formatLocationName($pickupLoc, 'N/A');
     $dropoffAddress = formatLocationName($dropoffLoc, 'N/A');
@@ -1038,8 +1039,11 @@
             <tr>
                 <td colspan="2"
                     style="{{ $isTheme04 ? "padding: 8px 10px; background: #f7f7f8; color: #17191d; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #e3e4e7; border-left: 3px solid {$t4Accent};" : 'padding: 9px 10px; background: #f3f4f6; color: #374151; font-weight: 700; border-bottom: 1px solid #e5e7eb;' }}">
-                    Price summary</td>
+                    {{ $isHotelTransferInquiry ? 'Inquiry pending' : 'Price summary' }}</td>
             </tr>
+            @if ($isHotelTransferInquiry)
+                <tr><td colspan="2" style="padding:10px;color:#7c4a03;font-size:12px;line-height:1.5">This transfer is inquiry-only. Our team will confirm its price separately.</td></tr>
+            @else
             @if (abs((float) $displayBaseItemTotal - (float) $displayItemGrandTotal) > 0.01)
             <tr>
                 <td style="padding: 4px 0; font-weight: 600; color: #333; width: 30%;">
@@ -1067,6 +1071,7 @@
                     @endif
                 </td>
             </tr>
+            @endif
         @endif
     </table>
 

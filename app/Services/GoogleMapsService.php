@@ -25,12 +25,19 @@ class GoogleMapsService
     /** Fetch coordinates for a known Google Place ID, caching them for Google's permitted 30-day window. */
     public function coordinatesForPlaceId(string $placeId): ?array
     {
+        $details = $this->detailsForPlaceId($placeId);
+        return is_array($details) ? ['latitude' => $details['latitude'], 'longitude' => $details['longitude']] : null;
+    }
+
+    /** Fetch server-verified location metadata for a Google Place ID. */
+    public function detailsForPlaceId(string $placeId): ?array
+    {
         $placeId = trim(str_replace('places/', '', $placeId));
         if ($placeId === '' || $this->apiKey === '') {
             return null;
         }
 
-        $cacheKey = 'gm:place-coordinates:v1:'.hash('sha256', $placeId);
+        $cacheKey = 'gm:place-details:v1:'.hash('sha256', $placeId);
         if (Cache::has($cacheKey)) {
             $cached = Cache::get($cacheKey);
             return is_array($cached) ? $cached : null;
@@ -39,7 +46,7 @@ class GoogleMapsService
         try {
             $response = Http::withHeaders($this->getHeaders() + [
                 'X-Goog-Api-Key' => $this->apiKey,
-                'X-Goog-FieldMask' => 'location',
+                'X-Goog-FieldMask' => 'location,types,displayName,formattedAddress',
             ])->timeout(10)->get('https://places.googleapis.com/v1/places/'.rawurlencode($placeId));
 
             $location = $response->json('location');
@@ -49,9 +56,16 @@ class GoogleMapsService
                 && is_numeric($latitude) && is_numeric($longitude)
                 && is_finite((float) $latitude) && is_finite((float) $longitude)
                 && abs((float) $latitude) <= 90 && abs((float) $longitude) <= 180) {
-                $coordinates = ['latitude' => (float) $latitude, 'longitude' => (float) $longitude];
-                Cache::put($cacheKey, $coordinates, now()->addDays(30));
-                return $coordinates;
+                $details = [
+                    'place_id' => $placeId,
+                    'latitude' => (float) $latitude,
+                    'longitude' => (float) $longitude,
+                    'types' => array_values(array_filter((array) $response->json('types', []), 'is_string')),
+                    'name' => (string) ($response->json('displayName.text') ?? ''),
+                    'address' => (string) ($response->json('formattedAddress') ?? ''),
+                ];
+                Cache::put($cacheKey, $details, now()->addDays(30));
+                return $details;
             }
 
             Log::warning('Google Place coordinates could not be loaded.', [

@@ -36,6 +36,13 @@
         {{ ($paymentPurpose ?? 'booking_payment') === 'security_deposit' ? 'Please pay the refundable security deposit for your booking using the secure link below.' : 'Your payment request has been initiated. Please complete the payment process to confirm your booking.' }}
     </p>
 
+    @if ((int) data_get($workflowData, 'hotel_transfer.inquiry_count', 0) > 0)
+        <div role="status" style="margin:20px 0;padding:14px 16px;border:1px solid #f2d18b;border-radius:8px;background:#fff8e8;color:#563c08;line-height:1.5">
+            <strong>Hotel transfer quote follow-up</strong><br>
+            {{ (int) data_get($workflowData, 'hotel_transfer.inquiry_count') }} transfer leg(s) need a separate price confirmation from our team. The priced legs are included in this payment.
+        </div>
+    @endif
+
     <!-- Reference Box -->
     <div class="reference-box">
         <div class="reference-label">Booking Reference</div>

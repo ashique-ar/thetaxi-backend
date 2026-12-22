@@ -204,11 +204,12 @@ class VehicleGroupController extends Controller
 
     public function seoServiceTypes(): JsonResponse
     {
-        $serviceTypes = \App\Models\Service\ServiceType::publicContext()
+        $serviceTypeQuery = \App\Models\Service\ServiceType::publicContext()
             ->where('is_active', true)
             ->orderBy('priority')
-            ->orderBy('name')
-            ->get(['id', 'code', 'name', 'slug', 'description']);
+            ->orderBy('name');
+        app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+        $serviceTypes = $serviceTypeQuery->get(['id', 'code', 'name', 'slug', 'description']);
 
         return response()->json(['status' => 'success', 'data' => $serviceTypes]);
     }

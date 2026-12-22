@@ -35,10 +35,11 @@ class ServicePackageController extends Controller
     public function getPackagesByService(Request $request, string $serviceCode): JsonResponse
     {
         try {
-            $serviceType = ServiceType::publicContext()
+            $serviceTypeQuery = ServiceType::publicContext()
                 ->where('code', $serviceCode)
-                ->where('is_active', true)
-                ->first();
+                ->where('is_active', true);
+            app(WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+            $serviceType = $serviceTypeQuery->first();
 
             if (!$serviceType) {
                 return response()->json([

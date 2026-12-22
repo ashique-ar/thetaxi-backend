@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Vehicle\VehicleGroup;
-use App\Models\BookingSearch;
 use App\Models\BookingFormTab;
-use App\Models\Service\ServiceType;
+use App\Models\BookingSearch;
 use App\Models\Service\ServicePackage;
+use App\Models\Service\ServiceType;
+use App\Models\Vehicle\VehicleGroup;
 use App\Services\BookingFlowService;
 use App\Services\CartService;
+use App\Services\DynamicServiceConfigurationService;
 use App\Services\WebsiteSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,15 +19,16 @@ use Illuminate\Support\Str;
 class VehicleController extends Controller
 {
     protected BookingFlowService $bookingFlowService;
+
     protected CartService $cartService;
+
     protected WebsiteSettingsService $websiteSettingsService;
 
     public function __construct(
         BookingFlowService $bookingFlowService,
         CartService $cartService,
         WebsiteSettingsService $websiteSettingsService
-    )
-    {
+    ) {
         $this->bookingFlowService = $bookingFlowService;
         $this->cartService = $cartService;
         $this->websiteSettingsService = $websiteSettingsService;
@@ -42,7 +44,7 @@ class VehicleController extends Controller
                 return ($page['slug'] ?? null) === $serviceSlug
                     || in_array($serviceSlug, $page['previous_slugs'] ?? [], true);
             });
-            abort_if(!$servicePage, 404);
+            abort_if(! $servicePage, 404);
             $canonicalServiceSlug = $servicePage['slug'] ?? null;
         }
 
@@ -61,7 +63,7 @@ class VehicleController extends Controller
     {
         return trim((string) ($vehicleGroup->seo_slug ?: Str::slug($vehicleGroup->name))) ?: (string) $vehicleGroup->id;
     }
-    
+
     /**
      * Display vehicle details with booking functionality
      */
@@ -82,7 +84,7 @@ class VehicleController extends Controller
         } else {
             $vehicleGroup = (clone $vehicleGroupQuery)->where('seo_slug', $id)->first();
 
-            if (!$vehicleGroup) {
+            if (! $vehicleGroup) {
                 // Older vehicle URLs used a slug from the vehicle name before seo_slug was configured.
                 $legacySlug = Str::slug($id);
                 $matchingGroups = VehicleGroup::query()
@@ -96,12 +98,15 @@ class VehicleController extends Controller
             }
         }
 
-        if (!$request->routeIs('vehicle.details.seo')) {
+        if (! $request->routeIs('vehicle.details.seo')) {
             $routeParams = [
                 'vehicleSlug' => $this->vehicleUrlSlug($vehicleGroup),
                 'id' => $vehicleGroup->id,
             ];
-            if ($serviceSlug !== null) $routeParams['serviceSlug'] = $serviceSlug;
+            if ($serviceSlug !== null) {
+                $routeParams['serviceSlug'] = $serviceSlug;
+            }
+
             return redirect()->route('vehicle.details.seo', array_merge($request->query(), $routeParams), 301);
         }
 
@@ -110,15 +115,18 @@ class VehicleController extends Controller
         if ($serviceSlug !== null) {
             $serviceSeoPage = collect($vehicleGroup->service_seo ?? [])
                 ->first(fn ($page) => ($page['slug'] ?? null) === $serviceSlug);
-            abort_if(!$serviceSeoPage, 404);
+            abort_if(! $serviceSeoPage, 404);
             $seoServiceType = ServiceType::publicContext()
                 ->where('is_active', true)
                 ->find($serviceSeoPage['service_type_id'] ?? null);
-            abort_if(!$seoServiceType, 404);
-            $serviceSeoPage['is_indexable'] = !empty($serviceSeoPage['is_indexable'])
-                && !empty($serviceSeoPage['title'])
-                && !empty($serviceSeoPage['meta_description'])
-                && !empty($serviceSeoPage['intro']);
+            if ($seoServiceType && ! $this->websiteSettingsService->isVisibleServiceTypeCode((string) $seoServiceType->code)) {
+                $seoServiceType = null;
+            }
+            abort_if(! $seoServiceType, 404);
+            $serviceSeoPage['is_indexable'] = ! empty($serviceSeoPage['is_indexable'])
+                && ! empty($serviceSeoPage['title'])
+                && ! empty($serviceSeoPage['meta_description'])
+                && ! empty($serviceSeoPage['intro']);
         }
 
         // Get search context if provided (legacy path)
@@ -127,7 +135,7 @@ class VehicleController extends Controller
         $search = null;
         $searchData = [];
         $searchPricingParams = null;
-        
+
         if ($searchId) {
             $cachedSearch = data_get(session('public_vehicle_search_pricing', []), (string) $searchId, []);
             $cachedSearchParams = $cachedSearch['params'] ?? null;
@@ -138,9 +146,9 @@ class VehicleController extends Controller
                 (string) session('session_id'),
                 (string) session('booking_session_id'),
             ]), true);
-            if (!$useSessionSearchParams) {
+            if (! $useSessionSearchParams) {
                 $search = BookingSearch::find($searchId);
-                $useSessionSearchParams = !$search && is_array($sessionSearchParams) && !empty($sessionSearchParams);
+                $useSessionSearchParams = ! $search && is_array($sessionSearchParams) && ! empty($sessionSearchParams);
             }
 
             if ($useSessionSearchParams && is_array($sessionSearchParams) && $sessionSearchParams) {
@@ -245,9 +253,10 @@ class VehicleController extends Controller
                 'num_days' => in_array(strtolower((string) $seoServiceType->pricing_mode), ['month', 'monthly'], true) ? 30 : 1,
             ];
         }
-        
+
         $configuredDefaultServiceType = (string) $this->websiteSettingsService->get('default_service_type', 'day_rental');
         $defaultServiceTypeQuery = ServiceType::publicContext()->where('is_active', true);
+        $this->websiteSettingsService->scopeVisibleServiceTypes($defaultServiceTypeQuery);
         if (Str::isUuid($configuredDefaultServiceType)) {
             $defaultServiceTypeQuery->where('id', $configuredDefaultServiceType);
         } else {
@@ -266,7 +275,7 @@ class VehicleController extends Controller
             ];
         }
 
-        if (!$search && !$searchPricingParams) {
+        if (! $search && ! $searchPricingParams) {
             $serviceType = $this->resolveServiceTypeModel((string) ($searchData['service_type'] ?? ''));
             if ($serviceType) {
                 $searchData = $this->applyConfiguredFormDefaults($searchData, $serviceType);
@@ -276,14 +285,16 @@ class VehicleController extends Controller
         // Get available service types
         $serviceTypes = ServiceType::publicContext()
             ->whereNull('deleted_at')
+            ->tap(fn ($query) => $this->websiteSettingsService->scopeVisibleServiceTypes($query))
             ->select('id', 'code', 'name', 'description')
             ->get();
 
         $activeServiceTypeIds = $serviceTypes->pluck('id')->map(fn ($id) => (string) $id)->all();
         $indexedServiceSeoPages = collect($vehicleGroup->service_seo ?? [])
-            ->filter(fn ($page) => !empty($page['is_indexable']) && !empty($page['slug']) && !empty($page['title']) && !empty($page['meta_description']) && !empty($page['intro']) && in_array((string) ($page['service_type_id'] ?? ''), $activeServiceTypeIds, true))
+            ->filter(fn ($page) => ! empty($page['is_indexable']) && ! empty($page['slug']) && ! empty($page['title']) && ! empty($page['meta_description']) && ! empty($page['intro']) && in_array((string) ($page['service_type_id'] ?? ''), $activeServiceTypeIds, true))
             ->map(function ($page) use ($serviceTypes) {
                 $page['service_name'] = optional($serviceTypes->firstWhere('id', $page['service_type_id']))->name ?? $page['service_type_id'];
+
                 return $page;
             })->values();
 
@@ -291,7 +302,7 @@ class VehicleController extends Controller
         if ($searchPricingParams) {
             $cachedSearchPricing = data_get(
                 session('public_vehicle_search_pricing', []),
-                $searchId . '.prices.' . $vehicleGroup->id
+                $searchId.'.prices.'.$vehicleGroup->id
             );
             if (is_array($cachedSearchPricing)) {
                 $pricing = $cachedSearchPricing;
@@ -309,7 +320,7 @@ class VehicleController extends Controller
         } else {
             $pricing = $this->calculatePricing($vehicleGroup, $searchData);
         }
-        
+
         return view('vehicle-details', compact(
             'vehicleGroup',
             'searchData',
@@ -331,7 +342,7 @@ class VehicleController extends Controller
     {
         try {
             $serviceType = $this->resolveServiceTypeModel((string) ($searchData['service_type'] ?? ''));
-            if (!$serviceType) {
+            if (! $serviceType) {
                 return ['base_amount' => 0, 'currency' => getSelectedCurrency(), 'error' => 'Invalid service type'];
             }
 
@@ -352,9 +363,9 @@ class VehicleController extends Controller
             Log::error('Vehicle pricing calculation error', [
                 'vehicle_id' => $vehicleGroup->id,
                 'search_data' => $searchData,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
-            
+
             return ['base_amount' => 0, 'currency' => getSelectedCurrency(), 'error' => $e->getMessage()];
         }
     }
@@ -371,7 +382,7 @@ class VehicleController extends Controller
             $serviceTypeValue = trim((string) ($searchData['service_type'] ?? ''));
         }
         $serviceTypeModel = $this->resolveServiceTypeModel($serviceTypeValue);
-        if (!$serviceTypeModel) {
+        if (! $serviceTypeModel) {
             return response()->json([
                 'success' => false,
                 'message' => 'Select a valid service before checking the price.',
@@ -389,7 +400,7 @@ class VehicleController extends Controller
                 continue;
             }
             $normalized = $this->normalizeDateString($value);
-            if (!$normalized) {
+            if (! $normalized) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Check the selected travel dates and try again.',
@@ -419,17 +430,17 @@ class VehicleController extends Controller
             : max(1, $this->calculateNumDays($pickupDate, $returnDate));
 
         $pricing = $this->calculatePricing($vehicleGroup, $searchData);
-        
+
         return response()->json([
             'success' => true,
             'pricing' => $pricing,
-            'search_data' => $searchData
+            'search_data' => $searchData,
         ]);
     }
 
     private function normalizeDateString($value): ?string
     {
-        if (!is_string($value) || trim($value) === '') {
+        if (! is_string($value) || trim($value) === '') {
             return null;
         }
 
@@ -470,6 +481,7 @@ class VehicleController extends Controller
         $serviceType = null;
         if ($serviceTypeValue !== '') {
             $query = ServiceType::publicContext();
+            $this->websiteSettingsService->scopeVisibleServiceTypes($query);
             if (Str::isUuid($serviceTypeValue)) {
                 $query->where('id', $serviceTypeValue);
             } else {
@@ -501,6 +513,7 @@ class VehicleController extends Controller
 
         $defaultServiceType = (string) $this->websiteSettingsService->get('default_service_type', 'day_rental');
         $defaultQuery = ServiceType::publicContext()->where('is_active', true);
+        $this->websiteSettingsService->scopeVisibleServiceTypes($defaultQuery);
         if (Str::isUuid($defaultServiceType)) {
             $defaultQuery->where('id', $defaultServiceType);
         } else {
@@ -523,6 +536,7 @@ class VehicleController extends Controller
 
             foreach ($rentalTabCodes as $serviceTypeCode) {
                 $serviceType = ServiceType::publicContext()
+                    ->tap(fn ($query) => $this->websiteSettingsService->scopeVisibleServiceTypes($query))
                     ->where('is_active', true)
                     ->where('pricing_mode', 'day')
                     ->where('code', $serviceTypeCode)
@@ -534,6 +548,7 @@ class VehicleController extends Controller
             }
 
             return ServiceType::publicContext()
+                ->tap(fn ($query) => $this->websiteSettingsService->scopeVisibleServiceTypes($query))
                 ->where('is_active', true)
                 ->where('pricing_mode', 'day')
                 ->orderBy('priority')
@@ -541,6 +556,7 @@ class VehicleController extends Controller
         }
 
         $serviceType = ServiceType::publicContext()
+            ->tap(fn ($query) => $this->websiteSettingsService->scopeVisibleServiceTypes($query))
             ->where('is_active', true)
             ->where('code', $preset)
             ->first();
@@ -556,6 +572,7 @@ class VehicleController extends Controller
 
         return $tab?->service_type_code
             ? ServiceType::publicContext()
+                ->tap(fn ($query) => $this->websiteSettingsService->scopeVisibleServiceTypes($query))
                 ->where('is_active', true)
                 ->where('code', $tab->service_type_code)
                 ->first()
@@ -564,7 +581,7 @@ class VehicleController extends Controller
 
     private function applyConfiguredFormDefaults(array $searchData, ServiceType $serviceType): array
     {
-        $formConfig = app(\App\Services\DynamicServiceConfigurationService::class)
+        $formConfig = app(DynamicServiceConfigurationService::class)
             ->getServiceFormConfiguration($serviceType->code);
         $fields = $formConfig['fields'] ?? [];
         $mappings = $formConfig['field_mappings'] ?? [];
@@ -572,7 +589,7 @@ class VehicleController extends Controller
         $locationMappings = data_get($mappings, 'locations', []);
 
         foreach ($fields as $fieldName => $field) {
-            if (!is_array($field) || !array_key_exists('default', $field) || $field['default'] === '') {
+            if (! is_array($field) || ! array_key_exists('default', $field) || $field['default'] === '') {
                 continue;
             }
 
@@ -624,7 +641,7 @@ class VehicleController extends Controller
 
     private function resolveConfiguredDate(mixed $value): ?string
     {
-        if (!is_string($value) || trim($value) === '') {
+        if (! is_string($value) || trim($value) === '') {
             return null;
         }
 
@@ -674,7 +691,7 @@ class VehicleController extends Controller
         ]);
 
         $packageId = $input['package_id'] ?? $input['service_package_id'] ?? null;
-        if (!empty($packageId)) {
+        if (! empty($packageId)) {
             $package = ServicePackage::where('service_type_id', $serviceType->id)
                 ->where('id', $packageId)
                 ->where('is_active', true)
@@ -694,9 +711,9 @@ class VehicleController extends Controller
                 $params['to_time'] = (string) ($input['time'] ?? $dropoffTime);
                 $params['transfer_type'] = (string) ($input['transfer_type'] ?? 'from-airport');
 
-                if ($params['transfer_type'] === 'from-airport' && !empty($params['pickup_location']['address'])) {
+                if ($params['transfer_type'] === 'from-airport' && ! empty($params['pickup_location']['address'])) {
                     $params['pickup_location']['address'] .= ' (Airport)';
-                } elseif ($params['transfer_type'] === 'to-airport' && !empty($params['dropoff_location']['address'])) {
+                } elseif ($params['transfer_type'] === 'to-airport' && ! empty($params['dropoff_location']['address'])) {
                     $params['dropoff_location']['address'] .= ' (Airport)';
                 }
                 break;
@@ -718,7 +735,7 @@ class VehicleController extends Controller
             case 'day_rental':
                 $numDays = max(1, (int) ($input['num_days'] ?? $this->calculateNumDays($pickupDate, $dropoffDate)));
                 $dayRentalDropoff = $this->normalizeDateString($input['dropoff_date'] ?? ($input['return_date'] ?? null));
-                if (!$dayRentalDropoff) {
+                if (! $dayRentalDropoff) {
                     try {
                         $dayRentalDropoff = Carbon::parse($pickupDate)->addDays($numDays - 1)->format('Y-m-d');
                     } catch (\Exception $e) {

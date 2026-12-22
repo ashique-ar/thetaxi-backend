@@ -172,10 +172,11 @@ class BookingController extends Controller
     protected function resolveServiceType(string $code): ?ServiceType
     {
         $identifierColumn = Str::isUuid($code) ? 'id' : 'code';
-        $serviceType = ServiceType::publicContext()
+        $serviceTypeQuery = ServiceType::publicContext()
             ->where($identifierColumn, $code)
-            ->where('is_active', true)
-            ->first();
+            ->where('is_active', true);
+        app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+        $serviceType = $serviceTypeQuery->first();
 
         if ($serviceType) {
             return $serviceType;
@@ -207,10 +208,11 @@ class BookingController extends Controller
             return null;
         }
 
-        $candidateServiceTypes = ServiceType::publicContext()
+        $candidateServiceTypeQuery = ServiceType::publicContext()
             ->whereIn('code', $candidateCodes)
-            ->where('is_active', true)
-            ->get()
+            ->where('is_active', true);
+        app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($candidateServiceTypeQuery);
+        $candidateServiceTypes = $candidateServiceTypeQuery->get()
             ->keyBy('code');
 
         foreach ($candidateCodes as $candidateCode) {
@@ -2111,9 +2113,11 @@ class BookingController extends Controller
     {
         try {
             // Get all active service types from database
-            $serviceTypes = ServiceType::publicContext()
+            $serviceTypeQuery = ServiceType::publicContext()
                 ->where('is_active', true)
-                ->get(['id', 'name', 'slug', 'description', 'code'])
+                ->select(['id', 'name', 'slug', 'description', 'code']);
+            app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+            $serviceTypes = $serviceTypeQuery->get()
                 ->groupBy('code')
                 ->toArray();
 

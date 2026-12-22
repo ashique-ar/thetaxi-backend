@@ -5599,6 +5599,28 @@ class BookingFlowService
      * Calculate dynamic pricing using calculation definitions
      * This is the core method that integrates with the dynamic calculation system
      */
+    /**
+     * Hotel Transfer pricing entry point. This keeps the Ride Now calculation
+     * engine while resolving rates exclusively from the assigned Hotel
+     * Transfers service type and public vehicle-group pricing context.
+     */
+    public function calculateHotelTransferPricing(string $serviceTypeId, array $params): array
+    {
+        $hotelTransferService = app(WebsiteSettingsService::class)->getHotelTransferService(true);
+        if (! $hotelTransferService || (string) $hotelTransferService->id !== $serviceTypeId) {
+            throw new \DomainException('Hotel Transfers pricing is not enabled for this service type.');
+        }
+        if (empty($params['vehicle_group_id'])) {
+            throw new \InvalidArgumentException('Hotel Transfer pricing requires a vehicle group.');
+        }
+
+        return $this->calculateDynamicPricing(array_merge($params, [
+            'service_type_id' => $hotelTransferService->id,
+            'pricing_context' => 'public',
+            'mode' => 'full_calculation',
+        ]));
+    }
+
     public function calculateDynamicPricing(array $params, bool $captureTourPricingBranches = false): array
     {
         try {
@@ -11220,15 +11242,18 @@ class BookingFlowService
                             ->where('qc_status', 'completed');
                         });
                     }),
-            'payment_pending', 'payment_attention' => $query->whereHas('booking', function ($bookingQuery) {
+            'payment_pending', 'payment_attention' => $query->whereHas('booking', function ($bookingQuery) use ($queue) {
                     $bookingQuery->whereNotIn('status', ['cancelled', 'completed'])
-                    ->where(function ($paymentQuery) {
+                    ->where(function ($paymentQuery) use ($queue) {
                         $paymentQuery->whereIn('payment_collection_status', ['pending', 'payment_pending', 'billable'])
                         ->orWhere(function ($fallbackPaymentQuery) {
                             $fallbackPaymentQuery->whereNull('payment_collection_status')
                             ->whereNotIn('payment_status', ['paid', 'refunded']);
                         })
                         ->orWhere('payment_status', 'pending');
+                        if ($queue === 'payment_attention') {
+                            $paymentQuery->orWhere('workflow_data->hotel_transfer->needs_attention', true);
+                        }
                     });
                 }),
             'payment_confirmation_pending' => $query->whereHas('booking', function ($bookingQuery) {

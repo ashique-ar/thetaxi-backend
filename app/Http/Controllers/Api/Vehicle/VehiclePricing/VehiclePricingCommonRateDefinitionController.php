@@ -333,7 +333,9 @@ class VehiclePricingCommonRateDefinitionController extends Controller
                 $query->whereNull('service_type_id');
             } else {
                 // Verify service type exists
-                ServiceType::findOrFail($serviceTypeId);
+                  $serviceTypeQuery = ServiceType::query()->whereKey($serviceTypeId);
+                  app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+                  $serviceTypeQuery->firstOrFail();
                 $query->where('service_type_id', $serviceTypeId);
             }
 

@@ -21,6 +21,13 @@
     @endif
 </p>
 
+@if ((int) data_get($workflowData, 'hotel_transfer.inquiry_count', 0) > 0)
+    <div style="margin:16px 0;padding:12px 14px;border:1px solid #f2d18b;border-radius:6px;background:#fff8e8;color:#563c08;font-size:12.5px;line-height:1.5">
+        <strong>Hotel transfer quote follow-up</strong><br>
+        {{ (int) data_get($workflowData, 'hotel_transfer.inquiry_count') }} transfer leg(s) need a price confirmation from our team. Directly priced legs are included in this booking. We will contact you about the pending legs.
+    </div>
+@endif
+
 <!-- 2-Column At-a-Glance Summary -->
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px;">
     <tr>

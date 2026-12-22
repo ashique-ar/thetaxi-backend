@@ -10,6 +10,7 @@ use App\Http\Requests\ServiceType\UpdateServiceTypeRequest;
 use App\Http\Resources\ServiceTypeResource;
 use App\Services\ServiceTypeCloneService;
 use App\Services\BookingWorkflowSettingsResolver;
+use App\Services\WebsiteSettingsService;
 use App\Services\Pricing\PricingContextPolicyService;
 use App\Support\InstallationCacheKey;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class ServiceTypeController extends Controller
         private readonly ServiceTypeCloneService $cloneService,
         private readonly PricingContextPolicyService $pricingContextPolicy,
         private readonly BookingWorkflowSettingsResolver $workflowSettingsResolver,
+        private readonly WebsiteSettingsService $websiteSettingsService,
     ) {
         $this->middleware('permission:service-types.view')->only(['index','show']);
         $this->middleware('permission:service-types.create')->only(['store', 'clone']);
@@ -51,6 +53,7 @@ class ServiceTypeController extends Controller
         ]);
         if (! empty($data['service_type_id'])) {
             $serviceType = ServiceType::withInactive()->findOrFail($data['service_type_id']);
+            $this->assertHotelTransferVisible($serviceType);
             $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         }
 
@@ -62,6 +65,7 @@ class ServiceTypeController extends Controller
 
     public function workflowRevisions(ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $revisions = ServiceTypeWorkflowRevision::query()->where('service_type_id', $serviceType->id)
             ->with(['actor:id,first_name,last_name', 'reviewer:id,first_name,last_name'])->orderByDesc('revision')->limit(30)->get()
@@ -136,6 +140,7 @@ class ServiceTypeController extends Controller
 
     public function show(ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $serviceType = $this->pricingContextPolicy->effectiveServiceType($serviceType);
 
         return response()->json([
@@ -146,6 +151,7 @@ class ServiceTypeController extends Controller
 
     public function update(UpdateServiceTypeRequest $request, ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $data = $request->validated();
         $context = $this->resolveContext($request, $serviceType);
@@ -209,6 +215,7 @@ class ServiceTypeController extends Controller
 
     public function reviewWorkflowRevision(Request $request, ServiceType $serviceType, int $revision): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $data = $request->validate([
             'decision' => ['required', 'in:approve,reject'],
@@ -256,6 +263,7 @@ class ServiceTypeController extends Controller
 
     public function destroy(ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
         $serviceType->delete();
         $versionKey = InstallationCacheKey::make('ref.service-types.v');
@@ -291,6 +299,7 @@ class ServiceTypeController extends Controller
                 if (! $serviceType) {
                     continue;
                 }
+                $this->assertHotelTransferVisible($serviceType);
                 $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
                 $serviceType->priority = $index + 1;
                 $serviceType->save();
@@ -310,6 +319,7 @@ class ServiceTypeController extends Controller
 
     public function setDefault(ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
 
         $updated = DB::transaction(function () use ($serviceType): ServiceType {
@@ -341,6 +351,7 @@ class ServiceTypeController extends Controller
 
     public function toggleVisibility(ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $this->pricingContextPolicy->assertServiceTypeIsWritable($serviceType);
 
         $updated = DB::transaction(function () use ($serviceType): ServiceType {
@@ -367,6 +378,7 @@ class ServiceTypeController extends Controller
 
     public function clone(Request $request, ServiceType $serviceType): JsonResponse
     {
+        $this->assertHotelTransferVisible($serviceType);
         $serviceType = $this->pricingContextPolicy->effectiveServiceType($serviceType);
         $payload = $request->validate([
             'code' => ['required', 'string', 'max:50'],
@@ -427,6 +439,8 @@ class ServiceTypeController extends Controller
     {
         $query = ServiceType::withInactive();
 
+        $this->websiteSettingsService->scopeVisibleServiceTypes($query);
+
         if ($context !== 'all') {
             $query->forContext($context);
         }
@@ -443,5 +457,16 @@ class ServiceTypeController extends Controller
         }
 
         return $query->orderBy('priority')->orderBy('name');
+    }
+
+    private function assertHotelTransferVisible(ServiceType $serviceType): void
+    {
+        $configuredServiceId = (string) $this->websiteSettingsService->get('hotel_transfer_service_type_id', '');
+        abort_if(
+            $configuredServiceId !== ''
+                && (string) $serviceType->id === $configuredServiceId
+                && ! $this->websiteSettingsService->getHotelTransferService(),
+            404
+        );
     }
 }

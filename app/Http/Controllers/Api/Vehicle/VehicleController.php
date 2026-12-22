@@ -1275,9 +1275,11 @@ class VehicleController extends Controller
                 ->where('service_types.is_active', true)
                 ->get();
         } else {
-            $serviceTypes = ServiceType::forContext($context)
-                ->where('is_active', true)
-                ->get();
+            $serviceTypeQuery = ServiceType::forContext($context)->where('is_active', true);
+            if ($context === 'public') {
+                app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+            }
+            $serviceTypes = $serviceTypeQuery->get();
         }
 
         return response()->json([

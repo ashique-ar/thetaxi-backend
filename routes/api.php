@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Admin\PopupController;
 use App\Http\Controllers\Api\Admin\PageController;
 use App\Http\Controllers\Api\Admin\PromoCodeController;
 use App\Http\Controllers\Api\AirportController;
+use App\Http\Controllers\Api\HotelTransferController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\SocialAuthController;
@@ -205,6 +206,7 @@ use App\Http\Controllers\Api\Website\AIContentController;
 use App\Http\Controllers\Api\Website\CmsContentController;
 use App\Http\Controllers\Api\Website\CmsContentTypeController;
 use App\Http\Controllers\Api\Website\WebsiteSettingController;
+use App\Services\WebsiteSettingsService;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerPortalBookingController;
 use App\Http\Middleware\DenyCustomerPortalLegacyBookingActions;
@@ -292,6 +294,8 @@ Route::prefix('agent-api')
 */
 Route::prefix('public')->group(function () {
     Route::get('runtime-config', PublicRuntimeConfigController::class)->middleware('throttle:60,1');
+    Route::get('hotel-transfers/options', [HotelTransferController::class, 'options'])->middleware('throttle:60,1');
+    Route::post('hotel-transfers/quote', [HotelTransferController::class, 'quote'])->middleware('throttle:30,1');
     Route::prefix('tours')->middleware('tours.schema')->group(function (): void {
         Route::get('services', [TourCatalogueController::class, 'publishedServices'])->middleware('throttle:60,1');
         Route::get('catalogue', [TourCatalogueController::class, 'published'])->middleware('throttle:60,1');
@@ -493,6 +497,7 @@ Route::middleware(['auth:api'])->group(function () {
 
         $query = ServiceType::query()
             ->where('is_active', true);
+        app(WebsiteSettingsService::class)->scopeVisibleServiceTypes($query);
 
         if ($request->boolean('portal_view') || in_array($requestedContext, ['portal', 'corporate'], true)) {
             $query->where(fn ($builder) => $builder->where('is_portal_hidden', false)->orWhereNull('is_portal_hidden'));
@@ -514,6 +519,7 @@ Route::middleware(['auth:api'])->group(function () {
             $query = ServiceType::query()
                 ->where('is_active', true)
                 ->forContext($fallbackContext);
+            app(WebsiteSettingsService::class)->scopeVisibleServiceTypes($query);
         }
 
         if ($context === 'corporate' && $request->filled('corporate_account_id')) {

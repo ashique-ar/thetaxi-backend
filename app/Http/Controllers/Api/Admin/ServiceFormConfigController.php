@@ -26,7 +26,10 @@ class ServiceFormConfigController extends Controller
      */
     public function index(): JsonResponse
     {
-        $configs = ServiceFormConfig::withInactive()->orderBy('service_code')->get();
+        $settings = app(\App\Services\WebsiteSettingsService::class);
+        $configs = ServiceFormConfig::withInactive()->orderBy('service_code')->get()
+            ->filter(fn (ServiceFormConfig $config): bool => $settings->isVisibleServiceTypeCode((string) $config->service_code))
+            ->values();
 
         return response()->json([
             'status' => 'success',
@@ -40,6 +43,7 @@ class ServiceFormConfigController extends Controller
      */
     public function show(string $serviceCode): JsonResponse
     {
+        abort_unless(app(\App\Services\WebsiteSettingsService::class)->isVisibleServiceTypeCode($serviceCode), 404);
         $dbConfig = ServiceFormConfig::forCode($serviceCode);
 
         $compiled = $this->configService->getServiceFormConfiguration($serviceCode);
@@ -61,6 +65,7 @@ class ServiceFormConfigController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        abort_unless(app(\App\Services\WebsiteSettingsService::class)->isVisibleServiceTypeCode((string) $request->input('service_code', '')), 404);
         $validator = Validator::make($request->all(), [
             'service_code'   => 'required|string|max:100',
             'config'         => 'required|array',
@@ -94,6 +99,7 @@ class ServiceFormConfigController extends Controller
      */
     public function update(Request $request, string $serviceCode): JsonResponse
     {
+        abort_unless(app(\App\Services\WebsiteSettingsService::class)->isVisibleServiceTypeCode($serviceCode), 404);
         $validator = Validator::make($request->all(), [
             'config'    => 'required|array',
             'is_active' => 'nullable|boolean',
@@ -129,6 +135,7 @@ class ServiceFormConfigController extends Controller
      */
     public function destroy(string $serviceCode): JsonResponse
     {
+        abort_unless(app(\App\Services\WebsiteSettingsService::class)->isVisibleServiceTypeCode($serviceCode), 404);
         $deleted = ServiceFormConfig::where('service_code', $serviceCode)->delete();
 
         if (!$deleted) {

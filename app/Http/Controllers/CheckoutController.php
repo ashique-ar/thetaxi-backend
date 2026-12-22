@@ -626,6 +626,9 @@ class CheckoutController extends Controller
             $cartData = $this->cartService->toArray($cartModel);
             $cart = $this->attachVehicleDepositDetails($cartData['items'] ?? []);
             $cartData['items'] = $cart;
+            if (! $this->hotelTransferCartIsEnabled($cart)) {
+                return redirect()->route('home')->with('error', 'Hotel Transfers are no longer available. Please remove those items and try again.');
+            }
             if (empty($cart)) {
                 return redirect()->route('home')->with('error', 'Your cart is empty.');
             }
@@ -702,6 +705,13 @@ class CheckoutController extends Controller
         $tourPlanPendingPrice = data_get($pendingTourCheckout, 'route_price');
         $paymentType = $request->old('payment_type', $request->query('type', data_get($pendingTourCheckout, 'intent') === 'quotation' ? 'quotation' : 'full'));
         if ($tourPlanPending && $tourPlanPendingIntent === 'quotation') {
+            $paymentType = 'quotation';
+        }
+        $hotelTransferCheckout = $request->session()->get('hotel_transfer_checkout');
+        $hotelTransfersInquiryOnly = is_array($hotelTransferCheckout)
+            && (int) ($hotelTransferCheckout['payable_count'] ?? 0) === 0
+            && (int) ($hotelTransferCheckout['inquiry_count'] ?? 0) > 0;
+        if ($hotelTransfersInquiryOnly) {
             $paymentType = 'quotation';
         }
         if (! in_array($paymentType, $allowedPaymentTypes, true)) {
@@ -1001,6 +1011,13 @@ class CheckoutController extends Controller
             $paymentType = $validated['payment_type'] = 'quotation';
             $validated['payment_method'] = null;
         }
+        $pendingHotelTransfer = $request->session()->get('hotel_transfer_checkout');
+        if (is_array($pendingHotelTransfer)
+            && (int) ($pendingHotelTransfer['payable_count'] ?? 0) === 0
+            && (int) ($pendingHotelTransfer['inquiry_count'] ?? 0) > 0) {
+            $paymentType = $validated['payment_type'] = 'quotation';
+            $validated['payment_method'] = null;
+        }
         if (is_array($pendingTour) && is_array($pendingTour['plan'] ?? null)) {
             $tourService = $this->websiteSettingsService->getTourService(true);
             if (!$tourService) {
@@ -1211,6 +1228,9 @@ class CheckoutController extends Controller
         // stored in LKR, while toArray() converts every customer-facing amount.
         $cartData = $this->cartService->toArray($cartModel);
         $cart = $this->attachVehicleDepositDetails($cartData['items'] ?? []);
+        if (! $this->hotelTransferCartIsEnabled($cart)) {
+            return redirect()->route('home')->with('error', 'Hotel Transfers are no longer available. Please remove those items and try again.');
+        }
         $bookingCurrency = $cartData['currency'] ?? $this->currencyService->getSelectedCurrency();
 
         // Re-check dynamic Terms & Conditions acceptance based on cart service types
@@ -1232,7 +1252,10 @@ class CheckoutController extends Controller
             DB::beginTransaction();
 
             if ($paymentType !== 'quotation') {
-                $vehicleGroupIds = collect($cart)
+                $bookableCart = collect($cart)
+                    ->reject(fn ($item) => is_array($item) && !empty($item['is_hotel_transfer_inquiry_only']))
+                    ->all();
+                $vehicleGroupIds = collect($bookableCart)
                     ->pluck('vehicle_group_id')
                     ->filter()
                     ->unique()
@@ -1244,11 +1267,13 @@ class CheckoutController extends Controller
                         (string) $item['tour_quote_id']
                     );
                 }
-                $lockedAvailability = $this->bookingFlowService->validatePublicCartAvailability($cart);
-                if (!($lockedAvailability['available'] ?? false)) {
-                    throw ValidationException::withMessages([
-                        'availability' => ['One or more selected vehicle options are no longer available. Choose another option or request a quotation.'],
-                    ]);
+                if ($bookableCart !== []) {
+                    $lockedAvailability = $this->bookingFlowService->validatePublicCartAvailability($bookableCart);
+                    if (!($lockedAvailability['available'] ?? false)) {
+                        throw ValidationException::withMessages([
+                            'availability' => ['One or more selected vehicle options are no longer available. Choose another option or request a quotation.'],
+                        ]);
+                    }
                 }
             }
 
@@ -1420,6 +1445,28 @@ class CheckoutController extends Controller
                 $workflowData['flight_details'] = $flightDetails;
             }
 
+            $hotelTransferCartItems = collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_hotel_transfer']))->values();
+            if ($hotelTransferCartItems->isNotEmpty()) {
+                $hotelTransferInquiryItems = $hotelTransferCartItems->filter(fn (array $item): bool => !empty($item['is_hotel_transfer_inquiry_only']));
+                $workflowData['hotel_transfer'] = [
+                    'itinerary_id' => data_get($hotelTransferCartItems->first(), 'hotel_transfer_itinerary_id'),
+                    'service_type_id' => data_get($hotelTransferCartItems->first(), 'service_type_data.id'),
+                    'passenger_count' => (int) data_get($hotelTransferCartItems->first(), 'passenger_count', 0),
+                    'luggage_count' => (int) data_get($hotelTransferCartItems->first(), 'luggage_count', 0),
+                    'leg_count' => $hotelTransferCartItems->count(),
+                    'inquiry_count' => $hotelTransferInquiryItems->count(),
+                    'needs_attention' => $hotelTransferInquiryItems->isNotEmpty(),
+                    'inquiry_legs' => $hotelTransferInquiryItems->map(fn (array $item): array => [
+                        'leg_index' => (int) ($item['hotel_transfer_leg_index'] ?? 0),
+                        'vehicle_group_id' => (string) ($item['vehicle_group_id'] ?? ''),
+                        'pickup' => data_get($item, 'hotel_transfer_snapshot.pickup'),
+                        'dropoff' => data_get($item, 'hotel_transfer_snapshot.dropoff'),
+                        'date' => $item['from_date'] ?? null,
+                        'time' => $item['from_time'] ?? null,
+                    ])->values()->all(),
+                ];
+            }
+
             // Store promo code information if applied
             if (!empty($cartModel->coupon_code)) {
                 $workflowData['promo_code'] = [
@@ -1434,6 +1481,7 @@ class CheckoutController extends Controller
             app(\App\Services\BookingResponsibilityService::class)->notifyBookingCreated($booking);
 
             // Create booking items for each cart item
+            $hotelTransferInquiries = [];
             foreach ($cart as $cartKey => $item) {
                 $extraKmCharge = $this->normalizeCartExtraKm($item);
                 $itemFromDate = isset($item['from_date']) ? Carbon::parse($item['from_date']) : $fromDate;
@@ -1512,6 +1560,16 @@ class CheckoutController extends Controller
                     'requires_refundable_deposit' => (bool) ($item['requires_refundable_deposit'] ?? false),
                 ];
 
+                if (!empty($item['is_hotel_transfer'])) {
+                    $itemMetadata['hotel_transfer'] = [
+                        'itinerary_id' => (string) ($item['hotel_transfer_itinerary_id'] ?? ''),
+                        'leg_index' => (int) ($item['hotel_transfer_leg_index'] ?? 0),
+                        'is_return' => (bool) ($item['hotel_transfer_is_return'] ?? false),
+                        'inquiry_only' => (bool) ($item['is_hotel_transfer_inquiry_only'] ?? false),
+                        'snapshot' => $item['hotel_transfer_snapshot'] ?? [],
+                    ];
+                }
+
                 if (!empty($item['is_tour'])) {
                     $itemMetadata = array_merge($itemMetadata, [
                         'tour_itinerary_id' => $item['tour_itinerary_id'],
@@ -1575,7 +1633,7 @@ class CheckoutController extends Controller
                         'LKR',
                         $bookingCurrency
                     ),
-                    'status' => 'confirmed',
+                    'status' => !empty($item['is_hotel_transfer_inquiry_only']) ? 'inquiry' : 'confirmed',
                     'item_type' => ($item['pricing_basis'] ?? null) === 'vehicle_class' ? 'vehicle_class' : 'vehicle_group',
                     'pricing_breakdown' => [
                         'base_price' => $unitPrice,
@@ -1592,6 +1650,42 @@ class CheckoutController extends Controller
                     'metadata' => $itemMetadata
                 ]);
 
+                if (!empty($item['is_hotel_transfer_inquiry_only'])) {
+                    $transferSnapshot = (array) ($item['hotel_transfer_snapshot'] ?? []);
+                    $inquiry = Inquiry::createWithUniqueNumber([
+                        'customer_id' => $customer->id,
+                        'booking_id' => $booking->id,
+                        'name' => $validated['customer_name'],
+                        'email' => $validated['customer_email'],
+                        'phone' => $validated['customer_phone'],
+                        'subject' => 'Hotel transfer quote request',
+                        'message' => 'This inquiry-only transfer leg is part of a Hotel Transfers booking. Please confirm the vehicle group price with the customer.',
+                        'status' => 'open',
+                        'source' => 'website',
+                        'inquiry_type' => 'hotel_transfer',
+                        'vehicle_group_id' => $item['vehicle_group_id'] ?? null,
+                        'service_type' => $item['service_type'] ?? null,
+                        'created_user_id' => Auth::id(),
+                        'payload' => [
+                            'hotel_transfer_itinerary_id' => $item['hotel_transfer_itinerary_id'] ?? null,
+                            'hotel_transfer_leg_index' => (int) ($item['hotel_transfer_leg_index'] ?? 0),
+                            'hotel_transfer_is_return' => (bool) ($item['hotel_transfer_is_return'] ?? false),
+                            'vehicle_group_name' => (string) ($item['name'] ?? 'Vehicle group'),
+                            'passenger_count' => (int) ($item['passenger_count'] ?? 0),
+                            'luggage_count' => (int) ($item['luggage_count'] ?? 0),
+                            'pickup' => $transferSnapshot['pickup'] ?? null,
+                            'dropoff' => $transferSnapshot['dropoff'] ?? null,
+                            'date' => $item['from_date'] ?? null,
+                            'time' => $item['from_time'] ?? null,
+                            'booking_item_id' => (string) $bookingItem->id,
+                        ],
+                    ]);
+                    $itemMetadata['hotel_transfer']['inquiry_id'] = (string) $inquiry->id;
+                    $bookingItem->metadata = $itemMetadata;
+                    $bookingItem->save();
+                    $hotelTransferInquiries[] = $inquiry;
+                }
+
                 // Save BookingAddons from this cart item
                 if (!empty($item['addons']) && is_array($item['addons'])) {
                     foreach ($item['addons'] as $addonId => $addon) {
@@ -1607,6 +1701,13 @@ class CheckoutController extends Controller
                         }
                     }
                 }
+            }
+
+            if (!empty($hotelTransferInquiries)) {
+                $bookingWorkflowData = is_array($booking->workflow_data) ? $booking->workflow_data : [];
+                $bookingWorkflowData['hotel_transfer']['inquiry_ids'] = collect($hotelTransferInquiries)->map(fn (Inquiry $inquiry): string => (string) $inquiry->id)->values()->all();
+                $booking->workflow_data = $bookingWorkflowData;
+                $booking->save();
             }
 
             foreach (collect($cart)->filter(fn ($item) => is_array($item) && !empty($item['is_tour'])) as $item) {
@@ -1627,16 +1728,24 @@ class CheckoutController extends Controller
 
             switch ($validated['payment_type']) {
                 case 'quotation':
-                    return $this->processQuotationRequest($booking);
+                    $response = $this->processQuotationRequest($booking);
+                    $this->notifyHotelTransferInquiries($hotelTransferInquiries);
+                    return $response;
 
                 case 'advance':
-                    return $this->processPayment($booking, $validated, $paymentAmount);
+                    $response = $this->processPayment($booking, $validated, $paymentAmount);
+                    $this->notifyHotelTransferInquiries($hotelTransferInquiries);
+                    return $response;
 
                 case 'full':
-                    return $this->processPayment($booking, $validated, $paymentAmount);
+                    $response = $this->processPayment($booking, $validated, $paymentAmount);
+                    $this->notifyHotelTransferInquiries($hotelTransferInquiries);
+                    return $response;
 
                 case 'checkin':
-                    return $this->processOfflinePayment($booking, 'offline');
+                    $response = $this->processOfflinePayment($booking, 'offline');
+                    $this->notifyHotelTransferInquiries($hotelTransferInquiries);
+                    return $response;
 
                 default:
                     throw new \Exception('Invalid payment type');
@@ -1694,6 +1803,7 @@ class CheckoutController extends Controller
             // Mark cart as checked out
             $dbCart = $this->cartService->getOrCreateCart();
             $this->cartService->markAsCheckedOut($dbCart);
+            session()->forget('hotel_transfer_checkout');
 
             // Reload booking with eager loaded relations for email
             $booking = $this->reloadBookingForEmail($booking);
@@ -1869,6 +1979,32 @@ class CheckoutController extends Controller
         return $this->completeBooking($booking, $method, false);
     }
 
+    /** Notify the customer and configured internal inquiry recipients for mixed Hotel Transfer carts. */
+    protected function notifyHotelTransferInquiries(array $inquiries): void
+    {
+        foreach ($inquiries as $inquiry) {
+            if (! $inquiry instanceof Inquiry) {
+                continue;
+            }
+            try {
+                $this->smsAutomationService->queueWebsiteInquiryReceived($inquiry);
+            } catch (\Throwable $exception) {
+                Log::warning('Hotel Transfer inquiry SMS could not be queued.', [
+                    'inquiry_id' => $inquiry->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+            $this->mailDispatchService->sendToCustomer(
+                (string) $inquiry->email,
+                new \App\Mail\InquiryConfirmationMail(
+                    $inquiry,
+                    'Hotel transfer quote request',
+                    'We have received your inquiry-only transfer leg and will confirm its price with you. Any directly priced transfer legs continue through the existing checkout.'
+                )
+            );
+        }
+    }
+
     /**
      * Complete booking and send confirmation
      */
@@ -1880,8 +2016,11 @@ class CheckoutController extends Controller
                 ? config('booking.status.confirmed')
                 : config('booking.status.pending_payment');
 
+            $hasPendingHotelTransferInquiries = (int) data_get($booking->workflow_data, 'hotel_transfer.inquiry_count', 0) > 0;
             $booking->update([
-                'payment_status' => $paymentProcessed ? 'paid' : 'pending',
+                'payment_status' => $paymentProcessed
+                    ? ($hasPendingHotelTransferInquiries ? 'partially_paid' : 'paid')
+                    : 'pending',
                 'status' => $status,
                 'confirmed_at' => $paymentProcessed ? now() : null,
             ]);
@@ -2203,6 +2342,7 @@ class CheckoutController extends Controller
                     }
 
                     $this->recordVerifiedWebXPayReceipt($lockedBooking, $verificationResult);
+                    $this->markHotelTransferBookingPartiallyPaid($lockedBooking);
 
                     $lockedBooking->update([
                         'status' => config('booking.status.confirmed'),
@@ -2365,6 +2505,7 @@ class CheckoutController extends Controller
                         if ($booking->payment_status === 'paid' && !$this->isSecurityDepositPaymentAttempt($booking, $verificationResult)) return;
 
                         $this->recordVerifiedWebXPayReceipt($booking, $verificationResult);
+                        $this->markHotelTransferBookingPartiallyPaid($booking);
 
                         $booking->update([
                             'status'                           => config('booking.status.confirmed'),
@@ -3211,6 +3352,42 @@ class CheckoutController extends Controller
         $attempt ??= (array) data_get($workflowData, 'gateway_payment', []);
         return (string) ($attempt['order_id'] ?? '') === $orderId
             && (string) ($attempt['payment_purpose'] ?? 'booking_payment') === 'security_deposit';
+    }
+
+    /** Preserve the outstanding inquiry legs after a priced Hotel Transfer payment clears. */
+    private function markHotelTransferBookingPartiallyPaid(Booking $booking): void
+    {
+        if ((int) data_get($booking->workflow_data, 'hotel_transfer.inquiry_count', 0) < 1) {
+            return;
+        }
+
+        $booking->payment_status = 'partially_paid';
+        $booking->save();
+    }
+
+    /** Reject Hotel Transfer cart items if their configured service has been disabled or reassigned. */
+    private function hotelTransferCartIsEnabled(array $cart): bool
+    {
+        $configuredId = (string) $this->websiteSettingsService->get('hotel_transfer_service_type_id', '');
+        $configuredService = $configuredId !== '' ? ServiceType::withInactive()->find($configuredId) : null;
+        $activeService = $this->websiteSettingsService->getHotelTransferService(true);
+
+        foreach ($cart as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $serviceTypeId = (string) data_get($item, 'service_type_data.id', '');
+            $serviceTypeCode = strtolower((string) ($item['service_type'] ?? data_get($item, 'service_type_data.code', '')));
+            $isHotelTransfer = ! empty($item['is_hotel_transfer'])
+                || ($configuredId !== '' && $serviceTypeId === $configuredId)
+                || ($configuredService && $serviceTypeCode === strtolower((string) $configuredService->code));
+
+            if ($isHotelTransfer && (! $activeService || ($serviceTypeId !== '' && $serviceTypeId !== (string) $activeService->id))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function gatewayReceiptCurrencyFacts(array $snapshot): array

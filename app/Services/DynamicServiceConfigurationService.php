@@ -8,6 +8,7 @@ use App\Models\Service\ServiceType;
 use App\Models\Vehicle\VehiclePricing\VehiclePricingSlabDefinition;
 use App\Models\Vehicle\VehiclePricing\VehiclePricingCommonRateDefinition;
 use App\Models\Vehicle\VehiclePricing\VehiclePricingCalculationDefinition;
+use App\Support\InstallationCacheKey;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -511,11 +512,19 @@ class DynamicServiceConfigurationService
      */
     public function getAllServiceTypes(): Collection
     {
-        return Cache::remember('service_types_enhanced_public', self::CACHE_TIMEOUT, function () {
-            return ServiceType::publicContext()
+        $settings = app(WebsiteSettingsService::class);
+        $hotelTransferServiceId = (string) $settings->get('hotel_transfer_service_type_id', '');
+        $hotelTransfersEnabled = $settings->getHotelTransferService() !== null;
+        $cacheKey = InstallationCacheKey::make('service_types_enhanced_public:hotel_transfers:' . ($hotelTransfersEnabled ? 'on' : 'off') . ':' . sha1($hotelTransferServiceId));
+
+        return Cache::remember($cacheKey, self::CACHE_TIMEOUT, function () {
+            $query = ServiceType::publicContext()
                 ->where('is_active', true)
                 ->where('is_internal', false) // Filter out internal services
-                ->orderBy('priority')
+                ->orderBy('priority');
+            app(WebsiteSettingsService::class)->scopeVisibleServiceTypes($query);
+
+            return $query
                 ->get()
                 ->map(function ($serviceType) {
                     return $this->enhanceServiceTypeData($serviceType);
@@ -630,11 +639,17 @@ class DynamicServiceConfigurationService
     {
         // Include the selected record identity and revision so cached forms from
         // different pricing contexts cannot be mixed.
-        $serviceType = $serviceTypeOverride ?? ServiceType::publicContext()
-            ->where('code', $serviceCode)
-            ->where('is_active', true)
-            ->orderByDesc('updated_at')
-            ->first();
+        $serviceType = $serviceTypeOverride;
+        if ($serviceType) {
+            abort_unless(app(WebsiteSettingsService::class)->isVisibleServiceTypeCode((string) $serviceType->code), 404);
+        } else {
+            $query = ServiceType::publicContext()
+                ->where('code', $serviceCode)
+                ->where('is_active', true)
+                ->orderByDesc('updated_at');
+            app(WebsiteSettingsService::class)->scopeVisibleServiceTypes($query);
+            $serviceType = $query->first();
+        }
 
         if (!$serviceType || $serviceType->code !== $serviceCode) {
             return [

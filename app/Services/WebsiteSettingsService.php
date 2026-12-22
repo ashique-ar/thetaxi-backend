@@ -9,6 +9,7 @@ use App\Models\Website\WebsiteSetting;
 use App\Support\InstallationCacheKey;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -103,6 +104,8 @@ class WebsiteSettingsService
         'feature_driver_management_enabled',
         'tours_enabled',
         'tour_service_type_id',
+        'hotel_transfers_enabled',
+        'hotel_transfer_service_type_id',
         'tour_default_start_destination_id',
         'driver_form_public_enabled',
         'internal_pricing_mode',
@@ -1447,6 +1450,8 @@ class WebsiteSettingsService
             'fleet_page_enabled',
             'tours_enabled',
             'tour_service_type_id',
+            'hotel_transfers_enabled',
+            'hotel_transfer_service_type_id',
             'tour_default_start_destination_id',
             'tour_ai_itinerary_enabled',
             'tour_round_trip_default',
@@ -1479,6 +1484,8 @@ class WebsiteSettingsService
             : (int) config('booking.search_expiry_hours', 0);
         $settings['tours_enabled'] = filter_var($settings['tours_enabled'] ?? false, FILTER_VALIDATE_BOOL);
         $settings['tour_service_type_id'] = $settings['tour_service_type_id'] ?? null;
+        $settings['hotel_transfers_enabled'] = filter_var($settings['hotel_transfers_enabled'] ?? false, FILTER_VALIDATE_BOOL);
+        $settings['hotel_transfer_service_type_id'] = $settings['hotel_transfer_service_type_id'] ?? null;
         $settings['tour_default_start_destination_id'] = $settings['tour_default_start_destination_id'] ?? null;
         $settings['tour_ai_itinerary_enabled'] = filter_var($settings['tour_ai_itinerary_enabled'] ?? true, FILTER_VALIDATE_BOOL);
         $settings['tour_round_trip_default'] = filter_var($settings['tour_round_trip_default'] ?? true, FILTER_VALIDATE_BOOL);
@@ -1608,6 +1615,9 @@ class WebsiteSettingsService
             'feature_tour_booking_enabled' => $tourService !== null,
             'feature_customer_tour_booking_enabled' => $customerTourService !== null,
             'tour_service_type_id' => $tourService?->id,
+            'feature_hotel_transfer_booking_enabled' => $this->getHotelTransferService() !== null,
+            'feature_customer_hotel_transfer_booking_enabled' => $this->getHotelTransferService(true) !== null,
+            'hotel_transfer_service_type_id' => $this->getHotelTransferService()?->id,
         ];
     }
 
@@ -1647,6 +1657,68 @@ class WebsiteSettingsService
             ->active()
             ->where('context', 'public')
             ->where('pricing_basis', 'vehicle_class')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (ServiceType $service) => ['id' => $service->id, 'name' => $service->name])
+            ->values()
+            ->all();
+    }
+
+    public function getHotelTransferService(bool $publicOnly = false): ?ServiceType
+    {
+        if (! filter_var($this->get('hotel_transfers_enabled', false), FILTER_VALIDATE_BOOLEAN)) {
+            return null;
+        }
+
+        $serviceId = $this->get('hotel_transfer_service_type_id');
+        if (! $serviceId) {
+            return null;
+        }
+
+        $query = ServiceType::query()->active()
+            ->whereKey($serviceId)
+            ->where('pricing_basis', 'vehicle_group');
+
+        if ($publicOnly) {
+            $query->publicContext();
+        }
+
+        return $query->first();
+    }
+
+    public function isHotelTransferService(ServiceType $service, bool $publicOnly = false): bool
+    {
+        return (string) $this->getHotelTransferService($publicOnly)?->id === (string) $service->id;
+    }
+
+    /** Exclude the configured Hotel Transfers service from generic selectors when the feature is off. */
+    public function scopeVisibleServiceTypes(Builder $query): Builder
+    {
+        $serviceId = (string) $this->get('hotel_transfer_service_type_id', '');
+        if ($serviceId !== '' && ! $this->getHotelTransferService()) {
+            $query->where('id', '!=', $serviceId);
+        }
+
+        return $query;
+    }
+
+    public function isVisibleServiceTypeCode(string $code): bool
+    {
+        $serviceId = (string) $this->get('hotel_transfer_service_type_id', '');
+        if ($serviceId === '' || $this->getHotelTransferService()) {
+            return true;
+        }
+
+        $configuredService = ServiceType::withInactive()->find($serviceId);
+        return ! $configuredService || strcasecmp((string) $configuredService->code, trim($code)) !== 0;
+    }
+
+    public function getHotelTransferServiceOptions(): array
+    {
+        return ServiceType::query()
+            ->active()
+            ->where('context', 'public')
+            ->where('pricing_basis', 'vehicle_group')
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn (ServiceType $service) => ['id' => $service->id, 'name' => $service->name])
@@ -1789,6 +1861,87 @@ class WebsiteSettingsService
         $this->clearCache('tours_enabled');
         $this->clearCache('tour_service_type_id');
         Cache::forget('sitemap:'.sha1((string) config('app.url')));
+    }
+
+    public function validateHotelTransferBookingSettings(array $settings): ?array
+    {
+        $validator = \Illuminate\Support\Facades\Validator::make($settings, [
+            'hotel_transfers_enabled' => ['sometimes', 'boolean'],
+            'hotel_transfer_service_type_id' => ['sometimes', 'nullable', 'uuid', 'exists:service_types,id'],
+        ]);
+        if ($validator->fails()) {
+            return [
+                'status' => 'error',
+                'message' => 'Validation failed',
+                'errors' => $validator->errors(),
+            ];
+        }
+
+        $serviceId = array_key_exists('hotel_transfer_service_type_id', $settings)
+            ? $settings['hotel_transfer_service_type_id']
+            : $this->get('hotel_transfer_service_type_id');
+        $enabled = array_key_exists('hotel_transfers_enabled', $settings)
+            ? filter_var($settings['hotel_transfers_enabled'], FILTER_VALIDATE_BOOLEAN)
+            : filter_var($this->get('hotel_transfers_enabled', false), FILTER_VALIDATE_BOOLEAN);
+
+        if ($enabled && empty($serviceId)) {
+            return [
+                'status' => 'error',
+                'message' => 'Choose a vehicle-group-priced service for Hotel Transfers.',
+                'errors' => ['settings.hotel_transfer_service_type_id' => ['Choose a service before enabling Hotel Transfers.']],
+            ];
+        }
+
+        if (! empty($serviceId)) {
+            $service = ServiceType::query()->active()
+                ->where('context', 'public')
+                ->where('pricing_basis', 'vehicle_group')
+                ->find($serviceId);
+            if (! $service) {
+                return [
+                    'status' => 'error',
+                    'message' => 'Hotel Transfers require an active Website service with vehicle-group pricing.',
+                    'errors' => ['settings.hotel_transfer_service_type_id' => ['Select an active Website service using vehicle-group pricing.']],
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    public function saveHotelTransferBookingSettings(array $settings, mixed $userId): void
+    {
+        if (! array_key_exists('hotel_transfers_enabled', $settings) && ! array_key_exists('hotel_transfer_service_type_id', $settings)) {
+            return;
+        }
+
+        $enabled = array_key_exists('hotel_transfers_enabled', $settings)
+            ? filter_var($settings['hotel_transfers_enabled'], FILTER_VALIDATE_BOOLEAN)
+            : filter_var($this->get('hotel_transfers_enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $serviceId = array_key_exists('hotel_transfer_service_type_id', $settings)
+            ? $settings['hotel_transfer_service_type_id']
+            : $this->get('hotel_transfer_service_type_id');
+
+        DB::transaction(function () use ($enabled, $serviceId, $userId): void {
+            BusinessSetting::updateOrCreate(
+                ['type' => 'hotel_transfers_enabled'],
+                ['value' => WebsiteSetting::normalizeValue($enabled), 'updated_user_id' => $userId]
+            );
+            BusinessSetting::updateOrCreate(
+                ['type' => 'hotel_transfer_service_type_id'],
+                ['value' => WebsiteSetting::normalizeValue($serviceId), 'updated_user_id' => $userId]
+            );
+            if (\Illuminate\Support\Facades\Schema::hasTable('booking_form_tabs')) {
+                \App\Models\BookingFormTab::query()->where('code', 'hotel_transfers')->update(['enabled' => $enabled]);
+            }
+        });
+
+        $this->clearCache('hotel_transfers_enabled');
+        $this->clearCache('hotel_transfer_service_type_id');
+        Cache::forget('booking_form_tabs');
+        Cache::forget('sitemap:'.sha1((string) config('app.url')));
+        $serviceTypesVersionKey = InstallationCacheKey::make('ref.service-types.v');
+        Cache::put($serviceTypesVersionKey, ((int) Cache::get($serviceTypesVersionKey, 0)) + 1, 86400);
     }
 
     /**

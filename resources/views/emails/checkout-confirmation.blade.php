@@ -102,6 +102,13 @@
         @endif
     </p>
 
+    @if ((int) data_get($workflowData, 'hotel_transfer.inquiry_count', 0) > 0)
+        <div role="status" style="margin:20px 0;padding:14px 16px;border:1px solid #f2d18b;border-radius:8px;background:#fff8e8;color:#563c08;line-height:1.5">
+            <strong>Hotel transfer quote follow-up</strong><br>
+            {{ (int) data_get($workflowData, 'hotel_transfer.inquiry_count') }} transfer leg(s) need a price confirmation from our team. Any directly priced legs are included in this booking. We will contact you about the pending legs.
+        </div>
+    @endif
+
     <!-- Reference Box -->
     <div class="reference-box">
         <div class="reference-label">Booking Reference</div>

@@ -3,6 +3,7 @@
     $returnDate = !empty($item['return_date']) ? \Carbon\Carbon::parse($item['return_date']) : null;
     $calculatedDays = $pickupDate && $returnDate ? max(1, $pickupDate->diffInDays($returnDate) + 1) : 1;
     $itemTotal = $item['total_price'] ?? (($item['price'] ?? 0) * $calculatedDays);
+    $isHotelTransferInquiry = !empty($item['is_hotel_transfer_inquiry_only']);
     $serviceType = $item['service_type'] ?? null;
     $durationLabel = !empty($item['is_tour'])
         ? $calculatedDays.' '.\Illuminate\Support\Str::plural('Day', $calculatedDays).' / '.max(0, $calculatedDays - 1).' '.\Illuminate\Support\Str::plural('Night', max(0, $calculatedDays - 1))
@@ -39,8 +40,8 @@
             <img class="h-full w-full object-cover" src="{{ !empty($item['image']) ? s3_asset($item['image']) : asset('assets/img/innerpages/cart-img1.png') }}" alt="{{ $item['name'] ?? 'Vehicle' }}">
         </div>
         <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-start justify-between gap-2"><h3 class="text-sm font-bold text-slate-900">{{ $item['name'] ?? 'Vehicle' }}</h3><strong class="text-xs font-bold text-checkout-accent">{{ $currencySymbol }} {{ number_format(max(0, $itemTotal), $currencyDigits) }}</strong></div>
-            <div class="mt-1 flex flex-wrap items-center gap-2"><span class="rounded-md bg-checkout-accent-soft px-2 py-0.5 text-[10px] font-semibold text-checkout-accent">{{ !empty($item['is_tour']) ? 'Tour' : data_get($item, 'service_type_data.name', $serviceType ?? 'Service') }}</span><span class="text-xs text-slate-500">{{ $durationLabel }}</span></div>
+            <div class="flex flex-wrap items-start justify-between gap-2"><h3 class="text-sm font-bold text-slate-900">{{ $item['name'] ?? 'Vehicle' }}</h3><strong class="text-xs font-bold {{ $isHotelTransferInquiry ? 'text-amber-700' : 'text-checkout-accent' }}">{{ $isHotelTransferInquiry ? 'Price on request' : $currencySymbol.' '.number_format(max(0, $itemTotal), $currencyDigits) }}</strong></div>
+            <div class="mt-1 flex flex-wrap items-center gap-2"><span class="rounded-md bg-checkout-accent-soft px-2 py-0.5 text-[10px] font-semibold text-checkout-accent">{{ !empty($item['is_tour']) ? 'Tour' : data_get($item, 'service_type_data.name', $serviceType ?? 'Service') }}</span><span class="text-xs text-slate-500">{{ $isHotelTransferInquiry ? 'Inquiry pending' : $durationLabel }}</span></div>
             <p class="mt-1 text-xs text-slate-500">{{ $pickupDate ? $pickupDate->format('M d, Y') : 'Date N/A' }} @if (!empty($item['pickup_time'])) · {{ $item['pickup_time'] }} @endif @if ($returnDate) – {{ $returnDate->format('M d, Y') }} @endif</p>
             @if ($hasItemDiscount && $itemOriginalAmount > $itemTotal)<p class="mt-1 text-xs text-emerald-700"><del class="text-slate-400">{{ $currencySymbol }} {{ number_format(max(0, $itemOriginalAmount), $currencyDigits) }}</del> · {{ round($item['discount_percentage'] ?? 0) }}% off @if (($item['discount_amount'] ?? 0) > 0) · Save {{ $currencySymbol }} {{ number_format(max(0, (float) $item['discount_amount']), $currencyDigits) }} @endif</p>@endif
         </div>
@@ -64,8 +65,10 @@
             </div>
         @endif
     </div>
-    @include('checkout.v2.item-addons', ['key' => $key, 'item' => $item])
-    @if (empty($item['is_tour']))
+    @if (!$isHotelTransferInquiry)
+        @include('checkout.v2.item-addons', ['key' => $key, 'item' => $item])
+    @endif
+    @if (empty($item['is_tour']) && !$isHotelTransferInquiry)
         <div class="v2-item-details checkout-item-extra-km {{ $currentExtraKm > 0 ? '' : 'checkout-option-pending' }} mt-3" data-cart-key="{{ $key }}">
             <div class="flex items-center justify-between gap-3"><div><strong class="block text-xs text-slate-900">Extra distance</strong><small class="text-xs text-slate-500">Selected: <span class="checkout-extra-km-count">{{ number_format($currentExtraKm, 0) }}</span> km</small></div><button type="button" class="checkout-toggle-extra-km text-xs font-semibold text-checkout-accent" data-cart-key="{{ $key }}" data-vehicle-name="{{ $item['name'] ?? 'Vehicle' }}">Manage</button></div>
             <div class="checkout-extra-km-panel" data-cart-key="{{ $key }}" style="display:none"></div>

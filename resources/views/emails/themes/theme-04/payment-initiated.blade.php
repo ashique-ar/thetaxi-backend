@@ -16,6 +16,12 @@
         Your payment request has been initiated. Please complete the payment process to confirm your booking.
     @endif
 </p>
+@if ((int) data_get($workflowData, 'hotel_transfer.inquiry_count', 0) > 0)
+    <div style="margin:16px 0;padding:12px 14px;border:1px solid #f2d18b;border-radius:6px;background:#fff8e8;color:#563c08;font-size:12.5px;line-height:1.5">
+        <strong>Hotel transfer quote follow-up</strong><br>
+        {{ (int) data_get($workflowData, 'hotel_transfer.inquiry_count') }} transfer leg(s) need separate price confirmation from our team. The priced legs are included in this payment.
+    </div>
+@endif
 
 <!-- 2-Column At-a-Glance Summary -->
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px;">

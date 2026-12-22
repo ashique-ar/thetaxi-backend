@@ -112,6 +112,8 @@ class BusinessSettingController extends Controller
             'tour_round_trip_default',
             'tours_enabled',
             'tour_service_type_id',
+            'hotel_transfers_enabled',
+            'hotel_transfer_service_type_id',
             'driver_form_public_enabled',
             'assignment_enable_qc_stage',
             'assignment_enable_maintenance_stage',
@@ -232,9 +234,12 @@ class BusinessSettingController extends Controller
         $categories['booking']['booking_approval_steps'] ??= 1;
         $tourServices = $this->websiteSettingsService->getTourServiceOptions();
         $tourStartDestinations = $this->websiteSettingsService->getTourStartDestinationOptions();
+        $hotelTransferServices = $this->websiteSettingsService->getHotelTransferServiceOptions();
         $categories['booking']['tour_service_type_id'] ??= null;
         $categories['booking']['tour_default_start_destination_id'] ??= null;
         $categories['booking']['tours_enabled'] ??= false;
+        $categories['booking']['hotel_transfers_enabled'] ??= false;
+        $categories['booking']['hotel_transfer_service_type_id'] ??= null;
         foreach ([
             'approval_manual_discount_enabled', 'approval_pricing_override_enabled',
             'approval_custom_addon_enabled', 'approval_concurrent_assignment_enabled',
@@ -251,6 +256,7 @@ class BusinessSettingController extends Controller
             'meta' => [
                 'tour_service_types' => $tourServices,
                 'tour_start_destinations' => $tourStartDestinations,
+                'hotel_transfer_service_types' => $hotelTransferServices,
             ],
         ]);
     }
@@ -310,6 +316,9 @@ class BusinessSettingController extends Controller
             }
             if ($tourError = $this->websiteSettingsService->validateTourBookingSettings($request->input('settings', []))) {
                 return response()->json($tourError, 422);
+            }
+            if ($hotelTransferError = $this->websiteSettingsService->validateHotelTransferBookingSettings($request->input('settings', []))) {
+                return response()->json($hotelTransferError, 422);
             }
         }
 
@@ -475,7 +484,7 @@ class BusinessSettingController extends Controller
             : '';
         $userId = $request->user()?->id;
         foreach ($settings as $type => $value) {
-            if (in_array($type, ['tours_enabled', 'tour_service_type_id'], true)) {
+            if (in_array($type, ['tours_enabled', 'tour_service_type_id', 'hotel_transfers_enabled', 'hotel_transfer_service_type_id'], true)) {
                 continue;
             }
             $normalizedValue = WebsiteSetting::normalizeValue($value);
@@ -506,6 +515,7 @@ class BusinessSettingController extends Controller
 
         if ($category === 'booking') {
             $this->websiteSettingsService->saveTourBookingSettings($settings, $userId);
+            $this->websiteSettingsService->saveHotelTransferBookingSettings($settings, $userId);
         }
 
         if ($category === 'driverMobile' && array_key_exists('driver_mobile_latest_version', $settings)) {

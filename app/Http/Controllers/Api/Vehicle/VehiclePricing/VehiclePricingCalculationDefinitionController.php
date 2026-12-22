@@ -908,8 +908,11 @@ class VehiclePricingCalculationDefinitionController extends Controller
                     ->orderBy('service_types.name')
                     ->get();
             } else {
-                $serviceTypes = ServiceType::forContext($context)
-                    ->where('is_active', true)
+                $serviceTypeQuery = ServiceType::forContext($context)->where('is_active', true);
+                if ($context === 'public') {
+                    app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+                }
+                $serviceTypes = $serviceTypeQuery
                     ->select('id', 'name', 'description', 'code', 'context')
                     ->orderBy('name')
                     ->get();

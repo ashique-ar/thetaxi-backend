@@ -28,6 +28,7 @@ class ServiceFormConfigController extends Controller
 
     public function publicByCode(string $serviceCode): JsonResponse
     {
+        abort_unless(app(\App\Services\WebsiteSettingsService::class)->isVisibleServiceTypeCode($serviceCode), 404);
         $config = app(\App\Services\DynamicServiceConfigurationService::class)
             ->getServiceFormConfiguration($serviceCode);
 
@@ -64,7 +65,9 @@ class ServiceFormConfigController extends Controller
     {
         try {
             
-            $serviceType = ServiceType::find($serviceTypeId);
+            $serviceTypeQuery = ServiceType::query()->whereKey($serviceTypeId);
+            app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+            $serviceType = $serviceTypeQuery->first();
 
             if (!$serviceType) {
                 \Log::warning('Service type not found: ' . $serviceTypeId);
@@ -838,6 +841,9 @@ class ServiceFormConfigController extends Controller
     public function updateFormConfig(Request $request, string $serviceTypeId): JsonResponse
     {
         try {
+            $serviceTypeQuery = ServiceType::query()->whereKey($serviceTypeId);
+            app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+            abort_unless($serviceTypeQuery->exists(), 404);
             $payload = $request->all();
 
             // Backward compatibility: support field_mappings nested under form_config.

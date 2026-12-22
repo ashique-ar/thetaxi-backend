@@ -70,6 +70,21 @@
         <div class="reference-number">{{ data_get($inquiry->payload, 'quotation_number', $inquiry->inquiry_number) }}</div>
     </div>
 
+    @if ($inquiry->inquiry_type === 'hotel_transfer')
+        @php($transferPayload = (array) ($inquiry->payload ?? []))
+        <div class="section">
+            <h2 class="section-title"><span class="icon">🚐</span> Hotel transfer leg</h2>
+            <table class="info-table">
+                <tr><td>Route</td><td>{{ data_get($transferPayload, 'pickup.name', 'Pickup') }} → {{ data_get($transferPayload, 'dropoff.name', 'Drop-off') }}</td></tr>
+                <tr><td>Date and time</td><td>{{ !empty($transferPayload['date']) ? \Carbon\Carbon::parse($transferPayload['date'])->format('M d, Y') : 'N/A' }} · {{ $transferPayload['time'] ?? 'N/A' }}</td></tr>
+                <tr><td>Vehicle group</td><td>{{ $transferPayload['vehicle_group_name'] ?? 'N/A' }}</td></tr>
+                <tr><td>Travellers and luggage</td><td>{{ (int) ($transferPayload['passenger_count'] ?? 0) }} travellers · {{ (int) ($transferPayload['luggage_count'] ?? 0) }} bags</td></tr>
+                <tr><td>Booking reference</td><td>{{ $inquiry->booking?->booking_number ?? 'N/A' }}</td></tr>
+            </table>
+            <p>This transfer leg is waiting for a vehicle-group price confirmation. Any directly priced legs remain in the associated booking.</p>
+        </div>
+    @endif
+
     @if (in_array($inquiry->inquiry_type, ['tour_review', 'tour_quotation'], true))
         @php
             $tourPayload = (array) ($inquiry->payload ?? []);

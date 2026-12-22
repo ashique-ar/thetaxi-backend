@@ -226,12 +226,13 @@ class VehicleService
      */
     protected function getServiceTypeId(string $serviceTypeSlug): ?string
     {
-        $serviceType = ServiceType::publicContext()->where(function ($query) use ($serviceTypeSlug) {
+        $serviceTypeQuery = ServiceType::publicContext()->where(function ($query) use ($serviceTypeSlug) {
             $query->where('code', $serviceTypeSlug)
                 ->orWhere('slug', $serviceTypeSlug)
                 ->orWhere('name', $serviceTypeSlug);
-        })
-            ->first();
+        });
+        app(WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+        $serviceType = $serviceTypeQuery->first();
 
         return $serviceType?->id;
     }

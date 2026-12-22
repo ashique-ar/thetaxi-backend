@@ -290,10 +290,13 @@ class WebsiteSettingController extends Controller
 
     public function homepageServiceTypes(): JsonResponse
     {
+        $serviceTypes = \App\Models\Service\ServiceType::publicContext()->active()
+            ->where(fn ($query) => $query->where('is_internal', false)->orWhereNull('is_internal'));
+        $this->settingsService->scopeVisibleServiceTypes($serviceTypes);
+
         return response()->json([
             'status' => 'success',
-            'data' => \App\Models\Service\ServiceType::publicContext()->active()
-                ->where(fn ($query) => $query->where('is_internal', false)->orWhereNull('is_internal'))
+            'data' => $serviceTypes
                 ->with(['packages' => fn ($query) => $query->where('is_active', true)->select('id', 'service_type_id', 'name')])
                 ->orderBy('priority')->orderBy('name')
                 ->get(['id', 'code', 'name']),
@@ -697,6 +700,9 @@ class WebsiteSettingController extends Controller
             if ($tourError = $this->settingsService->validateTourBookingSettings($request->input('settings', []))) {
                 return response()->json($tourError, 422);
             }
+            if ($hotelTransferError = $this->settingsService->validateHotelTransferBookingSettings($request->input('settings', []))) {
+                return response()->json($hotelTransferError, 422);
+            }
         }
 
         try {
@@ -739,7 +745,7 @@ class WebsiteSettingController extends Controller
 
             $updatedSettings = [];
             foreach ($settings as $type => $value) {
-                if ($category === 'booking' && in_array($type, ['tours_enabled', 'tour_service_type_id'], true)) {
+                if ($category === 'booking' && in_array($type, ['tours_enabled', 'tour_service_type_id', 'hotel_transfers_enabled', 'hotel_transfer_service_type_id'], true)) {
                     continue;
                 }
                 $setting = WebsiteSetting::updateOrCreate(
@@ -764,6 +770,7 @@ class WebsiteSettingController extends Controller
 
             if ($category === 'booking') {
                 $this->settingsService->saveTourBookingSettings($settings, $request->user()?->id);
+                $this->settingsService->saveHotelTransferBookingSettings($settings, $request->user()?->id);
             }
 
             return response()->json([
@@ -879,6 +886,7 @@ class WebsiteSettingController extends Controller
             'meta' => [
                 'theme_options' => $this->releasedThemeOptions(),
                 'tour_service_types' => $this->settingsService->getTourServiceOptions(),
+                'hotel_transfer_service_types' => $this->settingsService->getHotelTransferServiceOptions(),
             ],
         ]);
     }
@@ -1000,6 +1008,7 @@ class WebsiteSettingController extends Controller
             'meta' => [
                 'theme_options' => $this->releasedThemeOptions(),
                 'tour_service_types' => $this->settingsService->getTourServiceOptions(),
+                'hotel_transfer_service_types' => $this->settingsService->getHotelTransferServiceOptions(),
             ],
         ]);
     }

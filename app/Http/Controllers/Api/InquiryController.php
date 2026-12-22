@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
+use App\Models\Booking\Booking;
 use App\Support\PhoneNumberMatch;
 use App\Models\InquiryOutboundResponse;
 use App\Models\IntegrationWebhookEvent;
@@ -247,6 +248,8 @@ class InquiryController extends Controller
         $data['updated_user_id'] = $request->user()->id;
         DB::transaction(function () use ($inquiry, $data, $request): void {
             $locked = Inquiry::query()->whereKey($inquiry->id)->lockForUpdate()->firstOrFail();
+            $previousBookingId = $locked->booking_id;
+            $wasHotelTransferInquiry = $locked->inquiry_type === 'hotel_transfer';
             if (($data['source'] ?? null) === 'respond_io' && $locked->source !== 'respond_io') {
                 $this->ensureRespondIoEnabled();
             }
@@ -280,6 +283,12 @@ class InquiryController extends Controller
                 $data['payload'] = $payload;
             }
             $locked->update($data);
+            if ($wasHotelTransferInquiry || $locked->inquiry_type === 'hotel_transfer') {
+                $this->syncHotelTransferAttention((string) ($locked->booking_id ?? ''));
+                if ($previousBookingId && (string) $previousBookingId !== (string) $locked->booking_id) {
+                    $this->syncHotelTransferAttention((string) $previousBookingId);
+                }
+            }
         });
 
         return response()->json([
@@ -654,6 +663,9 @@ class InquiryController extends Controller
             app(\App\Services\InquiryStatusHistoryService::class)->record(
                 $locked, $fromStatus, $locked->status, (string) $request->user()->id, 'Status changed by an employee.',
             );
+            if ($locked->inquiry_type === 'hotel_transfer') {
+                $this->syncHotelTransferAttention((string) ($locked->booking_id ?? ''));
+            }
             return $locked->fresh();
         });
 
@@ -686,6 +698,9 @@ class InquiryController extends Controller
             app(\App\Services\InquiryStatusHistoryService::class)->record(
                 $locked, $fromStatus, $locked->status, (string) $request->user()->id, 'Response saved.',
             );
+            if ($locked->inquiry_type === 'hotel_transfer') {
+                $this->syncHotelTransferAttention((string) ($locked->booking_id ?? ''));
+            }
             return $locked->fresh(['firstResponseSavedBy']);
         });
 
@@ -694,6 +709,48 @@ class InquiryController extends Controller
             'message' => 'Response draft saved. It has not been sent.',
             'data' => ['inquiry' => new InquiryResource($inquiry)]
         ]);
+    }
+
+    /** Update the booking's operational attention marker as transfer inquiries are resolved. */
+    private function syncHotelTransferAttention(string $bookingId): void
+    {
+        if ($bookingId === '') {
+            return;
+        }
+
+        $booking = Booking::query()->whereKey($bookingId)->lockForUpdate()->first();
+        if (! $booking) {
+            return;
+        }
+
+        $pending = Inquiry::query()->where('booking_id', $bookingId)
+            ->where('inquiry_type', 'hotel_transfer')
+            ->whereNotIn('status', ['closed', 'resolved', 'archived'])
+            ->get(['id', 'payload', 'vehicle_group_id']);
+        $workflowData = is_array($booking->workflow_data) ? $booking->workflow_data : [];
+        if (! is_array($workflowData['hotel_transfer'] ?? null)) {
+            return;
+        }
+
+        $hotelTransfer = $workflowData['hotel_transfer'];
+        $hotelTransfer['inquiry_count'] = $pending->count();
+        $hotelTransfer['needs_attention'] = $pending->isNotEmpty();
+        $hotelTransfer['inquiry_ids'] = $pending->pluck('id')->map(fn ($id): string => (string) $id)->values()->all();
+        $hotelTransfer['inquiry_legs'] = $pending->map(function (Inquiry $inquiry): array {
+            $payload = (array) ($inquiry->payload ?? []);
+            return [
+                'inquiry_id' => (string) $inquiry->id,
+                'leg_index' => (int) ($payload['hotel_transfer_leg_index'] ?? 0),
+                'vehicle_group_id' => (string) ($inquiry->vehicle_group_id ?? ''),
+                'pickup' => $payload['pickup'] ?? null,
+                'dropoff' => $payload['dropoff'] ?? null,
+                'date' => $payload['date'] ?? null,
+                'time' => $payload['time'] ?? null,
+            ];
+        })->values()->all();
+        $workflowData['hotel_transfer'] = $hotelTransfer;
+        $booking->workflow_data = $workflowData;
+        $booking->save();
     }
 
     public function sendEmailResponse(Request $request, Inquiry $inquiry, MailDispatchService $mail): JsonResponse

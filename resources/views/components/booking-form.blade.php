@@ -4,7 +4,12 @@
     $bookingTabs = Cache::remember('booking_form_tabs', 3600, function () {
         return \App\Models\BookingFormTab::getOrderedTabs();
     });
-    $tourServiceCode = app(\App\Services\WebsiteSettingsService::class)->getTourService(true)?->code;
+    $websiteSettingsService = app(\App\Services\WebsiteSettingsService::class);
+    $tourServiceCode = $websiteSettingsService->getTourService(true)?->code;
+    $hotelTransferService = $websiteSettingsService->getHotelTransferService(true);
+    if (! $hotelTransferService) {
+        $bookingTabs = $bookingTabs->reject(fn ($tab) => strtolower((string) $tab->code) === 'hotel_transfers');
+    }
     $bookingTabsByCode = $bookingTabs->keyBy('code');
     $defaultTabCode = $bookingTabs->first(fn ($tab) => (bool) data_get($tab->metadata, 'is_default', false))?->code
         ?? $bookingTabs->first()?->code
@@ -370,18 +375,21 @@
                 $isToursTab = strtolower((string) $tab->code) === 'tours'
                     || strtolower((string) $getFormServiceCodeForTab($tab)) === 'tours'
                     || ($tourServiceCode && $getFormServiceCodeForTab($tab) === $tourServiceCode);
+                $isHotelTransfersTab = strtolower((string) $tab->code) === 'hotel_transfers'
+                    || ($hotelTransferService && $getFormServiceCodeForTab($tab) === $hotelTransferService->code);
                 $tabTourUrl = $isToursTab ? route('tours.index') : null;
+                $tabHotelTransfersUrl = $isHotelTransfersTab ? route('hotel-transfers.index') : null;
             @endphp
             <li class="single-item {{ $currentTabCode === $tab->code ? 'active' : '' }}"
                 data-service="{{ $tab->code }}"
                 data-form-service="{{ $getFormServiceCodeForTab($tab) }}"
-                @if ($tabTourUrl) data-redirect-url="{{ $tabTourUrl }}" @endif>
-                @if ($tabTourUrl)<a href="{{ $tabTourUrl }}" style="display:contents;color:inherit;text-decoration:none">@endif
+                @if ($tabTourUrl || $tabHotelTransfersUrl) data-redirect-url="{{ $tabTourUrl ?? $tabHotelTransfersUrl }}" @endif>
+                @if ($tabTourUrl || $tabHotelTransfersUrl)<a href="{{ $tabTourUrl ?? $tabHotelTransfersUrl }}" style="display:contents;color:inherit;text-decoration:none">@endif
                 <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     {!! $tab->icon_data !!}
                 </svg>
                 <span>{{ $tab->label }}</span>
-                @if ($tabTourUrl)</a>@endif
+                @if ($tabTourUrl || $tabHotelTransfersUrl)</a>@endif
             </li>
         @endforeach
     </ul>
@@ -407,9 +415,11 @@
                 $tabFields = $extractConfigFields($tabServiceModel, $tabFormCode);
                 $tabFormId = $tabFormCode . '-form';
                 $tabIsActive = ($currentFormServiceType === $tabFormCode);
+                $tabIsHotelTransfers = strtolower((string) $tab->code) === 'hotel_transfers'
+                    || ($hotelTransferService && $tabFormCode === $hotelTransferService->code);
             @endphp
 
-            @if(!empty($tabFields))
+            @if(!$tabIsHotelTransfers && !empty($tabFields))
                 @include('components.dynamic-booking-form', [
                     'tab' => $tab,
                     'serviceTypeModel' => $tabServiceModel,

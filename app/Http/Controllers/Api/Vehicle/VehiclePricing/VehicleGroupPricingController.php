@@ -171,6 +171,12 @@ class VehicleGroupPricingController extends Controller
         $page = $request->input('page', 1);
         $perPage = $request->input('per_page', 50);
         $search = $request->input('search');
+        $websiteSettings = app(\App\Services\WebsiteSettingsService::class);
+        $configuredHotelTransferServiceId = (string) $websiteSettings->get('hotel_transfer_service_type_id', '');
+        $hotelTransferEnabled = $websiteSettings->getHotelTransferService() !== null;
+        if ($context === 'public' && !$hotelTransferEnabled && $serviceTypeId && (string) $serviceTypeId === $configuredHotelTransferServiceId) {
+            return response()->json(['success' => false, 'message' => 'Hotel Transfers is disabled.'], 404);
+        }
         $vehicleFilters = array_filter($request->only([
             'grade_id', 'class_id', 'fuel_type_id', 'transmission_id', 'category_id',
             'make_id', 'model_id', 'ownership_type', 'payment_model',
@@ -193,6 +199,8 @@ class VehicleGroupPricingController extends Controller
             'per_page' => $perPage,
             'search' => $search,
             'vehicle_filters' => $vehicleFilters,
+            'hotel_transfer_enabled' => $hotelTransferEnabled,
+            'hotel_transfer_service_type_id' => $configuredHotelTransferServiceId,
         ])));
 
         // Try to get from cache first (cache for 5 minutes for frequently accessed data)
@@ -225,6 +233,12 @@ class VehicleGroupPricingController extends Controller
                     ->select(['id', 'name', 'description', 'code', 'context', 'is_active'])
                     ->orderBy('priority')
                     ->get();
+            }
+
+            if ($context === 'public' && !$hotelTransferEnabled && $configuredHotelTransferServiceId !== '') {
+                $serviceTypes = $serviceTypes
+                    ->reject(fn ($service) => (string) $service->id === $configuredHotelTransferServiceId)
+                    ->values();
             }
 
             // Get paginated vehicle groups with optimized query
@@ -1907,6 +1921,17 @@ class VehicleGroupPricingController extends Controller
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
+
+        $websiteSettings = app(\App\Services\WebsiteSettingsService::class);
+        $configuredHotelTransferServiceId = (string) $websiteSettings->get('hotel_transfer_service_type_id', '');
+        if ($configuredHotelTransferServiceId !== '' && !$websiteSettings->getHotelTransferService()) {
+            if ((string) $serviceTypeId === $configuredHotelTransferServiceId) {
+                return response()->json(['success' => false, 'message' => 'Hotel Transfers is disabled.'], 404);
+            }
+            $serviceTypes = $serviceTypes
+                ->reject(fn ($service) => (string) $service->id === $configuredHotelTransferServiceId)
+                ->values();
+        }
 
         // Get vehicle groups
         $vehicleGroups = VehicleGroup::with(['grade', 'make', 'model'])

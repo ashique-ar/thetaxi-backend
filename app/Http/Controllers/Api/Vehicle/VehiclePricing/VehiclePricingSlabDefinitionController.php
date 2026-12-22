@@ -87,8 +87,11 @@ class VehiclePricingSlabDefinitionController extends Controller
             ], 422);
         }
 
-        $serviceTypes = ServiceType::withInactive()
-            ->forContext($context)
+        $serviceTypeQuery = ServiceType::withInactive()->forContext($context);
+        if ($context === 'public') {
+            app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+        }
+        $serviceTypes = $serviceTypeQuery
             ->select([
                 'id',
                 'name',
@@ -110,7 +113,9 @@ class VehiclePricingSlabDefinitionController extends Controller
 
     public function getServicePackages(string $serviceTypeId): JsonResponse
     {
-        ServiceType::withInactive()->findOrFail($serviceTypeId);
+        $serviceTypeQuery = ServiceType::withInactive()->whereKey($serviceTypeId);
+        app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+        $serviceTypeQuery->firstOrFail();
 
         return response()->json([
             'success' => true,

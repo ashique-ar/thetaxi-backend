@@ -13,6 +13,7 @@ use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\ShortUrlController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\Website\TourController;
+use App\Http\Controllers\Api\HotelTransferController;
 use App\Http\Controllers\Website\CmsController;
 use App\Http\Controllers\Website\FaviconController;
 use App\Http\Controllers\Website\FleetController;
@@ -78,6 +79,17 @@ Route::middleware('tours.schema')->group(function (): void {
         ->whereUuid('id')->defaults('tour_pricing_context', 'public')->defaults('tour_booking_context', 'customer')
         ->middleware('throttle:5,1')->name('tours.drafts.request-quotation');
 });
+
+Route::get('/hotel-transfers', function (WebsiteSettingsService $settingsService) {
+    abort_unless($settingsService->getHotelTransferService(true), 404);
+
+    return response()->view('hotel-transfers.index', [
+        'hotelTransferService' => $settingsService->getHotelTransferService(true),
+    ]);
+})->middleware('throttle:60,1')->name('hotel-transfers.index');
+Route::post('/hotel-transfers/checkout/start', [HotelTransferController::class, 'startCheckout'])
+    ->middleware('throttle:10,1')->name('hotel-transfers.checkout.start');
+
 Route::post('/newsletter/subscribe', function (Request $request, WebsiteSettingsService $settingsService) {
     $email = $request->validateWithBag('newsletter', ['email' => 'required|email:rfc|max:255'])['email'];
     $enabled = filter_var($settingsService->get('footer_newsletter_enabled', true), FILTER_VALIDATE_BOOLEAN)

@@ -29,9 +29,11 @@ class HomepageVehicleSections
             return [];
         }
 
-        $services = ServiceType::publicContext()->active()
+        $serviceQuery = ServiceType::publicContext()->active()
             ->where(fn ($query) => $query->where('is_internal', false)->orWhereNull('is_internal'))
-            ->whereIn('code', array_column($configured, 'service_type'))
+            ->whereIn('code', array_column($configured, 'service_type'));
+        $this->settings->scopeVisibleServiceTypes($serviceQuery);
+        $services = $serviceQuery
             ->get()->keyBy('code');
         $today = Carbon::today();
         $sections = [];

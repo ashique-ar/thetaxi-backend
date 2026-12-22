@@ -442,8 +442,11 @@ class KmRangePricingController extends Controller
                     ->orderBy('service_types.name')
                     ->get();
             } else {
-                $serviceTypes = ServiceType::forContext($context)
-                    ->select('id', 'name', 'code', 'context')
+                $serviceTypeQuery = ServiceType::forContext($context)->select('id', 'name', 'code', 'context');
+                if ($context === 'public') {
+                    app(\App\Services\WebsiteSettingsService::class)->scopeVisibleServiceTypes($serviceTypeQuery);
+                }
+                $serviceTypes = $serviceTypeQuery
                     ->where('is_active', true)
                     ->orderBy('name')
                     ->get();

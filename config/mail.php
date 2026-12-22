@@ -154,5 +154,11 @@ return [
             'include_default_cc' => false,
             'include_default_bcc' => false,
         ],
+        'hotel_transfer' => [
+            'cc' => array_filter(explode(',', env('MAIL_INQUIRY_HOTEL_TRANSFER_CC', ''))),
+            'bcc' => array_filter(explode(',', env('MAIL_INQUIRY_HOTEL_TRANSFER_BCC', ''))),
+            'include_default_cc' => true,
+            'include_default_bcc' => true,
+        ],
     ],
 ];

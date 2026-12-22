@@ -26,5 +26,7 @@ class DatabaseSeeder extends Seeder
         if (strtoupper(trim((string) WebsiteSetting::getValue('default_country_code', ''))) === 'LK') {
             $this->call(SriLankaAirportsSeeder::class);
         }
+
+        $this->call(HotelTransferLaunchSeeder::class);
     }
 }
