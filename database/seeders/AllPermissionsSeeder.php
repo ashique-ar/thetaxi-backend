@@ -235,6 +235,7 @@ class AllPermissionsSeeder extends Seeder
         'notifications.templates',
         'payments.callback',
         'payments.initiate',
+        'payments.links.view-all',
         'payments.methods',
         'payments.refund',
         'payments.transactions',

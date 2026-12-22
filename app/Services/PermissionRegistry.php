@@ -137,7 +137,7 @@ class PermissionRegistry
             'module_label' => config("permissions.modules.{$module}.label", Str::headline(str_replace(['.', '-', '_'], ' ', $module))),
             'action' => $action,
             'display_name' => $displayName,
-            'description' => $permission->description,
+            'description' => $permission->description ?: config("permissions.permission_descriptions.{$name}"),
         ];
     }
 

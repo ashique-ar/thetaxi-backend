@@ -5,11 +5,15 @@ return [
     'legacy_guards' => [],
     'admin_only_permissions' => ['system.*', 'website-settings.*', 'view_audit_log'],
     'internal_portal_permissions' => ['system.*', 'users.*', 'roles.*', 'permissions.*', 'navigation-menus.*', 'footer-links.*', 'faqs.*', 'cms-contents.*'],
+    'permission_descriptions' => [
+        'payments.links.view-all' => 'View manual payment links created by all staff. Without this permission, staff can view only the links they created.',
+    ],
 
     'modules' => [
         'admin' => ['label' => 'Administration', 'description' => 'Users, roles, permissions, and system controls.'],
         'bookings' => ['label' => 'Bookings', 'description' => 'Booking lifecycle and operational actions.'],
         'vehicles' => ['label' => 'Vehicles', 'description' => 'Fleet, owners, pricing, and vehicle setup.'],
+        'payments' => ['label' => 'Payments', 'description' => 'Payment initiation, link access, and transaction visibility.'],
         'customers' => ['label' => 'Customers', 'description' => 'Customer records and customer support workflows.'],
         'companies' => ['label' => 'Locations', 'description' => 'Saved locations used by booking search and dynamic forms.'],
         'corporate' => ['label' => 'Corporate', 'description' => 'Corporate accounts, employees, and transport workflows.'],

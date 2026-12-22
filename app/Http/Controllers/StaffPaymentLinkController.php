@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Finance\StaffPaymentLink;
 use App\Services\StaffPaymentLinkService;
 use App\Services\WebXPayService;
-use App\Models\Finance\StaffPaymentLink;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 
 class StaffPaymentLinkController extends Controller
 {
@@ -17,25 +18,48 @@ class StaffPaymentLinkController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999999'],
             'currency' => ['sometimes', 'in:LKR'],
+            'include_staff_name' => ['sometimes', 'boolean'],
         ]);
-        return response()->json(['data' => $this->links->create((string) $request->user()->id, (float) $data['amount'])], 201);
+        $user = $request->user();
+        $staffName = trim(implode(' ', array_filter([$user->first_name ?? null, $user->last_name ?? null])));
+
+        return response()->json(['data' => $this->links->create((string) $user->id, (float) $data['amount'], (bool) ($data['include_staff_name'] ?? true), $staffName)], 201);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $links = StaffPaymentLink::query()->leftJoin('users', 'users.id', '=', 'staff_payment_links.created_user_id')
-            ->orderByDesc('staff_payment_links.created_at')->limit(100)
-            ->get(['staff_payment_links.id', 'staff_payment_links.amount', 'staff_payment_links.currency', 'staff_payment_links.status',
-                'staff_payment_links.gateway_transaction_id', 'staff_payment_links.paid_at', 'staff_payment_links.created_at',
-                'users.first_name', 'users.last_name'])
-            ->map(fn ($link) => [
-                'id' => $link->id, 'amount' => (float) $link->amount, 'currency' => $link->currency,
-                'status' => $link->status, 'transaction_id' => $link->gateway_transaction_id,
-                'paid_at' => $link->paid_at?->toIso8601String(), 'created_at' => $link->created_at?->toIso8601String(),
-                'creator' => trim(($link->first_name ?? '').' '.($link->last_name ?? '')) ?: 'Unknown staff',
-                'source' => 'manual', 'booking_number' => null,
-            ])->values();
-        return response()->json(['data' => $links]);
+        $user = $request->user();
+        $canViewAll = $user?->can('payments.links.view-all') === true;
+        $base = StaffPaymentLink::query()->when(! $canViewAll, fn ($query) => $query->where('created_user_id', $user?->id));
+        $summary = (clone $base)->selectRaw("COUNT(*) as total, SUM(CASE WHEN status = 'initiated' THEN 1 ELSE 0 END) as initiated, SUM(CASE WHEN status = 'initiated' THEN amount ELSE 0 END) as pending_amount, SUM(CASE WHEN status = 'paid' AND DATE(paid_at) = ? THEN 1 ELSE 0 END) as settled_today", [now()->toDateString()])->first();
+        $query = (clone $base)->leftJoin('users', 'users.id', '=', 'staff_payment_links.created_user_id');
+        if ($status = $request->string('status')->trim()->toString()) {
+            $query->where('staff_payment_links.status', $status);
+        }
+        if ($search = $request->string('search')->trim()->toString()) {
+            $query->where(function ($q) use ($search): void {
+                $like = '%'.strtolower($search).'%';
+                $q->whereRaw('LOWER(COALESCE(staff_payment_links.reference, ?)) LIKE ?', ['', $like])
+                    ->orWhereRaw('CAST(staff_payment_links.amount AS TEXT) LIKE ?', ['%'.$search.'%'])
+                    ->orWhereRaw('LOWER(COALESCE(staff_payment_links.gateway_transaction_id, ?)) LIKE ?', ['', $like])
+                    ->orWhereRaw('LOWER(COALESCE(users.first_name, ?)) LIKE ?', ['', $like])
+                    ->orWhereRaw('LOWER(COALESCE(users.last_name, ?)) LIKE ?', ['', $like]);
+            });
+        }
+        $page = $query->orderByDesc('staff_payment_links.created_at')->paginate(min(100, max(1, (int) $request->input('per_page', 10))), [
+            'staff_payment_links.id', 'staff_payment_links.amount', 'staff_payment_links.currency', 'staff_payment_links.status',
+            'staff_payment_links.reference', 'staff_payment_links.gateway_transaction_id', 'staff_payment_links.paid_at', 'staff_payment_links.created_at',
+            'users.first_name', 'users.last_name',
+        ]);
+        $page->getCollection()->transform(fn ($link) => [
+            'id' => $link->id, 'amount' => (float) $link->amount, 'currency' => $link->currency,
+            'status' => $link->status, 'reference' => $link->reference, 'transaction_id' => $link->gateway_transaction_id,
+            'paid_at' => $link->paid_at?->toIso8601String(), 'created_at' => $link->created_at?->toIso8601String(),
+            'creator' => trim(($link->first_name ?? '').' '.($link->last_name ?? '')) ?: 'Unknown staff',
+            'url' => $link->status === 'initiated' ? URL::temporarySignedRoute('checkout.staff-payment-link.redirect', now()->addDays(30), ['link' => $link->id]) : null,
+        ]);
+
+        return response()->json(['data' => $page->items(), 'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()], 'summary' => $summary, 'can_view_all' => $canViewAll]);
     }
 
     public function redirect(string $link)
@@ -46,6 +70,7 @@ class StaffPaymentLinkController extends Controller
     public function cancel(string $link)
     {
         $this->links->cancel($link);
+
         return redirect()->away(rtrim((string) config('app.portal_url', config('app.url')), '/').'/staff/payment-links?payment=cancelled');
     }
 
@@ -54,15 +79,20 @@ class StaffPaymentLinkController extends Controller
         $result = $this->links->complete($this->webXPay->verifyPayment($request->all()));
         if ($result === null) {
             Log::warning('WebXPay staff payment callback did not match a link');
+
             return response()->view('checkout.callback-error', ['message' => 'Payment could not be matched. If you were charged, contact support with your transaction reference.'], 422);
         }
+
         return redirect()->away(rtrim((string) config('app.portal_url', config('app.url')), '/').'/staff/payment-links?payment='.($result ? 'paid' : 'failed'));
     }
 
     public function notify(Request $request)
     {
         $result = $this->links->complete($this->webXPay->verifyPayment($request->all()));
-        if ($result === null) return response()->json(['status' => 'error', 'message' => 'Payment link not found.'], 404);
+        if ($result === null) {
+            return response()->json(['status' => 'error', 'message' => 'Payment link not found.'], 404);
+        }
+
         return response()->json(['status' => $result ? 'success' : 'error'], $result ? 200 : 422);
     }
 }

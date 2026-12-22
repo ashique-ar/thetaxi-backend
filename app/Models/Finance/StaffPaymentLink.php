@@ -8,7 +8,7 @@ class StaffPaymentLink extends BaseModel
 {
     protected $fillable = [
         'id', 'created_user_id', 'order_id', 'amount', 'currency', 'gateway_amount', 'gateway_currency',
-        'fx_rate_to_lkr', 'gateway_fx_rate_to_lkr', 'fx_rate_at', 'gateway_payload', 'status',
+        'fx_rate_to_lkr', 'gateway_fx_rate_to_lkr', 'fx_rate_at', 'gateway_payload', 'reference', 'status',
         'gateway_transaction_id', 'paid_at',
     ];
 
