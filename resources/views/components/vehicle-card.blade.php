@@ -585,7 +585,7 @@
             @endif
             @if ($searchId && filter_var($settings['enable_whatsapp_quote_requests'] ?? false, FILTER_VALIDATE_BOOLEAN) && preg_replace('/[^0-9]/', '', $settings['company_whatsapp'] ?? $settings['footer_whatsapp_number'] ?? $settings['company_phone'] ?? '') !== '')
                 <a class="btn btn-success w-100 mb-2 whatsapp-quote-card-btn" href="#" target="_blank" rel="noopener" data-vehicle="{{ $vehicle['name'] ?? 'Vehicle' }}">
-                    <i class="bi bi-whatsapp"></i> Request a Quote on WhatsApp
+                    <i class="bi bi-whatsapp"></i> {{ is_theme('default') ? 'WhatsApp' : 'Request a Quote on WhatsApp' }}
                 </a>
             @endif
         </div>

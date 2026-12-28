@@ -417,9 +417,13 @@ body.theme-default .banner-content .shared-hero-actions {
 .theme-default .vehicle-card .vehicle-actions .btn-outline-primary,
 .theme-default .vehicle-card .vehicle-actions .whatsapp-quote-card-btn { flex: 1 1 calc(50% - 4px); }
 .theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) { display: grid; grid-template-columns: 1fr 1fr; }
+.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) .add-to-cart-btn,
+.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) .whatsapp-quote-card-btn { grid-column: auto; width: 100% !important; }
 .theme-default .vehicle-card .vehicle-actions .book-now-btn,
 .theme-default .vehicle-card .vehicle-actions .request-quotation-btn { grid-column: 1 / -1; }
-.theme-default .vehicle-card .vehicle-actions .view-details { grid-column: 1 / -1; }
+.theme-default .vehicle-card .vehicle-actions > a.btn-outline-secondary { grid-column: 1 / -1; }
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > .total-price-info { margin-top: 0 !important; }
 @media (max-width: 767px) {
     .theme-default .vehicle-card .vehicle-image-container {
         height: 160px !important;
