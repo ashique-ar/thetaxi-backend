@@ -33,18 +33,27 @@
     .ht-field label { display:block; color:#475569; font-size:.76rem; font-weight:650; margin-bottom:.35rem; }
     .ht-field input, .ht-field select { width:100%; min-height:2.75rem; border:1px solid #cbd5e1; border-radius:.7rem; padding:.65rem .75rem; color:var(--ht-ink); background:#fff; }
     .ht-field input:focus, .ht-field select:focus { outline:2px solid color-mix(in srgb, var(--ht-primary) 24%, transparent); border-color:var(--ht-primary); }
-    .ht-place-field input, .ht-field input[type="date"], .ht-field input[type="time"] { min-height:3.05rem; border-radius:.72rem; padding:.72rem .8rem; font-size:.92rem; transition:border-color .15s ease, box-shadow .15s ease; }
-    .ht-place-field input { padding-left:2.45rem; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") no-repeat .8rem center; }
+    .ht-place-field input, .ht-field input[type="date"], .ht-field input[type="time"] { min-height:43px; border-radius:.375rem; padding:.55rem .7rem; font-size:.9rem; line-height:1.35; transition:border-color .15s ease, box-shadow .15s ease; }
+    .ht-place-field input { padding-left:2.2rem; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") no-repeat .7rem center; }
     .ht-field input:focus-visible { outline:0; box-shadow:0 0 0 .2rem color-mix(in srgb, var(--ht-primary) 16%, transparent); }
-    .ht-vehicle-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; grid-column:1/-1; }
-    .ht-vehicle-card { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:.65rem; align-items:center; min-width:0; padding:.6rem; border:1px solid #dbe3ec; border-radius:.8rem; background:#fff; cursor:pointer; transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease; }
-    .ht-vehicle-card:hover { border-color:#aebccc; background:#fbfcfe; }
-    .ht-vehicle-card:has(input:checked) { border-color:var(--ht-primary); background:color-mix(in srgb,var(--ht-primary) 4%,#fff); box-shadow:0 0 0 2px color-mix(in srgb,var(--ht-primary) 12%,transparent); }
-    .ht-vehicle-card:focus-within { outline:2px solid color-mix(in srgb,var(--ht-primary) 28%,transparent); outline-offset:2px; }
-    .ht-vehicle-card input { position:absolute; opacity:0; pointer-events:none; }
+    .ht-vehicle-select { position:relative; grid-column:1/-1; }
+    .ht-vehicle-trigger { display:flex; align-items:center; justify-content:space-between; gap:.75rem; width:100%; min-height:4.5rem; padding:.6rem .75rem; border:1px solid #cbd5e1; border-radius:.75rem; background:#fff; color:var(--ht-ink); text-align:left; cursor:pointer; }
+    .ht-vehicle-trigger:hover,.ht-vehicle-select.is-open .ht-vehicle-trigger { border-color:var(--ht-primary); }
+    .ht-vehicle-trigger:focus-visible { outline:2px solid color-mix(in srgb,var(--ht-primary) 28%,transparent); outline-offset:2px; }
+    .ht-vehicle-trigger-copy { display:flex; align-items:center; gap:.7rem; min-width:0; }
+    .ht-vehicle-chevron { flex:0 0 auto; color:var(--ht-muted); transition:transform .15s ease; }
+    .ht-vehicle-select.is-open .ht-vehicle-chevron { transform:rotate(180deg); }
+    .ht-vehicle-menu { position:absolute; z-index:30; top:calc(100% + .35rem); left:0; right:0; max-height:min(26rem,55vh); overflow:auto; padding:.45rem; border:1px solid #dbe3ed; border-radius:.75rem; background:#fff; box-shadow:0 12px 32px rgba(15,23,42,.16); }
+    .ht-vehicle-menu[hidden] { display:none; }
+    .ht-vehicle-search-wrap { position:sticky; z-index:1; top:0; padding-bottom:.45rem; background:#fff; }
+    .ht-vehicle-search { width:100%; min-height:32px; padding:.3rem .5rem; border:1px solid #cbd5e1; border-radius:.375rem; color:var(--ht-ink); background:#fff; font-size:.76rem; }
+    .ht-vehicle-search:focus { outline:2px solid color-mix(in srgb,var(--ht-primary) 22%,transparent); border-color:var(--ht-primary); }
+    .ht-vehicle-options { display:grid; gap:.4rem; }
+    .ht-vehicle-option { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:.65rem; align-items:center; width:100%; min-width:0; padding:.55rem; border:1px solid #e2e8f0; border-radius:.7rem; background:#fff; text-align:left; cursor:pointer; transition:border-color .15s ease,background-color .15s ease; }
+    .ht-vehicle-option:hover,.ht-vehicle-option[aria-selected="true"] { border-color:var(--ht-primary); background:color-mix(in srgb,var(--ht-primary) 4%,#fff); }
     .ht-vehicle-image { width:4.5rem; height:3.65rem; object-fit:cover; border-radius:.55rem; background:#eef2f6; }
     .ht-vehicle-placeholder { display:grid; place-items:center; color:#64748b; font-size:1.4rem; }
-    .ht-vehicle-copy { min-width:0; }
+    .ht-vehicle-copy { display:block; min-width:0; }
     .ht-vehicle-title { display:block; overflow:hidden; color:#172033; font-size:.82rem; font-weight:700; line-height:1.25; text-overflow:ellipsis; white-space:nowrap; }
     .ht-vehicle-meta { display:flex; flex-wrap:wrap; gap:.25rem .6rem; margin-top:.3rem; color:var(--ht-muted); font-size:.68rem; }
     .ht-vehicle-meta span { display:inline-flex; align-items:center; gap:.22rem; }
@@ -52,11 +61,12 @@
     .ht-vehicle-price small { display:block; margin-bottom:.1rem; color:var(--ht-muted); font-size:.57rem; font-weight:650; letter-spacing:.04em; }
     .ht-vehicle-badge { display:inline-block; margin-top:.28rem; padding:.12rem .38rem; border-radius:999px; background:#fff4e5; color:#8a4d0b; font-size:.62rem; font-weight:700; }
     .ht-place-field { position:relative; }
-    .ht-place-suggestions { position:absolute; z-index:20; top:100%; left:0; right:0; max-height:15rem; overflow:auto; background:#fff; border:1px solid var(--ht-border); border-radius:.7rem; box-shadow:0 12px 28px #1720331c; }
+    .ht-place-suggestions { position:fixed; z-index:1100; width:max-content; min-width:min(14rem,calc(100vw - 1.5rem)); max-width:min(21rem,calc(100vw - 1.5rem)); max-height:min(14rem,40vh); overflow-y:auto; padding:.45rem; border:1px solid #dbe3ed; border-radius:.75rem; background:#fff; box-shadow:0 12px 32px rgba(15,23,42,.16); }
     .ht-place-suggestions[hidden] { display:none; }
-    .ht-place-option { display:block; width:100%; padding:.65rem .75rem; border:0; border-bottom:1px solid #edf0f4; background:#fff; color:var(--ht-ink); text-align:left; cursor:pointer; }
-    .ht-place-option:hover,.ht-place-option:focus { background:#f6f8fb; }
-    .ht-place-option small { display:block; color:var(--ht-muted); margin-top:.12rem; }
+    .ht-place-option { display:flex; width:100%; align-items:baseline; gap:.35rem; padding:.34rem .45rem; border:0; border-radius:.45rem; background:transparent; color:var(--ht-ink); text-align:left; cursor:pointer; }
+    .ht-place-option:hover,.ht-place-option:focus-visible { outline:0; background:#eff6ff; color:var(--ht-primary-dark); }
+    .ht-place-option span { min-width:0; overflow:hidden; font-size:.8rem; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .ht-place-option small { min-width:0; overflow:hidden; color:var(--ht-muted); font-size:.66rem; text-overflow:ellipsis; white-space:nowrap; }
     .ht-leg-price { border-top:1px solid #edf0f4; margin-top:.85rem; padding-top:.7rem; display:flex; justify-content:space-between; gap:.75rem; font-size:.9rem; }
     .ht-status { color:var(--ht-muted); }
     .ht-inquiry { color:#8a4d0b; font-weight:650; }
@@ -98,7 +108,7 @@
         .ht-hero-trust { border-left:0; border-top:1px solid rgba(255,255,255,.24); padding:1rem 0 0; }
         .hotel-transfer-page { padding-bottom:9rem; }
     }
-    @media(max-width:560px) { .hotel-transfer-wrap { width:calc(100% - 1rem); margin-top:.7rem; } .hotel-transfer-hero { padding:1.05rem 0 1.2rem; } .ht-fields { grid-template-columns:1fr; } .ht-vehicle-grid { grid-template-columns:1fr; } .ht-panel,.ht-leg { border-radius:.8rem; padding:.85rem; } .ht-map { height:215px; } }
+    @media(max-width:560px) { .hotel-transfer-wrap { width:calc(100% - 1rem); margin-top:.7rem; } .hotel-transfer-hero { padding:1.05rem 0 1.2rem; } .ht-fields { grid-template-columns:1fr; } .ht-panel,.ht-leg { border-radius:.8rem; padding:.85rem; } .ht-map { height:215px; } }
 </style>
 @endpush
 
@@ -158,7 +168,7 @@
     document.body.classList.add('hotel-transfer-booking');
     const apiBase = '/api/public/hotel-transfers';
     const displayCurrency = @json(app(\App\Services\CurrencyService::class)->getSelectedCurrency());
-    const state = { adults: 2, children: 0, luggage: 2, groups: [], legs: [], map: null, markers: [], mapsReady: null, request: 0 };
+    const state = { adults: 2, children: 0, luggage: 2, groups: [], legs: [], map: null, markers: [], mapsReady: null };
     const $ = (id) => document.getElementById(id);
     const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const localDate = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -226,6 +236,19 @@
         if (returnLeg && returnLeg !== leg && !returnLeg.quote) quoteLeg(returnLeg);
     }
 
+    function positionPlaceSuggestions(input, menu) {
+        const rect = input.getBoundingClientRect();
+        const width = Math.min(Math.max(rect.width, 224), window.innerWidth - 24);
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
+        const estimatedHeight = Math.min(230, window.innerHeight * .4);
+        const top = rect.bottom + estimatedHeight + 12 > window.innerHeight
+            ? Math.max(12, rect.top - estimatedHeight - 8)
+            : rect.bottom + 8;
+        menu.style.width = `${width}px`;
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+    }
+
     let placeSearchTimer;
     let placeSearchSequence = 0;
     async function searchTransferPlaces(input) {
@@ -242,6 +265,7 @@
                 const matches = result.status === 'success' && Array.isArray(result.data) ? result.data : [];
                 menu.innerHTML = matches.length ? matches.map(item => `<button class="ht-place-option" type="button" role="option" data-place-result="${esc(item.place_id)}"><span>${esc(item.main_text || item.description)}</span><small>${esc(item.secondary_text || item.description || 'Google location')}</small></button>`).join('') : '<div class="ht-place-option" role="status">No locations found. Try another search.</div>';
                 menu.hidden = false;
+                positionPlaceSuggestions(input, menu);
             } catch (_) {
                 if (sequence === placeSearchSequence && input.isConnected) { menu.innerHTML = '<div class="ht-place-option" role="status">Location search is unavailable. Please try again.</div>'; menu.hidden = false; }
             }
@@ -249,20 +273,35 @@
     }
 
     async function quoteLeg(leg) {
-        if (!leg.pickup || !leg.dropoff || !leg.vehicle_group_id || !leg.date || !leg.time) { render(); return; }
-        const requestId = ++state.request;
-        leg.requestId = requestId;
-        leg.quote = null; leg.error = '';
+        if (!leg.pickup || !leg.dropoff || !leg.date || !leg.time || !state.groups.length) {
+            leg.groupQuotes = {};
+            leg.quote = null;
+            leg.error = '';
+            render();
+            return;
+        }
+        const requestId = leg.quoteRequestId = (leg.quoteRequestId || 0) + 1;
+        leg.groupQuotes = {};
+        leg.quote = null;
+        leg.error = '';
         render();
         try {
-            const response = await fetch(apiBase + '/quote', {
+            await new Promise(resolve => setTimeout(resolve, 160));
+            if (leg.quoteRequestId !== requestId) return;
+            const response = await fetch(apiBase + '/quote-options', {
                 method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]')?.content || ''},
-                body:JSON.stringify({vehicle_group_id:leg.vehicle_group_id,pickup:leg.pickup,dropoff:leg.dropoff,date:leg.date,time:leg.time,passengers:state.adults+state.children,luggage:state.luggage,currency:displayCurrency}),
+                body:JSON.stringify({vehicle_group_ids:state.groups.map(group => group.id),pickup:leg.pickup,dropoff:leg.dropoff,date:leg.date,time:leg.time,passengers:state.adults+state.children,luggage:state.luggage,currency:displayCurrency}),
             });
             const payload = await response.json();
-            if (!response.ok) throw new Error(payload.message || Object.values(payload.errors || {}).flat()[0] || 'Could not calculate this transfer.');
-            if (leg.requestId === requestId) { leg.quote = payload.data; render(); }
-        } catch (error) { if (leg.requestId === requestId) { leg.error = error.message; render(); } }
+            if (!response.ok || !payload.success) throw new Error(payload.message || Object.values(payload.errors || {}).flat()[0] || 'Could not calculate transfer prices.');
+            if (leg.quoteRequestId === requestId) {
+                leg.groupQuotes = payload.data?.quotes || {};
+                const selectedQuote = leg.groupQuotes[String(leg.vehicle_group_id)];
+                leg.quote = selectedQuote?.status === 'priced' || selectedQuote?.status === 'inquiry_only' ? selectedQuote : null;
+                if (selectedQuote?.status === 'unavailable') leg.error = selectedQuote.reason || 'This vehicle group is unavailable for the selected transfer.';
+                render();
+            }
+        } catch (error) { if (leg.quoteRequestId === requestId) { leg.error = error.message; render(); } }
     }
 
     function getTotal() { return state.legs.reduce((sum, leg) => sum + (leg.quote?.status === 'priced' ? Number(leg.quote.total_amount || 0) : 0), 0); }
@@ -273,17 +312,31 @@
     }
     function renderLegs() {
         $('ht-legs').innerHTML = state.legs.map((leg,index) => {
-            const vehicleCards = state.groups.map((group, groupIndex) => {
+            const selectedGroup = state.groups.find(group => String(group.id) === String(leg.vehicle_group_id));
+            const vehicleCards = state.groups.map(group => {
                 const selected = String(group.id) === String(leg.vehicle_group_id);
+                const quote = leg.groupQuotes?.[String(group.id)];
                 const thumbnail = group.thumbnail_url || (typeof group.thumbnail === 'string' ? group.thumbnail : group.thumbnail?.url || '');
-                const routePrice = selected && leg.quote?.status === 'priced'
-                    ? money(leg.quote.total_amount, leg.quote.currency || 'LKR')
-                    : group.is_inquiry_only ? 'Price on request' : selected && leg.pickup && leg.dropoff && leg.date && !leg.quote ? 'Calculating route price…' : 'Select to calculate route price';
+                const routePrice = quote?.status === 'priced'
+                    ? money(quote.total_amount, quote.currency || 'LKR')
+                    : quote?.status === 'inquiry_only' || group.is_inquiry_only ? 'Price on request'
+                        : quote?.status === 'unavailable' ? 'Not available for this party'
+                            : leg.pickup && leg.dropoff && leg.date ? 'Calculating route price…' : 'Add locations and date for price';
                 const image = thumbnail
                     ? `<img class="ht-vehicle-image" src="${esc(thumbnail)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ht-vehicle-image ht-vehicle-placeholder',textContent:'🚘'}))">`
                     : '<span class="ht-vehicle-image ht-vehicle-placeholder" aria-hidden="true">🚘</span>';
-                return `<label class="ht-vehicle-card"><input type="radio" name="vehicle-${esc(leg.id)}" data-group="${esc(leg.id)}" value="${esc(group.id)}" ${selected ? 'checked' : ''} aria-label="${esc(group.name)}${group.is_inquiry_only ? ', inquiry required' : ''}">${image}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(group.name)}</span><span class="ht-vehicle-meta"><span aria-label="Passengers">♙ ${esc(group.max_passengers ?? '—')} passengers</span><span aria-label="Luggage">▱ ${esc(group.max_luggage ?? '—')} bags</span></span><span class="ht-vehicle-price"><small>${selected && leg.quote?.status === 'priced' ? 'ROUTE PRICE' : 'ESTIMATE'}</small>${routePrice}</span>${group.is_inquiry_only ? '<span class="ht-vehicle-badge">Inquiry only</span>' : ''}</span></label>`;
+                return `<button class="ht-vehicle-option" type="button" role="option" aria-selected="${selected}" data-group-option="${esc(leg.id)}" data-group-value="${esc(group.id)}" data-group-search="${esc(group.name.toLowerCase())}">${image}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(group.name)}</span><span class="ht-vehicle-meta"><span>♙ ${esc(group.max_passengers ?? '—')} passengers</span><span>▱ ${esc(group.max_luggage ?? '—')} bags</span></span><span class="ht-vehicle-price"><small>ROUTE PRICE</small>${routePrice}</span>${group.is_inquiry_only ? '<span class="ht-vehicle-badge">Inquiry only</span>' : ''}</span></button>`;
             }).join('');
+            const currentThumbnail = selectedGroup?.thumbnail_url || (typeof selectedGroup?.thumbnail === 'string' ? selectedGroup.thumbnail : selectedGroup?.thumbnail?.url || '');
+            const currentImage = currentThumbnail
+                ? `<img class="ht-vehicle-image" src="${esc(currentThumbnail)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ht-vehicle-image ht-vehicle-placeholder',textContent:'🚘'}))">`
+                : '<span class="ht-vehicle-image ht-vehicle-placeholder" aria-hidden="true">🚘</span>';
+            const selectedGroupQuote = selectedGroup ? leg.groupQuotes?.[String(selectedGroup.id)] : null;
+            const selectedPrice = selectedGroupQuote?.status === 'priced'
+                ? money(selectedGroupQuote.total_amount, selectedGroupQuote.currency || 'LKR')
+                : selectedGroupQuote?.status === 'inquiry_only' || selectedGroup?.is_inquiry_only ? 'Price on request'
+                    : selectedGroupQuote?.status === 'unavailable' ? 'Not available for this party'
+                        : leg.pickup && leg.dropoff && leg.date && selectedGroup ? 'Calculating route price…' : '';
             const status = leg.error ? `<span class="ht-error">${esc(leg.error)}</span>`
                 : !leg.pickup || !leg.dropoff || !leg.date || !leg.vehicle_group_id ? 'Complete locations and date to get a price.'
                 : !leg.quote ? 'Calculating transfer…'
@@ -294,9 +347,20 @@
                 <div class="ht-fields">
                     <div class="ht-field"><label>Pickup ${hotelOnly(index,'pickup') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-label="Pickup location" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
                     <div class="ht-field"><label>Drop-off ${hotelOnly(index,'dropoff') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-label="Drop-off location" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
-                    <div class="ht-field"><label>Date</label><input type="date" min="${today()}" data-date="${leg.id}" value="${esc(leg.date)}" aria-label="Transfer date"></div>
-                    <div class="ht-field"><label>Pickup time</label><input type="time" data-time="${leg.id}" value="${esc(leg.time)}" aria-label="Pickup time"></div>
-                    <div class="ht-vehicle-grid" role="radiogroup" aria-label="Choose a vehicle group for transfer ${index + 1}">${vehicleCards || '<div class="ht-empty">No vehicle groups are available.</div>'}</div>
+                    <div class="ht-field"><label>Date</label><input type="date" min="${today()}" data-date="${leg.id}" value="${esc(leg.date)}" aria-label="Transfer date. Choose a date from the calendar." title="Choose a date from the calendar" inputmode="none" autocomplete="off"></div>
+                    <div class="ht-field"><label>Pickup time</label><input type="time" data-time="${leg.id}" value="${esc(leg.time)}" aria-label="Pickup time. Choose a time from the time picker." title="Choose a time from the time picker" inputmode="none" autocomplete="off"></div>
+                    <div class="ht-field ht-vehicle-select" data-vehicle-select="${esc(leg.id)}">
+                        <label>Vehicle group</label>
+                        <button class="ht-vehicle-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="${selectedGroup ? `Vehicle group, ${esc(selectedGroup.name)}` : 'Choose a vehicle group'}" data-vehicle-trigger="${esc(leg.id)}">
+                            <span class="ht-vehicle-trigger-copy">${selectedGroup ? `${currentImage}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(selectedGroup.name)}</span><span class="ht-vehicle-meta"><span>♙ ${esc(selectedGroup.max_passengers ?? '—')} passengers</span><span>▱ ${esc(selectedGroup.max_luggage ?? '—')} bags</span></span>${selectedGroup.is_inquiry_only ? '<span class="ht-vehicle-badge">Inquiry only</span>' : selectedPrice ? `<span class="ht-vehicle-price"><small>ROUTE PRICE</small>${selectedPrice}</span>` : ''}</span>` : '<span class="ht-subtle">Choose a vehicle group</span>'}</span>
+                            <span class="ht-vehicle-chevron" aria-hidden="true">⌄</span>
+                        </button>
+                        <div class="ht-vehicle-menu" data-vehicle-menu="${esc(leg.id)}" hidden>
+                            <div class="ht-vehicle-search-wrap"><input class="ht-vehicle-search" type="search" data-vehicle-search="${esc(leg.id)}" placeholder="Search vehicle groups" autocomplete="off" aria-label="Search vehicle groups" role="combobox" aria-expanded="true" aria-controls="ht-vehicle-options-${esc(leg.id)}"></div>
+                            <div class="ht-vehicle-options" id="ht-vehicle-options-${esc(leg.id)}" role="listbox" aria-label="Available vehicle groups">${vehicleCards || '<div class="ht-empty">No vehicle groups are available.</div>'}</div>
+                            <div class="ht-subtle ht-vehicle-empty" data-vehicle-empty="${esc(leg.id)}" hidden>No matching vehicle groups.</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="ht-leg-price"><span class="ht-status">${status}</span><span>${leg.quote?.status === 'inquiry_only' ? 'Price confirmed by our team' : (leg.quote?.distance_km ? `${Number(leg.quote.distance_km).toFixed(1)} km` : '')}</span></div>
             </article>`;
@@ -340,6 +404,52 @@
     });
 
     document.addEventListener('click', event => {
+        const pickerField = event.target.closest('[data-date], [data-time]');
+        if (pickerField && typeof pickerField.showPicker === 'function') {
+            try { pickerField.showPicker(); } catch (_) { /* The browser may already have opened its native picker. */ }
+        }
+        const vehicleTrigger = event.target.closest('[data-vehicle-trigger]');
+        if (vehicleTrigger) {
+            const selector = vehicleTrigger.closest('.ht-vehicle-select');
+            const menu = selector.querySelector('.ht-vehicle-menu');
+            const opening = menu.hidden;
+            document.querySelectorAll('.ht-vehicle-menu').forEach(item => { item.hidden = true; item.closest('.ht-vehicle-select')?.classList.remove('is-open'); });
+            document.querySelectorAll('[data-vehicle-trigger]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+            if (opening) {
+                menu.hidden = false;
+                selector.classList.add('is-open');
+                vehicleTrigger.setAttribute('aria-expanded', 'true');
+                const search = menu.querySelector('[data-vehicle-search]');
+                search.value = '';
+                menu.querySelectorAll('[data-group-option]').forEach(option => option.hidden = false);
+                menu.querySelector('[data-vehicle-empty]').hidden = true;
+                search.focus();
+            }
+            return;
+        }
+        const vehicleOption = event.target.closest('[data-group-option]');
+        if (vehicleOption) {
+            const leg = state.legs.find(item => item.id === vehicleOption.dataset.groupOption);
+            if (!leg) return;
+            leg.vehicle_group_id = vehicleOption.dataset.groupValue;
+            leg.inheritedVehicle = false;
+            const selectedQuote = leg.groupQuotes?.[String(leg.vehicle_group_id)];
+            leg.quote = selectedQuote?.status === 'priced' || selectedQuote?.status === 'inquiry_only' ? selectedQuote : null;
+            leg.error = selectedQuote?.status === 'unavailable' ? selectedQuote.reason || 'This vehicle group is unavailable for the selected transfer.' : '';
+            const index = state.legs.indexOf(leg), returnLeg = state.legs.find(item => item.isReturn);
+            if (returnLeg?.inheritedVehicle && index === state.legs.length - 2) {
+                returnLeg.vehicle_group_id = leg.vehicle_group_id;
+                const returnQuote = returnLeg.groupQuotes?.[String(returnLeg.vehicle_group_id)];
+                returnLeg.quote = returnQuote?.status === 'priced' || returnQuote?.status === 'inquiry_only' ? returnQuote : null;
+                returnLeg.error = returnQuote?.status === 'unavailable' ? returnQuote.reason || 'This vehicle group is unavailable for the selected transfer.' : '';
+            }
+            render();
+            return;
+        }
+        if (!event.target.closest('.ht-vehicle-select')) {
+            document.querySelectorAll('.ht-vehicle-menu').forEach(item => { item.hidden = true; item.closest('.ht-vehicle-select')?.classList.remove('is-open'); });
+            document.querySelectorAll('[data-vehicle-trigger]').forEach(item => item.setAttribute('aria-expanded', 'false'));
+        }
         const placeResult = event.target.closest('[data-place-result]');
         if (placeResult) {
             const input = placeResult.closest('.ht-place-field').querySelector('[data-place]');
@@ -392,7 +502,24 @@
             if(returnLeg) quoteLeg(returnLeg);
             return;
         }
-        if (event.target.id === 'ht-add-return' && !state.legs.some(leg=>leg.isReturn)) { state.legs.push(newLeg(state.legs.at(-1),true)); render(); return; }
+        if (event.target.id === 'ht-add-return' && !state.legs.some(leg=>leg.isReturn)) {
+            const returnLeg = newLeg(state.legs.at(-1), true);
+            state.legs.push(returnLeg);
+            render();
+            quoteLeg(returnLeg);
+            return;
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (!event.target.matches('[data-date], [data-time]')) return;
+        if (event.key === 'Tab' || event.key === 'Shift') return;
+        if (event.key === 'Escape') return;
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            try { event.target.showPicker?.(); } catch (_) {}
+            return;
+        }
+        event.preventDefault();
     });
     document.addEventListener('change', event => {
         const groupId=event.target.dataset.group, dateId=event.target.dataset.date, timeId=event.target.dataset.time;
@@ -418,6 +545,18 @@
         if(returnLeg && index===state.legs.length-2 && (groupId || dateId)) quoteLeg(returnLeg);
     });
     document.addEventListener('input', event => {
+        if (event.target.matches('[data-vehicle-search]')) {
+            const menu = event.target.closest('.ht-vehicle-menu');
+            const query = event.target.value.trim().toLocaleLowerCase();
+            let visible = 0;
+            menu.querySelectorAll('[data-group-option]').forEach(option => {
+                const matches = option.dataset.groupSearch.includes(query);
+                option.hidden = !matches;
+                if (matches) visible++;
+            });
+            menu.querySelector('[data-vehicle-empty]').hidden = visible > 0;
+            return;
+        }
         if (event.target.matches('[data-place]')) {
             const [id,field]=event.target.dataset.place.split(':');
             const leg=state.legs.find(item=>item.id===id); if(leg) { leg[field]=null; leg.quote=null; leg.error=''; renderSummary(); searchTransferPlaces(event.target); }

@@ -167,6 +167,138 @@ class HotelTransferController extends Controller
         ]]);
     }
 
+    public function quoteOptions(Request $request, WebsiteSettingsService $settings, GoogleMapsService $maps, BookingFlowService $bookingFlow, CurrencyService $currencyService): JsonResponse
+    {
+        $service = $settings->getHotelTransferService(true);
+        abort_unless($service, 404);
+
+        $data = $request->validate([
+            'vehicle_group_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'vehicle_group_ids.*' => ['required', 'uuid', 'distinct', 'exists:vehicle_groups,id'],
+            'pickup' => ['required', 'array'],
+            'pickup.place_id' => ['required', 'string', 'max:255'],
+            'pickup.name' => ['required', 'string', 'max:255'],
+            'dropoff' => ['required', 'array'],
+            'dropoff.place_id' => ['required', 'string', 'max:255'],
+            'dropoff.name' => ['required', 'string', 'max:255'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+            'passengers' => ['required', 'integer', 'min:1', 'max:100'],
+            'luggage' => ['required', 'integer', 'min:0', 'max:100'],
+            'currency' => ['nullable', 'string', 'size:3'],
+        ]);
+
+        $groupIds = array_map('strval', $data['vehicle_group_ids']);
+        $groups = VehicleGroup::query()
+            ->whereIn('id', $groupIds)
+            ->where('is_active', true)
+            ->with(['vehicles' => fn ($query) => $query->where('is_active', true)->select(['id', 'vehicle_group_id', 'seats', 'bags'])])
+            ->get(['id', 'name', 'is_active', 'is_inquiry_only', 'passengers_count', 'hand_luggages'])
+            ->keyBy(fn (VehicleGroup $group): string => (string) $group->id);
+        $groupSettings = VehicleGroupServicePricingSetting::withTrashed()
+            ->where('service_type_id', $service->id)
+            ->whereIn('vehicle_group_id', $groupIds)
+            ->get()
+            ->keyBy('vehicle_group_id');
+
+        $pickup = $this->googleLocation($data['pickup']);
+        $dropoff = $this->googleLocation($data['dropoff']);
+        try {
+            $route = $maps->distanceAndDuration($pickup['route_location'], $dropoff['route_location']);
+        } catch (\RuntimeException $exception) {
+            throw ValidationException::withMessages(['route' => [$exception->getMessage()]]);
+        }
+
+        $baseCurrency = $currencyService->getBookingBaseCurrency();
+        $currency = strtoupper((string) ($data['currency'] ?? $baseCurrency));
+        $quotes = [];
+        foreach ($groupIds as $groupId) {
+            $group = $groups->get($groupId);
+            if (! $group) {
+                $quotes[$groupId] = ['status' => 'unavailable', 'reason' => 'Vehicle group is unavailable.'];
+                continue;
+            }
+
+            $activeVehicles = $group->vehicles;
+            $passengerCapacity = $this->capacityForGroup($group, 'passengers_count', 'seats', $activeVehicles);
+            $luggageCapacity = $this->capacityForGroup($group, 'hand_luggages', 'bags', $activeVehicles);
+            if ($activeVehicles->isEmpty()
+                || ($passengerCapacity > 0 && $passengerCapacity < (int) $data['passengers'])
+                || ($luggageCapacity > 0 && $luggageCapacity < (int) $data['luggage'])) {
+                $quotes[$groupId] = ['status' => 'unavailable', 'reason' => 'Does not fit the selected travellers and luggage.'];
+                continue;
+            }
+
+            $setting = $groupSettings->get($groupId);
+            if ($setting && ($setting->trashed() || ! $setting->is_active || $setting->is_hidden)) {
+                $quotes[$groupId] = ['status' => 'unavailable', 'reason' => 'Vehicle group is unavailable for Hotel Transfers.'];
+                continue;
+            }
+
+            $inquiryOnly = (bool) ($setting?->is_inquiry_only ?? $group->is_inquiry_only);
+            if ($inquiryOnly) {
+                $quotes[$groupId] = [
+                    'status' => 'inquiry_only',
+                    'vehicle_group_id' => $groupId,
+                    'distance_km' => (float) $route['distance_km'],
+                    'duration_seconds' => (int) $route['duration_seconds'],
+                    'currency' => $currency,
+                    'total_amount' => null,
+                ];
+                continue;
+            }
+
+            $price = $bookingFlow->calculateHotelTransferPricing((string) $service->id, [
+                'vehicle_group_id' => $group->id,
+                'from_date' => $data['date'],
+                'to_date' => $data['date'],
+                'from_time' => $data['time'],
+                'to_time' => $data['time'],
+                'duration_days' => 1,
+                'duration_minutes' => max(1, (int) ceil(((int) $route['duration_seconds']) / 60)),
+                'journey_distance' => $route['distance_km'],
+                'total_distance' => $route['distance_km'],
+                'passenger_count' => $data['passengers'],
+                'luggage_count' => $data['luggage'],
+                'mode' => 'full_calculation',
+            ]);
+            $price = $currencyService->convertPricingStructure($price, $baseCurrency, $currency);
+            if (! isset($price['calculation_metadata']['definition_used'])
+                || ! is_numeric($price['total_amount'] ?? null)
+                || ! is_finite((float) $price['total_amount'])
+                || (float) $price['total_amount'] < 0) {
+                $quotes[$groupId] = [
+                    'status' => 'inquiry_only',
+                    'reason' => 'pricing_unavailable',
+                    'vehicle_group_id' => $groupId,
+                    'distance_km' => (float) $route['distance_km'],
+                    'duration_seconds' => (int) $route['duration_seconds'],
+                    'currency' => $currency,
+                    'total_amount' => null,
+                ];
+                continue;
+            }
+
+            $quotes[$groupId] = [
+                'status' => 'priced',
+                'vehicle_group_id' => $groupId,
+                'distance_km' => (float) $route['distance_km'],
+                'duration_seconds' => (int) $route['duration_seconds'],
+                'currency' => $currency,
+                'total_amount' => (float) $price['total_amount'],
+                'breakdown' => $price['breakdown'] ?? [],
+                'pricing_snapshot' => $price,
+            ];
+        }
+
+        return response()->json(['success' => true, 'data' => [
+            'currency' => $currency,
+            'distance_km' => (float) $route['distance_km'],
+            'duration_seconds' => (int) $route['duration_seconds'],
+            'quotes' => $quotes,
+        ]]);
+    }
+
     public function startCheckout(Request $request, WebsiteSettingsService $settings, GoogleMapsService $maps, BookingFlowService $bookingFlow, CurrencyService $currencyService, CartService $cartService): JsonResponse
     {
         $service = $settings->getHotelTransferService(true);

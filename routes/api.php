@@ -296,6 +296,7 @@ Route::prefix('public')->group(function () {
     Route::get('runtime-config', PublicRuntimeConfigController::class)->middleware('throttle:60,1');
     Route::get('hotel-transfers/options', [HotelTransferController::class, 'options'])->middleware('throttle:60,1');
     Route::post('hotel-transfers/quote', [HotelTransferController::class, 'quote'])->middleware('throttle:30,1');
+    Route::post('hotel-transfers/quote-options', [HotelTransferController::class, 'quoteOptions'])->middleware('throttle:30,1');
     Route::prefix('tours')->middleware('tours.schema')->group(function (): void {
         Route::get('services', [TourCatalogueController::class, 'publishedServices'])->middleware('throttle:60,1');
         Route::get('catalogue', [TourCatalogueController::class, 'published'])->middleware('throttle:60,1');

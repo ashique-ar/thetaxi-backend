@@ -146,6 +146,81 @@ it('validates party capacity from the vehicle group record', function () {
         ->assertJsonPath('message', 'This vehicle group does not have a vehicle that fits the selected passengers and luggage.');
 });
 
+it('calculates route prices for all eligible vehicle groups in one request', function () {
+    Schema::table('vehicle_groups', function (Blueprint $table): void {
+        $table->string('name')->default('Test group');
+        $table->boolean('is_active')->default(true);
+        $table->boolean('is_inquiry_only')->default(false);
+        $table->integer('passengers_count')->nullable();
+        $table->integer('hand_luggages')->nullable();
+        $table->softDeletes();
+    });
+    Schema::create('vehicles', function (Blueprint $table): void {
+        $table->uuid('id')->primary();
+        $table->uuid('vehicle_group_id');
+        $table->boolean('is_active')->default(true);
+        $table->string('seats')->nullable();
+        $table->string('bags')->nullable();
+        $table->softDeletes();
+    });
+    Schema::create('vehicle_group_service_pricing_settings', function (Blueprint $table): void {
+        $table->id();
+        $table->uuid('service_type_id');
+        $table->uuid('vehicle_group_id');
+        $table->boolean('is_active')->default(true);
+        $table->boolean('is_hidden')->default(false);
+        $table->boolean('is_inquiry_only')->default(false);
+        $table->softDeletes();
+    });
+
+    foreach ($this->vehicleGroupIds as $index => $id) {
+        DB::table('vehicle_groups')->where('id', $id)->update([
+            'name' => 'Vehicle '.$index,
+            'is_active' => true,
+            'is_inquiry_only' => $index === 1,
+            'passengers_count' => $index === 2 ? 1 : 4,
+            'hand_luggages' => 3,
+        ]);
+        DB::table('vehicles')->insert([
+            'id' => (string) Str::uuid(),
+            'vehicle_group_id' => $id,
+            'is_active' => true,
+            'seats' => '4',
+            'bags' => '3',
+        ]);
+    }
+
+    $maps = Mockery::mock(GoogleMapsService::class);
+    $maps->shouldReceive('distanceAndDuration')->once()->andReturn(['distance_km' => 12.5, 'duration_seconds' => 1800]);
+    $this->app->instance(GoogleMapsService::class, $maps);
+    $flow = Mockery::mock(BookingFlowService::class);
+    $flow->shouldReceive('calculateHotelTransferPricing')->once()->andReturn([
+        'total_amount' => 12500,
+        'breakdown' => [],
+        'calculation_metadata' => ['definition_used' => true],
+    ]);
+    $this->app->instance(BookingFlowService::class, $flow);
+    $currency = Mockery::mock(CurrencyService::class);
+    $currency->shouldReceive('getBookingBaseCurrency')->once()->andReturn('LKR');
+    $currency->shouldReceive('convertPricingStructure')->once()->andReturnUsing(fn (array $price): array => $price);
+    $this->app->instance(CurrencyService::class, $currency);
+
+    $this->withoutMiddleware()->postJson('/api/public/hotel-transfers/quote-options', [
+        'vehicle_group_ids' => $this->vehicleGroupIds,
+        'pickup' => ['place_id' => 'airport-1', 'name' => 'Airport'],
+        'dropoff' => ['place_id' => 'hotel-1', 'name' => 'Hotel'],
+        'date' => now()->addDays(2)->format('Y-m-d'),
+        'time' => '09:00',
+        'passengers' => 2,
+        'luggage' => 1,
+        'currency' => 'LKR',
+    ])->assertOk()
+        ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[0].'.status', 'priced')
+        ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[0].'.total_amount', 12500)
+        ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[1].'.status', 'inquiry_only')
+        ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[2].'.status', 'unavailable');
+});
+
 it('returns configured group capacities and falls back to vehicle seats and bags for options', function () {
     Schema::table('vehicle_groups', function (Blueprint $table): void {
         $table->string('name')->default('Test group');
