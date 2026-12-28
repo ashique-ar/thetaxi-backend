@@ -295,7 +295,20 @@ body.theme-default .banner-content .shared-hero-actions {
     font-weight: 800;
     letter-spacing: -.02em;
     line-height: 1.2;
+    font-family: 'Plus Jakarta Sans', Poppins, sans-serif;
 }
+.theme-default .vehicle-card { font-family: Inter, Roboto, sans-serif; color: #111827; }
+.theme-default .vehicle-card .vehicle-specs--theme-one { display: none !important; }
+.theme-default .vehicle-card .vehicle-capacity-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 500;
+}
+.theme-default .vehicle-card .vehicle-capacity-row span { display: inline-flex; align-items: center; gap: 5px; }
+.theme-default .vehicle-card .vehicle-capacity-row i { color: #6b7280; font-size: 13px; }
 .theme-default .vehicle-card .vehicle-card-price-slot {
     display: block;
     min-height: 0;
@@ -399,6 +412,14 @@ body.theme-default .banner-content .shared-hero-actions {
     background: #fff;
     color: #374151;
 }
+.theme-default .vehicle-card .vehicle-actions .btn-primary,
+.theme-default .vehicle-card .price-amount { font-family: 'Plus Jakarta Sans', Poppins, sans-serif; }
+.theme-default .vehicle-card .vehicle-actions .btn-outline-primary,
+.theme-default .vehicle-card .vehicle-actions .whatsapp-quote-card-btn { flex: 1 1 calc(50% - 4px); }
+.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) { display: grid; grid-template-columns: 1fr 1fr; }
+.theme-default .vehicle-card .vehicle-actions .book-now-btn,
+.theme-default .vehicle-card .vehicle-actions .request-quotation-btn { grid-column: 1 / -1; }
+.theme-default .vehicle-card .vehicle-actions .view-details { grid-column: 1 / -1; }
 @media (max-width: 767px) {
     .theme-default .vehicle-card .vehicle-image-container {
         height: 160px !important;

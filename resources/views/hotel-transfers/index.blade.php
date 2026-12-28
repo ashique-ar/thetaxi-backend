@@ -33,6 +33,24 @@
     .ht-field label { display:block; color:#475569; font-size:.76rem; font-weight:650; margin-bottom:.35rem; }
     .ht-field input, .ht-field select { width:100%; min-height:2.75rem; border:1px solid #cbd5e1; border-radius:.7rem; padding:.65rem .75rem; color:var(--ht-ink); background:#fff; }
     .ht-field input:focus, .ht-field select:focus { outline:2px solid color-mix(in srgb, var(--ht-primary) 24%, transparent); border-color:var(--ht-primary); }
+    .ht-place-field input, .ht-field input[type="date"], .ht-field input[type="time"] { min-height:3.05rem; border-radius:.72rem; padding:.72rem .8rem; font-size:.92rem; transition:border-color .15s ease, box-shadow .15s ease; }
+    .ht-place-field input { padding-left:2.45rem; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E") no-repeat .8rem center; }
+    .ht-field input:focus-visible { outline:0; box-shadow:0 0 0 .2rem color-mix(in srgb, var(--ht-primary) 16%, transparent); }
+    .ht-vehicle-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; grid-column:1/-1; }
+    .ht-vehicle-card { display:grid; grid-template-columns:4.5rem minmax(0,1fr); gap:.65rem; align-items:center; min-width:0; padding:.6rem; border:1px solid #dbe3ec; border-radius:.8rem; background:#fff; cursor:pointer; transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease; }
+    .ht-vehicle-card:hover { border-color:#aebccc; background:#fbfcfe; }
+    .ht-vehicle-card:has(input:checked) { border-color:var(--ht-primary); background:color-mix(in srgb,var(--ht-primary) 4%,#fff); box-shadow:0 0 0 2px color-mix(in srgb,var(--ht-primary) 12%,transparent); }
+    .ht-vehicle-card:focus-within { outline:2px solid color-mix(in srgb,var(--ht-primary) 28%,transparent); outline-offset:2px; }
+    .ht-vehicle-card input { position:absolute; opacity:0; pointer-events:none; }
+    .ht-vehicle-image { width:4.5rem; height:3.65rem; object-fit:cover; border-radius:.55rem; background:#eef2f6; }
+    .ht-vehicle-placeholder { display:grid; place-items:center; color:#64748b; font-size:1.4rem; }
+    .ht-vehicle-copy { min-width:0; }
+    .ht-vehicle-title { display:block; overflow:hidden; color:#172033; font-size:.82rem; font-weight:700; line-height:1.25; text-overflow:ellipsis; white-space:nowrap; }
+    .ht-vehicle-meta { display:flex; flex-wrap:wrap; gap:.25rem .6rem; margin-top:.3rem; color:var(--ht-muted); font-size:.68rem; }
+    .ht-vehicle-meta span { display:inline-flex; align-items:center; gap:.22rem; }
+    .ht-vehicle-price { display:block; margin-top:.35rem; color:var(--ht-primary); font-size:.74rem; font-weight:750; line-height:1.2; }
+    .ht-vehicle-price small { display:block; margin-bottom:.1rem; color:var(--ht-muted); font-size:.57rem; font-weight:650; letter-spacing:.04em; }
+    .ht-vehicle-badge { display:inline-block; margin-top:.28rem; padding:.12rem .38rem; border-radius:999px; background:#fff4e5; color:#8a4d0b; font-size:.62rem; font-weight:700; }
     .ht-place-field { position:relative; }
     .ht-place-suggestions { position:absolute; z-index:20; top:100%; left:0; right:0; max-height:15rem; overflow:auto; background:#fff; border:1px solid var(--ht-border); border-radius:.7rem; box-shadow:0 12px 28px #1720331c; }
     .ht-place-suggestions[hidden] { display:none; }
@@ -80,7 +98,7 @@
         .ht-hero-trust { border-left:0; border-top:1px solid rgba(255,255,255,.24); padding:1rem 0 0; }
         .hotel-transfer-page { padding-bottom:9rem; }
     }
-    @media(max-width:560px) { .hotel-transfer-wrap { width:calc(100% - 1rem); margin-top:.7rem; } .hotel-transfer-hero { padding:1.05rem 0 1.2rem; } .ht-fields { grid-template-columns:1fr; } .ht-panel,.ht-leg { border-radius:.8rem; padding:.85rem; } .ht-map { height:215px; } }
+    @media(max-width:560px) { .hotel-transfer-wrap { width:calc(100% - 1rem); margin-top:.7rem; } .hotel-transfer-hero { padding:1.05rem 0 1.2rem; } .ht-fields { grid-template-columns:1fr; } .ht-vehicle-grid { grid-template-columns:1fr; } .ht-panel,.ht-leg { border-radius:.8rem; padding:.85rem; } .ht-map { height:215px; } }
 </style>
 @endpush
 
@@ -255,7 +273,17 @@
     }
     function renderLegs() {
         $('ht-legs').innerHTML = state.legs.map((leg,index) => {
-            const options = state.groups.map(group => `<option value="${esc(group.id)}" ${group.id === leg.vehicle_group_id ? 'selected':''}>${esc(group.name)}${group.is_inquiry_only ? ' · Inquiry' : ''}</option>`).join('');
+            const vehicleCards = state.groups.map((group, groupIndex) => {
+                const selected = String(group.id) === String(leg.vehicle_group_id);
+                const thumbnail = group.thumbnail_url || (typeof group.thumbnail === 'string' ? group.thumbnail : group.thumbnail?.url || '');
+                const routePrice = selected && leg.quote?.status === 'priced'
+                    ? money(leg.quote.total_amount, leg.quote.currency || 'LKR')
+                    : group.is_inquiry_only ? 'Price on request' : selected && leg.pickup && leg.dropoff && leg.date && !leg.quote ? 'Calculating route price…' : 'Select to calculate route price';
+                const image = thumbnail
+                    ? `<img class="ht-vehicle-image" src="${esc(thumbnail)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ht-vehicle-image ht-vehicle-placeholder',textContent:'🚘'}))">`
+                    : '<span class="ht-vehicle-image ht-vehicle-placeholder" aria-hidden="true">🚘</span>';
+                return `<label class="ht-vehicle-card"><input type="radio" name="vehicle-${esc(leg.id)}" data-group="${esc(leg.id)}" value="${esc(group.id)}" ${selected ? 'checked' : ''} aria-label="${esc(group.name)}${group.is_inquiry_only ? ', inquiry required' : ''}">${image}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(group.name)}</span><span class="ht-vehicle-meta"><span aria-label="Passengers">♙ ${esc(group.max_passengers ?? '—')} passengers</span><span aria-label="Luggage">▱ ${esc(group.max_luggage ?? '—')} bags</span></span><span class="ht-vehicle-price"><small>${selected && leg.quote?.status === 'priced' ? 'ROUTE PRICE' : 'ESTIMATE'}</small>${routePrice}</span>${group.is_inquiry_only ? '<span class="ht-vehicle-badge">Inquiry only</span>' : ''}</span></label>`;
+            }).join('');
             const status = leg.error ? `<span class="ht-error">${esc(leg.error)}</span>`
                 : !leg.pickup || !leg.dropoff || !leg.date || !leg.vehicle_group_id ? 'Complete locations and date to get a price.'
                 : !leg.quote ? 'Calculating transfer…'
@@ -264,11 +292,11 @@
             return `<article class="ht-leg" data-leg="${leg.id}">
                 <div class="ht-leg-head"><span class="ht-leg-title">${leg.isReturn ? 'Return transfer' : `Transfer ${index + 1}`}</span>${state.legs.length > 1 ? `<button class="ht-remove" type="button" data-remove="${leg.id}">Remove</button>`:''}</div>
                 <div class="ht-fields">
-                    <div class="ht-field"><label>Pickup ${hotelOnly(index,'pickup') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
-                    <div class="ht-field"><label>Drop-off ${hotelOnly(index,'dropoff') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
-                    <div class="ht-field"><label>Date</label><input type="date" min="${today()}" data-date="${leg.id}" value="${esc(leg.date)}"></div>
-                    <div class="ht-field"><label>Pickup time</label><input type="time" data-time="${leg.id}" value="${esc(leg.time)}"></div>
-                    <div class="ht-field" style="grid-column:1/-1"><label>Vehicle group</label><select data-group="${leg.id}"><option value="">Choose a vehicle group</option>${options}</select></div>
+                    <div class="ht-field"><label>Pickup ${hotelOnly(index,'pickup') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-label="Pickup location" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
+                    <div class="ht-field"><label>Drop-off ${hotelOnly(index,'dropoff') ? '· Hotel' : ''}</label><div class="ht-place-field"><input data-place="${leg.id}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Search an airport, hotel or place" autocomplete="off" aria-label="Drop-off location" aria-autocomplete="list" aria-haspopup="listbox"><div class="ht-place-suggestions" role="listbox" hidden></div></div></div>
+                    <div class="ht-field"><label>Date</label><input type="date" min="${today()}" data-date="${leg.id}" value="${esc(leg.date)}" aria-label="Transfer date"></div>
+                    <div class="ht-field"><label>Pickup time</label><input type="time" data-time="${leg.id}" value="${esc(leg.time)}" aria-label="Pickup time"></div>
+                    <div class="ht-vehicle-grid" role="radiogroup" aria-label="Choose a vehicle group for transfer ${index + 1}">${vehicleCards || '<div class="ht-empty">No vehicle groups are available.</div>'}</div>
                 </div>
                 <div class="ht-leg-price"><span class="ht-status">${status}</span><span>${leg.quote?.status === 'inquiry_only' ? 'Price confirmed by our team' : (leg.quote?.distance_km ? `${Number(leg.quote.distance_km).toFixed(1)} km` : '')}</span></div>
             </article>`;

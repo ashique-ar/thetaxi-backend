@@ -48,6 +48,7 @@ class HotelTransferController extends Controller
                     'specs' => $group->specs,
                     'images' => $group->images,
                     'thumbnail' => $group->thumbnail,
+                    'thumbnail_url' => s3_asset($group->thumbnail),
                     'is_inquiry_only' => (bool) ($setting?->is_inquiry_only ?? $group->is_inquiry_only),
                     'max_passengers' => $this->capacityForGroup($group, 'passengers_count', 'seats'),
                     'max_luggage' => $this->capacityForGroup($group, 'hand_luggages', 'bags'),

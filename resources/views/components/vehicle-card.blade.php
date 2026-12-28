@@ -155,7 +155,7 @@
             <span class="category-badge">{{ $vehicle['category']['name']['name'] }}</span>
         @endif
 
-        <!-- Capacity details stay readable without consuming card-body space. -->
+        <!-- Theme 1 places capacity details below the vehicle name. -->
         @if (
                 !empty($vehicle['passengers_count']) ||
                 !empty($vehicle['seating_capacity']) ||
@@ -164,7 +164,7 @@
                 !empty($vehicle['fuel_type']['name']) ||
                 !empty($vehicle['hand_luggages'])
             )
-            <div class="vehicle-specs">
+            <div class="vehicle-specs {{ is_theme('default') ? 'vehicle-specs--theme-one' : '' }}">
                 <div class="spec-item">
 
                     @if (!empty($vehicle['passengers_count']))
@@ -204,6 +204,17 @@
     <div class="vehicle-card-content">
         <!-- Vehicle Name -->
         <h5 class="vehicle-name">{{ $vehicle['name'] ?? 'Unknown Vehicle' }}</h5>
+
+        @if (is_theme('default') && (!empty($vehicle['passengers_count']) || !empty($vehicle['seating_capacity']) || !empty($vehicle['hand_luggages'])))
+            <div class="vehicle-capacity-row">
+                @if (!empty($vehicle['passengers_count']) || !empty($vehicle['seating_capacity']))
+                    <span><i class="bi bi-people" aria-hidden="true"></i>{{ $vehicle['passengers_count'] ?? $vehicle['seating_capacity'] }} Passengers</span>
+                @endif
+                @if (!empty($vehicle['hand_luggages']))
+                    <span><i class="bi bi-briefcase" aria-hidden="true"></i>{{ $vehicle['hand_luggages'] }} Bags</span>
+                @endif
+            </div>
+        @endif
 
         <!-- Enhanced Pricing Section -->
         <div class="vehicle-card-price-slot">
