@@ -2357,6 +2357,14 @@
                         returnLeg.quote = null;
                     }
                     render();
+                    const invalidOnAdd = validateIntermediateHotels();
+                    if (invalidOnAdd) {
+                        state.activeLegId = invalidOnAdd.id;
+                        render();
+                        $('ht-page-error').textContent = invalidOnAdd.error;
+                    } else {
+                        $('ht-page-error').textContent = '';
+                    }
                     quoteLeg(leg);
                     if (returnLeg) quoteLeg(returnLeg);
                     return;
@@ -2369,6 +2377,13 @@
                     state.activeLegId = returnLeg.id;
                     state.openVehicleLegId = null;
                     state.vehicleSearchQuery = '';
+                    const invalidOnReturn = validateIntermediateHotels();
+                    if (invalidOnReturn) {
+                        state.activeLegId = invalidOnReturn.id;
+                        $('ht-page-error').textContent = invalidOnReturn.error;
+                    } else {
+                        $('ht-page-error').textContent = '';
+                    }
                     render();
                     quoteLeg(returnLeg);
                     return;
@@ -2452,8 +2467,33 @@
                 }
             });
 
+            const validateIntermediateHotels = () => {
+                let firstInvalidLeg = null;
+                state.legs.forEach((leg, index) => {
+                    const badPickup = hotelOnly(index, 'pickup') && leg.pickup && leg.pickup.type !== 'hotel';
+                    const badDropoff = hotelOnly(index, 'dropoff') && leg.dropoff && leg.dropoff.type !== 'hotel';
+                    if (badPickup || badDropoff) {
+                        leg.error = badDropoff
+                            ? 'Intermediate transfer drop-offs must be hotels.'
+                            : 'Intermediate transfer pickups must be hotels.';
+                        if (!firstInvalidLeg) firstInvalidLeg = leg;
+                    } else if (/Intermediate transfer (drop-offs|pickups) must be hotels\./i.test(leg.error || '')) {
+                        leg.error = '';
+                    }
+                });
+                return firstInvalidLeg;
+            };
+
             $('ht-checkout').addEventListener('click', async event => {
                 const button = event.currentTarget;
+                const invalidLeg = validateIntermediateHotels();
+                if (invalidLeg) {
+                    state.activeLegId = invalidLeg.id;
+                    render();
+                    $('ht-page-error').textContent = invalidLeg.error;
+                    document.querySelector(`[data-leg="${CSS.escape(invalidLeg.id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return;
+                }
                 button.disabled = true;
                 $('ht-page-error').textContent = 'Checking your trip details…';
                 try {
@@ -2476,6 +2516,9 @@
                     });
                     const payload = await response.json();
                     if (!response.ok || !payload.success) {
+                        if (response.status === 429) {
+                            throw new Error('Too many checkout attempts. Please wait a minute and try again.');
+                        }
                         const fieldErrors = payload.errors && typeof payload.errors === 'object' ? payload.errors : {};
                         const firstErrorKey = Object.keys(fieldErrors)[0];
                         const firstErrorMsg = firstErrorKey ? [].concat(fieldErrors[firstErrorKey])[0] : '';
