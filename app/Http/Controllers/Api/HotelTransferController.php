@@ -295,6 +295,7 @@ class HotelTransferController extends Controller
             'currency' => $currency,
             'distance_km' => (float) $route['distance_km'],
             'duration_seconds' => (int) $route['duration_seconds'],
+            'polyline' => (string) ($route['polyline'] ?? ''),
             'quotes' => $quotes,
         ]]);
     }

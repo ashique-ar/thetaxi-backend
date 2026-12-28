@@ -191,7 +191,7 @@ it('calculates route prices for all eligible vehicle groups in one request', fun
     }
 
     $maps = Mockery::mock(GoogleMapsService::class);
-    $maps->shouldReceive('distanceAndDuration')->once()->andReturn(['distance_km' => 12.5, 'duration_seconds' => 1800]);
+    $maps->shouldReceive('distanceAndDuration')->once()->andReturn(['distance_km' => 12.5, 'duration_seconds' => 1800, 'polyline' => 'route-polyline']);
     $this->app->instance(GoogleMapsService::class, $maps);
     $flow = Mockery::mock(BookingFlowService::class);
     $flow->shouldReceive('calculateHotelTransferPricing')->once()->andReturn([
@@ -215,6 +215,7 @@ it('calculates route prices for all eligible vehicle groups in one request', fun
         'luggage' => 1,
         'currency' => 'LKR',
     ])->assertOk()
+        ->assertJsonPath('data.polyline', 'route-polyline')
         ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[0].'.status', 'priced')
         ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[0].'.total_amount', 12500)
         ->assertJsonPath('data.quotes.'.$this->vehicleGroupIds[1].'.status', 'inquiry_only')

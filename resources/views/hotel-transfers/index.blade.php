@@ -78,7 +78,13 @@
     .ht-summary { position:sticky; top:1rem; }
     .ht-summary-row { display:flex; justify-content:space-between; gap:1rem; padding:.6rem 0; border-bottom:1px solid #edf0f4; font-size:.84rem; }
     .ht-total { display:flex; justify-content:space-between; gap:1rem; padding-top:.9rem; font-size:1.15rem; font-weight:750; }
-    .ht-map { height:250px; border-radius:.8rem; overflow:hidden; background:#e9eef5; margin-top:.85rem; }
+    .ht-map-panel { margin-top:.9rem; padding:.7rem; border:1px solid #edf0f4; border-radius:.75rem; background:#fff; }
+    .ht-map-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.45rem; }
+    .ht-map-head h3 { margin:0; color:var(--ht-ink); font-size:.9rem; font-weight:700; }
+    .ht-map-toggle { padding:0; border:0; background:transparent; color:var(--ht-primary); font-size:.76rem; font-weight:700; cursor:pointer; }
+    .ht-map-toggle:focus-visible { outline:2px solid var(--ht-primary); outline-offset:3px; border-radius:2px; }
+    .ht-map-container[hidden] { display:none; }
+    .ht-map { height:250px; border-radius:.65rem; overflow:hidden; background:#e9eef5; }
     .ht-error { color:#b4232a; font-size:.82rem; margin-top:.7rem; }
     .ht-empty { padding:1rem; border:1px dashed #cbd5e1; border-radius:.8rem; color:var(--ht-muted); text-align:center; }
     .ht-mobile-summary-toggle { display:none; }
@@ -93,8 +99,7 @@
         .ht-summary:not(.is-expanded) #ht-summary-party,
         .ht-summary:not(.is-expanded) #ht-summary-legs,
         .ht-summary:not(.is-expanded) #ht-inquiry-note,
-        .ht-summary:not(.is-expanded) #ht-map,
-        .ht-summary:not(.is-expanded) #ht-map-help { display:none; }
+        .ht-summary:not(.is-expanded) #ht-map-panel { display:none; }
         .ht-summary.is-expanded .ht-mobile-summary-chevron { transform:rotate(180deg); }
         .ht-summary .ht-total { padding-top:.25rem; font-size:1.05rem; }
         .ht-summary .ht-actions { margin-top:.55rem; }
@@ -119,11 +124,11 @@
             <div class="ht-hero-copy">
                 <div class="ht-hero-eyebrow">Private transfers across Sri Lanka</div>
                 <h1>Hotel Transfers, Planned Around You</h1>
-                <p>Choose your locations, dates and vehicle group for every transfer. Add a return journey or as many hotel-to-hotel legs as you need.</p>
+                <p>Choose your locations, dates and vehicle for each ride. Add a return journey or as many hotel-to-hotel trips as you need.</p>
             </div>
             <div class="ht-hero-trust" aria-label="Transfer service benefits">
                 <span>Experienced Drivers</span>
-                <span>Clear Per-leg Pricing</span>
+                <span>Clear Price for Every Trip</span>
                 <span>Airport and Hotel Pickup</span>
                 <span>Secure Shared Checkout</span>
             </div>
@@ -153,8 +158,10 @@
             <div id="ht-summary-legs"></div>
             <div class="ht-total"><span>Priced transfers</span><span id="ht-total">—</span></div>
             <p class="ht-subtle" id="ht-inquiry-note"></p>
-            <div class="ht-map" id="ht-map" aria-label="Map of selected transfer locations"></div>
-            <div class="ht-subtle" id="ht-map-help" style="margin-top:.45rem">Select locations to see them on the map.</div>
+            <section class="ht-map-panel" id="ht-map-panel" aria-labelledby="ht-map-title">
+                <div class="ht-map-head"><h3 id="ht-map-title">Route map</h3><button class="ht-map-toggle" id="ht-map-toggle" type="button" aria-expanded="true" aria-controls="ht-map-container">Hide map</button></div>
+                <div class="ht-map-container" id="ht-map-container"><div class="ht-map" id="ht-map" role="img" aria-label="Map showing transfer locations in journey order"></div><p class="ht-subtle" id="ht-map-help" aria-live="polite" style="margin:.45rem 0 0">Select locations to see them on the map.</p></div>
+            </section>
             <div class="ht-actions"><button class="ht-button" id="ht-checkout" type="button" disabled>Continue to checkout</button></div>
             </div>
         </aside>
@@ -168,13 +175,21 @@
     document.body.classList.add('hotel-transfer-booking');
     const apiBase = '/api/public/hotel-transfers';
     const displayCurrency = @json(app(\App\Services\CurrencyService::class)->getSelectedCurrency());
-    const state = { adults: 2, children: 0, luggage: 2, groups: [], legs: [], map: null, markers: [], mapsReady: null };
+    const state = { adults: 2, children: 0, luggage: 2, groups: [], legs: [], map: null, markers: [], infoWindow: null, mapsReady: null };
     const $ = (id) => document.getElementById(id);
     const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const localDate = (date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
     const asDate = (value) => { const d = new Date(value + 'T12:00:00'); d.setDate(d.getDate() + 1); return localDate(d); };
     const today = () => localDate(new Date());
     const money = (amount, currency) => new Intl.NumberFormat(undefined, { style:'currency', currency:currency || 'LKR', maximumFractionDigits:2 }).format(Number(amount || 0));
+    const friendlyVehicleError = (message) => /fit|capacity|passengers|luggage/i.test(String(message || ''))
+        ? 'This vehicle does not fit the number of travellers and bags selected.'
+        : /unavailable|inactive|hidden|pricing|price/i.test(String(message || ''))
+            ? 'This vehicle is unavailable for the selected trip.'
+            : 'We could not check this vehicle. Please try another or try again.';
+    const friendlyTripError = (message) => /location|place|hotel|pickup|drop.?off/i.test(String(message || ''))
+        ? 'Please check the selected places and try again.'
+        : 'We could not check this trip right now. Please try again.';
     const newLeg = (source, isReturn = false) => ({
         id: crypto.randomUUID(), isReturn,
         pickup: source?.dropoff ? {...source.dropoff} : null,
@@ -196,22 +211,28 @@
     }
 
     async function loadMaps() {
+        if (state.map) return state.map;
         if (state.mapsReady) return state.mapsReady;
         state.mapsReady = (async () => {
-            const configResponse = await fetch('/api/places/config', {headers:{Accept:'application/json'}});
-            const config = await configResponse.json();
-            const key = config.api_key || config.data?.api_key || config.data?.maps_api_key;
-            if (!key) throw new Error('Google Places is unavailable.');
-            await new Promise((resolve, reject) => {
-                const callback = 'hotelTransferMapsReady';
-                window[callback] = resolve;
-                const script = document.createElement('script');
-                script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=${callback}`;
-                script.async = true;
-                script.onerror = reject;
-                document.head.appendChild(script);
-            });
-            state.map = new google.maps.Map($('ht-map'), {center:{lat:7.8731,lng:80.7718},zoom:7,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
+            if (!window.google?.maps) {
+                const configResponse = await fetch('/api/places/config', {headers:{Accept:'application/json'}});
+                const config = await configResponse.json();
+                const key = config.api_key || config.data?.api_key || config.data?.maps_api_key;
+                if (!configResponse.ok || !key) throw new Error('The map is unavailable right now. You can still continue with your booking.');
+                await new Promise((resolve, reject) => {
+                    const callback = 'hotelTransferMapsReady';
+                    let timeout;
+                    window[callback] = () => { clearTimeout(timeout); window.google?.maps ? resolve() : reject(new Error('Google Maps did not finish loading.')); };
+                    const script = document.createElement('script');
+                    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=${callback}`;
+                    script.async = true;
+                    script.onerror = () => { clearTimeout(timeout); reject(new Error('The map could not be loaded. You can still continue with your booking.')); };
+                    timeout = setTimeout(() => reject(new Error('The map is taking longer than expected. You can still continue with your booking.')), 15000);
+                    document.head.appendChild(script);
+                });
+            }
+            state.map = new google.maps.Map($('ht-map'), {center:{lat:7.8731,lng:80.7718},zoom:7,mapTypeControl:false,streetViewControl:false,fullscreenControl:true,gestureHandling:'cooperative'});
+            state.infoWindow = new google.maps.InfoWindow();
             drawMap();
         })().catch(error => { state.mapsReady = null; throw error; });
         return state.mapsReady;
@@ -230,7 +251,7 @@
             const returnLeg = state.legs.find(item => item.isReturn);
             if (returnLeg?.inheritedPickup && index === state.legs.length - 2) { returnLeg.pickup = {...selected}; returnLeg.quote = null; }
         }
-        leg.quote = null; leg.error = '';
+        leg.quote = null; leg.polyline = ''; leg.error = '';
         render(); quoteLeg(leg);
         const returnLeg = state.legs.find(item => item.isReturn);
         if (returnLeg && returnLeg !== leg && !returnLeg.quote) quoteLeg(returnLeg);
@@ -298,15 +319,16 @@
                 body:JSON.stringify({vehicle_group_ids:state.groups.map(group => group.id),pickup:leg.pickup,dropoff:leg.dropoff,date:leg.date,time:leg.time,passengers:state.adults+state.children,luggage:state.luggage,currency:displayCurrency}),
             });
             const payload = await response.json();
-            if (!response.ok || !payload.success) throw new Error(payload.message || Object.values(payload.errors || {}).flat()[0] || 'Could not calculate transfer prices.');
+            if (!response.ok || !payload.success) throw new Error(friendlyTripError(payload.message || Object.values(payload.errors || {}).flat()[0]));
             if (leg.quoteRequestId === requestId) {
                 leg.groupQuotes = payload.data?.quotes || {};
+                leg.polyline = payload.data?.polyline || '';
                 const selectedQuote = leg.groupQuotes[String(leg.vehicle_group_id)];
                 leg.quote = selectedQuote?.status === 'priced' || selectedQuote?.status === 'inquiry_only' ? selectedQuote : null;
-                if (selectedQuote?.status === 'unavailable') leg.error = selectedQuote.reason || 'This vehicle group is unavailable for the selected transfer.';
+                if (selectedQuote?.status === 'unavailable') leg.error = friendlyVehicleError(selectedQuote.reason);
                 render();
             }
-        } catch (error) { if (leg.quoteRequestId === requestId) { leg.error = error.message; render(); } }
+        } catch (error) { if (leg.quoteRequestId === requestId) { leg.error = friendlyTripError(error.message); render(); } }
     }
 
     function getTotal() { return state.legs.reduce((sum, leg) => sum + (leg.quote?.status === 'priced' ? Number(leg.quote.total_amount || 0) : 0), 0); }
@@ -325,12 +347,12 @@
                 const routePrice = quote?.status === 'priced'
                     ? money(quote.total_amount, quote.currency || 'LKR')
                     : quote?.status === 'inquiry_only' || group.is_inquiry_only ? 'Price on request'
-                        : quote?.status === 'unavailable' ? 'Not available for this party'
-                            : leg.pickup && leg.dropoff && leg.date ? 'Calculating route price…' : 'Add locations and date for price';
+                        : quote?.status === 'unavailable' ? 'Doesn’t fit your travellers or bags'
+                            : leg.pickup && leg.dropoff && leg.date ? 'Checking price…' : 'Enter both places and a date to see the price';
                 const image = thumbnail
                     ? `<img class="ht-vehicle-image" src="${esc(thumbnail)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ht-vehicle-image ht-vehicle-placeholder',textContent:'🚘'}))">`
                     : '<span class="ht-vehicle-image ht-vehicle-placeholder" aria-hidden="true">🚘</span>';
-                return `<button class="ht-vehicle-option" type="button" role="option" aria-selected="${selected}" data-group-option="${esc(leg.id)}" data-group-value="${esc(group.id)}" data-group-search="${esc(group.name.toLowerCase())}">${image}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(group.name)}</span><span class="ht-vehicle-meta"><span>♙ ${esc(group.max_passengers ?? '—')} passengers</span><span>▱ ${esc(group.max_luggage ?? '—')} bags</span></span><span class="ht-vehicle-price"><small>ROUTE PRICE</small>${routePrice}</span>${group.is_inquiry_only ? '<span class="ht-vehicle-badge">Inquiry only</span>' : ''}</span></button>`;
+                return `<button class="ht-vehicle-option" type="button" role="option" aria-selected="${selected}" data-group-option="${esc(leg.id)}" data-group-value="${esc(group.id)}" data-group-search="${esc(group.name.toLowerCase())}">${image}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(group.name)}</span><span class="ht-vehicle-meta"><span>♙ ${esc(group.max_passengers ?? '—')} passengers</span><span>▱ ${esc(group.max_luggage ?? '—')} bags</span></span><span class="ht-vehicle-price"><small>TRIP PRICE</small>${routePrice}</span>${group.is_inquiry_only ? '<span class="ht-vehicle-badge">Request a quote</span>' : ''}</span></button>`;
             }).join('');
             const currentThumbnail = selectedGroup?.thumbnail_url || (typeof selectedGroup?.thumbnail === 'string' ? selectedGroup.thumbnail : selectedGroup?.thumbnail?.url || '');
             const currentImage = currentThumbnail
@@ -340,12 +362,12 @@
             const selectedPrice = selectedGroupQuote?.status === 'priced'
                 ? money(selectedGroupQuote.total_amount, selectedGroupQuote.currency || 'LKR')
                 : selectedGroupQuote?.status === 'inquiry_only' || selectedGroup?.is_inquiry_only ? 'Price on request'
-                    : selectedGroupQuote?.status === 'unavailable' ? 'Not available for this party'
-                        : leg.pickup && leg.dropoff && leg.date && selectedGroup ? 'Calculating route price…' : '';
+                : selectedGroupQuote?.status === 'unavailable' ? 'Doesn’t fit your travellers or bags'
+                    : leg.pickup && leg.dropoff && leg.date && selectedGroup ? 'Checking price…' : '';
             const status = leg.error ? `<span class="ht-error">${esc(leg.error)}</span>`
                 : !leg.pickup || !leg.dropoff || !leg.date || !leg.vehicle_group_id ? 'Complete locations and date to get a price.'
-                : !leg.quote ? 'Calculating transfer…'
-                : leg.quote.status === 'inquiry_only' ? '<span class="ht-inquiry">Inquiry required</span>'
+                : !leg.quote ? 'Checking your trip…'
+                : leg.quote.status === 'inquiry_only' ? '<span class="ht-inquiry">Our team will confirm this price</span>'
                 : money(leg.quote.total_amount, leg.quote.currency);
             return `<article class="ht-leg" data-leg="${leg.id}">
                 <div class="ht-leg-head"><span class="ht-leg-title">${leg.isReturn ? 'Return transfer' : `Transfer ${index + 1}`}</span>${state.legs.length > 1 ? `<button class="ht-remove" type="button" data-remove="${leg.id}">Remove</button>`:''}</div>
@@ -355,15 +377,15 @@
                     <div class="ht-field"><label>Date</label><input type="date" min="${today()}" data-date="${leg.id}" value="${esc(leg.date)}" aria-label="Transfer date. Choose a date from the calendar." title="Choose a date from the calendar" inputmode="none" autocomplete="off"></div>
                     <div class="ht-field"><label>Pickup time</label><input type="time" data-time="${leg.id}" value="${esc(leg.time)}" aria-label="Pickup time. Choose a time from the time picker." title="Choose a time from the time picker" inputmode="none" autocomplete="off"></div>
                     <div class="ht-field ht-vehicle-select" data-vehicle-select="${esc(leg.id)}">
-                        <label>Vehicle group</label>
-                        <button class="ht-vehicle-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="${selectedGroup ? `Vehicle group, ${esc(selectedGroup.name)}` : 'Choose a vehicle group'}" data-vehicle-trigger="${esc(leg.id)}">
-                            <span class="ht-vehicle-trigger-copy">${selectedGroup ? `${currentImage}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(selectedGroup.name)}</span><span class="ht-vehicle-meta"><span>♙ ${esc(selectedGroup.max_passengers ?? '—')} passengers</span><span>▱ ${esc(selectedGroup.max_luggage ?? '—')} bags</span></span>${selectedGroup.is_inquiry_only ? '<span class="ht-vehicle-badge">Inquiry only</span>' : selectedPrice ? `<span class="ht-vehicle-price"><small>ROUTE PRICE</small>${selectedPrice}</span>` : ''}</span>` : '<span class="ht-subtle">Choose a vehicle group</span>'}</span>
+                        <label>Choose a vehicle</label>
+                        <button class="ht-vehicle-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="${selectedGroup ? `Selected vehicle, ${esc(selectedGroup.name)}` : 'Choose a vehicle'}" data-vehicle-trigger="${esc(leg.id)}">
+                            <span class="ht-vehicle-trigger-copy">${selectedGroup ? `${currentImage}<span class="ht-vehicle-copy"><span class="ht-vehicle-title">${esc(selectedGroup.name)}</span><span class="ht-vehicle-meta"><span>♙ ${esc(selectedGroup.max_passengers ?? '—')} passengers</span><span>▱ ${esc(selectedGroup.max_luggage ?? '—')} bags</span></span>${selectedGroup.is_inquiry_only ? '<span class="ht-vehicle-badge">Request a quote</span>' : selectedPrice ? `<span class="ht-vehicle-price"><small>TRIP PRICE</small>${selectedPrice}</span>` : ''}</span>` : '<span class="ht-subtle">Choose a vehicle</span>'}</span>
                             <span class="ht-vehicle-chevron" aria-hidden="true">⌄</span>
                         </button>
                         <div class="ht-vehicle-menu" data-vehicle-menu="${esc(leg.id)}" hidden>
-                            <div class="ht-vehicle-search-wrap"><input class="ht-vehicle-search" type="search" data-vehicle-search="${esc(leg.id)}" placeholder="Search vehicle groups" autocomplete="off" aria-label="Search vehicle groups" role="combobox" aria-expanded="true" aria-controls="ht-vehicle-options-${esc(leg.id)}"></div>
-                            <div class="ht-vehicle-options" id="ht-vehicle-options-${esc(leg.id)}" role="listbox" aria-label="Available vehicle groups">${vehicleCards || '<div class="ht-empty">No vehicle groups are available.</div>'}</div>
-                            <div class="ht-subtle ht-vehicle-empty" data-vehicle-empty="${esc(leg.id)}" hidden>No matching vehicle groups.</div>
+                            <div class="ht-vehicle-search-wrap"><input class="ht-vehicle-search" type="search" data-vehicle-search="${esc(leg.id)}" placeholder="Search vehicles" autocomplete="off" aria-label="Search vehicles" role="combobox" aria-expanded="true" aria-controls="ht-vehicle-options-${esc(leg.id)}"></div>
+                            <div class="ht-vehicle-options" id="ht-vehicle-options-${esc(leg.id)}" role="listbox" aria-label="Available vehicles">${vehicleCards || '<div class="ht-empty">No vehicles are available.</div>'}</div>
+                            <div class="ht-subtle ht-vehicle-empty" data-vehicle-empty="${esc(leg.id)}" hidden>No matching vehicles found.</div>
                         </div>
                     </div>
                 </div>
@@ -372,12 +394,12 @@
         }).join('');
     }
     function renderSummary() {
-        $('ht-summary-legs').innerHTML = state.legs.map((leg,index) => `<div class="ht-summary-row"><span>${leg.isReturn ? 'Return' : `Transfer ${index+1}`}<br><small>${esc(leg.pickup?.name || 'Choose pickup')} → ${esc(leg.dropoff?.name || 'Choose drop-off')}</small></span><strong>${leg.quote?.status === 'priced' ? money(leg.quote.total_amount,leg.quote.currency) : leg.quote?.status === 'inquiry_only' ? 'Inquiry' : '—'}</strong></div>`).join('');
+        $('ht-summary-legs').innerHTML = state.legs.map((leg,index) => `<div class="ht-summary-row"><span>${leg.isReturn ? 'Return' : `Transfer ${index+1}`}<br><small>${esc(leg.pickup?.name || 'Choose pickup')} → ${esc(leg.dropoff?.name || 'Choose drop-off')}</small></span><strong>${leg.quote?.status === 'priced' ? money(leg.quote.total_amount,leg.quote.currency) : leg.quote?.status === 'inquiry_only' ? 'Price on request' : '—'}</strong></div>`).join('');
         $('ht-summary-count').textContent = `${state.legs.length} transfer${state.legs.length === 1 ? '' : 's'}${state.legs.some(leg => leg.isReturn) ? ' · return included' : ''}`;
         const currency = state.legs.find(leg => leg.quote?.currency)?.quote.currency || 'LKR';
         $('ht-total').textContent = money(getTotal(), currency);
         const inquiries = state.legs.filter(leg => leg.quote?.status === 'inquiry_only').length;
-        $('ht-inquiry-note').textContent = inquiries ? `${inquiries} transfer${inquiries === 1 ? '' : 's'} will be sent to our team for a quote.` : 'Inquiry-only vehicle groups are clearly marked.';
+        $('ht-inquiry-note').textContent = inquiries ? `Our team will confirm the price for ${inquiries} trip${inquiries === 1 ? '' : 's'}.` : 'Some vehicles need a quote. They are clearly marked.';
         $('ht-checkout').disabled = state.legs.some(leg => !leg.quote) || state.legs.length === 0;
         drawMap();
     }
@@ -386,18 +408,47 @@
         state.markers.forEach(marker => marker.setMap(null)); state.markers = [];
         const places = [];
         state.legs.forEach(leg => [leg.pickup,leg.dropoff].forEach(place => {
-            if (place?.latitude && place?.longitude && places.at(-1)?.place_id !== place.place_id) places.push(place);
+            if (place && Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude)) && places.at(-1)?.place_id !== place.place_id) places.push(place);
         }));
         if (!places.length) { $('ht-map-help').textContent = 'Select locations to see them on the map.'; return; }
         const bounds = new google.maps.LatLngBounds();
+        const colors = ['#bf2629','#126b9a','#23835b','#7650a0','#c27616'];
+        state.legs.forEach((leg,index) => {
+            const pickup = leg.pickup, dropoff = leg.dropoff;
+            if (!pickup || !dropoff || !Number.isFinite(Number(pickup.latitude)) || !Number.isFinite(Number(pickup.longitude)) || !Number.isFinite(Number(dropoff.latitude)) || !Number.isFinite(Number(dropoff.longitude))) return;
+            const routePath = decodeTransferPolyline(leg.polyline);
+            const path = routePath.length > 1 ? routePath : [pickup,dropoff].map(place => ({lat:Number(place.latitude),lng:Number(place.longitude)}));
+            path.forEach(point => bounds.extend(point));
+            state.markers.push(new google.maps.Polyline({map:state.map,path,strokeColor:colors[index % colors.length],strokeOpacity:routePath.length > 1 ? .88 : .55,strokeWeight:routePath.length > 1 ? 4 : 3,geodesic:routePath.length < 2}));
+        });
         places.forEach((place,index) => {
             const position = {lat:Number(place.latitude),lng:Number(place.longitude)};
             bounds.extend(position);
-            state.markers.push(new google.maps.Marker({map:state.map,position,label:String(index+1),title:place.name}));
+            const marker = new google.maps.Marker({map:state.map,position,title:`Stop ${index+1}: ${place.name}`,label:{text:String(index+1),color:'#fff',fontWeight:'700'},icon:{path:google.maps.SymbolPath.CIRCLE,scale:13,fillColor:colors[Math.min(index,colors.length-1)],fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+            marker.addListener('click', () => {
+                state.infoWindow.setContent(`<div style="min-width:170px"><strong>${esc(place.name)}</strong><div style="font-size:12px;color:#64748b;margin-top:3px">Stop ${index+1} · ${esc(place.address || 'Transfer location')}</div></div>`);
+                state.infoWindow.open({map:state.map,anchor:marker});
+            });
+            state.markers.push(marker);
         });
-        if (places.length > 1) state.markers.push(new google.maps.Polyline({map:state.map,path:places.map(place => ({lat:Number(place.latitude),lng:Number(place.longitude)})),strokeColor:getComputedStyle(document.documentElement).getPropertyValue('--primary-color1').trim() || '#bf2629',strokeWeight:4}));
-        state.map.fitBounds(bounds,32);
-        $('ht-map-help').textContent = `${places.length} locations shown in transfer order.`;
+        if (places.length > 1) state.map.fitBounds(bounds,48);
+        else { state.map.setCenter({lat:Number(places[0].latitude),lng:Number(places[0].longitude)}); state.map.setZoom(10); }
+        const hasRoadRoute = state.legs.some(leg => decodeTransferPolyline(leg.polyline).length > 1);
+        $('ht-map-help').textContent = `${places.length} places shown in trip order.${hasRoadRoute ? ' The road route is shown between your stops.' : ' Your road route will appear once your trip details are complete.'}`;
+    }
+    function decodeTransferPolyline(encoded) {
+        if (!encoded) return [];
+        const points=[]; let index=0, lat=0, lng=0;
+        while(index<encoded.length) {
+            let result=0, shift=0, byte;
+            do { byte=encoded.charCodeAt(index++)-63; result|=(byte&0x1f)<<shift; shift+=5; } while(byte>=0x20 && index<encoded.length);
+            lat += result&1 ? ~(result>>1) : result>>1;
+            result=0; shift=0;
+            do { byte=encoded.charCodeAt(index++)-63; result|=(byte&0x1f)<<shift; shift+=5; } while(byte>=0x20 && index<encoded.length);
+            lng += result&1 ? ~(result>>1) : result>>1;
+            points.push({lat:lat/1e5,lng:lng/1e5});
+        }
+        return points;
     }
     function render() { renderParty(); renderLegs(); renderSummary(); }
 
@@ -406,6 +457,17 @@
         const expanded = summary.classList.toggle('is-expanded');
         document.body.classList.toggle('hotel-transfer-summary-expanded', expanded);
         event.currentTarget.setAttribute('aria-expanded', String(expanded));
+        if (expanded) requestAnimationFrame(() => loadMaps().then(() => { google.maps.event.trigger(state.map, 'resize'); drawMap(); }).catch(error => { $('ht-map-help').textContent = error.message; }));
+    });
+
+    $('ht-map-toggle').addEventListener('click', event => {
+        const container = $('ht-map-container');
+        const button = event.currentTarget;
+        const opening = container.hidden;
+        container.hidden = !opening;
+        button.textContent = opening ? 'Hide map' : 'Show map';
+        button.setAttribute('aria-expanded', String(opening));
+        if (opening) requestAnimationFrame(() => loadMaps().then(() => { google.maps.event.trigger(state.map, 'resize'); drawMap(); }).catch(error => { $('ht-map-help').textContent = error.message; }));
     });
 
     document.addEventListener('click', event => {
@@ -440,13 +502,13 @@
             leg.inheritedVehicle = false;
             const selectedQuote = leg.groupQuotes?.[String(leg.vehicle_group_id)];
             leg.quote = selectedQuote?.status === 'priced' || selectedQuote?.status === 'inquiry_only' ? selectedQuote : null;
-            leg.error = selectedQuote?.status === 'unavailable' ? selectedQuote.reason || 'This vehicle group is unavailable for the selected transfer.' : '';
+            leg.error = selectedQuote?.status === 'unavailable' ? friendlyVehicleError(selectedQuote.reason) : '';
             const index = state.legs.indexOf(leg), returnLeg = state.legs.find(item => item.isReturn);
             if (returnLeg?.inheritedVehicle && index === state.legs.length - 2) {
                 returnLeg.vehicle_group_id = leg.vehicle_group_id;
                 const returnQuote = returnLeg.groupQuotes?.[String(returnLeg.vehicle_group_id)];
                 returnLeg.quote = returnQuote?.status === 'priced' || returnQuote?.status === 'inquiry_only' ? returnQuote : null;
-                returnLeg.error = returnQuote?.status === 'unavailable' ? returnQuote.reason || 'This vehicle group is unavailable for the selected transfer.' : '';
+                returnLeg.error = returnQuote?.status === 'unavailable' ? friendlyVehicleError(returnQuote.reason) : '';
             }
             render();
             return;
@@ -565,27 +627,31 @@
         }
         if (event.target.matches('[data-place]')) {
             const [id,field]=event.target.dataset.place.split(':');
-            const leg=state.legs.find(item=>item.id===id); if(leg) { leg[field]=null; leg.quote=null; leg.error=''; renderSummary(); searchTransferPlaces(event.target); }
+            const leg=state.legs.find(item=>item.id===id); if(leg) { leg[field]=null; leg.quote=null; leg.polyline=''; leg.error=''; renderSummary(); searchTransferPlaces(event.target); }
         }
     });
     $('ht-checkout').addEventListener('click', async event => {
         const button=event.currentTarget;
         button.disabled=true;
-        $('ht-page-error').textContent='Refreshing transfer prices…';
+        $('ht-page-error').textContent='Checking your trip details…';
         try {
             const response=await fetch('/hotel-transfers/checkout/start', {
                 method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]')?.content || ''},
                 body:JSON.stringify({adults:state.adults,children:state.children,luggage:state.luggage,legs:state.legs.map(leg=>({is_return:leg.isReturn,vehicle_group_id:leg.vehicle_group_id,pickup:leg.pickup,dropoff:leg.dropoff,date:leg.date,time:leg.time}))}),
             });
             const payload=await response.json();
-            if(!response.ok || !payload.success) throw new Error(payload.message || Object.values(payload.errors || {}).flat()[0] || 'Could not start checkout.');
+            if(!response.ok || !payload.success) throw new Error('We could not start checkout. Please check your trip details and try again.');
             window.location.assign(payload.data.checkout_url);
         } catch(error) {
-            $('ht-page-error').textContent=error.message;
+            $('ht-page-error').textContent='We could not start checkout. Please check your trip details and try again.';
             button.disabled=false;
         }
     });
-    loadOptions().then(loadMaps).catch(error => { $('ht-page-error').textContent=error.message; $('ht-legs').innerHTML='<div class="ht-empty">Hotel Transfers are unavailable right now.</div>'; });
+    loadOptions().then(() => {
+        if (!window.matchMedia('(max-width: 820px)').matches) {
+            loadMaps().catch(error => { $('ht-map-help').textContent = error.message; });
+        }
+    }).catch(error => { $('ht-page-error').textContent=error.message; $('ht-legs').innerHTML='<div class="ht-empty">Hotel Transfers are unavailable right now.</div>'; });
 })();
 </script>
 @endpush

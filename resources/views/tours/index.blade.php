@@ -933,7 +933,7 @@
                         </div>
                         <h1>Private Tours, Planned Around You</h1>
                         <p class="tour-hero-lead">
-                            Choose a ready-made itinerary or build your own. Pick your dates, places, and activities—we’ll suggest a practical route and show pricing when available.
+                            Choose a suggested tour or create your own trip. Pick your dates, places, and activities, then review your plan and price.
                         </p>
                     </div>
                     <div class="tour-trust-grid">
@@ -986,7 +986,7 @@
                         </div>
                         <section id="tour-quick-start" aria-label="Suggested tours" hidden>
                             <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                                <strong>Or start with a suggested route</strong>
+                                <strong>Or start with a suggested trip</strong>
                                 <button type="button" id="tour-start-fresh" class="tour-start-fresh">Start from scratch</button>
                             </div>
                             <div id="tour-quick-templates" hidden></div>
@@ -1030,7 +1030,7 @@
                             <span class="tour-step-badge">1</span>
                             <div>
                                 <h2 class="tour-card-title">Trip Details</h2>
-                                <p class="tour-card-subtitle">Set your travel dates and group size. Choose locations in the route builder.</p>
+                                <p class="tour-card-subtitle">Set your travel dates and group size, then choose where you’d like to go.</p>
                             </div>
                         </div>
 
@@ -1098,26 +1098,26 @@
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="tour-step-badge" aria-hidden="true">2</span>
                                     <div>
-                                        <h2 id="tour-summary-route-title" class="tour-summary-route-label mb-1">Day-by-day route builder</h2>
-                                        <p class="small tour-muted mb-0">Add places or activities for each day. You can adjust the route at any time.</p>
+                                        <h2 id="tour-summary-route-title" class="tour-summary-route-label mb-1">Plan your days</h2>
+                                        <p class="small tour-muted mb-0">Add places or activities for each day. You can change your plans at any time.</p>
                                     </div>
                                 </div>
                                 <span id="tour-stop-count" class="small tour-muted">0 stops added</span>
                             </div>
                             <div id="tour-optimize-actions" class="d-flex flex-wrap align-items-center gap-2 mt-2 mb-2" hidden>
-                                <button type="button" id="tour-optimize-route" class="tour-text-action"><i class="bi bi-arrow-down-up" aria-hidden="true"></i> Optimize stop order</button>
-                                <button type="button" id="tour-optimize-plan" class="tour-text-action"><i class="bi bi-stars" aria-hidden="true"></i> Optimize entire plan</button>
-                                <button type="button" id="tour-undo-optimize" class="tour-text-action text-secondary" hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revert</button>
+                                <button type="button" id="tour-optimize-route" class="tour-text-action"><i class="bi bi-arrow-down-up" aria-hidden="true"></i> Arrange stops for me</button>
+                                <button type="button" id="tour-optimize-plan" class="tour-text-action"><i class="bi bi-stars" aria-hidden="true"></i> Arrange all days for me</button>
+                                <button type="button" id="tour-undo-optimize" class="tour-text-action text-secondary" hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Undo</button>
                             </div>
                             <ol id="tour-summary-route-stops" aria-live="polite">
-                                <li><span class="tour-summary-day-num">1</span><span class="tour-summary-route-day-text">Choose places to build your route</span></li>
+                                <li><span class="tour-summary-day-num">1</span><span class="tour-summary-route-day-text">Choose places to plan your day</span></li>
                             </ol>
                             <button id="tour-add-day" type="button" class="tour-add-day"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a day</button>
                             <div id="tour-location-picker" class="tour-location-picker" role="dialog" aria-label="Choose a tour location" hidden>
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2"><strong class="small">Choose a location</strong><button id="tour-location-picker-close" class="btn-close" type="button" aria-label="Close place selector"></button></div>
                                 <label for="tour-location-search" class="visually-hidden">Search locations</label>
                                 <input id="tour-location-search" class="form-control form-control-sm" type="search" placeholder="Search locations…" autocomplete="off">
-                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Google locations"></div>
+                                <div id="tour-location-google-options" class="tour-location-picker-options" role="listbox" aria-label="Places"></div>
                             </div>
                             <div id="tour-results" class="tour-results mt-3" hidden></div>
                         </section>
@@ -1148,7 +1148,7 @@
                         <div class="tour-summary-body">
                             <fieldset class="tour-sidebar-vehicle border-0 p-0 mb-3 pb-3">
                                 <legend class="tour-summary-route-label mb-2">Choose your private vehicle *</legend>
-                                <div id="tour-class-cards" class="tour-sidebar-vehicles row g-2" role="radiogroup" aria-label="Choose a vehicle type"></div>
+                                <div id="tour-class-cards" class="tour-sidebar-vehicles row g-2" role="radiogroup" aria-label="Choose a vehicle"></div>
                                 <select id="tour-class" class="d-none no-nice" tabindex="-1" aria-hidden="true"></select>
                             </fieldset>
 
@@ -1156,15 +1156,15 @@
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                     <div class="flex-grow-1">
                                         <div class="d-flex justify-content-between align-items-center gap-2">
-                                            <h3 id="tour-map-title" class="h6 fw-bold mb-0">Route map</h3>
+                                            <h3 id="tour-map-title" class="h6 fw-bold mb-0">Your trip map</h3>
                                             <button type="button" id="tour-map-toggle" class="tour-map-toggle flex-shrink-0" aria-expanded="true" aria-controls="tour-map-container">Hide Map</button>
                                         </div>
-                                        <p class="small tour-muted mb-0 mt-1">A route overview of your selected places.</p>
+                                        <p class="small tour-muted mb-0 mt-1">See the places in your trip.</p>
                                     </div>
                                     <div class="d-flex flex-wrap align-items-center gap-2">
                                         <div id="tour-map-route-options" class="btn-group btn-group-sm" role="group" aria-label="Choose route to show" hidden>
-                                            <button type="button" class="btn tour-btn-outline" data-map-route="original">Your selected order</button>
-                                            <button type="button" class="btn tour-btn-outline" data-map-route="suggested">Suggested route</button>
+                                            <button type="button" class="btn tour-btn-outline" data-map-route="original">Your plan</button>
+                                            <button type="button" class="btn tour-btn-outline" data-map-route="suggested">Suggested plan</button>
                                         </div>
                                     </div>
                                 </div>
@@ -1182,7 +1182,7 @@
                                 <div class="tour-summary-total d-flex justify-content-between align-items-center gap-2">
                                     <div>
                                         <strong id="tour-summary-total-label" class="d-block text-dark" style="font-size: 0.95rem; font-weight: 800;">Trip price</strong>
-                                        <span class="tour-muted" style="font-size: 0.7rem;" id="tour-summary-price-status">Complete your trip details to see your route price.</span>
+                                        <span class="tour-muted" style="font-size: 0.7rem;" id="tour-summary-price-status">Complete your trip details to see the price.</span>
                                     </div>
                                     <div class="text-end text-nowrap">
                                         <span id="tour-total-amount" class="tour-summary-total-amount">—</span>
@@ -1195,12 +1195,12 @@
                             <div id="tour-summary-terms" class="pb-3" hidden></div>
 
                             <div class="d-grid gap-2">
-                                <button id="tour-summary-checkout" type="button" class="btn tour-btn-primary tour-summary-pay tour-summary-cta-primary" hidden disabled>Confirm &amp; Reserve Driver <span aria-hidden="true">→</span></button>
+                                <button id="tour-summary-checkout" type="button" class="btn tour-btn-primary tour-summary-pay tour-summary-cta-primary" hidden disabled>Continue to booking <span aria-hidden="true">→</span></button>
                                 <button id="tour-summary-request-quote" type="button" class="btn tour-btn-outline tour-summary-request" hidden>Request a quote</button>
                                 <button id="tour-summary-goto-contact" type="button" class="btn tour-btn-primary tour-summary-cta-primary">Book now <span aria-hidden="true">→</span></button>
                                 @if (!empty($supportWhatsapp))
                                     <a id="tour-whatsapp-share" href="https://wa.me/{{ $supportWhatsapp }}" target="_blank" rel="noopener noreferrer" class="tour-summary-cta-wa">
-                                        <i class="bi bi-whatsapp" aria-hidden="true"></i> Talk with Route Planner on WhatsApp
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i> Chat with us on WhatsApp
                                     </a>
                                 @endif
                                 <button id="tour-copy-link" type="button" class="btn btn-link btn-sm text-decoration-none text-secondary fw-semibold py-1">
@@ -1210,7 +1210,7 @@
 
                             <div class="tour-summary-trust-list">
                                 <div><i class="bi bi-shield-fill-check" aria-hidden="true"></i><span>No credit card needed to request a quote</span></div>
-                                <div><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Free itinerary modifications anytime</span></div>
+                                <div><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Change your trip plan anytime</span></div>
                             </div>
                         </div>
                     </div>
@@ -1219,7 +1219,7 @@
                         <a class="tour-summary-advice-card" href="{{ !empty($supportWhatsapp) ? 'https://wa.me/' . $supportWhatsapp : 'tel:' . $supportPhoneHref }}" target="{{ !empty($supportWhatsapp) ? '_blank' : '_self' }}" rel="{{ !empty($supportWhatsapp) ? 'noopener noreferrer' : '' }}">
                             <span class="tour-summary-advice-avatar"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
                             <div class="min-w-0">
-                                <strong class="d-block text-dark" style="font-size: 0.84rem;">Need a custom route suggestion?</strong>
+                                <strong class="d-block text-dark" style="font-size: 0.84rem;">Need help planning your trip?</strong>
                                 <span class="d-block tour-muted" style="font-size: 0.74rem;">Our destination specialists reply in ~15 mins</span>
                             </div>
                         </a>
@@ -1314,11 +1314,11 @@
             <div class="container d-flex align-items-center justify-content-between gap-2">
                 <div class="min-w-0">
                     <span class="d-block text-truncate tour-muted" style="font-size: 0.72rem;" id="tour-mobile-meta">3 Days / 2 Nights • Choose vehicle</span>
-                    <strong id="tour-mobile-total" class="d-block text-dark" style="font-size: 0.95rem;">Plan route for price</strong>
+                    <strong id="tour-mobile-total" class="d-block text-dark" style="font-size: 0.95rem;">Complete your trip plan to see the price</strong>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
                     <button id="tour-mobile-drawer-btn" class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#tour-mobile-drawer" aria-controls="tour-mobile-drawer">Summary</button>
-                    <button id="tour-mobile-review" class="btn tour-btn-primary btn-sm" type="button">Get Price</button>
+                    <button id="tour-mobile-review" class="btn tour-btn-primary btn-sm" type="button">View price</button>
                 </div>
             </div>
         </div>
@@ -1526,13 +1526,13 @@
                         ? `${routeKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`
                         : '';
                     document.getElementById('tour-summary-total-label').textContent = 'Trip price';
-                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').textContent = '—';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
                     document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available yet. Request a quote if you need one now.';
-                    updateMobileSummaryBar('Pending');
+                    updateMobileSummaryBar('View price');
                 } else {
                     updateMobileSummaryBar();
                 }
@@ -1552,7 +1552,7 @@
                     `Pick-up: ${startName}`,
                     `Vehicle: ${vehicleName}`,
                     `Group: ${adults} Adults${children ? `, ${children} Children` : ''}, ${luggage} Bags`,
-                    dayLines.length ? `\nItinerary:\n${dayLines.join('\n')}` : '',
+                    dayLines.length ? `\nTrip plan:\n${dayLines.join('\n')}` : '',
                 ].filter(Boolean).join('\n');
                 link.href = `https://wa.me/${whatsappSupportNumber}?text=${encodeURIComponent(text)}`;
             }
@@ -1571,24 +1571,24 @@
                 const routePrice = classSelect.value ? (classRoutePrices.get(String(classSelect.value)) || route?.quote) : null;
                 if (routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))) {
                     const formatted = `${routePrice.currency} ${formatTourMoney(routePrice.total_amount, routePrice.currency)}`;
-                    document.getElementById('tour-summary-total-label').textContent = 'Transport price';
+                    document.getElementById('tour-summary-total-label').textContent = 'Trip price';
                     document.getElementById('tour-total-amount').textContent = formatTourMoney(routePrice.total_amount, routePrice.currency);
                     document.getElementById('tour-total-amount').classList.remove('is-pending');
                     document.getElementById('tour-summary-currency').textContent = routePrice.currency;
                     document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
-                    document.getElementById('tour-summary-price-status').textContent = 'Price updates when your route changes.';
+                    document.getElementById('tour-summary-price-status').textContent = 'Your price updates when you change your trip plan.';
                     renderAdvanceNote(Number(routePrice.total_amount), routePrice.currency);
                     updateMobileSummaryBar(formatted);
                 } else {
                     document.getElementById('tour-summary-total-label').textContent = 'Trip price';
-                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').textContent = '—';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
                     document.getElementById('tour-summary-breakdown').hidden = true;
                     document.getElementById('tour-summary-advance-note').hidden = true;
                     document.getElementById('tour-total-distance').textContent = route?.distance_km == null ? '' : `${Number(route.distance_km).toLocaleString(undefined, { maximumFractionDigits: 1 })} km total`;
-                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || routePrice?.reason || 'Update your route or vehicle to get a direct price.';
-                    updateMobileSummaryBar('Pending');
+                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip yet. You can request a quote.';
+                    updateMobileSummaryBar('View price');
                 }
                 document.getElementById('tour-summary-request-quote').hidden = !savedItinerary;
                 document.getElementById('tour-summary-checkout').hidden = true;
@@ -1596,7 +1596,7 @@
             function scheduleAutomaticPriceRefresh() {
                 if (!savedItinerary?.id) return;
                 clearTimeout(autoPriceRefreshTimer);
-                document.getElementById('tour-summary-price-status').textContent = 'Updating your route and price…';
+                document.getElementById('tour-summary-price-status').textContent = 'Updating your trip plan and price…';
                 autoPriceRefreshTimer = setTimeout(() => {
                     if (!form.checkValidity()) {
                         document.getElementById('tour-summary-price-status').textContent = 'Complete the required trip details to refresh your price.';
@@ -1748,7 +1748,7 @@
                     }
                     catch (_) {}
                     apiKey ||= String(window.GOOGLE_MAPS_API_KEY || '').trim();
-                    if (!apiKey) throw new Error('A Google Maps browser key is not configured.');
+                    if (!apiKey) throw new Error('The map is unavailable right now.');
 
                     await new Promise((resolve, reject) => {
                         const callbackName = 'initializeTourGoogleMaps';
@@ -1756,7 +1756,7 @@
                         window[callbackName] = () => {
                             clearTimeout(timeoutId);
                             if (!window.google?.maps) {
-                                reject(new Error('Google Maps did not finish initializing.'));
+                                reject(new Error('The map could not be started.'));
                                 return;
                             }
                             resolve();
@@ -1767,9 +1767,9 @@
                         script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&callback=${callbackName}`;
                         script.onerror = () => {
                             clearTimeout(timeoutId);
-                            reject(new Error('Google Maps could not be downloaded.'));
+                            reject(new Error('The map could not be loaded.'));
                         };
-                        timeoutId = setTimeout(() => reject(new Error('Google Maps took too long to load.')), 15000);
+                        timeoutId = setTimeout(() => reject(new Error('The map is taking too long to load.')), 15000);
                         document.head.appendChild(script);
                     });
 
@@ -1796,7 +1796,7 @@
                 tourMapHelpText = helpText || 'Places visited more than once are grouped on the map. Select a marker to see the days and route roles.';
                 tourMapOverlays.forEach(overlay => overlay.setMap(null));
                 tourMapOverlays = [];
-                if (!window.google?.maps) { help.textContent = 'Loading Google Maps…'; loadTourGoogleMaps(); return; }
+                if (!window.google?.maps) { help.textContent = 'Loading map…'; loadTourGoogleMaps(); return; }
                 if (!tourMap) {
                     tourMap = new google.maps.Map(mapElement, {
                         center: { lat: 7.8731, lng: 80.7718 },
@@ -1812,7 +1812,7 @@
                     });
                 }
                 if (!validRoutes.length) {
-                    help.textContent = 'Choose places with a mapped location to see them here.';
+                    help.textContent = 'Choose places to see them here.';
                     tourMap.setCenter({ lat: 7.8731, lng: 80.7718 });
                     tourMap.setZoom(7);
                     return;
@@ -2279,10 +2279,10 @@
                         if (sequence !== googleLocationSearchSequence) return;
                         const matches = data.status === 'success' && Array.isArray(data.data) ? data.data : [];
                         googleLocationOptions.innerHTML = matches.length
-                            ? matches.map(item => `<button type="button" class="tour-location-option" role="option" data-google-place-id="${escapeHtml(item.place_id)}"><span class="fw-semibold">${escapeHtml(item.main_text || item.description)}</span><small>${escapeHtml(item.secondary_text || item.description || 'Google location')}</small></button>`).join('')
-                            : '<p class="small tour-muted text-center my-2">No Google locations found. Try another search.</p>';
+                            ? matches.map(item => `<button type="button" class="tour-location-option" role="option" data-google-place-id="${escapeHtml(item.place_id)}"><span class="fw-semibold">${escapeHtml(item.main_text || item.description)}</span><small>${escapeHtml(item.secondary_text || item.description || 'Place')}</small></button>`).join('')
+                            : '<p class="small tour-muted text-center my-2">No places found. Try another search.</p>';
                     } catch (_) {
-                        if (sequence === googleLocationSearchSequence) googleLocationOptions.innerHTML = '<p class="small tour-muted text-center my-2">Google location search is unavailable. Try again later.</p>';
+                        if (sequence === googleLocationSearchSequence) googleLocationOptions.innerHTML = '<p class="small tour-muted text-center my-2">Place search is unavailable. Please try again later.</p>';
                     }
                 }, 250);
             }
@@ -2316,7 +2316,7 @@
                 const result = await response.json();
                 const place = result.data;
                 if (result.status !== 'success' || !place?.name || !Number.isFinite(Number(place.latitude)) || !Number.isFinite(Number(place.longitude))) {
-                    showError('We could not load that Google location. Search again and choose another result.');
+                showError('We could not load that place. Please search again and choose another result.');
                     return;
                 }
                 if (target.kind === 'day-start') {
@@ -2388,7 +2388,7 @@
                 }
                 if (event.target.closest('#tour-location-picker-close')) { closeTourLocationPicker(); return; }
                 const googlePlace = event.target.closest('[data-google-place-id]');
-                if (googlePlace) { selectGoogleTourLocation(googlePlace.dataset.googlePlaceId).catch(() => showError('We could not load that Google location. Search again and choose another result.')); return; }
+                if (googlePlace) { selectGoogleTourLocation(googlePlace.dataset.googlePlaceId).catch(() => showError('We could not load that place. Please search again and choose another result.')); return; }
                 const cataloguePlace = event.target.closest('[data-tour-destination-id]');
                 if (cataloguePlace) selectTourCatalogueLocation(cataloguePlace.dataset.tourDestinationId);
             });
@@ -2518,7 +2518,7 @@
             async function startTourCheckout(intent = 'booking', button = null, routeChoice = preferredRouteChoice) {
                 const action = button || document.getElementById('tour-summary-goto-contact');
                 if (!endpointLocation(startSelect)) {
-                    showError('Choose a pickup location in the route builder.');
+                showError('Choose a starting place for your trip.');
                     document.getElementById('tour-step-2').scrollIntoView({ behavior: 'smooth', block: 'center' });
                     return;
                 }
@@ -2529,7 +2529,7 @@
                 if (action) {
                     action.disabled = true;
                     action.dataset.originalText ||= action.textContent.trim();
-                    action.textContent = intent === 'quotation' ? 'Opening quotation…' : 'Opening checkout…';
+                    action.textContent = intent === 'quotation' ? 'Sending your quote request…' : 'Opening your booking…';
                 }
                 try {
                     const started = await request('/tours/checkout/start', {
@@ -2573,7 +2573,7 @@
                     classPrices.forEach(item => {
                         if (item.original) classRoutePrices.set(String(item.vehicle_class_id), item.original);
                     });
-                    classPriceRouteLabel = 'DAY RATE PRICE';
+                    classPriceRouteLabel = 'PRICE PER DAY';
                     classPricesLoading = false;
                     renderClassCards();
                     updateTourBookingActions();
@@ -2583,14 +2583,14 @@
                         document.getElementById('tour-total-amount').textContent = formatTourMoney(routePrice.total_amount, routePrice.currency);
                         document.getElementById('tour-total-amount').classList.remove('is-pending');
                         document.getElementById('tour-summary-currency').textContent = routePrice.currency;
-                        document.getElementById('tour-summary-total-label').textContent = 'Day rate';
-                        document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || `${reason} Complete the route to get the full-trip price.`;
+                        document.getElementById('tour-summary-total-label').textContent = 'Price per day';
+                        document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || `${reason} Complete your trip plan to see the full price.`;
                         updateMobileSummaryBar(formatted);
                     } else {
-                        document.getElementById('tour-total-amount').textContent = 'Pending';
+                        document.getElementById('tour-total-amount').textContent = '—';
                         document.getElementById('tour-total-amount').classList.add('is-pending');
                         document.getElementById('tour-summary-currency').textContent = '';
-                        document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip. Request a quotation to continue.';
+                        document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip yet. Request a quote to continue.';
                     }
                 } catch (_) {
                     if (sequence !== liveRoutePreviewRequest) return;
@@ -2599,10 +2599,10 @@
                     classPricesLoading = false;
                     renderClassCards();
                     updateTourBookingActions();
-                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').textContent = '—';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
-                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip. Request a quotation to continue.';
+                    document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available for this trip yet. Request a quote to continue.';
                 }
             }
             function scheduleLiveRoutePreview(forceRefresh = false) {
@@ -2619,7 +2619,7 @@
                     classPriceRouteLabel = null;
                     renderClassCards();
                     updateTourBookingActions();
-                    document.getElementById('tour-total-amount').textContent = 'Pending';
+                    document.getElementById('tour-total-amount').textContent = '—';
                     document.getElementById('tour-total-amount').classList.add('is-pending');
                     document.getElementById('tour-summary-currency').textContent = '';
                     liveRoutePreviewTimer = setTimeout(async () => {
@@ -2639,7 +2639,7 @@
                             classPrices.forEach(item => {
                                 if (item.original) classRoutePrices.set(String(item.vehicle_class_id), item.original);
                             });
-                            classPriceRouteLabel = 'DAY RATE PRICE';
+                            classPriceRouteLabel = 'PRICE PER DAY';
                             classPricesLoading = false;
                             renderClassCards();
                             updateTourBookingActions();
@@ -2648,9 +2648,9 @@
                                 const formatted = `${routePrice.currency} ${formatTourMoney(routePrice.total_amount, routePrice.currency)}`;
                                 document.getElementById('tour-total-amount').textContent = formatTourMoney(routePrice.total_amount, routePrice.currency);
                                 document.getElementById('tour-summary-currency').textContent = routePrice.currency;
-                                document.getElementById('tour-summary-total-label').textContent = 'Transport price';
+                                document.getElementById('tour-summary-total-label').textContent = 'Trip price';
                                 document.getElementById('tour-total-amount').classList.remove('is-pending');
-                                document.getElementById('tour-summary-price-status').textContent = 'Price is refreshed when you change your route.';
+                                document.getElementById('tour-summary-price-status').textContent = 'Your price updates when you change your trip plan.';
                                 updateMobileSummaryBar(formatted);
                             }
                         } catch (_) {
@@ -2660,7 +2660,7 @@
                                 classPricesLoading = false;
                                 renderClassCards();
                                 updateTourBookingActions();
-                                document.getElementById('tour-total-amount').textContent = 'Pending';
+                                document.getElementById('tour-total-amount').textContent = '—';
                                 document.getElementById('tour-total-amount').classList.add('is-pending');
                                 document.getElementById('tour-summary-currency').textContent = '';
                                 document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'A price is not available yet. Request a quote if you need one now.';
@@ -2680,12 +2680,12 @@
                 classRoutePrices.clear();
                 classPriceRouteLabel = null;
                 renderClassCards();
-                document.getElementById('tour-total-amount').textContent = 'Pending';
+                document.getElementById('tour-total-amount').textContent = '—';
                 document.getElementById('tour-total-amount').classList.add('is-pending');
                 document.getElementById('tour-summary-currency').textContent = '';
                 currentLiveRouteOptions = null;
                 currentLiveRouteChoice = 'original';
-                document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'Getting your trip price…';
+                document.getElementById('tour-summary-price-status').textContent = missingTourPriceRequirements() || 'Checking your trip price…';
                 liveRoutePreviewTimer = setTimeout(async () => {
                     try {
                         const route = await request(`${api}/route-preview`, {
@@ -2731,7 +2731,7 @@
                         showRoutePriceSummary(currentLiveRouteOptions, 'original');
                     } catch (_) {
                         if (sequence !== liveRoutePreviewRequest) return;
-                        await loadDayRateFallback(sequence, 'We could not confirm the full route price.');
+                        await loadDayRateFallback(sequence, 'We could not confirm the full trip price.');
                         const help = document.getElementById('tour-map-help');
                         if (help) help.textContent = 'We could not map the drive between all your stops. Your selected places are still saved.';
                     }
@@ -2746,15 +2746,15 @@
             function fillOptions() {
                 const service = currentService();
                 const packages = service?.packages || [];
-                classSelect.innerHTML = '<option value="">Choose a vehicle type</option>' + (service?.classes || []).map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.display_name || item.name)}${item.max_passengers ? ` — up to ${escapeHtml(item.max_passengers)} passengers` : ''}</option>`).join('');
+                classSelect.innerHTML = '<option value="">Choose a vehicle</option>' + (service?.classes || []).map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.display_name || item.name)}${item.max_passengers ? ` — up to ${escapeHtml(item.max_passengers)} passengers` : ''}</option>`).join('');
                 packageSelect.innerHTML = '<option value=""></option>' + packages.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
                 const aiAvailable = Boolean(service?.ai_itinerary_helper_enabled && service?.ai_itinerary_helper_configured);
                 document.getElementById('tour-prompt').disabled = !aiAvailable;
                 document.getElementById('tour-ai-suggest').disabled = !aiAvailable;
                 document.getElementById('tour-ai-status').textContent = !service?.ai_itinerary_helper_enabled
-                    ? 'AI trip planning is turned off in booking settings. You can still build your route below.'
+                    ? 'Trip suggestions are unavailable right now. You can still plan your trip below.'
                     : !service?.ai_itinerary_helper_configured
-                        ? 'AI trip planning is not configured yet. You can still build your route below.'
+                        ? 'Trip suggestions are unavailable right now. You can still plan your trip below.'
                         : '';
                 roundTripRequired = service?.round_trip_required !== false;
                 syncTourEndpointInputs();
@@ -2806,15 +2806,15 @@
                     const disabled = !packageAllowed || !capacityFits;
                     if (String(classSelect.value) === classId && disabled) classSelect.value = '';
                     const selected = String(classSelect.value) === classId;
-                    const reason = !packageAllowed ? 'Not offered with this package' : !capacityFits ? 'Does not fit the selected travellers or luggage' : '';
+                    const reason = !packageAllowed ? 'Not included with this tour' : !capacityFits ? 'Doesn’t fit your travellers and bags' : '';
                     const routePrice = classRoutePrices.get(String(item.id));
                     const routePriceMarkup = disabled ? '' : routePrice?.status === 'priced' && Number.isFinite(Number(routePrice.total_amount))
-                        ? `<span class="tour-class-price"><small>ROUTE PRICE</small><strong>${escapeHtml(routePrice.currency || 'LKR')} ${formatTourMoney(routePrice.total_amount, routePrice.currency || 'LKR')}</strong></span>`
+                        ? `<span class="tour-class-price"><small>TRIP PRICE</small><strong>${escapeHtml(routePrice.currency || 'LKR')} ${formatTourMoney(routePrice.total_amount, routePrice.currency || 'LKR')}</strong></span>`
                         : routePrice?.status === 'quotation_required'
-                            ? `<span class="tour-class-price"><small>PRICE</small><strong>Price on request</strong></span>`
+                            ? `<span class="tour-class-price"><small>TRIP PRICE</small><strong>Price on request</strong></span>`
                              : classPricesLoading
-                                ? `<span class="tour-class-price" aria-live="polite"><small>ROUTE PRICE</small><strong><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Getting price…</strong></span>`
-                        : `<span class="tour-class-price"><small>ROUTE PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'See price at checkout'}</strong></span>`;
+                                ? `<span class="tour-class-price" aria-live="polite"><small>TRIP PRICE</small><strong><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Checking price…</strong></span>`
+                        : `<span class="tour-class-price"><small>TRIP PRICE</small><strong>${item.is_inquiry_only ? 'Price on request' : 'Price shown at checkout'}</strong></span>`;
                     return `<div class="col-md-6"><label class="tour-option tour-class-option d-flex flex-column position-relative ${disabled ? 'opacity-50' : ''}" for="tour-class-choice-${index}"><input class="form-check-input position-absolute top-0 end-0 m-2 tour-class-choice" type="radio" name="tour_class_choice" id="tour-class-choice-${index}" value="${escapeHtml(item.id)}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''} required><div class="d-flex align-items-center justify-content-between gap-2 pe-4"><strong class="d-block text-dark">${escapeHtml(item.display_name || item.name)}</strong>${routePriceMarkup}</div><div class="tour-class-meta small tour-muted d-flex flex-wrap"><span class="tour-class-capacity" title="Up to ${escapeHtml(item.max_passengers)} travellers" aria-label="Up to ${escapeHtml(item.max_passengers)} travellers"><i class="bi bi-people-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_passengers)}</span></span><span class="tour-class-capacity" title="${escapeHtml(item.max_luggage)} luggage items" aria-label="${escapeHtml(item.max_luggage)} luggage items"><i class="bi bi-briefcase-fill" aria-hidden="true"></i><span>${escapeHtml(item.max_luggage)}</span></span></div>${reason ? `<span class="d-block small text-danger mt-2">${escapeHtml(reason)}</span>` : ''}</label></div>`;
                 }).join('');
                 const capWarn = document.getElementById('tour-capacity-warning');
@@ -2982,7 +2982,7 @@
                 startSelect.value = validPreviousStart ? previousStart : (defaultStart?.id || '');
                 lastTourStart = startSelect.value;
                 if (destinations.length === 0) {
-                    showError('Tour pickup locations are not configured yet. Ask an administrator to add an active, Google-mapped location and publish a Tour destination in the Angular portal under Tours catalogue.');
+                    showError('Tours are unavailable right now. Please contact us for help.');
                 }
                 destinationList.innerHTML = destinations.map((item, index) => {
                     const searchBlob = [item.name, item.category, item.description, item.location?.city, ...(item.activities || []).map(a => a.name)].filter(Boolean).join(' ').toLowerCase();
@@ -3092,12 +3092,12 @@
             function renderRoute(data) {
                 const unavailable = data.status === 'unavailable';
                 const routeMessage = unavailable
-                    ? 'We could not confirm the drive between all stops, so online checkout is unavailable. Request a quote instead.'
+                    ? 'We could not confirm the drive between every stop. Please request a quote and we’ll help with your trip.'
                     : data.changed
-                        ? 'Compare the trip plans. If a price is shown, continue to checkout or request a quote.'
+                        ? 'Compare the trip plans. If a price is shown, continue to book or request a quote.'
                         : data.status === 'review_required'
-                            ? 'Some stops may make the day too long. Check the notes below. If a price is shown, you can still continue to checkout.'
-                            : 'Your trip plan and price are ready. Continue to checkout or request a quote.';
+                            ? 'Some stops may make the day too long. Check the notes below. You can still continue to book if a price is shown.'
+                            : 'Your trip plan and price are ready. Continue to book or request a quote.';
                 const issueMessage = issue => ({
                     late_arrival: 'A planned arrival does not match its set time. Review the stop time or visit order.',
                     arrival_before_open: 'A stop is scheduled before it opens. Change its time or visit order.',
@@ -3115,22 +3115,22 @@
                 }).join(' → ');
                 const renderAggregate = (route, label) => {
                     const canCheckout = !unavailable;
-                    const routeKey = label === 'Suggested route' ? 'suggested' : 'original';
-                    const checkoutLabel = routeKey === 'suggested' ? 'Use route & continue to checkout' : 'Continue to checkout';
+                    const routeKey = label === 'Suggested trip plan' ? 'suggested' : 'original';
+                    const checkoutLabel = routeKey === 'suggested' ? 'Use this plan & continue to booking' : 'Continue to booking';
                     const action = '<div class="d-grid gap-2 mt-auto">' + (canCheckout ? '<button type="button" class="btn tour-btn-primary tour-use-route" data-route="' + routeKey + '">' + checkoutLabel + '</button>' : '') + '<button type="button" class="btn tour-btn-outline tour-result-quotation" data-route="' + routeKey + '">Request a quote</button></div>';
                     const price = route.quote?.status === 'priced'
-                        ? `<p class="tour-route-review-price"><small class="d-block tour-muted">Transport price</small>${escapeHtml(route.quote.currency)} ${formatTourMoney(route.quote.total_amount, route.quote.currency)}</p>`
-                        : `<p class="tour-route-review-request"><strong>Direct price at checkout.</strong> We’ll calculate it from the selected route and vehicle class.</p>`;
+                        ? `<p class="tour-route-review-price"><small class="d-block tour-muted">Trip price</small>${escapeHtml(route.quote.currency)} ${formatTourMoney(route.quote.total_amount, route.quote.currency)}</p>`
+                        : `<p class="tour-route-review-request"><strong>Price shown when you book.</strong> We’ll calculate it using your trip plan and vehicle selection.</p>`;
                     return `<div class="col-md-6"><section class="tour-route-review-card d-flex flex-column"><h3>${escapeHtml(label)}</h3><p class="tour-route-review-distance"><strong>${route.distance_km == null ? 'Distance unavailable' : `${escapeHtml(route.distance_km)} km total`}</strong>${route.duration_seconds != null ? ` · ${Math.round(route.duration_seconds / 3600 * 10) / 10} hr driving` : ''}</p>${price}<div class="mb-3">${(route.days || []).map(day => `<div class="tour-route-stop"><span class="fw-bold">Day ${day.day_number}:</span> ${formatRouteStops(day.schedule || [])}</div>`).join('')}</div>${action}</section></div>`;
                 };
                 const issues = (data.issues || []).map(issue => `<li><strong>Day ${escapeHtml(issue.day_number)}:</strong> ${escapeHtml(issueMessage(issue))}</li>`).join('');
-                return `<div class="tour-route-feedback mb-3" role="status">${routeMessage}</div><div class="row g-3">${renderAggregate(data.original, data.changed ? 'Your selected order' : 'Your route')}${data.changed ? renderAggregate(data.suggested, 'Suggested route') : ''}</div>${issues ? `<ul class="tour-route-review-issues">${issues}</ul>` : ''}`;
+                return `<div class="tour-route-feedback mb-3" role="status">${routeMessage}</div><div class="row g-3">${renderAggregate(data.original, data.changed ? 'Your current plan' : 'Your trip plan')}${data.changed ? renderAggregate(data.suggested, 'Suggested trip plan') : ''}</div>${issues ? `<ul class="tour-route-review-issues">${issues}</ul>` : ''}`;
             }
             form.addEventListener('submit', event => {
                 event.preventDefault();
                 clearError();
                 scheduleLiveRoutePreview();
-                document.getElementById('tour-summary-price-status').textContent = 'Updating your route and price…';
+                document.getElementById('tour-summary-price-status').textContent = 'Updating your trip plan and price…';
             });
             results.addEventListener('click', event => {
                 const bookingButton = event.target.closest('.tour-use-route');
@@ -3181,9 +3181,9 @@
                         const formatted = `${selectedPrice.currency} ${formatTourMoney(selectedPrice.total_amount, selectedPrice.currency)}`;
                         document.getElementById('tour-total-amount').textContent = formatTourMoney(selectedPrice.total_amount, selectedPrice.currency);
                         document.getElementById('tour-summary-currency').textContent = selectedPrice.currency;
-                        document.getElementById('tour-summary-total-label').textContent = 'Transport price';
+                        document.getElementById('tour-summary-total-label').textContent = 'Trip price';
                         document.getElementById('tour-total-amount').classList.remove('is-pending');
-                        document.getElementById('tour-summary-price-status').textContent = 'Price is refreshed when you change your route.';
+                        document.getElementById('tour-summary-price-status').textContent = 'Your price updates when you change your trip plan.';
                         renderAdvanceNote(Number(selectedPrice.total_amount), selectedPrice.currency);
                         updateMobileSummaryBar(formatted);
                     } else {
@@ -3294,15 +3294,15 @@
                 button.disabled = true;
                 document.getElementById('tour-ai-overlay').hidden = false;
                 form.setAttribute('aria-busy', 'true');
-                status.textContent = 'Building your plan around the trip details…';
+                status.textContent = 'Planning your trip…';
                 try {
                     const response = await request('/api/public/tours/suggestions', { method: 'POST', body: JSON.stringify(requestData) });
                     if (JSON.stringify([...form.querySelectorAll('input,select,textarea')].map(input => [input.id || input.name, input.type === 'checkbox' || input.type === 'radio' ? input.checked : input.value])) !== requestKey) {
-                        status.textContent = 'Trip details changed while the plan was building. Submit the updated details to continue.';
+                        status.textContent = 'Your trip details changed. Please try again to get updated suggestions.';
                         return;
                     }
                     applyAiSuggestion(response);
-                    status.textContent = response.notice || 'Your trip settings and places have been updated. Review the route and locations before continuing.';
+                    status.textContent = response.notice || 'Your trip plan has been updated. Review the places before continuing.';
                 } catch (exception) {
                     status.textContent = exception.message || 'Suggestions are unavailable. You can continue planning manually.';
                 } finally {
@@ -3706,7 +3706,7 @@
                 });
                 const routeChanged = orderChanged || stopDaysChanged || plannedEnds.some((id, index) => id !== currentEnds[index]);
                 if (!routeChanged) {
-                    document.getElementById('tour-ai-status').textContent = 'Your itinerary is already in this order.';
+                    document.getElementById('tour-ai-status').textContent = 'Your stops are already in this order.';
                     return;
                 }
                 clearError();
@@ -3774,16 +3774,16 @@
                 (selectedService.class_prices || []).forEach(item => {
                     if (item.original) classRoutePrices.set(String(item.vehicle_class_id), item.original);
                 });
-                classPriceRouteLabel = 'DAY RATE PRICE';
+                classPriceRouteLabel = 'PRICE PER DAY';
                 fillOptions();
                 const initialPrice = classRoutePrices.get(String(classSelect.value));
                 if (initialPrice?.status === 'priced') {
                     const formatted = `${initialPrice.currency} ${formatTourMoney(initialPrice.total_amount, initialPrice.currency)}`;
                     document.getElementById('tour-total-amount').textContent = formatTourMoney(initialPrice.total_amount, initialPrice.currency);
                     document.getElementById('tour-summary-currency').textContent = initialPrice.currency;
-                    document.getElementById('tour-summary-total-label').textContent = 'Transport price';
+                    document.getElementById('tour-summary-total-label').textContent = 'Trip price';
                     document.getElementById('tour-total-amount').classList.remove('is-pending');
-                    document.getElementById('tour-summary-price-status').textContent = 'Price is refreshed when you change your route.';
+                    document.getElementById('tour-summary-price-status').textContent = 'Your price updates when you change your trip plan.';
                     updateMobileSummaryBar(formatted);
                 }
                 return loadCatalogue();
