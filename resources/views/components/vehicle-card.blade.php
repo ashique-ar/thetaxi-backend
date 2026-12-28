@@ -26,9 +26,9 @@
     }
     $mainImage = $thumb ? s3_asset($thumb) : asset('assets/img/vehicle-placeholder.svg');
     $galleryImages = collect($vehicle['images'] ?? [])
-        ->map(fn ($image) => is_array($image) ? ($image['path'] ?? null) : $image)
-        ->filter(fn ($image) => is_string($image) && $image !== '')
-        ->map(fn ($image) => s3_asset($image))
+        ->map(fn($image) => is_array($image) ? ($image['path'] ?? null) : $image)
+        ->filter(fn($image) => is_string($image) && $image !== '')
+        ->map(fn($image) => s3_asset($image))
         ->unique()
         ->values();
     if (!$thumb && $galleryImages->isNotEmpty()) {
@@ -111,7 +111,7 @@
 
     // Convert only when the selected display currency differs from the price currency.
     $selectedCurrency = getSelectedCurrency();
-    $convertPricingAmount = fn ($amount) => app(\App\Services\CurrencyService::class)
+    $convertPricingAmount = fn($amount) => app(\App\Services\CurrencyService::class)
         ->convert((float) $amount, $pricingCurrency, $selectedCurrency);
     $totalAmountConverted = $convertPricingAmount($totalAmountSource);
     $originalAmountConverted = $convertPricingAmount($originalAmountSource);
@@ -139,7 +139,8 @@
 
         @if ($showImageGallery && $galleryImages->isNotEmpty())
             <button type="button" class="vehicle-gallery-trigger" data-images="{{ $galleryImages->toJson() }}"
-                data-title="{{ $vehicle['name'] ?? 'Vehicle' }}" aria-label="View photos of {{ $vehicle['name'] ?? 'vehicle' }}">
+                data-title="{{ $vehicle['name'] ?? 'Vehicle' }}"
+                aria-label="View photos of {{ $vehicle['name'] ?? 'vehicle' }}">
                 <i class="bi bi-images" aria-hidden="true"></i>
             </button>
             <div class="vehicle-gallery-hint" aria-hidden="true">Click to view images</div>
@@ -208,7 +209,9 @@
         @if (is_theme('default') && (!empty($vehicle['passengers_count']) || !empty($vehicle['seating_capacity']) || !empty($vehicle['hand_luggages'])))
             <div class="vehicle-capacity-row">
                 @if (!empty($vehicle['passengers_count']) || !empty($vehicle['seating_capacity']))
-                    <span><i class="bi bi-people" aria-hidden="true"></i>{{ $vehicle['passengers_count'] ?? $vehicle['seating_capacity'] }} Passengers</span>
+                    <span><i class="bi bi-people"
+                            aria-hidden="true"></i>{{ $vehicle['passengers_count'] ?? $vehicle['seating_capacity'] }}
+                        Passengers</span>
                 @endif
                 @if (!empty($vehicle['hand_luggages']))
                     <span><i class="bi bi-briefcase" aria-hidden="true"></i>{{ $vehicle['hand_luggages'] }} Bags</span>
@@ -270,12 +273,10 @@
                             data-has-discount="{{ $hasDiscount ? 'true' : 'false' }}">
                             <small class="currency-code">{{ $currencySymbol }}</small>
                             <span class="price-value">{{ number_format(max(0, $totalAmountConverted), $currencyDigits) }}</span>
+                            @if (!$isRideNow)
+                                <span class="price-unit">({{ getServiceDurationLabel($serviceType, $durationDays) }})</span>
+                            @endif
                         </h4>
-                        @if (!$isRideNow)
-                            <div class="total-price-info mt-1 text-muted small">
-                                <span class="duration-label">{{ getServiceDurationLabel($serviceType, 1) }}</span>
-                            </div>
-                        @endif
                     @else
                         <!-- Multi-day Pricing -->
                         @if ($isRideNow)
@@ -398,6 +399,23 @@
             @endif
         </div>
 
+        @if (is_theme('default') && $showQuotationButton)
+            <p class="vehicle-inquiry-status vehicle-inquiry-status--price text-muted small mb-0">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                @if (!$hasPricing)
+                    Price on request
+                @elseif (!$isGroupActive)
+                    Currently unavailable
+                @elseif ($isInquiryOnly || $serviceRequiresInquiry)
+                    Inquiry required
+                @elseif (!$hasAvailableVehicles)
+                    All vehicles booked
+                @else
+                    Contact us for booking
+                @endif
+            </p>
+        @endif
+
         <!-- Vehicle Amenities & Additional Info -->
         <div class="vehicle-card-amenities-slot">
             @if ($showPublicPrice && ($vehicle['show_vehicle_refundable_deposit'] ?? false) && isset($vehicle['refundable_deposit']))
@@ -514,31 +532,35 @@
 
         <!-- Action Buttons -->
         <div class="vehicle-actions mt-1">
-            
+
             @if ($canAddToCart)
                 @if ($showBookNow && $searchId)
                     <!-- Book Now Button (Primary in Search Results) -->
                     <button type="button" class="btn btn-primary w-100 mb-2 book-now-btn" data-group-id="{{ $vehicle['id'] }}"
-                        data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}" data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
+                        data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}"
+                        data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
+                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}"
+                        data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
                         data-service-type="{{ $pricing['service_type'] ?? 'point_to_point' }}">
                         <i class="bi bi-calendar-check"></i> Book Now
                     </button>
 
                     <!-- Add to Cart as Secondary Option -->
                     <button type="button" class="btn btn-outline-primary w-100 add-to-cart-btn"
-                        data-group-id="{{ $vehicle['id'] }}" data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}"
-                        data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
+                        data-group-id="{{ $vehicle['id'] }}" data-search-id="{{ $searchId }}"
+                        data-search-context-id="{{ $searchContextId }}" data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
+                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}"
+                        data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
                         data-service-type="{{ $pricing['service_type'] ?? 'point_to_point' }}">
                         <i class="bi bi-cart-plus"></i> Add to Cart
                     </button>
                 @else
                     <!-- Add to Cart Primary (for landing/featured pages) -->
                     <button type="button" class="btn btn-primary w-100 mb-2 add-to-cart-btn"
-                        data-group-id="{{ $vehicle['id'] }}" data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}"
-                        data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}" data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
+                        data-group-id="{{ $vehicle['id'] }}" data-search-id="{{ $searchId }}"
+                        data-search-context-id="{{ $searchContextId }}" data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
+                        data-base-price="{{ $pricing['base_amount'] ?? 0 }}"
+                        data-currency="{{ $pricing['currency'] ?? $pricingCurrency }}"
                         data-service-type="{{ $pricing['service_type'] ?? 'point_to_point' }}">
                         <i class="bi bi-cart-plus"></i> Add to Cart
                     </button>
@@ -554,10 +576,12 @@
                 <!-- Request Quotation Button - when booking is not allowed -->
                 <button type="button" class="btn btn-warning w-100 mb-2 request-quotation-btn"
                     data-group-id="{{ $vehicle['id'] }}" data-group-name="{{ $vehicle['name'] ?? 'Vehicle' }}"
-                    data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}" data-bs-toggle="modal" data-bs-target="#requestQuotationModal">
- <i class="bi bi-calculator"></i> Request a Quote
+                    data-search-id="{{ $searchId }}" data-search-context-id="{{ $searchContextId }}" data-bs-toggle="modal"
+                    data-bs-target="#requestQuotationModal">
+                    <i class="bi bi-calculator"></i> Request a Quote
                 </button>
-                <p class="vehicle-inquiry-status text-muted small mb-0">
+                <p
+                    class="vehicle-inquiry-status text-muted small mb-0 {{ is_theme('default') ? 'vehicle-inquiry-status--legacy' : '' }}">
                     <i class="bi bi-info-circle"></i>
                     @if (!$hasPricing)
                         Price on request
@@ -584,7 +608,8 @@
                 </button>
             @endif
             @if ($searchId && filter_var($settings['enable_whatsapp_quote_requests'] ?? false, FILTER_VALIDATE_BOOLEAN) && preg_replace('/[^0-9]/', '', $settings['company_whatsapp'] ?? $settings['footer_whatsapp_number'] ?? $settings['company_phone'] ?? '') !== '')
-                <a class="btn btn-success w-100 mb-2 whatsapp-quote-card-btn" href="#" target="_blank" rel="noopener" data-vehicle="{{ $vehicle['name'] ?? 'Vehicle' }}">
+                <a class="btn btn-success w-100 mb-2 whatsapp-quote-card-btn" href="#" target="_blank" rel="noopener"
+                    data-vehicle="{{ $vehicle['name'] ?? 'Vehicle' }}">
                     <i class="bi bi-whatsapp"></i> {{ is_theme('default') ? 'WhatsApp' : 'Request a Quote on WhatsApp' }}
                 </a>
             @endif
@@ -600,10 +625,14 @@
                     <div class="modal-body p-0">
                         <div class="vehicle-gallery-stage">
                             <h5 class="vehicle-gallery-title" id="vehicleGalleryTitle"></h5>
-                            <button type="button" class="vehicle-gallery-close" data-bs-dismiss="modal" aria-label="Close"><i class="bi bi-x-lg"></i></button>
-                            <button type="button" class="vehicle-gallery-nav vehicle-gallery-prev" aria-label="Previous photo"><i class="bi bi-chevron-left"></i></button>
-                            <img class="vehicle-gallery-image" alt="{{ $vehicle['name'] ?? $vehicle->name ?? 'Vehicle' }} photo">
-                            <button type="button" class="vehicle-gallery-nav vehicle-gallery-next" aria-label="Next photo"><i class="bi bi-chevron-right"></i></button>
+                            <button type="button" class="vehicle-gallery-close" data-bs-dismiss="modal" aria-label="Close"><i
+                                    class="bi bi-x-lg"></i></button>
+                            <button type="button" class="vehicle-gallery-nav vehicle-gallery-prev"
+                                aria-label="Previous photo"><i class="bi bi-chevron-left"></i></button>
+                            <img class="vehicle-gallery-image"
+                                alt="{{ $vehicle['name'] ?? $vehicle->name ?? 'Vehicle' }} photo">
+                            <button type="button" class="vehicle-gallery-nav vehicle-gallery-next" aria-label="Next photo"><i
+                                    class="bi bi-chevron-right"></i></button>
                             <div class="vehicle-gallery-count" aria-live="polite"></div>
                         </div>
                     </div>
@@ -612,28 +641,178 @@
         </div>
         @push('styles')
             <style>
-                .vehicle-gallery-trigger{position:absolute;right:16px;bottom:14px;z-index:3;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:transparent;color:#fff;font-size:18px;filter:drop-shadow(0 1px 3px #000c);cursor:pointer}
-                .vehicle-gallery-hint{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:#0008;color:#fff;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .15s}
-                .vehicle-image-container:hover .vehicle-gallery-hint,.vehicle-image-container:focus-within .vehicle-gallery-hint{opacity:1}
-                .vehicle-gallery-content{width:100vw;height:100dvh;min-height:100dvh;background:transparent;border:0;box-shadow:none}
-                body.vehicle-gallery-open .modal-backdrop.show{background:rgba(15,20,30,.34);backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);opacity:1}
-                #vehicleGalleryModal .modal-dialog{width:100vw;height:100dvh;min-height:100dvh;max-width:none;margin:0}
-                #vehicleGalleryModal .modal-body{display:grid;place-items:center;min-height:0;overflow:hidden}
-                .vehicle-gallery-stage{position:relative;display:grid;place-items:center;width:100vw;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at center,#ffffff18 0%,#dce6f018 38%,#11182766 100%);backdrop-filter:blur(22px) saturate(135%);-webkit-backdrop-filter:blur(22px) saturate(135%)}
-                .vehicle-gallery-image{display:block;width:auto;height:auto;max-width:100vw;max-height:100dvh;object-fit:contain}
-                .vehicle-gallery-title,.vehicle-gallery-count,.vehicle-gallery-close,.vehicle-gallery-nav{position:absolute;z-index:1;color:#fff;background:#171a1dcc;border:1px solid #ffffff55;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 18px #0004}
-                body.theme-theme-04 #vehicleGalleryModal :is(.vehicle-gallery-title,.vehicle-gallery-count,.vehicle-gallery-close,.vehicle-gallery-nav){color:#fff}
-                .vehicle-gallery-title{top:14px;right:58px;margin:0;padding:9px 14px;border-radius:18px;font-size:15px}
-                .vehicle-gallery-close{top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%}
-                .vehicle-gallery-nav{top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:20px}
-                .vehicle-gallery-prev{left:14px}.vehicle-gallery-next{right:14px}
-                .vehicle-gallery-count{bottom:14px;padding:6px 12px;border-radius:18px;font-size:13px}
-                @media(max-width:575px){.vehicle-gallery-nav{width:38px;height:38px}.vehicle-gallery-prev{left:6px}.vehicle-gallery-next{right:6px}}
+                .vehicle-gallery-trigger {
+                    position: absolute;
+                    right: 16px;
+                    bottom: 14px;
+                    z-index: 3;
+                    display: grid;
+                    place-items: center;
+                    width: 28px;
+                    height: 28px;
+                    padding: 0;
+                    border: 0;
+                    background: transparent;
+                    color: #fff;
+                    font-size: 18px;
+                    filter: drop-shadow(0 1px 3px #000c);
+                    cursor: pointer
+                }
+
+                .vehicle-gallery-hint {
+                    position: absolute;
+                    inset: 0;
+                    z-index: 2;
+                    display: grid;
+                    place-items: center;
+                    background: #0008;
+                    color: #fff;
+                    font-size: 14px;
+                    font-weight: 700;
+                    opacity: 0;
+                    pointer-events: none;
+                    transition: opacity .15s
+                }
+
+                .vehicle-image-container:hover .vehicle-gallery-hint,
+                .vehicle-image-container:focus-within .vehicle-gallery-hint {
+                    opacity: 1
+                }
+
+                .vehicle-gallery-content {
+                    width: 100vw;
+                    height: 100dvh;
+                    min-height: 100dvh;
+                    background: transparent;
+                    border: 0;
+                    box-shadow: none
+                }
+
+                body.vehicle-gallery-open .modal-backdrop.show {
+                    background: rgba(15, 20, 30, .34);
+                    backdrop-filter: blur(12px) saturate(120%);
+                    -webkit-backdrop-filter: blur(12px) saturate(120%);
+                    opacity: 1
+                }
+
+                #vehicleGalleryModal .modal-dialog {
+                    width: 100vw;
+                    height: 100dvh;
+                    min-height: 100dvh;
+                    max-width: none;
+                    margin: 0
+                }
+
+                #vehicleGalleryModal .modal-body {
+                    display: grid;
+                    place-items: center;
+                    min-height: 0;
+                    overflow: hidden
+                }
+
+                .vehicle-gallery-stage {
+                    position: relative;
+                    display: grid;
+                    place-items: center;
+                    width: 100vw;
+                    height: 100dvh;
+                    overflow: hidden;
+                    background: radial-gradient(ellipse at center, #ffffff18 0%, #dce6f018 38%, #11182766 100%);
+                    backdrop-filter: blur(22px) saturate(135%);
+                    -webkit-backdrop-filter: blur(22px) saturate(135%)
+                }
+
+                .vehicle-gallery-image {
+                    display: block;
+                    width: auto;
+                    height: auto;
+                    max-width: 100vw;
+                    max-height: 100dvh;
+                    object-fit: contain
+                }
+
+                .vehicle-gallery-title,
+                .vehicle-gallery-count,
+                .vehicle-gallery-close,
+                .vehicle-gallery-nav {
+                    position: absolute;
+                    z-index: 1;
+                    color: #fff;
+                    background: #171a1dcc;
+                    border: 1px solid #ffffff55;
+                    backdrop-filter: blur(14px);
+                    -webkit-backdrop-filter: blur(14px);
+                    box-shadow: 0 4px 18px #0004
+                }
+
+                body.theme-theme-04 #vehicleGalleryModal :is(.vehicle-gallery-title, .vehicle-gallery-count, .vehicle-gallery-close, .vehicle-gallery-nav) {
+                    color: #fff
+                }
+
+                .vehicle-gallery-title {
+                    top: 14px;
+                    right: 58px;
+                    margin: 0;
+                    padding: 9px 14px;
+                    border-radius: 18px;
+                    font-size: 15px
+                }
+
+                .vehicle-gallery-close {
+                    top: 14px;
+                    right: 14px;
+                    display: grid;
+                    place-items: center;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 50%
+                }
+
+                .vehicle-gallery-nav {
+                    top: 50%;
+                    transform: translateY(-50%);
+                    display: grid;
+                    place-items: center;
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 50%;
+                    font-size: 20px
+                }
+
+                .vehicle-gallery-prev {
+                    left: 14px
+                }
+
+                .vehicle-gallery-next {
+                    right: 14px
+                }
+
+                .vehicle-gallery-count {
+                    bottom: 14px;
+                    padding: 6px 12px;
+                    border-radius: 18px;
+                    font-size: 13px
+                }
+
+                @media(max-width:575px) {
+                    .vehicle-gallery-nav {
+                        width: 38px;
+                        height: 38px
+                    }
+
+                    .vehicle-gallery-prev {
+                        left: 6px
+                    }
+
+                    .vehicle-gallery-next {
+                        right: 6px
+                    }
+                }
             </style>
         @endpush
         @push('scripts')
             <script>
-                (()=>{const modal=document.getElementById('vehicleGalleryModal'),img=modal.querySelector('.vehicle-gallery-image'),title=modal.querySelector('#vehicleGalleryTitle'),count=modal.querySelector('.vehicle-gallery-count');document.body.append(modal);modal.addEventListener('show.bs.modal',()=>document.body.classList.add('vehicle-gallery-open'));modal.addEventListener('hidden.bs.modal',()=>document.body.classList.remove('vehicle-gallery-open'));let images=[],index=0;const show=()=>{img.src=images[index];img.alt=`${title.textContent} photo ${index+1}`;count.textContent=`${index+1} / ${images.length}`};document.addEventListener('click',e=>{const trigger=e.target.closest('.vehicle-gallery-trigger')||e.target.closest('.vehicle-image-container')?.querySelector('.vehicle-gallery-trigger');if(trigger){images=JSON.parse(trigger.dataset.images);index=0;title.textContent=trigger.dataset.title;show();bootstrap.Modal.getOrCreateInstance(modal).show()}});modal.querySelector('.vehicle-gallery-prev').addEventListener('click',()=>{index=(index+images.length-1)%images.length;show()});modal.querySelector('.vehicle-gallery-next').addEventListener('click',()=>{index=(index+1)%images.length;show()})})();
+                (() => { const modal = document.getElementById('vehicleGalleryModal'), img = modal.querySelector('.vehicle-gallery-image'), title = modal.querySelector('#vehicleGalleryTitle'), count = modal.querySelector('.vehicle-gallery-count'); document.body.append(modal); modal.addEventListener('show.bs.modal', () => document.body.classList.add('vehicle-gallery-open')); modal.addEventListener('hidden.bs.modal', () => document.body.classList.remove('vehicle-gallery-open')); let images = [], index = 0; const show = () => { img.src = images[index]; img.alt = `${title.textContent} photo ${index + 1}`; count.textContent = `${index + 1} / ${images.length}` }; document.addEventListener('click', e => { const trigger = e.target.closest('.vehicle-gallery-trigger') || e.target.closest('.vehicle-image-container')?.querySelector('.vehicle-gallery-trigger'); if (trigger) { images = JSON.parse(trigger.dataset.images); index = 0; title.textContent = trigger.dataset.title; show(); bootstrap.Modal.getOrCreateInstance(modal).show() } }); modal.querySelector('.vehicle-gallery-prev').addEventListener('click', () => { index = (index + images.length - 1) % images.length; show() }); modal.querySelector('.vehicle-gallery-next').addEventListener('click', () => { index = (index + 1) % images.length; show() }) })();
             </script>
         @endpush
     @endonce

@@ -30,7 +30,10 @@
     border-radius: inherit;
 }
 
-body.theme-default .home4-banner-section .shared-hero-swiper .banner-content-wrap {
+body.theme-default
+    .home4-banner-section
+    .shared-hero-swiper
+    .banner-content-wrap {
     z-index: 15;
     align-items: center;
     padding: 4.5rem 0 7rem;
@@ -49,7 +52,11 @@ body.theme-default .home4-banner-section .banner-content .shared-hero-action {
     cursor: pointer;
 }
 
-body.theme-default .home4-banner-section .swiper-fade .swiper-slide:not(.swiper-slide-active):not(:only-child) .shared-hero-action {
+body.theme-default
+    .home4-banner-section
+    .swiper-fade
+    .swiper-slide:not(.swiper-slide-active):not(:only-child)
+    .shared-hero-action {
     pointer-events: none;
 }
 
@@ -62,7 +69,9 @@ body.theme-default .banner-content .shared-hero-heading {
 }
 
 .theme-default .home4-banner-section .banner-content p,
-body.theme-default .banner-content :where(.shared-hero-description, .shared-hero-caption) {
+body.theme-default
+    .banner-content
+    :where(.shared-hero-description, .shared-hero-caption) {
     max-width: 620px;
     margin-inline: auto;
     line-height: 1.5;
@@ -104,7 +113,10 @@ body.theme-default .banner-content .shared-hero-actions {
         border-radius: 30px;
     }
 
-    body.theme-default .home4-banner-section .shared-hero-swiper .banner-content-wrap {
+    body.theme-default
+        .home4-banner-section
+        .shared-hero-swiper
+        .banner-content-wrap {
         align-items: center;
         padding: 5.5rem 0 11rem;
     }
@@ -126,7 +138,10 @@ body.theme-default .banner-content .shared-hero-actions {
         object-position: center 30%;
     }
 
-    body.theme-default .home4-banner-section .shared-hero-swiper .banner-content-wrap {
+    body.theme-default
+        .home4-banner-section
+        .shared-hero-swiper
+        .banner-content-wrap {
         align-items: center;
         padding: clamp(7rem, 11vw, 10rem) 0 clamp(11rem, 15vw, 14rem);
     }
@@ -149,7 +164,10 @@ body.theme-default .banner-content .shared-hero-actions {
 .theme-default .vehicle-card.modern-card {
     border: 1px solid rgba(15, 23, 42, 0.08);
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
 }
 
 .theme-default .vehicle-card.modern-card:hover {
@@ -165,7 +183,10 @@ body.theme-default .banner-content .shared-hero-actions {
 /* Keep search and homepage fleet cards compact while retaining aligned rows. */
 .theme-default .vehicle-card .vehicle-card-content {
     padding: 14px !important;
-    grid-template-rows: minmax(48px, auto) minmax(92px, auto) minmax(0, auto) minmax(32px, auto) minmax(0, auto) minmax(96px, auto) !important;
+    grid-template-rows: minmax(48px, auto) minmax(92px, auto) minmax(
+            0,
+            auto
+        ) minmax(32px, auto) minmax(0, auto) minmax(96px, auto) !important;
 }
 
 .theme-default .vehicle-card .vehicle-name {
@@ -197,11 +218,13 @@ body.theme-default .banner-content .shared-hero-actions {
     grid-template-rows: 34px minmax(34px, 1fr) minmax(72px, auto) !important;
 }
 
-.theme-default .vehicle-card--quotation :is(
-    .vehicle-card-price-slot,
-    .vehicle-card-amenities-slot,
-    .vehicle-card-details-slot
-) {
+.theme-default
+    .vehicle-card--quotation
+    :is(
+        .vehicle-card-price-slot,
+        .vehicle-card-amenities-slot,
+        .vehicle-card-details-slot
+    ) {
     display: none;
 }
 
@@ -212,13 +235,22 @@ body.theme-default .banner-content .shared-hero-actions {
     border-radius: 7px;
 }
 
-.theme-default .vehicle-card .vehicle-image-container > .vehicle-specs .spec-item {
+.theme-default
+    .vehicle-card
+    .vehicle-image-container
+    > .vehicle-specs
+    .spec-item {
     gap: 5px;
     font-size: 11px;
     line-height: 1;
 }
 
-.theme-default .vehicle-card .vehicle-image-container > .vehicle-specs .spec-item i {
+.theme-default
+    .vehicle-card
+    .vehicle-image-container
+    > .vehicle-specs
+    .spec-item
+    i {
     font-size: 12px;
 }
 
@@ -241,7 +273,9 @@ body.theme-default .banner-content .shared-hero-actions {
     min-height: 196px !important;
     background: #f3f4f6;
 }
-.theme-default .vehicle-card .vehicle-img { object-position: center 55%; }
+.theme-default .vehicle-card .vehicle-img {
+    object-position: center 55%;
+}
 .theme-default .vehicle-card .category-badge {
     top: 14px;
     left: 14px;
@@ -250,7 +284,7 @@ body.theme-default .banner-content .shared-hero-actions {
     background: #b91c1c;
     box-shadow: 0 2px 8px rgb(185 28 28 / 28%);
     font-size: 11px;
-    letter-spacing: .08em;
+    letter-spacing: 0.08em;
 }
 .theme-default .vehicle-card .discount-badge {
     top: 14px;
@@ -277,14 +311,18 @@ body.theme-default .banner-content .shared-hero-actions {
     font-size: 11px;
     filter: none;
 }
-.theme-default .vehicle-card .vehicle-gallery-trigger::after { content: 'Photos'; }
-.theme-default .vehicle-card .vehicle-gallery-trigger i { font-size: 13px; }
+.theme-default .vehicle-card .vehicle-gallery-trigger::after {
+    content: "Photos";
+}
+.theme-default .vehicle-card .vehicle-gallery-trigger i {
+    font-size: 13px;
+}
 .theme-default .vehicle-card .vehicle-card-content {
     display: flex !important;
     min-height: 0;
     flex-direction: column;
-    gap: 12px;
-    padding: 18px 20px 20px !important;
+    gap: 9px;
+    padding: 15px 16px 16px !important;
 }
 .theme-default .vehicle-card .vehicle-name {
     align-self: auto;
@@ -293,12 +331,17 @@ body.theme-default .banner-content .shared-hero-actions {
     color: #111827;
     font-size: 20px;
     font-weight: 800;
-    letter-spacing: -.02em;
+    letter-spacing: -0.02em;
     line-height: 1.2;
-    font-family: 'Plus Jakarta Sans', Poppins, sans-serif;
+    font-family: "Plus Jakarta Sans", Poppins, sans-serif;
 }
-.theme-default .vehicle-card { font-family: Inter, Roboto, sans-serif; color: #111827; }
-.theme-default .vehicle-card .vehicle-specs--theme-one { display: none !important; }
+.theme-default .vehicle-card {
+    font-family: Inter, Roboto, sans-serif;
+    color: #111827;
+}
+.theme-default .vehicle-card .vehicle-specs--theme-one {
+    display: none !important;
+}
 .theme-default .vehicle-card .vehicle-capacity-row {
     display: flex;
     flex-wrap: wrap;
@@ -307,31 +350,50 @@ body.theme-default .banner-content .shared-hero-actions {
     font-size: 12px;
     font-weight: 500;
 }
-.theme-default .vehicle-card .vehicle-capacity-row span { display: inline-flex; align-items: center; gap: 5px; }
-.theme-default .vehicle-card .vehicle-capacity-row i { color: #6b7280; font-size: 13px; }
+.theme-default .vehicle-card .vehicle-capacity-row span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.theme-default .vehicle-card .vehicle-capacity-row i {
+    color: #6b7280;
+    font-size: 13px;
+}
 .theme-default .vehicle-card .vehicle-card-price-slot {
     display: block;
     min-height: 0;
-    padding: 0 0 12px;
+    padding: 0 0 9px;
     border-bottom: 1px solid #f3f4f6;
 }
-.theme-default .vehicle-card .price-display { text-align: left; }
+.theme-default .vehicle-card .price-display {
+    text-align: left;
+}
 .theme-default .vehicle-card .price-amount {
     color: #b91c1c;
     font-size: 26px;
     line-height: 1;
 }
 .theme-default .vehicle-card .currency-code,
-.theme-default .vehicle-card .price-unit { color: #6b7280; }
+.theme-default .vehicle-card .price-unit {
+    color: #6b7280;
+}
 .theme-default .vehicle-card .total-price-info {
     display: inline-block;
     padding: 0;
     border: 0;
     background: transparent;
 }
-.theme-default .vehicle-card .vehicle-card-amenities-slot:not(:has(.vehicle-amenities)),
-.theme-default .vehicle-card .vehicle-card-details-slot:not(:has(.pricing-details)),
-.theme-default .vehicle-card .vehicle-card-features-slot:not(:has(.service-features)) { display: none; }
+.theme-default
+    .vehicle-card
+    .vehicle-card-amenities-slot:not(:has(.vehicle-amenities)),
+.theme-default
+    .vehicle-card
+    .vehicle-card-details-slot:not(:has(.pricing-details)),
+.theme-default
+    .vehicle-card
+    .vehicle-card-features-slot:not(:has(.service-features)) {
+    display: none;
+}
 .theme-default .vehicle-card .pricing-details {
     display: flex;
     justify-content: space-between;
@@ -347,7 +409,9 @@ body.theme-default .banner-content .shared-hero-actions {
     font-size: 11px;
     line-height: 1.35;
 }
-.theme-default .vehicle-card .pricing-detail-item i { color: #b91c1c; }
+.theme-default .vehicle-card .pricing-detail-item i {
+    color: #b91c1c;
+}
 .theme-default .vehicle-card .service-features {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -365,13 +429,18 @@ body.theme-default .banner-content .shared-hero-actions {
     font-size: 11px;
     line-height: 1.35;
 }
-.theme-default .vehicle-card .feature-badge i { color: #16a34a; }
+.theme-default .vehicle-card .feature-badge i {
+    color: #16a34a;
+}
 .theme-default .vehicle-card .vehicle-actions {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 7px;
     margin-top: 0 !important;
+}
+.theme-default .vehicle-card:not(.vehicle-card--quotation) .vehicle-actions {
+    margin-top: auto !important;
 }
 .theme-default .vehicle-card .vehicle-actions .btn {
     display: inline-flex;
@@ -428,26 +497,80 @@ body.theme-default .banner-content .shared-hero-actions {
     font-size: 13px;
 }
 .theme-default .vehicle-card .vehicle-actions .btn-primary,
-.theme-default .vehicle-card .price-amount { font-family: 'Plus Jakarta Sans', Poppins, sans-serif; }
+.theme-default .vehicle-card .price-amount {
+    font-family: "Plus Jakarta Sans", Poppins, sans-serif;
+}
 .theme-default .vehicle-card .vehicle-actions .btn-outline-primary,
-.theme-default .vehicle-card .vehicle-actions .whatsapp-quote-card-btn { flex: 1 1 calc(50% - 4px); }
-.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) { display: grid; grid-template-columns: 1fr 1fr; }
-.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) .add-to-cart-btn,
-.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) .whatsapp-quote-card-btn { grid-column: auto; width: 100% !important; }
+.theme-default .vehicle-card .vehicle-actions .whatsapp-quote-card-btn {
+    flex: 1 1 calc(50% - 4px);
+}
+.theme-default .vehicle-card .vehicle-actions:has(.book-now-btn) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+.theme-default
+    .vehicle-card
+    .vehicle-actions:has(.book-now-btn)
+    .add-to-cart-btn,
+.theme-default
+    .vehicle-card
+    .vehicle-actions:has(.book-now-btn)
+    .whatsapp-quote-card-btn {
+    grid-column: auto;
+    width: 100% !important;
+}
 .theme-default .vehicle-card .vehicle-actions .book-now-btn,
-.theme-default .vehicle-card .vehicle-actions .request-quotation-btn { grid-column: 1 / -1; }
-.theme-default .vehicle-card .vehicle-actions > a.btn-outline-secondary { grid-column: 1 / -1; }
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount {
+.theme-default .vehicle-card .vehicle-actions .request-quotation-btn {
+    grid-column: 1 / -1;
+}
+.theme-default .vehicle-card .vehicle-actions .request-quotation-btn {
+    color: #fff;
+}
+.theme-default .vehicle-card--quotation .vehicle-inquiry-status--price {
+    margin: -5px 0 0 !important;
+}
+.theme-default .vehicle-card--quotation .vehicle-inquiry-status--legacy {
+    display: none;
+}
+.theme-default .vehicle-card .vehicle-actions > a.btn-outline-secondary {
+    grid-column: 1 / -1;
+}
+.theme-default
+    .vehicle-card
+    .vehicle-card-price-slot
+    .price-display
+    > h4.price-amount {
     display: flex;
     align-items: baseline;
     gap: 5px;
     flex-wrap: nowrap;
     white-space: nowrap;
 }
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount .currency-code,
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount .price-value,
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount .price-unit { white-space: nowrap; }
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > .total-price-info {
+.theme-default
+    .vehicle-card
+    .vehicle-card-price-slot
+    .price-display
+    > h4.price-amount
+    .currency-code,
+.theme-default
+    .vehicle-card
+    .vehicle-card-price-slot
+    .price-display
+    > h4.price-amount
+    .price-value,
+.theme-default
+    .vehicle-card
+    .vehicle-card-price-slot
+    .price-display
+    > h4.price-amount
+    .price-unit {
+    white-space: nowrap;
+}
+.theme-default
+    .vehicle-card
+    .vehicle-card-price-slot
+    .price-display
+    > .total-price-info {
     display: inline-block;
     width: auto;
     margin: 0 0 0 4px !important;
@@ -457,24 +580,45 @@ body.theme-default .banner-content .shared-hero-actions {
     vertical-align: baseline;
     white-space: nowrap;
 }
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > .total-price-info .duration-label {
+.theme-default
+    .vehicle-card
+    .vehicle-card-price-slot
+    .price-display
+    > .total-price-info
+    .duration-label {
     margin: 0;
     color: #6b7280;
     font-size: 12px;
     white-space: nowrap;
+}
+.theme-default .vehicle-card .price-unit {
+    font-size: 12px;
+    font-weight: 500;
+}
+.theme-default .vehicle-card--quotation .vehicle-card-price-slot {
+    padding-bottom: 5px;
+}
+.theme-default .vehicle-card--quotation .vehicle-inquiry-status--price {
+    padding-bottom: 4px;
 }
 @media (max-width: 767px) {
     .theme-default .vehicle-card .vehicle-image-container {
         height: 160px !important;
         min-height: 160px !important;
     }
-    .theme-default .vehicle-card .vehicle-card-content { gap: 10px; padding: 14px !important; }
+    .theme-default .vehicle-card .vehicle-card-content {
+        gap: 8px;
+        padding: 13px !important;
+    }
 }
 
 .theme-default .featured-vehicles-btn,
 .theme-default .primary-btn1,
 .theme-default .btn-primary {
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
 }
 
 .theme-default .featured-vehicles-btn:hover,
@@ -501,7 +645,9 @@ body.theme-default .banner-content .shared-hero-actions {
 
 .theme-default .vehicle-thumbnails .thumbnail-img {
     border: 2px solid transparent;
-    transition: border-color 0.2s ease, opacity 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        opacity 0.2s ease;
 }
 
 .theme-default .vehicle-thumbnails .thumbnail-img.active,
@@ -510,18 +656,37 @@ body.theme-default .banner-content .shared-hero-actions {
     opacity: 0.95;
 }
 
-.theme-default .vehicle-details-wrapper .booking-form-context--vehicle .filter-item-list .single-item.active {
+.theme-default
+    .vehicle-details-wrapper
+    .booking-form-context--vehicle
+    .filter-item-list
+    .single-item.active {
     background: var(--primary-color1) !important;
     border-color: var(--primary-color1) !important;
 }
 
-.theme-default .vehicle-details-wrapper .booking-form-context--vehicle .primary-btn1 {
+.theme-default
+    .vehicle-details-wrapper
+    .booking-form-context--vehicle
+    .primary-btn1 {
     width: 100%;
 }
 
-.theme-default.theme-page-search .search-page-layout--top-search { display: flex; flex-direction: column; }
-.theme-default.theme-page-search .search-page-layout--top-search > .search-booking-section { order: 0; width: 100%; }
-.theme-default.theme-page-search .search-page-layout--top-search > #vehicleResultsSection { order: 2; }
+.theme-default.theme-page-search .search-page-layout--top-search {
+    display: flex;
+    flex-direction: column;
+}
+.theme-default.theme-page-search
+    .search-page-layout--top-search
+    > .search-booking-section {
+    order: 0;
+    width: 100%;
+}
+.theme-default.theme-page-search
+    .search-page-layout--top-search
+    > #vehicleResultsSection {
+    order: 2;
+}
 
 @media (max-width: 767px) {
     .filter-wrapper .filter-input-wrap {
@@ -542,24 +707,36 @@ body.theme-default .banner-content .shared-hero-actions {
     }
 
     .theme-default .home4-banner-section .banner-content h1,
-    body.theme-default .home4-banner-section .banner-content .shared-hero-heading {
+    body.theme-default
+        .home4-banner-section
+        .banner-content
+        .shared-hero-heading {
         font-size: 26px;
         margin-bottom: 8px;
     }
 
     .theme-default .home4-banner-section .banner-content p,
-    body.theme-default .home4-banner-section .banner-content .shared-hero-description {
+    body.theme-default
+        .home4-banner-section
+        .banner-content
+        .shared-hero-description {
         font-size: 14px;
         line-height: 1.45;
         margin-bottom: 4px;
     }
 
-    body.theme-default .home4-banner-section .banner-content .shared-hero-caption {
+    body.theme-default
+        .home4-banner-section
+        .banner-content
+        .shared-hero-caption {
         font-size: 12px;
         margin-block: 4px 8px;
     }
 
-    body.theme-default .home4-banner-section .banner-content .shared-hero-action {
+    body.theme-default
+        .home4-banner-section
+        .banner-content
+        .shared-hero-action {
         margin-block: 6px 0;
         padding: 0.65rem 1.1rem;
         font-size: 14px;
@@ -571,7 +748,10 @@ body.theme-default .banner-content .shared-hero-actions {
 
     .theme-default .vehicle-card .vehicle-card-content {
         padding: 12px !important;
-        grid-template-rows: minmax(48px, auto) minmax(92px, auto) minmax(0, auto) minmax(32px, auto) minmax(0, auto) minmax(96px, auto) !important;
+        grid-template-rows: minmax(48px, auto) minmax(92px, auto) minmax(
+                0,
+                auto
+            ) minmax(32px, auto) minmax(0, auto) minmax(96px, auto) !important;
     }
 
     .theme-default .vehicle-card--quotation .vehicle-card-content {
@@ -592,9 +772,19 @@ body.theme-default .banner-content .shared-hero-actions {
 body.theme-default .shared-hero-slider .shared-hero-swiper,
 body.theme-default .shared-hero-slider .swiper-wrapper,
 body.theme-default .shared-hero-slider .swiper-slide,
-body.theme-default .shared-hero-slide__media { width: 100%; height: 100%; }
-body.theme-default .shared-hero-slider .swiper-slide > picture { display: block; width: 100%; height: 100%; }
-body.theme-default .shared-hero-slide__media { display: block; object-fit: cover; }
+body.theme-default .shared-hero-slide__media {
+    width: 100%;
+    height: 100%;
+}
+body.theme-default .shared-hero-slider .swiper-slide > picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+body.theme-default .shared-hero-slide__media {
+    display: block;
+    object-fit: cover;
+}
 body.theme-default .shared-hero-controls {
     position: absolute;
     z-index: 4;
