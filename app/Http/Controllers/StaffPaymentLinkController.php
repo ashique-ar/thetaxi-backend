@@ -166,6 +166,13 @@ class StaffPaymentLinkController extends Controller
     {
         $verification = $this->webXPay->verifyPayment($request->all());
         if (($verification['verified'] ?? false) !== true) {
+            $status = $this->reconcileUnsigned($request);
+            if ($status !== null) {
+                $result = match ($status) {
+                    'paid' => 'paid', 'failed' => 'failed', default => 'pending',
+                };
+                return redirect()->away(rtrim((string) config('app.portal_url', config('app.url')), '/').'/staff/payment-links?payment='.$result);
+            }
             Log::warning('WebXPay staff payment callback signature or payload validation failed');
 
             return response()->view('checkout.callback-error', ['message' => 'Payment verification failed. If you were charged, contact support with your transaction reference.'], 422);
@@ -184,6 +191,10 @@ class StaffPaymentLinkController extends Controller
     {
         $verification = $this->webXPay->verifyPayment($request->all());
         if (($verification['verified'] ?? false) !== true) {
+            $status = $this->reconcileUnsigned($request);
+            if ($status !== null) {
+                return response()->json(['status' => $status], $status === 'initiated' ? 202 : 200);
+            }
             Log::warning('WebXPay staff payment notification signature or payload validation failed');
 
             return response()->json(['status' => 'error', 'message' => 'Payment verification failed.'], 422);
@@ -194,5 +205,19 @@ class StaffPaymentLinkController extends Controller
         }
 
         return response()->json(['status' => $result ? 'success' : 'failure_recorded'], 200);
+    }
+
+    private function reconcileUnsigned(Request $request): ?string
+    {
+        $orderId = $request->input('order_id');
+        if (! is_string($orderId) || ! preg_match('/^PL[0-9a-f]{32}$/i', $orderId)) {
+            return null;
+        }
+        try {
+            return $this->links->reconcileOrder($orderId);
+        } catch (\Throwable $error) {
+            Log::warning('WebXPay staff payment reconciliation unavailable');
+            return null;
+        }
     }
 }

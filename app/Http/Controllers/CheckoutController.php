@@ -2161,6 +2161,11 @@ class CheckoutController extends Controller
      */
     public function webxpayCallback(Request $request)
     {
+        // The gateway may return to the shared callback URL for a staff link.
+        // The dedicated handler still verifies the signed response before updating it.
+        if (str_starts_with((string) $request->input('order_id'), 'PL')) {
+            return app(StaffPaymentLinkController::class)->callback($request);
+        }
         $initialTransactionLevel = DB::transactionLevel();
         try {
             // record callback received
@@ -2471,6 +2476,9 @@ class CheckoutController extends Controller
      */
     public function webxpayNotify(Request $request)
     {
+        if (str_starts_with((string) $request->input('order_id'), 'PL')) {
+            return app(StaffPaymentLinkController::class)->notify($request);
+        }
         try {
             $callbackData = $request->all();
 

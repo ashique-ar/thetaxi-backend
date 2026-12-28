@@ -147,6 +147,19 @@ class StaffPaymentLinkService
         });
     }
 
+    public function reconcileOrder(string $orderId): ?string
+    {
+        $link = StaffPaymentLink::query()->where('order_id', $orderId)->first();
+        if (! $link) {
+            return null;
+        }
+        if ($link->status !== StaffPaymentLinkStatus::Paid->value) {
+            $this->reconcileDue(1, (string) $link->id);
+        }
+
+        return $link->fresh()->status;
+    }
+
     public function reconcileDue(int $limit = 20, ?string $linkId = null): array
     {
         if (! $this->webXPay->canRetrieveTransactions()) {
@@ -197,6 +210,10 @@ class StaffPaymentLinkService
 
             $providerAmount = data_get($details, 'amount') ?? data_get($result, 'amount');
             $providerCurrency = data_get($details, 'currency') ?? data_get($result, 'currency');
+            if (in_array($providerStatus, $successStatuses, true)
+                && ($merchantReference === null || $providerAmount === null || $providerCurrency === null)) {
+                continue;
+            }
             if (($providerAmount !== null && (float) $providerAmount !== (float) $link->gateway_amount)
                 || ($providerCurrency !== null && strtoupper((string) $providerCurrency) !== strtoupper((string) $link->gateway_currency))) {
                 continue;
