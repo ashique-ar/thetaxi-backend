@@ -2200,6 +2200,13 @@
                 if (swapBtn) {
                     const leg = state.legs.find(item => item.id === swapBtn.dataset.swap);
                     if (!leg) return;
+                    const index = state.legs.indexOf(leg);
+                    if ((hotelOnly(index, 'pickup') && leg.dropoff && leg.dropoff.type !== 'hotel')
+                        || (hotelOnly(index, 'dropoff') && leg.pickup && leg.pickup.type !== 'hotel')) {
+                        leg.error = 'Choose a hotel for this intermediate transfer location before swapping.';
+                        render();
+                        return;
+                    }
                     const prevPickup = leg.pickup;
                     leg.pickup = leg.dropoff;
                     leg.dropoff = prevPickup;
@@ -2208,7 +2215,6 @@
                     leg.quote = null;
                     leg.polyline = '';
                     leg.error = '';
-                    const index = state.legs.indexOf(leg);
                     const returnLeg = state.legs.find(item => item.isReturn);
                     if (returnLeg && returnLeg !== leg) {
                         if (index === 0 && returnLeg.inheritedDropoff && leg.pickup) {
@@ -2469,10 +2475,26 @@
                         }),
                     });
                     const payload = await response.json();
-                    if (!response.ok || !payload.success) throw new Error('We could not start checkout. Please check your trip details and try again.');
+                    if (!response.ok || !payload.success) {
+                        const fieldErrors = payload.errors && typeof payload.errors === 'object' ? payload.errors : {};
+                        const firstErrorKey = Object.keys(fieldErrors)[0];
+                        const firstErrorMsg = firstErrorKey ? [].concat(fieldErrors[firstErrorKey])[0] : '';
+                        const message = firstErrorMsg || payload.message || 'We could not start checkout. Please check your trip details and try again.';
+                        const legMatch = firstErrorKey ? /^legs\.(\d+)\./.exec(firstErrorKey) : null;
+                        if (legMatch) {
+                            const targetLeg = state.legs[Number(legMatch[1])];
+                            if (targetLeg) {
+                                targetLeg.error = message;
+                                state.activeLegId = targetLeg.id;
+                                render();
+                                document.querySelector(`[data-leg="${CSS.escape(targetLeg.id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                            }
+                        }
+                        throw new Error(message);
+                    }
                     window.location.assign(payload.data.checkout_url);
                 } catch (error) {
-                    $('ht-page-error').textContent = 'We could not start checkout. Please check your trip details and try again.';
+                    $('ht-page-error').textContent = error?.message || 'We could not start checkout. Please check your trip details and try again.';
                     button.disabled = false;
                 }
             });
