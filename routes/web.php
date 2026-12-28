@@ -88,7 +88,7 @@ Route::get('/hotel-transfers', function (WebsiteSettingsService $settingsService
     ]);
 })->middleware('throttle:60,1')->name('hotel-transfers.index');
 Route::post('/hotel-transfers/checkout/start', [HotelTransferController::class, 'startCheckout'])
-    ->middleware('throttle:10,1')->name('hotel-transfers.checkout.start');
+    ->middleware('throttle:30,1')->name('hotel-transfers.checkout.start');
 
 Route::post('/newsletter/subscribe', function (Request $request, WebsiteSettingsService $settingsService) {
     $email = $request->validateWithBag('newsletter', ['email' => 'required|email:rfc|max:255'])['email'];

@@ -83,7 +83,7 @@
                 @if ($appliedPromoCode)
                     <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 p-3 text-emerald-700"><span class="promo-code-value">{{ $appliedPromoCode }}</span><button type="button" class="remove-promo-checkout-btn font-semibold" aria-label="Remove promo code">Remove</button></div>
                 @else
-                    <div class="flex gap-2"><input type="text" id="checkout-promo-input" placeholder="Enter code" autocomplete="off" class="min-w-0 flex-1 rounded-lg border-slate-200 px-3 py-2 text-xs"><button type="button" id="apply-promo-checkout-btn" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white"><span class="btn-text">Apply</span><span class="btn-loading" style="display:none">Applying…</span></button></div>
+                    <div class="flex gap-2"><input type="text" id="checkout-promo-input" placeholder="Enter code" autocomplete="off" class="min-w-0 flex-1 rounded-lg border-slate-200 px-3 py-2 text-xs"><button type="button" id="apply-promo-checkout-btn" class="rounded-lg bg-checkout-accent px-4 py-2 text-xs font-bold text-white"><span class="btn-text">Apply</span><span class="btn-loading" style="display:none">Applying…</span></button></div>
                 @endif
             </div>
             <div id="checkout-promo-message" class="mt-2 text-xs" role="status" aria-live="polite"></div>

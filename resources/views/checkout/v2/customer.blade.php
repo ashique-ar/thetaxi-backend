@@ -1,7 +1,7 @@
 @if ($customerLookupEnabled)
     <section id="checkout-customer-choice" class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm" aria-labelledby="checkout-customer-choice-title">
         <div class="mb-4 flex items-center justify-between gap-3">
-            <h2 id="checkout-customer-choice-title" class="flex items-center gap-2 text-base font-bold text-slate-900"><span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-900 text-xs font-bold text-white">1</span>Who is booking?</h2>
+            <h2 id="checkout-customer-choice-title" class="flex items-center gap-2 text-base font-bold text-slate-900"><span class="flex h-6 w-6 items-center justify-center rounded-md bg-checkout-accent text-xs font-bold text-white">1</span>Who is booking?</h2>
             <span class="text-xs text-slate-500">Choose an option</span>
         </div>
         <div id="checkout-customer-options" class="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="checkout-customer-choice-title">
