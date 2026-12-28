@@ -385,9 +385,21 @@
                 data-form-service="{{ $getFormServiceCodeForTab($tab) }}"
                 @if ($tabTourUrl || $tabHotelTransfersUrl) data-redirect-url="{{ $tabTourUrl ?? $tabHotelTransfersUrl }}" @endif>
                 @if ($tabTourUrl || $tabHotelTransfersUrl)<a href="{{ $tabTourUrl ?? $tabHotelTransfersUrl }}" style="display:contents;color:inherit;text-decoration:none">@endif
-                <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    {!! $tab->icon_data !!}
-                </svg>
+                @php
+                    $tabIconData = trim((string) ($tab->icon_data ?? ''));
+                    $tabHasSvgMarkup = $tabIconData !== '' && str_contains($tabIconData, '<');
+                @endphp
+                @if ($tabHasSvgMarkup)
+                    <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        {!! $tabIconData !!}
+                    </svg>
+                @elseif ($isHotelTransfersTab)
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M3 21h18"/><path d="M5 21V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14"/><path d="M9 21v-4h6v4"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1"/>
+                    </svg>
+                @elseif ($tabIconData !== '')
+                    <i class="{{ $tabIconData }}" aria-hidden="true"></i>
+                @endif
                 <span>{{ $tab->label }}</span>
                 @if ($tabTourUrl || $tabHotelTransfersUrl)</a>@endif
             </li>

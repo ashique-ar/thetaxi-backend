@@ -74,7 +74,7 @@ class HotelTransferLaunchSeeder extends Seeder
 
             BookingFormTab::query()->firstOrCreate(
                 ['code' => 'hotel_transfers'],
-                ['label' => 'Hotel Transfers', 'service_type_code' => $service->code, 'sort_order' => 80, 'enabled' => false, 'icon_type' => 'icon-class', 'icon_data' => 'fas fa-route'],
+                ['label' => 'Hotel Transfers', 'service_type_code' => $service->code, 'sort_order' => 80, 'enabled' => false, 'icon_type' => 'svg', 'icon_data' => '<path d="M3 21h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 21V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21v-4h6v4M9 9h1M14 9h1M9 13h1M14 13h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
             );
 
             $slabMap = $this->copySlabs($rideNow, $service);
