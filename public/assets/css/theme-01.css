@@ -601,6 +601,27 @@ body.theme-default .banner-content .shared-hero-actions {
 .theme-default .vehicle-card--quotation .vehicle-inquiry-status--price {
     padding-bottom: 4px;
 }
+.theme-default .vehicle-card--quotation .vehicle-inquiry-panel {
+    display: grid;
+    gap: 6px;
+    margin: 3px 0 0;
+    padding: 12px 13px;
+    border: 1px solid #e7edf4;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+.theme-default .vehicle-card--quotation .vehicle-inquiry-panel .vehicle-inquiry-status {
+    margin: 0 !important;
+    padding: 0;
+    color: #111827 !important;
+    font-size: 14px;
+    font-weight: 700;
+}
+.theme-default .vehicle-card--quotation .vehicle-inquiry-panel .vehicle-inquiry-status i { color: #64748b; font-size: 15px; }
+.theme-default .vehicle-card--quotation .vehicle-inquiry-description { margin: 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+.theme-default .vehicle-card--quotation .vehicle-actions { margin-top: auto !important; }
+.theme-default .vehicle-card--quotation .vehicle-actions:has(.whatsapp-quote-card-btn) { display: grid; grid-template-columns: 1fr; }
+.theme-default .vehicle-card--quotation .vehicle-actions .whatsapp-quote-card-btn { width: 100%; }
 @media (max-width: 767px) {
     .theme-default .vehicle-card .vehicle-image-container {
         height: 160px !important;
