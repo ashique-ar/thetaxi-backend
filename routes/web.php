@@ -246,6 +246,8 @@ Route::post('/checkout/webxpay/corporate/notify', [\App\Http\Controllers\Corpora
     ->name('checkout.webxpay.corporate.notify');
 Route::get('/checkout/staff-payment-links/{link}/redirect', [\App\Http\Controllers\StaffPaymentLinkController::class, 'redirect'])
     ->middleware('signed')->whereUuid('link')->name('checkout.staff-payment-link.redirect');
+Route::post('/checkout/staff-payment-links/{link}/redirect', [\App\Http\Controllers\StaffPaymentLinkController::class, 'customerDetails'])
+    ->middleware(['signed', 'throttle:20,1'])->whereUuid('link');
 Route::get('/checkout/staff-payment-links/{link}/cancel', [\App\Http\Controllers\StaffPaymentLinkController::class, 'cancel'])
     ->middleware('signed')->whereUuid('link')->name('checkout.staff-payment-link.cancel');
 Route::match(['get', 'post'], '/checkout/staff-payment-links/callback', [\App\Http\Controllers\StaffPaymentLinkController::class, 'callback'])

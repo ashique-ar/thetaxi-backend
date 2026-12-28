@@ -75,6 +75,11 @@ it('can run repeatedly without duplicates or removing client assignments', funct
         'guard_name' => 'api',
     ]);
     $clientRole->givePermissionTo($clientPermission);
+    $legacyCommunicationPermission = Permission::create([
+        'name' => 'communication.view',
+        'guard_name' => 'api',
+    ]);
+    $clientRole->givePermissionTo($legacyCommunicationPermission);
 
     $this->seed(AllPermissionsSeeder::class);
 
@@ -93,7 +98,9 @@ it('can run repeatedly without duplicates or removing client assignments', funct
             'name' => 'bookings.tracking_export',
             'guard_name' => 'web',
         ])->exists())->toBeFalse()
-        ->and($clientRole->fresh()->hasPermissionTo('client.custom-workflow'))->toBeTrue();
+        ->and($clientRole->fresh()->hasPermissionTo('client.custom-workflow'))->toBeTrue()
+        ->and($clientRole->fresh()->hasPermissionTo('communication.view'))->toBeTrue()
+        ->and($clientRole->fresh()->hasPermissionTo('sms.overview.view'))->toBeFalse();
 
     foreach (['api'] as $guard) {
         $admin = Role::where(['name' => 'admin', 'guard_name' => $guard])->firstOrFail();

@@ -20,17 +20,48 @@ class StaffPaymentLinkController extends Controller
             'currency' => ['sometimes', 'in:LKR'],
             'include_staff_name' => ['sometimes', 'boolean'],
             'reference' => ['nullable', 'string', 'max:120'],
+            'customer_entry_required' => ['sometimes', 'boolean'],
+            'customer_id' => ['required_if:customer_entry_required,false', 'nullable', 'uuid', 'exists:customers,id'],
+            'customer' => ['array:first_name,last_name,email,contact_number'],
+            'send_to_email' => ['nullable', 'email', 'max:254'],
+            'send_to_customer' => ['sometimes', 'boolean'],
         ]);
+        $data['customer_entry_required'] ??= true;
+        $contact = [];
+        if (! $data['customer_entry_required']) {
+            $customer = \App\Models\Customer::with('user')->findOrFail($data['customer_id']);
+            $contact = ['first_name' => $customer->first_name, 'last_name' => $customer->last_name,
+                'email' => $customer->email, 'contact_number' => $customer->phone];
+            validator($contact, ['first_name' => 'required|string', 'last_name' => 'required|string',
+                'email' => 'required|email', 'contact_number' => 'required|regex:/^\+?[0-9]{9,15}$/'])->validate();
+        }
         $user = $request->user();
         $staffName = trim(implode(' ', array_filter([$user->first_name ?? null, $user->last_name ?? null])));
 
-        return response()->json(['data' => $this->links->create(
+        $link = $this->links->create(
             (string) $user->id,
             (float) $data['amount'],
             (bool) ($data['include_staff_name'] ?? true),
             $staffName,
             trim((string) ($data['reference'] ?? '')),
-        )], 201);
+            (bool) $data['customer_entry_required'],
+            $contact,
+        );
+        $recipient = ! $data['customer_entry_required'] && ($data['send_to_customer'] ?? false)
+            ? ($contact['email'] ?? null) : ($data['send_to_email'] ?? null);
+        if ($recipient) {
+            try {
+                \Illuminate\Support\Facades\Mail::raw('Please use this secure link to complete your payment: '.$link['url'], function ($message) use ($recipient) {
+                    $message->to($recipient)->subject('Your payment link');
+                });
+                $link['email_sent'] = true;
+            } catch (\Throwable $error) {
+                Log::warning('Staff payment link email delivery failed', ['link_id' => $link['id']]);
+                $link['email_sent'] = false;
+            }
+        }
+
+        return response()->json(['data' => $link], 201);
     }
 
     public function index(Request $request)
@@ -57,11 +88,13 @@ class StaffPaymentLinkController extends Controller
             'staff_payment_links.id', 'staff_payment_links.amount', 'staff_payment_links.currency', 'staff_payment_links.status',
             'staff_payment_links.reference', 'staff_payment_links.gateway_transaction_id', 'staff_payment_links.paid_at', 'staff_payment_links.created_at',
             'staff_payment_links.expires_at',
+            'staff_payment_links.customer_contact',
             'users.first_name', 'users.last_name',
         ]);
         $page->getCollection()->transform(fn ($link) => [
             'id' => $link->id, 'amount' => (float) $link->amount, 'currency' => $link->currency,
             'status' => $link->status, 'reference' => $link->reference, 'transaction_id' => $link->gateway_transaction_id,
+            'customer' => $link->customer_contact,
             'paid_at' => $link->paid_at?->toIso8601String(), 'created_at' => $link->created_at?->toIso8601String(),
             'expires_at' => $link->expires_at?->toIso8601String(),
             'creator' => trim(($link->first_name ?? '').' '.($link->last_name ?? '')) ?: 'Unknown staff',
@@ -79,8 +112,39 @@ class StaffPaymentLinkController extends Controller
         return response()->json(['data' => $page->items(), 'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()], 'summary' => $summary, 'can_view_all' => $canViewAll]);
     }
 
+    public function reconcile(Request $request, string $link)
+    {
+        $user = $request->user();
+        $record = StaffPaymentLink::query()->when(! $user->can('payments.links.view-all'),
+            fn ($query) => $query->where('created_user_id', $user->id))->findOrFail($link);
+        $result = $this->links->reconcileDue(1, $link);
+
+        return response()->json([
+            'data' => ['status' => $record->fresh()->status],
+            'configured' => $result['configured'],
+            'updated' => $result['updated'],
+        ]);
+    }
+
     public function redirect(string $link)
     {
+        if ($this->links->customerEntryRequired($link)) {
+            return response()->view('checkout.staff-customer-details');
+        }
+
+        return response()->view('checkout.webxpay-redirect', $this->links->redirectPayload($link));
+    }
+
+    public function customerDetails(Request $request, string $link)
+    {
+        $contact = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:254'],
+            'contact_number' => ['required', 'string', 'regex:/^\+?[0-9]{9,15}$/'],
+        ]);
+        $this->links->saveCustomerContact($link, $contact);
+
         return response()->view('checkout.webxpay-redirect', $this->links->redirectPayload($link));
     }
 

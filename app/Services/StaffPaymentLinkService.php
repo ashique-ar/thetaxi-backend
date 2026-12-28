@@ -14,7 +14,7 @@ class StaffPaymentLinkService
 {
     public function __construct(private readonly WebXPayService $webXPay) {}
 
-    public function create(string $userId, float $amount, bool $includeStaffName = true, ?string $staffName = null, ?string $customerReference = null): array
+    public function create(string $userId, float $amount, bool $includeStaffName = true, ?string $staffName = null, ?string $customerReference = null, bool $customerEntryRequired = false, array $contact = []): array
     {
         abort_unless($this->webXPay->isEnabled(), 503, 'WebXPay is not available. Contact an administrator.');
         abort_unless($this->webXPay->currency() === 'LKR', 503, 'Staff payment links require WebXPay to be configured for LKR.');
@@ -30,14 +30,14 @@ class StaffPaymentLinkService
         ], fn (string $part): bool => $part !== '');
         $reference = $referenceParts ? mb_substr(implode(' · ', $referenceParts), 0, 160) : null;
 
-        return DB::transaction(function () use ($userId, $amount, $reference): array {
+        return DB::transaction(function () use ($userId, $amount, $reference, $customerEntryRequired, $contact): array {
             $id = (string) Str::uuid();
             $orderId = 'PL'.str_replace('-', '', $id);
             $expiresAt = now()->addDays(30);
             $redirect = URL::temporarySignedRoute('checkout.staff-payment-link.redirect', $expiresAt, ['link' => $id]);
             $cancel = URL::temporarySignedRoute('checkout.staff-payment-link.cancel', $expiresAt, ['link' => $id]);
             $gateway = $this->webXPay->createCorporateInvoicePayment(
-                $orderId, $id, $orderId, 'staff', $amount, 'LKR', [],
+                $orderId, $id, $orderId, 'staff', $amount, 'LKR', $contact,
                 route('checkout.staff-payment-link.callback'), $cancel,
                 route('checkout.staff-payment-link.notify'), implode('|', [$id, 'staff_payment_link', $orderId, $userId, $reference ?? '']),
             );
@@ -49,6 +49,8 @@ class StaffPaymentLinkService
                 'gateway_fx_rate_to_lkr' => $gateway['gateway_fx_rate_to_lkr'],
                 'fx_rate_at' => $gateway['fx_rate_at'],
                 'reference' => $reference,
+                'customer_entry_required' => $customerEntryRequired,
+                'customer_contact' => $customerEntryRequired ? null : $contact,
                 'expires_at' => $expiresAt,
                 'gateway_payload' => Crypt::encryptString(json_encode($gateway, JSON_THROW_ON_ERROR)),
                 'status' => StaffPaymentLinkStatus::Initiated->value,
@@ -69,6 +71,31 @@ class StaffPaymentLinkService
         abort_unless($link->gateway_payload, 410, 'This payment link is no longer available.');
 
         return json_decode(Crypt::decryptString($link->gateway_payload), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    public function customerEntryRequired(string $id): bool
+    {
+        $this->expireOne($id);
+        $link = StaffPaymentLink::query()->where('status', StaffPaymentLinkStatus::Initiated->value)->findOrFail($id);
+
+        return $link->customer_entry_required && ! $link->customer_contact;
+    }
+
+    public function saveCustomerContact(string $id, array $contact): void
+    {
+        DB::transaction(function () use ($id, $contact): void {
+            $link = StaffPaymentLink::query()->lockForUpdate()->findOrFail($id);
+            abort_unless($link->status === StaffPaymentLinkStatus::Initiated->value && $link->expires_at?->isFuture() && $link->customer_entry_required, 410);
+            if ($link->customer_contact) {
+                return;
+            }
+            $payload = json_decode(Crypt::decryptString($link->gateway_payload), true, 512, JSON_THROW_ON_ERROR);
+            $payload['customer_data'] = array_merge($payload['customer_data'], $contact);
+            $link->update([
+                'customer_contact' => $contact,
+                'gateway_payload' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
+            ]);
+        });
     }
 
     public function cancel(string $id): ?string
@@ -120,7 +147,7 @@ class StaffPaymentLinkService
         });
     }
 
-    public function reconcileDue(int $limit = 20): array
+    public function reconcileDue(int $limit = 20, ?string $linkId = null): array
     {
         if (! $this->webXPay->canRetrieveTransactions()) {
             return ['checked' => 0, 'updated' => 0, 'configured' => false];
@@ -133,8 +160,10 @@ class StaffPaymentLinkService
                 StaffPaymentLinkStatus::Cancelled->value,
                 StaffPaymentLinkStatus::Expired->value,
             ])
-            ->where('created_at', '>=', now()->subDays(60))
-            ->where(fn ($query) => $query->whereNull('last_reconciled_at')->orWhere('last_reconciled_at', '<=', now()->subMinutes(5)))
+            ->when($linkId, fn ($query) => $query->whereKey($linkId), function ($query) {
+                $query->where('created_at', '>=', now()->subDays(60))
+                    ->where(fn ($query) => $query->whereNull('last_reconciled_at')->orWhere('last_reconciled_at', '<=', now()->subMinutes(5)));
+            })
             ->orderByRaw('CASE WHEN last_reconciled_at IS NULL THEN 0 ELSE 1 END')
             ->orderBy('last_reconciled_at')
             ->orderBy('created_at')

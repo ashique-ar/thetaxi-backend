@@ -708,6 +708,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::middleware('ensure.internal:staff')->prefix('staff-payment-links')->group(function () {
         Route::get('/', [\App\Http\Controllers\StaffPaymentLinkController::class, 'index'])->middleware('permission:payments.initiate');
         Route::post('/', [\App\Http\Controllers\StaffPaymentLinkController::class, 'store'])->middleware(['permission:payments.initiate', 'throttle:20,1']);
+        Route::post('/{link}/reconcile', [\App\Http\Controllers\StaffPaymentLinkController::class, 'reconcile'])->whereUuid('link')->middleware(['permission:payments.initiate', 'throttle:20,1']);
     });
 
     Route::prefix('sales')->middleware(['ensure.internal:staff', 'business.module:sales'])->group(function () {

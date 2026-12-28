@@ -11,6 +11,7 @@ class StaffPaymentLink extends BaseModel
         'id', 'created_user_id', 'order_id', 'amount', 'currency', 'gateway_amount', 'gateway_currency',
         'fx_rate_to_lkr', 'gateway_fx_rate_to_lkr', 'fx_rate_at', 'gateway_payload', 'reference', 'status',
         'gateway_transaction_id', 'paid_at', 'expires_at', 'last_reconciled_at',
+        'customer_entry_required', 'customer_contact',
     ];
 
     protected $casts = [
@@ -19,6 +20,7 @@ class StaffPaymentLink extends BaseModel
         'fx_rate_at' => 'datetime', 'paid_at' => 'datetime',
         'expires_at' => 'datetime',
         'last_reconciled_at' => 'datetime',
+        'customer_entry_required' => 'boolean', 'customer_contact' => 'encrypted:array',
     ];
 
     public function statusEvents(): HasMany

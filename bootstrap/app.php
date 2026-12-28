@@ -76,6 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
             '/checkout/webxpay/callback',
             '/checkout/webxpay/corporate/callback',
             '/checkout/webxpay/corporate/notify',
+            '/checkout/staff-payment-links/notify',
             '/checkout/*/callback*',
             '/payment/callback',
             '/webhook/*'
