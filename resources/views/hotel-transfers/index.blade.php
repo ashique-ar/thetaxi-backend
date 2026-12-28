@@ -53,7 +53,33 @@
     .ht-map { height:250px; border-radius:.8rem; overflow:hidden; background:#e9eef5; margin-top:.85rem; }
     .ht-error { color:#b4232a; font-size:.82rem; margin-top:.7rem; }
     .ht-empty { padding:1rem; border:1px dashed #cbd5e1; border-radius:.8rem; color:var(--ht-muted); text-align:center; }
-    @media(max-width:820px) { .ht-grid { grid-template-columns:1fr; } .ht-summary { position:static; } .ht-party { grid-template-columns:1fr; } .ht-hero-inner { grid-template-columns:1fr; gap:1rem; } .ht-hero-trust { border-left:0; border-top:1px solid rgba(255,255,255,.24); padding:1rem 0 0; } }
+    .ht-mobile-summary-toggle { display:none; }
+    @media(max-width:820px) {
+        .ht-grid { grid-template-columns:1fr; }
+        .ht-summary { position:fixed; z-index:1050; left:0; right:0; bottom:0; top:auto; max-height:min(82dvh, 720px); overflow-y:auto; margin:0; padding:.65rem .85rem calc(.75rem + env(safe-area-inset-bottom)); border-radius:1rem 1rem 0 0; box-shadow:0 -10px 32px #17203326; }
+        .ht-summary h2 { display:none; }
+        .ht-mobile-summary-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:2.75rem; padding:0; margin:0 0 .3rem; border:0; background:transparent; color:var(--ht-ink); text-align:left; font-weight:700; }
+        .ht-mobile-summary-toggle-label { display:flex; flex-direction:column; gap:.1rem; }
+        .ht-mobile-summary-toggle small { color:var(--ht-muted); font-size:.74rem; font-weight:500; }
+        .ht-mobile-summary-chevron { color:var(--ht-primary); font-size:1.15rem; transition:transform .18s ease; }
+        .ht-summary:not(.is-expanded) #ht-summary-party,
+        .ht-summary:not(.is-expanded) #ht-summary-legs,
+        .ht-summary:not(.is-expanded) #ht-inquiry-note,
+        .ht-summary:not(.is-expanded) #ht-map,
+        .ht-summary:not(.is-expanded) #ht-map-help { display:none; }
+        .ht-summary.is-expanded .ht-mobile-summary-chevron { transform:rotate(180deg); }
+        .ht-summary .ht-total { padding-top:.25rem; font-size:1.05rem; }
+        .ht-summary .ht-actions { margin-top:.55rem; }
+        .ht-summary .ht-actions .ht-button { width:100%; min-height:2.85rem; }
+        body.hotel-transfer-booking .whatsapp-float { bottom:calc(196px + env(safe-area-inset-bottom)); }
+        body.hotel-transfer-booking .call-float { bottom:calc(248px + env(safe-area-inset-bottom)); }
+        body.hotel-transfer-booking.hotel-transfer-summary-expanded .whatsapp-float,
+        body.hotel-transfer-booking.hotel-transfer-summary-expanded .call-float { display:none; }
+        .ht-party { grid-template-columns:1fr; }
+        .ht-hero-inner { grid-template-columns:1fr; gap:1rem; }
+        .ht-hero-trust { border-left:0; border-top:1px solid rgba(255,255,255,.24); padding:1rem 0 0; }
+        .hotel-transfer-page { padding-bottom:9rem; }
+    }
     @media(max-width:560px) { .hotel-transfer-wrap { width:calc(100% - 1rem); margin-top:.7rem; } .hotel-transfer-hero { padding:1.05rem 0 1.2rem; } .ht-fields { grid-template-columns:1fr; } .ht-panel,.ht-leg { border-radius:.8rem; padding:.85rem; } .ht-map { height:215px; } }
 </style>
 @endpush
@@ -89,6 +115,11 @@
             <div id="ht-page-error" class="ht-error" role="alert"></div>
         </section>
         <aside class="ht-panel ht-summary" aria-label="Itinerary summary">
+            <button class="ht-mobile-summary-toggle" id="ht-summary-toggle" type="button" aria-controls="ht-summary-content" aria-expanded="false">
+                <span class="ht-mobile-summary-toggle-label"><span>View itinerary &amp; route map</span><small id="ht-summary-count">1 transfer</small></span>
+                <span class="ht-mobile-summary-chevron" aria-hidden="true">⌃</span>
+            </button>
+            <div id="ht-summary-content">
             <h2>Itinerary summary</h2>
             <p class="ht-subtle" id="ht-summary-party"></p>
             <div id="ht-summary-legs"></div>
@@ -97,6 +128,7 @@
             <div class="ht-map" id="ht-map" aria-label="Map of selected transfer locations"></div>
             <div class="ht-subtle" id="ht-map-help" style="margin-top:.45rem">Select locations to see them on the map.</div>
             <div class="ht-actions"><button class="ht-button" id="ht-checkout" type="button" disabled>Continue to checkout</button></div>
+            </div>
         </aside>
     </div>
 </main>
@@ -105,6 +137,7 @@
 @push('scripts')
 <script>
 (() => {
+    document.body.classList.add('hotel-transfer-booking');
     const apiBase = '/api/public/hotel-transfers';
     const displayCurrency = @json(app(\App\Services\CurrencyService::class)->getSelectedCurrency());
     const state = { adults: 2, children: 0, luggage: 2, groups: [], legs: [], map: null, markers: [], mapsReady: null, request: 0 };
@@ -243,6 +276,7 @@
     }
     function renderSummary() {
         $('ht-summary-legs').innerHTML = state.legs.map((leg,index) => `<div class="ht-summary-row"><span>${leg.isReturn ? 'Return' : `Transfer ${index+1}`}<br><small>${esc(leg.pickup?.name || 'Choose pickup')} → ${esc(leg.dropoff?.name || 'Choose drop-off')}</small></span><strong>${leg.quote?.status === 'priced' ? money(leg.quote.total_amount,leg.quote.currency) : leg.quote?.status === 'inquiry_only' ? 'Inquiry' : '—'}</strong></div>`).join('');
+        $('ht-summary-count').textContent = `${state.legs.length} transfer${state.legs.length === 1 ? '' : 's'}${state.legs.some(leg => leg.isReturn) ? ' · return included' : ''}`;
         const currency = state.legs.find(leg => leg.quote?.currency)?.quote.currency || 'LKR';
         $('ht-total').textContent = money(getTotal(), currency);
         const inquiries = state.legs.filter(leg => leg.quote?.status === 'inquiry_only').length;
@@ -269,6 +303,13 @@
         $('ht-map-help').textContent = `${places.length} locations shown in transfer order.`;
     }
     function render() { renderParty(); renderLegs(); renderSummary(); }
+
+    $('ht-summary-toggle').addEventListener('click', event => {
+        const summary = event.currentTarget.closest('.ht-summary');
+        const expanded = summary.classList.toggle('is-expanded');
+        document.body.classList.toggle('hotel-transfer-summary-expanded', expanded);
+        event.currentTarget.setAttribute('aria-expanded', String(expanded));
+    });
 
     document.addEventListener('click', event => {
         const placeResult = event.target.closest('[data-place-result]');
