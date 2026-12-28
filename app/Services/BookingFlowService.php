@@ -6476,6 +6476,20 @@ class BookingFlowService
             !empty($params['corporate_account_id']) ? 'corporate' : null,
             $params['corporate_account_id'] ?? null
         );
+        // The extra-kilometre rate is a distance charge, so carry the same
+        // km_charges adjustment factor into its displayed and saved unit rate.
+        $kmRateAdjustments = collect(data_get($adjustmentDetails, 'adjustments', []))
+            ->filter(fn (array $adjustment): bool => ($adjustment['applies_to'] ?? null) === 'km_charges');
+        if (is_numeric($distanceDetails['extra_km_price'] ?? null) && $kmRateAdjustments->isNotEmpty()) {
+            $firstOriginal = $kmRateAdjustments->first()['original_amount'] ?? null;
+            $lastFinal = $kmRateAdjustments->last()['final_amount'] ?? null;
+            if (is_numeric($firstOriginal) && (float) $firstOriginal > 0 && is_numeric($lastFinal)) {
+                $distanceDetails['extra_km_price'] = round(
+                    max(0, (float) $distanceDetails['extra_km_price'] * (float) $lastFinal / (float) $firstOriginal),
+                    2
+                );
+            }
+        }
         if (is_array($contractual)) {
             $distanceDetails += [
                 'origin_to_pickup_distance' => $contractual['origin_to_pickup_distance'],
