@@ -6476,19 +6476,21 @@ class BookingFlowService
             !empty($params['corporate_account_id']) ? 'corporate' : null,
             $params['corporate_account_id'] ?? null
         );
-        // The extra-kilometre rate is a distance charge, so carry the same
-        // km_charges adjustment factor into its displayed and saved unit rate.
-        $kmRateAdjustments = collect(data_get($adjustmentDetails, 'adjustments', []))
-            ->filter(fn (array $adjustment): bool => ($adjustment['applies_to'] ?? null) === 'km_charges');
-        if (is_numeric($distanceDetails['extra_km_price'] ?? null) && $kmRateAdjustments->isNotEmpty()) {
-            $firstOriginal = $kmRateAdjustments->first()['original_amount'] ?? null;
-            $lastFinal = $kmRateAdjustments->last()['final_amount'] ?? null;
+        // Keep the published extra-kilometre rate in step with every price
+        // adjustment component, including the default total_price component.
+        $extraKmRate = (float) ($distanceDetails['extra_km_price'] ?? 0);
+        $rateAdjustmentGroups = collect(data_get($adjustmentDetails, 'adjustments', []))
+            ->filter(fn (array $adjustment): bool => in_array($adjustment['applies_to'] ?? null, ['base_price', 'km_charges', 'total_price'], true))
+            ->groupBy('applies_to');
+        foreach ($rateAdjustmentGroups as $componentAdjustments) {
+            $firstOriginal = $componentAdjustments->first()['original_amount'] ?? null;
+            $lastFinal = $componentAdjustments->last()['final_amount'] ?? null;
             if (is_numeric($firstOriginal) && (float) $firstOriginal > 0 && is_numeric($lastFinal)) {
-                $distanceDetails['extra_km_price'] = round(
-                    max(0, (float) $distanceDetails['extra_km_price'] * (float) $lastFinal / (float) $firstOriginal),
-                    2
-                );
+                $extraKmRate *= max(0, (float) $lastFinal / (float) $firstOriginal);
             }
+        }
+        if ($extraKmRate > 0) {
+            $distanceDetails['extra_km_price'] = round($extraKmRate, 2);
         }
         if (is_array($contractual)) {
             $distanceDetails += [
