@@ -3,11 +3,6 @@
 @section('title', 'Hotel Transfers')
 
 @push('styles')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Outfit:wght@500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap"
-        rel="stylesheet">
     <style>
         .hotel-transfer-page {
             --ht-primary: var(--primary-color1, #1e293b);
@@ -25,9 +20,9 @@
             --ht-inquiry-bg: #FEF3C7;
             --ht-inquiry-ink: #78350F;
             --ht-error: #BA1A1A;
-            --ht-font-display: "Outfit", system-ui, -apple-system, sans-serif;
-            --ht-font-body: "Instrument Sans", system-ui, -apple-system, sans-serif;
-            --ht-font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            --ht-font-display: var(--font-poppins, inherit);
+            --ht-font-body: var(--font-roboto, inherit);
+            --ht-font-mono: inherit;
 
             background: var(--ht-bg);
             color: var(--ht-ink);
@@ -1660,6 +1655,23 @@
                 const h12 = String(h % 12 || 12).padStart(2, '0');
                 return `${h12}:${min} ${suffix}`;
             };
+            const formatDuration = (seconds) => {
+                const totalMin = Math.round(Number(seconds || 0) / 60);
+                if (!Number.isFinite(totalMin) || totalMin <= 0) return '';
+                const h = Math.floor(totalMin / 60);
+                const m = totalMin % 60;
+                if (h === 0) return `~${m}m`;
+                return m === 0 ? `~${h}h` : `~${h}h ${m}m`;
+            };
+            const suggestNextDate = (source) => {
+                if (!source?.date) return today();
+                const [y, mo, d] = source.date.split('-').map(Number);
+                const [h, mi] = String(source.time || '09:00').split(':').map(Number);
+                const start = new Date(y, mo - 1, d, Number.isFinite(h) ? h : 9, Number.isFinite(mi) ? mi : 0, 0);
+                const durationSec = Number(source.quote?.duration_seconds ?? source.duration_seconds ?? 0);
+                const arrivalWithBuffer = new Date(start.getTime() + (durationSec + 3600) * 1000);
+                return asDate(localDate(arrivalWithBuffer));
+            };
             const friendlyVehicleError = (message) => /fit|capacity|passengers|luggage/i.test(String(message || ''))
                 ? 'This vehicle does not fit the number of travellers and bags selected.'
                 : /unavailable|inactive|hidden|pricing|price/i.test(String(message || ''))
@@ -1672,8 +1684,8 @@
                 id: crypto.randomUUID(), isReturn,
                 pickup: source?.dropoff ? { ...source.dropoff } : null,
                 dropoff: isReturn && state.legs[0]?.pickup ? { ...state.legs[0].pickup } : null,
-                date: source?.date ? asDate(source.date) : '', time: source?.time || '09:00',
-                vehicle_group_id: source?.vehicle_group_id || '', quote: null, error: '',
+                date: source?.date ? suggestNextDate(source) : today(), time: source?.time || '09:00',
+                vehicle_group_id: source?.vehicle_group_id || '', quote: null, duration_seconds: 0, error: '',
                 inheritedPickup: !!source, inheritedDate: !!source, inheritedVehicle: !!source,
                 inheritedDropoff: !!(isReturn && state.legs[0]?.pickup),
             });
@@ -1815,9 +1827,19 @@
                     if (leg.quoteRequestId === requestId) {
                         leg.groupQuotes = payload.data?.quotes || {};
                         leg.polyline = payload.data?.polyline || '';
+                        leg.duration_seconds = Number(payload.data?.duration_seconds || 0);
                         const selectedQuote = leg.groupQuotes[String(leg.vehicle_group_id)];
                         leg.quote = selectedQuote?.status === 'priced' || selectedQuote?.status === 'inquiry_only' ? selectedQuote : null;
                         if (selectedQuote?.status === 'unavailable') leg.error = friendlyVehicleError(selectedQuote.reason);
+                        const legIdx = state.legs.indexOf(leg);
+                        const nextLeg = legIdx >= 0 ? state.legs[legIdx + 1] : null;
+                        if (nextLeg?.inheritedDate && leg.date) {
+                            const suggested = suggestNextDate(leg);
+                            if (nextLeg.date !== suggested) {
+                                nextLeg.date = suggested;
+                                nextLeg.quote = null;
+                            }
+                        }
                         render();
                     }
                 } catch (error) { if (leg.quoteRequestId === requestId) { leg.error = friendlyTripError(error.message); render(); } }
@@ -1934,7 +1956,10 @@
                     }
                 }
 
-                const headerDistance = leg.quote?.distance_km ? `<span class="ht-leg-distance-inline">· ${Number(leg.quote.distance_km).toFixed(1)} km</span>` : '';
+                const durationLabel = formatDuration(leg.quote?.duration_seconds ?? leg.duration_seconds);
+                const distanceLabel = leg.quote?.distance_km ? `${Number(leg.quote.distance_km).toFixed(1)} km` : '';
+                const routeMetaText = [distanceLabel, durationLabel].filter(Boolean).join(' · ');
+                const headerDistance = routeMetaText ? `<span class="ht-leg-distance-inline">· ${routeMetaText}</span>` : '';
                 let footerLeftHtml;
                 let footerRightHtml;
                 if (leg.error) {
@@ -1947,10 +1972,10 @@
                     footerLeftHtml = '<span class="ht-leg-footer-status">Checking your trip…</span>';
                     footerRightHtml = '<span class="ht-leg-footer-price is-muted">—</span>';
                 } else if (leg.quote.status === 'inquiry_only') {
-                    footerLeftHtml = `<span class="ht-leg-footer-status is-inquiry">${leg.quote.distance_km ? `${Number(leg.quote.distance_km).toFixed(1)} km · ` : ''}Our team will confirm this price</span>`;
+                    footerLeftHtml = `<span class="ht-leg-footer-status is-inquiry">${routeMetaText ? `${routeMetaText} · ` : ''}Our team will confirm this price</span>`;
                     footerRightHtml = '<span class="ht-leg-footer-price is-muted">Price on request</span>';
                 } else {
-                    footerLeftHtml = `<span class="ht-leg-footer-status is-distance">${leg.quote.distance_km ? `${Number(leg.quote.distance_km).toFixed(1)} km` : 'Priced route'}</span>`;
+                    footerLeftHtml = `<span class="ht-leg-footer-status is-distance">${routeMetaText || 'Priced route'}</span>`;
                     footerRightHtml = `<span class="ht-leg-footer-price">${esc(money(leg.quote.total_amount, leg.quote.currency || 'LKR'))}</span>`;
                 }
 
@@ -1989,7 +2014,7 @@
                 <div class="ht-datetime-row">
                     <div class="ht-field">
                         <label class="ht-field-label" for="ht-date-${esc(leg.id)}">Date</label>
-                        <input id="ht-date-${esc(leg.id)}" class="ht-input ht-mono-input" type="date" min="${today()}" data-date="${esc(leg.id)}" value="${esc(leg.date)}" aria-label="Transfer date. Choose a date from the calendar." title="Choose a date from the calendar" inputmode="none" autocomplete="off">
+                        <input id="ht-date-${esc(leg.id)}" class="ht-input ht-mono-input" type="date" min="${esc(index > 0 && state.legs[index - 1]?.date ? state.legs[index - 1].date : today())}" data-date="${esc(leg.id)}" value="${esc(leg.date)}" aria-label="Transfer date. Choose a date from the calendar." title="Choose a date from the calendar" inputmode="none" autocomplete="off">
                     </div>
                     <div class="ht-field">
                         <label class="ht-field-label" for="ht-time-${esc(leg.id)}">Pickup time</label>
@@ -2120,7 +2145,7 @@
                     bounds.extend(position);
                     const marker = new google.maps.Marker({ map: state.map, position, title: `Stop ${index + 1}: ${place.name}`, label: { text: String(index + 1), color: '#FFFFFF', fontWeight: '700', fontSize: '11px' }, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 12, fillColor: primaryColor, fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2 } });
                     marker.addListener('click', () => {
-                        state.infoWindow.setContent(`<div style="min-width:170px;font-family:Instrument Sans,sans-serif"><strong style="color:#111827">${esc(place.name)}</strong><div style="font-size:12px;color:#475569;margin-top:3px">Stop ${index + 1} · ${esc(place.address || 'Transfer location')}</div></div>`);
+                        state.infoWindow.setContent(`<div style="min-width:170px;font-family:inherit"><strong style="color:#111827">${esc(place.name)}</strong><div style="font-size:12px;color:#475569;margin-top:3px">Stop ${index + 1} · ${esc(place.address || 'Transfer location')}</div></div>`);
                         state.infoWindow.open({ map: state.map, anchor: marker });
                     });
                     state.markers.push(marker);
@@ -2331,7 +2356,7 @@
                     const previous = returnIndex > 0 ? state.legs[returnIndex - 1] : null;
                     if (returnLeg && previous) {
                         if (returnLeg.inheritedPickup && previous.dropoff) returnLeg.pickup = { ...previous.dropoff };
-                        if (returnLeg.inheritedDate && previous.date) returnLeg.date = asDate(previous.date);
+                        if (returnLeg.inheritedDate && previous.date) returnLeg.date = suggestNextDate(previous);
                         if (returnLeg.inheritedVehicle) returnLeg.vehicle_group_id = previous.vehicle_group_id;
                         returnLeg.quote = null;
                     }
@@ -2352,7 +2377,7 @@
                     const returnLeg = state.legs.find(item => item.isReturn);
                     if (returnLeg && previous) {
                         if (returnLeg.inheritedPickup && previous.dropoff) returnLeg.pickup = { ...previous.dropoff };
-                        if (returnLeg.inheritedDate && previous.date) returnLeg.date = asDate(previous.date);
+                        if (returnLeg.inheritedDate && previous.date) returnLeg.date = suggestNextDate(leg);
                         if (returnLeg.inheritedVehicle) returnLeg.vehicle_group_id = previous.vehicle_group_id;
                         returnLeg.quote = null;
                     }
@@ -2428,15 +2453,22 @@
                     leg.inheritedDate = false;
                     const index = state.legs.indexOf(leg), returnLeg = state.legs.find(item => item.isReturn);
                     if (returnLeg?.inheritedDate && index === state.legs.length - 2) {
-                        returnLeg.date = asDate(leg.date);
+                        returnLeg.date = suggestNextDate(leg);
                         returnLeg.quote = null;
                     }
                 }
-                if (timeId) leg.time = event.target.value;
+                if (timeId) {
+                    leg.time = event.target.value;
+                    const index = state.legs.indexOf(leg), nextLeg = state.legs[index + 1];
+                    if (nextLeg?.inheritedDate && leg.date) {
+                        nextLeg.date = suggestNextDate(leg);
+                        nextLeg.quote = null;
+                    }
+                }
                 leg.quote = null;
                 quoteLeg(leg);
                 const index = state.legs.indexOf(leg), returnLeg = state.legs.find(item => item.isReturn);
-                if (returnLeg && index === state.legs.length - 2 && (groupId || dateId)) quoteLeg(returnLeg);
+                if (returnLeg && index === state.legs.length - 2 && (groupId || dateId || timeId)) quoteLeg(returnLeg);
             });
 
             document.addEventListener('input', event => {
