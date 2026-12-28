@@ -86,7 +86,8 @@ it('marks garage routing failures as unavailable instead of zero', function () {
     app()->instance(GoogleMapsService::class, $maps);
     $result = garageRoute(true);
     expect($result['garage_distance_failed'])->toBeTrue()->and($result['pickup_distance'])->toBeNull()
-        ->and($result['delivery_distance'])->toBeNull()->and($result['total_distance'])->toBeNull();
+        ->and($result['delivery_distance'])->toBeNull()->and($result['total_distance'])->toBeNull()
+        ->and($result['garage_distance_error'])->toContain('Select a more precise location from the suggestions');
 });
 
 it('enforces one garage at the database level', function () {

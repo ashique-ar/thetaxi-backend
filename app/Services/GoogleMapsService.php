@@ -37,7 +37,7 @@ class GoogleMapsService
             return null;
         }
 
-        $cacheKey = 'gm:place-details:v1:'.hash('sha256', $placeId);
+        $cacheKey = 'gm:place-details:v1:' . hash('sha256', $placeId);
         if (Cache::has($cacheKey)) {
             $cached = Cache::get($cacheKey);
             return is_array($cached) ? $cached : null;
@@ -47,15 +47,17 @@ class GoogleMapsService
             $response = Http::withHeaders($this->getHeaders() + [
                 'X-Goog-Api-Key' => $this->apiKey,
                 'X-Goog-FieldMask' => 'location,types,displayName,formattedAddress',
-            ])->timeout(10)->get('https://places.googleapis.com/v1/places/'.rawurlencode($placeId));
+            ])->timeout(10)->get('https://places.googleapis.com/v1/places/' . rawurlencode($placeId));
 
             $location = $response->json('location');
             $latitude = $location['latitude'] ?? null;
             $longitude = $location['longitude'] ?? null;
-            if ($response->successful()
+            if (
+                $response->successful()
                 && is_numeric($latitude) && is_numeric($longitude)
                 && is_finite((float) $latitude) && is_finite((float) $longitude)
-                && abs((float) $latitude) <= 90 && abs((float) $longitude) <= 180) {
+                && abs((float) $latitude) <= 90 && abs((float) $longitude) <= 180
+            ) {
                 $details = [
                     'place_id' => $placeId,
                     'latitude' => (float) $latitude,
@@ -90,7 +92,7 @@ class GoogleMapsService
         ];
 
         $configuredReferer = config('services.google.maps_referer');
-        if (in_array(strtolower((string)$configuredReferer), ['none', 'false', 'off', 'null'], true)) {
+        if (in_array(strtolower((string) $configuredReferer), ['none', 'false', 'off', 'null'], true)) {
             return $headers;
         }
 
@@ -129,7 +131,7 @@ class GoogleMapsService
 
         $blockedKey = 'gm:routes:permission-denied:' . md5($this->apiKey);
         $cacheKey = 'gm:routes:v2:' . md5(json_encode([$o, $d, $mode, $avoidTolls, $avoidHighways]));
-        return Cache::remember($cacheKey, $this->ttl, function () use ($o, $d, $mode, $avoidTolls, $avoidHighways, $blockedKey) {
+        return Cache::remember($cacheKey, $this->ttl, function () use ($origin, $destination, $o, $d, $mode, $avoidTolls, $avoidHighways, $blockedKey) {
             if (Cache::has($blockedKey)) {
                 throw new \RuntimeException('Google Routes API access is blocked for this key.');
             }
@@ -147,16 +149,16 @@ class GoogleMapsService
                     'X-Goog-Api-Key' => $this->apiKey,
                     'X-Goog-FieldMask' => 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
                 ])->timeout(12)->post('https://routes.googleapis.com/directions/v2:computeRoutes', [
-                    'origin' => $this->routeWaypoint($o),
-                    'destination' => $this->routeWaypoint($d),
-                    'travelMode' => $travelMode,
-                    'routingPreference' => 'TRAFFIC_UNAWARE',
-                    'units' => 'METRIC',
-                    'routeModifiers' => [
-                        'avoidTolls' => $avoidTolls,
-                        'avoidHighways' => $avoidHighways,
-                    ],
-                ]);
+                            'origin' => $this->routeWaypoint($o),
+                            'destination' => $this->routeWaypoint($d),
+                            'travelMode' => $travelMode,
+                            'routingPreference' => 'TRAFFIC_UNAWARE',
+                            'units' => 'METRIC',
+                            'routeModifiers' => [
+                                'avoidTolls' => $avoidTolls,
+                                'avoidHighways' => $avoidHighways,
+                            ],
+                        ]);
 
                 if (!$response->successful()) {
                     if ($response->status() === 403) {
@@ -172,8 +174,16 @@ class GoogleMapsService
 
                 $route = $response->json('routes.0');
                 if (!is_array($route) || !is_numeric($route['distanceMeters'] ?? null)) {
-                    Log::warning('Google Routes API returned no route.');
-                    throw new \RuntimeException('Google Routes API returned no route.');
+                    $routes = $response->json('routes');
+                    Log::notice('Google Routes API returned no route.', [
+                        'http_status' => $response->status(),
+                        'route_count' => is_array($routes) ? count($routes) : 0,
+                        'origin_has_coordinates' => is_array($origin)
+                            && isset($origin['latitude'], $origin['longitude']),
+                        'destination_has_coordinates' => is_array($destination)
+                            && isset($destination['latitude'], $destination['longitude']),
+                    ]);
+                    throw new \RuntimeException('Google Routes API returned no route for the supplied locations.');
                 }
 
                 return [
@@ -197,10 +207,14 @@ class GoogleMapsService
         }
 
         if (preg_match('/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/', $location, $matches)) {
-            return ['location' => ['latLng' => [
-                'latitude' => (float) $matches[1],
-                'longitude' => (float) $matches[2],
-            ]]];
+            return [
+                'location' => [
+                    'latLng' => [
+                        'latitude' => (float) $matches[1],
+                        'longitude' => (float) $matches[2],
+                    ]
+                ]
+            ];
         }
 
         return ['address' => $location];
@@ -208,8 +222,10 @@ class GoogleMapsService
 
     private function sameCoordinates(string $origin, string $destination): bool
     {
-        if (!preg_match('/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/', $origin, $a)
-            || !preg_match('/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/', $destination, $b)) {
+        if (
+            !preg_match('/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/', $origin, $a)
+            || !preg_match('/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/', $destination, $b)
+        ) {
             return false;
         }
 
@@ -310,7 +326,7 @@ class GoogleMapsService
         }
 
         $cacheKey = 'gm:route:' . md5(json_encode([$originStr, $destinationStr, $waypoints, $optimize, $mode]));
-        
+
         return Cache::remember($cacheKey, $this->ttl, function () use ($originStr, $destinationStr, $waypoints, $optimize, $mode) {
             try {
                 $params = [
@@ -325,7 +341,7 @@ class GoogleMapsService
                 if (!empty($waypoints)) {
                     $waypointStrs = array_map(fn($wp) => $this->formatLocation($wp), $waypoints);
                     $waypointStrs = array_filter($waypointStrs); // Remove nulls
-                    
+
                     if (!empty($waypointStrs)) {
                         $waypointParam = implode('|', $waypointStrs);
                         if ($optimize) {
@@ -336,7 +352,7 @@ class GoogleMapsService
                 }
 
                 $resp = Http::timeout(15)->get('https://maps.googleapis.com/maps/api/directions/json', $params);
-                
+
                 if (!$resp->successful()) {
                     Log::error('Directions API HTTP error', ['status' => $resp->status(), 'body' => $resp->body()]);
                     return [
@@ -349,7 +365,7 @@ class GoogleMapsService
                 }
 
                 $data = $resp->json();
-                
+
                 if (($data['status'] ?? '') !== 'OK') {
                     Log::warning('Directions API status not OK', [
                         'status' => $data['status'] ?? 'UNKNOWN',

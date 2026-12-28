@@ -24,6 +24,7 @@ beforeEach(function (): void {
         $table->uuid('booking_id');
         $table->uuid('booking_item_id')->nullable();
         $table->string('status');
+        $table->timestamp('assigned_to')->nullable();
     });
     Schema::create('driver_assignment_notifications', function (Blueprint $table): void {
         $table->uuid('id')->primary();
@@ -44,7 +45,7 @@ afterEach(function (): void {
     Schema::dropIfExists('bookings');
 });
 
-it('ignores stale notifications for terminal bookings and booking items', function (): void {
+it('ignores stale notifications for expired assignments and terminal trips', function (): void {
     $now = now()->subMinutes(15);
     DB::table('bookings')->insert([
         ['id' => 'booking-active', 'status' => 'confirmed'],
@@ -54,11 +55,12 @@ it('ignores stale notifications for terminal bookings and booking items', functi
         ['id' => 'item-done', 'status' => 'completed'],
     ]);
     DB::table('driver_assignments')->insert([
-        ['id' => 'assignment-active', 'booking_id' => 'booking-active', 'booking_item_id' => null, 'status' => 'active'],
-        ['id' => 'assignment-done', 'booking_id' => 'booking-done', 'booking_item_id' => null, 'status' => 'active'],
-        ['id' => 'assignment-item-done', 'booking_id' => 'booking-active', 'booking_item_id' => 'item-done', 'status' => 'active'],
+        ['id' => 'assignment-active', 'booking_id' => 'booking-active', 'booking_item_id' => null, 'status' => 'active', 'assigned_to' => now()->addHour()],
+        ['id' => 'assignment-done', 'booking_id' => 'booking-done', 'booking_item_id' => null, 'status' => 'active', 'assigned_to' => now()->addHour()],
+        ['id' => 'assignment-item-done', 'booking_id' => 'booking-active', 'booking_item_id' => 'item-done', 'status' => 'active', 'assigned_to' => now()->addHour()],
+        ['id' => 'assignment-expired', 'booking_id' => 'booking-active', 'booking_item_id' => null, 'status' => 'active', 'assigned_to' => now()->subHour()],
     ]);
-    foreach (['assignment-active', 'assignment-done', 'assignment-item-done'] as $index => $assignmentId) {
+    foreach (['assignment-active', 'assignment-done', 'assignment-item-done', 'assignment-expired'] as $index => $assignmentId) {
         DB::table('driver_assignment_notifications')->insert([
             'id' => 'notification-'.$index,
             'assignment_id' => $assignmentId,

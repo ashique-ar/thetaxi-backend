@@ -362,7 +362,10 @@ class VehicleController extends Controller
         } catch (\Exception $e) {
             Log::error('Vehicle pricing calculation error', [
                 'vehicle_id' => $vehicleGroup->id,
-                'search_data' => $searchData,
+                'has_pickup_coordinates' => is_numeric($searchData['pickup_lat'] ?? $searchData['pickup_latitude'] ?? data_get($searchData, 'pickup_location.latitude'))
+                    && is_numeric($searchData['pickup_lng'] ?? $searchData['pickup_longitude'] ?? data_get($searchData, 'pickup_location.longitude')),
+                'has_dropoff_coordinates' => is_numeric($searchData['dropoff_lat'] ?? $searchData['dropoff_latitude'] ?? data_get($searchData, 'dropoff_location.latitude'))
+                    && is_numeric($searchData['dropoff_lng'] ?? $searchData['dropoff_longitude'] ?? data_get($searchData, 'dropoff_location.longitude')),
                 'error' => $e->getMessage(),
             ]);
 

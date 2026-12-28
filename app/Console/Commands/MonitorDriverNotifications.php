@@ -97,7 +97,7 @@ class MonitorDriverNotifications extends Command
                 });
             });
 
-        $this->excludeTerminalTrips($query);
+        $this->excludeNonActionableAssignments($query);
 
         return $query->count();
     }
@@ -115,14 +115,22 @@ class MonitorDriverNotifications extends Command
             ->whereNull('notifications.fallback_checked_at')
             ->where('notifications.fallback_due_at', '<=', now()->subMinutes(self::STALE_AFTER_MINUTES));
 
-        $this->excludeTerminalTrips($query);
+        $this->excludeNonActionableAssignments($query);
 
         return $query->count();
     }
 
-    /** Keep health counts scoped to trips that are still actionable. */
-    private function excludeTerminalTrips($query): void
+    /** Keep health counts scoped to assignments that are still actionable. */
+    private function excludeNonActionableAssignments($query): void
     {
+        // Fallback processing treats an assignment past its response deadline
+        // as expired. Keep the health monitor consistent so old, unanswered
+        // notifications for expired assignments do not remain stale forever.
+        $query->where(function ($query): void {
+            $query->whereNull('assignments.assigned_to')
+                ->orWhere('assignments.assigned_to', '>', now());
+        });
+
         if (Schema::hasTable('bookings')) {
             $query->whereNotExists(function ($subquery): void {
                 $subquery->selectRaw('1')

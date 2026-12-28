@@ -1340,10 +1340,11 @@ class BookingFlowService
                     $pricingCallCount++;
                     $pricingStartedAt = microtime(true);
                     try {
-                        if ($deferAvailabilityForCards && !$forceRefresh) {
-                            // The portal requests price-sorted pages separately. Cache
-                            // each card's preview briefly so page 2 does not rerun the
-                            // same database-heavy pricing calculation for every group.
+                        if ($isPublic && !$forceRefresh) {
+                            // Public price-sorted pages must calculate every configured
+                            // candidate to preserve global ordering. Reuse previews for
+                            // identical inputs across page requests so later pages do
+                            // not rerun database-heavy pricing for the same groups.
                             $pricingCacheKey = 'booking-flow.availability-pricing.' . hash(
                                 'sha256',
                                 serialize($pricingParams)
@@ -8058,11 +8059,14 @@ class BookingFlowService
 
             return $result;
         } catch (\Exception $e) {
-            Log::error('Error calculating distance and duration', [
-                'from' => $from,
-                'to' => $to,
+            // Location payloads can contain customer addresses. Keep route
+            // diagnostics useful without copying those values into application logs.
+            Log::warning('Route distance calculation failed', [
+                'from_has_coordinates' => $fromHasCoordinates,
+                'to_has_coordinates' => $toHasCoordinates,
+                'from_has_address' => $fromHasAddress,
+                'to_has_address' => $toHasAddress,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             // Return null instead of 0.0 to indicate calculation failure
@@ -8086,7 +8090,7 @@ class BookingFlowService
             $this->calculateDistance($dropoff, $point),
         ];
         return [...$legs, $legs[0] === null || $legs[1] === null
-            ? 'Google Routes API could not calculate one or both garage legs. Check Routes API access and the garage, pickup, and drop-off coordinates.'
+            ? 'Google Routes could not resolve the pickup or drop-off route. Select a more precise location from the suggestions and verify that the active garage has coordinates and Routes API access is enabled.'
             : null];
     }
 
