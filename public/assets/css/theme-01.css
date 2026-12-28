@@ -412,6 +412,21 @@ body.theme-default .banner-content .shared-hero-actions {
     background: #fff;
     color: #374151;
 }
+.theme-default .vehicle-card--quotation .vehicle-inquiry-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 2px !important;
+    padding: 0 2px;
+    color: #64748b !important;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.theme-default .vehicle-card--quotation .vehicle-inquiry-status i {
+    color: #94a3b8;
+    font-size: 13px;
+}
 .theme-default .vehicle-card .vehicle-actions .btn-primary,
 .theme-default .vehicle-card .price-amount { font-family: 'Plus Jakarta Sans', Poppins, sans-serif; }
 .theme-default .vehicle-card .vehicle-actions .btn-outline-primary,
@@ -422,8 +437,32 @@ body.theme-default .banner-content .shared-hero-actions {
 .theme-default .vehicle-card .vehicle-actions .book-now-btn,
 .theme-default .vehicle-card .vehicle-actions .request-quotation-btn { grid-column: 1 / -1; }
 .theme-default .vehicle-card .vehicle-actions > a.btn-outline-secondary { grid-column: 1 / -1; }
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
-.theme-default .vehicle-card .vehicle-card-price-slot .price-display > .total-price-info { margin-top: 0 !important; }
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount .currency-code,
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount .price-value,
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > h4.price-amount .price-unit { white-space: nowrap; }
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > .total-price-info {
+    display: inline-block;
+    width: auto;
+    margin: 0 0 0 4px !important;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    vertical-align: baseline;
+    white-space: nowrap;
+}
+.theme-default .vehicle-card .vehicle-card-price-slot .price-display > .total-price-info .duration-label {
+    margin: 0;
+    color: #6b7280;
+    font-size: 12px;
+    white-space: nowrap;
+}
 @media (max-width: 767px) {
     .theme-default .vehicle-card .vehicle-image-container {
         height: 160px !important;
