@@ -1683,7 +1683,7 @@
                 if (!thumbnail) {
                     return `<span class="${className} ht-vehicle-thumb-placeholder" aria-hidden="true">${icons.car}</span>`;
                 }
-                return `<img class="${className}" src="${esc(thumbnail)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${className} ht-vehicle-thumb-placeholder',innerHTML:'${icons.car.replace(/'/g, "\\'")}' }))">`;
+                return `<img class="${className}" data-vehicle-thumb="${esc(className)}" src="${esc(thumbnail)}" alt="" loading="lazy">`;
             };
 
             async function loadOptions() {
@@ -2476,6 +2476,16 @@
                     button.disabled = false;
                 }
             });
+
+            document.addEventListener('error', event => {
+                const img = event.target;
+                if (!img?.matches?.('img[data-vehicle-thumb]')) return;
+                const placeholder = document.createElement('span');
+                placeholder.className = `${img.dataset.vehicleThumb} ht-vehicle-thumb-placeholder`;
+                placeholder.setAttribute('aria-hidden', 'true');
+                placeholder.innerHTML = icons.car;
+                img.replaceWith(placeholder);
+            }, true);
 
             loadOptions().then(() => {
                 if (!window.matchMedia('(max-width: 991px)').matches) {
