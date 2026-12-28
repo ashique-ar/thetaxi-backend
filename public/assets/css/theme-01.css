@@ -222,6 +222,191 @@ body.theme-default .banner-content .shared-hero-actions {
     font-size: 12px;
 }
 
+/* Theme 1 vehicle cards follow the supplied compact, price led reference. */
+.theme-default .vehicle-card.modern-card {
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 10px 30px -10px rgb(17 24 39 / 8%);
+    transform: none;
+}
+.theme-default .vehicle-card.modern-card:hover {
+    border-color: #d1d5db;
+    box-shadow: 0 14px 32px -10px rgb(17 24 39 / 14%);
+    transform: translateY(-2px);
+}
+.theme-default .vehicle-card .vehicle-image-container {
+    height: 196px !important;
+    min-height: 196px !important;
+    background: #f3f4f6;
+}
+.theme-default .vehicle-card .vehicle-img { object-position: center 55%; }
+.theme-default .vehicle-card .category-badge {
+    top: 14px;
+    left: 14px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #b91c1c;
+    box-shadow: 0 2px 8px rgb(185 28 28 / 28%);
+    font-size: 11px;
+    letter-spacing: .08em;
+}
+.theme-default .vehicle-card .discount-badge {
+    top: 14px;
+    right: 14px;
+    padding: 5px 10px;
+    border-radius: 999px;
+}
+.theme-default .vehicle-card .vehicle-gallery-trigger {
+    position: absolute;
+    z-index: 5;
+    top: 14px;
+    right: 14px;
+    bottom: auto;
+    display: inline-flex;
+    width: auto;
+    height: 28px;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid rgb(229 231 235 / 90%);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 92%);
+    color: #374151;
+    font-size: 11px;
+    filter: none;
+}
+.theme-default .vehicle-card .vehicle-gallery-trigger::after { content: 'Photos'; }
+.theme-default .vehicle-card .vehicle-gallery-trigger i { font-size: 13px; }
+.theme-default .vehicle-card .vehicle-card-content {
+    display: flex !important;
+    min-height: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 20px 20px !important;
+}
+.theme-default .vehicle-card .vehicle-name {
+    align-self: auto;
+    min-height: 0;
+    margin: 0;
+    color: #111827;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+}
+.theme-default .vehicle-card .vehicle-card-price-slot {
+    display: block;
+    min-height: 0;
+    padding: 0 0 12px;
+    border-bottom: 1px solid #f3f4f6;
+}
+.theme-default .vehicle-card .price-display { text-align: left; }
+.theme-default .vehicle-card .price-amount {
+    color: #b91c1c;
+    font-size: 26px;
+    line-height: 1;
+}
+.theme-default .vehicle-card .currency-code,
+.theme-default .vehicle-card .price-unit { color: #6b7280; }
+.theme-default .vehicle-card .total-price-info {
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.theme-default .vehicle-card .vehicle-card-amenities-slot:not(:has(.vehicle-amenities)),
+.theme-default .vehicle-card .vehicle-card-details-slot:not(:has(.pricing-details)),
+.theme-default .vehicle-card .vehicle-card-features-slot:not(:has(.service-features)) { display: none; }
+.theme-default .vehicle-card .pricing-details {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid #f1f5f9;
+    border-radius: 10px;
+    background: #f9fafb;
+}
+.theme-default .vehicle-card .pricing-detail-item {
+    color: #374151;
+    font-size: 11px;
+    line-height: 1.35;
+}
+.theme-default .vehicle-card .pricing-detail-item i { color: #b91c1c; }
+.theme-default .vehicle-card .service-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 10px;
+    margin: 0 !important;
+}
+.theme-default .vehicle-card .feature-badge {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #374151;
+    font-size: 11px;
+    line-height: 1.35;
+}
+.theme-default .vehicle-card .feature-badge i { color: #16a34a; }
+.theme-default .vehicle-card .vehicle-actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 0 !important;
+}
+.theme-default .vehicle-card .vehicle-actions .btn {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 !important;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.theme-default .vehicle-card .vehicle-actions .btn-primary,
+.theme-default .vehicle-card .vehicle-actions .request-quotation-btn {
+    min-height: 44px;
+    border-radius: 11px;
+    background: #b91c1c;
+    border-color: #b91c1c;
+    font-size: 14px;
+    font-weight: 700;
+}
+.theme-default .vehicle-card .vehicle-actions .btn-outline-primary {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #15803d;
+}
+.theme-default .vehicle-card .vehicle-actions .btn-outline-primary:hover {
+    border-color: #86efac;
+    background: #dcfce7;
+    color: #166534;
+}
+.theme-default .vehicle-card .vehicle-actions .btn-outline-secondary {
+    border-color: #d1d5db;
+    color: #374151;
+}
+.theme-default .vehicle-card .vehicle-actions .whatsapp-quote-card-btn {
+    border-color: #d1d5db;
+    background: #fff;
+    color: #374151;
+}
+@media (max-width: 767px) {
+    .theme-default .vehicle-card .vehicle-image-container {
+        height: 160px !important;
+        min-height: 160px !important;
+    }
+    .theme-default .vehicle-card .vehicle-card-content { gap: 10px; padding: 14px !important; }
+}
+
 .theme-default .featured-vehicles-btn,
 .theme-default .primary-btn1,
 .theme-default .btn-primary {
