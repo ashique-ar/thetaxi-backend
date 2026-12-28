@@ -254,12 +254,17 @@
     async function searchTransferPlaces(input) {
         const query = input.value.trim(), sequence = ++placeSearchSequence;
         const menu = input.parentElement.querySelector('.ht-place-suggestions');
+        const [legId, field] = input.dataset.place.split(':');
+        const legIndex = state.legs.findIndex(item => item.id === legId);
+        const hotelOnlySearch = hotelOnly(legIndex, field);
         clearTimeout(placeSearchTimer);
         menu.hidden = true; menu.innerHTML = '';
         if (query.length < 2) return;
         placeSearchTimer = setTimeout(async () => {
             try {
-                const response = await fetch(`/api/places/search?query=${encodeURIComponent(query)}&limit=5`, {headers:{Accept:'application/json'}});
+                const params = new URLSearchParams({query, limit:'5'});
+                if (hotelOnlySearch) ['hotel','lodging','resort_hotel','motel','hostel'].forEach(type => params.append('place_types[]', type));
+                const response = await fetch(`/api/places/search?${params.toString()}`, {headers:{Accept:'application/json'}});
                 const result = await response.json();
                 if (sequence !== placeSearchSequence || !input.isConnected) return;
                 const matches = result.status === 'success' && Array.isArray(result.data) ? result.data : [];
@@ -462,7 +467,8 @@
                 .then(result => {
                     const place = result.data;
                     if (result.status !== 'success' || !place?.name || !Number.isFinite(Number(place.latitude)) || !Number.isFinite(Number(place.longitude))) throw new Error('We could not load that location. Please search again.');
-                    const selected = {place_id:place.place_id || placeId,name:place.name,address:place.formatted_address || place.name,latitude:Number(place.latitude),longitude:Number(place.longitude),type:(place.types || []).some(type=>['lodging','hotel'].includes(type))?'hotel':'place'};
+                    const hotelTypes = ['lodging','hotel','resort_hotel','motel','hostel','guest_house','bed_and_breakfast','inn','extended_stay_hotel'];
+                    const selected = {place_id:place.place_id || placeId,name:place.name,address:place.formatted_address || place.name,latitude:Number(place.latitude),longitude:Number(place.longitude),type:(place.types || []).some(type=>hotelTypes.includes(type))?'hotel':'place'};
                     if (hotelOnly(state.legs.indexOf(leg), field) && selected.type !== 'hotel') { leg.error = 'Choose a hotel for this intermediate transfer location.'; render(); return; }
                     applySelectedPlace(leg, field, selected);
                 })

@@ -482,7 +482,17 @@ class HotelTransferController extends Controller
 
     private function isHotel(array $types): bool
     {
-        return count(array_intersect(['lodging', 'hotel'], $types)) > 0;
+        return count(array_intersect([
+            'lodging',
+            'hotel',
+            'resort_hotel',
+            'motel',
+            'hostel',
+            'guest_house',
+            'bed_and_breakfast',
+            'inn',
+            'extended_stay_hotel',
+        ], $types)) > 0;
     }
 
     private function capacityForGroup(VehicleGroup $group, string $groupField, string $vehicleField, ?Collection $vehicles = null): int

@@ -71,12 +71,15 @@ class GooglePlacesController extends Controller
             'limit' => 'sometimes|integer|min:1|max:20',
             'refresh' => 'sometimes|boolean',
             'place_type' => 'sometimes|in:airport',
+            'place_types' => 'sometimes|array|min:1|max:5',
+            'place_types.*' => 'required|string|in:hotel,lodging,resort_hotel,motel,hostel',
         ]);
 
         $query = trim($request->input('query'));
         $countryCode = strtoupper(trim((string) $request->input('country_code', $settings->get('default_country_code', ''))));
         $limit = $request->input('limit', 10);
         $placeType = $request->input('place_type');
+        $placeTypes = array_values(array_unique($request->input('place_types', [])));
 
         // Skip search for coordinate-like strings
         if ($this->isCoordinateString($query)) {
@@ -87,7 +90,7 @@ class GooglePlacesController extends Controller
         }
 
         // Cache key
-        $cacheKey = "places_autocomplete:v5:" . md5($query . '|' . $countryCode . '|' . $limit . '|' . $placeType);
+        $cacheKey = "places_autocomplete:v6:" . md5($query . '|' . $countryCode . '|' . $limit . '|' . $placeType . '|' . implode(',', $placeTypes));
         if (!$request->boolean('refresh') && ($cached = Cache::get($cacheKey))) {
             return response()->json([
                 'status' => 'success',
@@ -112,7 +115,9 @@ class GooglePlacesController extends Controller
             if (!empty($countryCode)) {
                 $body['includedRegionCodes'] = [strtolower($countryCode)];
             }
-            if ($placeType) {
+            if ($placeTypes) {
+                $body['includedPrimaryTypes'] = $placeTypes;
+            } elseif ($placeType) {
                 $body['includedPrimaryTypes'] = [$placeType];
             }
 
