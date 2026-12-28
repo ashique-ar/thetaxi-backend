@@ -36,6 +36,37 @@ it('retains the latest privacy-safe assignment health and the last issue', funct
         ->not->toHaveKey('longitude');
 });
 
+it('retains safe GPS recovery diagnostics in the tracking health signal', function () {
+    Cache::flush();
+    Log::shouldReceive('error')
+        ->once()
+        ->with('booking_driver_tracking_health', Mockery::on(fn (array $context) =>
+            $context['event'] === 'gps_gap_detected'
+            && $context['gap_seconds'] === 333
+            && $context['location_permission'] === 'whileInUse'
+            && $context['battery_optimizations_ignored'] === false
+            && $context['network_state'] === 'connected'
+            && $context['network_usable'] === true
+            && !array_key_exists('latitude', $context)
+            && !array_key_exists('longitude', $context)
+        ));
+
+    app(BookingOperationsHealthMonitor::class)->recordDriverTrackingHealth([
+        'driver_id' => 'driver-1',
+        'assignment_id' => 'assignment-1',
+    ], [
+        'state' => 'severe_gap',
+        'event' => 'gps_gap_detected',
+        'gap_seconds' => 333,
+        'location_permission' => 'whileInUse',
+        'battery_optimizations_ignored' => false,
+        'network_state' => 'connected',
+        'network_usable' => true,
+        'latitude' => 6.9,
+        'longitude' => 79.8,
+    ]);
+});
+
 it('projects driver health through tracking summary without changing pricing', function () {
     $controller = file_get_contents(app_path('Http/Controllers/Api/BookingObservabilityController.php'));
     $interface = file_get_contents(base_path('../portal-thetaxi/src/app/modules/booking/interfaces/booking-observability.interface.ts'));

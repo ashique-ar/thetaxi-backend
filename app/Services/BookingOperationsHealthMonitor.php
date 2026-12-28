@@ -78,6 +78,23 @@ class BookingOperationsHealthMonitor
             'location_enabled' => array_key_exists('location_enabled', $health) && $health['location_enabled'] !== null
                 ? (bool) $health['location_enabled']
                 : null,
+            'event' => $health['event'] ?? null,
+            'gap_seconds' => isset($health['gap_seconds']) ? (int) $health['gap_seconds'] : null,
+            'recovery_attempt' => isset($health['recovery_attempt']) ? (int) $health['recovery_attempt'] : null,
+            'service_active' => array_key_exists('service_active', $health) && $health['service_active'] !== null
+                ? (bool) $health['service_active']
+                : null,
+            'location_permission' => $health['location_permission'] ?? null,
+            'location_service_enabled' => array_key_exists('location_service_enabled', $health) && $health['location_service_enabled'] !== null
+                ? (bool) $health['location_service_enabled']
+                : null,
+            'battery_optimizations_ignored' => array_key_exists('battery_optimizations_ignored', $health) && $health['battery_optimizations_ignored'] !== null
+                ? (bool) $health['battery_optimizations_ignored']
+                : null,
+            'network_state' => $health['network_state'] ?? null,
+            'network_usable' => array_key_exists('network_usable', $health) && $health['network_usable'] !== null
+                ? (bool) $health['network_usable']
+                : null,
             'app_version' => $health['app_version'] ?? null,
             'app_build' => $health['app_build'] ?? null,
         ], fn ($value) => $value !== null && $value !== '');

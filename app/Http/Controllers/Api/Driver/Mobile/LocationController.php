@@ -335,6 +335,15 @@ class LocationController extends Controller
             'location_enabled' => ['nullable', 'boolean'],
             'app_version' => ['nullable', 'string', 'max:50'],
             'app_build' => ['nullable', 'string', 'max:50'],
+            'event' => ['nullable', 'string', 'max:60'],
+            'gap_seconds' => ['nullable', 'integer', 'min:0'],
+            'recovery_attempt' => ['nullable', 'integer', 'min:0'],
+            'service_active' => ['nullable', 'boolean'],
+            'location_permission' => ['nullable', 'string', 'max:40'],
+            'location_service_enabled' => ['nullable', 'boolean'],
+            'battery_optimizations_ignored' => ['nullable', 'boolean'],
+            'network_state' => ['nullable', 'string', 'max:40'],
+            'network_usable' => ['nullable', 'boolean'],
         ]);
         if (array_key_exists('location_enabled', $validated) && $validated['location_enabled'] !== null) {
             $driver->update([
