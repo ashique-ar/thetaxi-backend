@@ -1904,7 +1904,18 @@
                 const partyText = `Party: ${state.adults + state.children} travellers, ${state.luggage} bags`;
 
                 let visibleOptions = 0;
-                const vehicleCards = state.groups.map(group => {
+                const vehicleCards = [...state.groups].sort((a, b) => {
+                    const quoteA = leg.groupQuotes?.[String(a.id)];
+                    const quoteB = leg.groupQuotes?.[String(b.id)];
+                    const priceA = quoteA?.status === 'priced' && Number.isFinite(Number(quoteA.total_amount))
+                        ? Number(quoteA.total_amount) : null;
+                    const priceB = quoteB?.status === 'priced' && Number.isFinite(Number(quoteB.total_amount))
+                        ? Number(quoteB.total_amount) : null;
+                    if (priceA !== null && priceB !== null) return priceA - priceB;
+                    if (priceA !== null) return -1;
+                    if (priceB !== null) return 1;
+                    return String(a.name || '').localeCompare(String(b.name || ''));
+                }).map(group => {
                     const selected = String(group.id) === String(leg.vehicle_group_id);
                     const quote = leg.groupQuotes?.[String(group.id)];
                     const matches = !searchLower || group.name.toLowerCase().includes(searchLower);
