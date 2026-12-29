@@ -459,6 +459,12 @@ Route::middleware(['auth:api'])->group(function () {
         ->whereUuid('id')->middleware('throttle:60,1');
     Route::post('customer-portal/bookings', [CustomerPortalBookingController::class, 'store'])
         ->middleware('throttle:10,1');
+    Route::post('customer-portal/bookings/{id}/change-request', [CustomerPortalBookingController::class, 'requestChange'])
+        ->whereUuid('id')->middleware('throttle:5,1');
+    Route::get('customer-portal/bookings/{id}/invoices', [CustomerPortalBookingController::class, 'customerInvoices'])
+        ->whereUuid('id')->middleware('throttle:30,1');
+    Route::get('customer-portal/bookings/{bookingId}/invoices/{invoiceId}/download', [CustomerPortalBookingController::class, 'downloadCustomerInvoice'])
+        ->whereUuid('bookingId')->whereUuid('invoiceId')->middleware('throttle:20,1');
 
     // Customer mobile telemetry is authenticated by ownership, not staff
     // permissions. Rates and charges cannot be submitted through this route.
@@ -2800,6 +2806,14 @@ Route::middleware(['auth:api'])->group(function () {
 
         Route::get('bookings/active-trips', [BookingObservabilityController::class, 'activeTrips'])
             ->middleware('permission:bookings.view');
+        Route::get('bookings/pickup-reliability', [BookingObservabilityController::class, 'pickupReliability'])
+            ->middleware('permission:analytics.view');
+        Route::get('bookings/customer-change-requests', [CustomerPortalBookingController::class, 'changeRequests'])
+            ->middleware('permission:bookings.view');
+        Route::post('bookings/customer-change-requests/{activityId}/decision', [CustomerPortalBookingController::class, 'decideChangeRequest'])
+            ->whereUuid('activityId')->middleware('permission:bookings.update');
+        Route::post('bookings/customer-change-requests/{activityId}/claim', [CustomerPortalBookingController::class, 'claimChangeRequest'])
+            ->whereUuid('activityId')->middleware('permission:bookings.update');
 
         Route::prefix('bookings/{booking}')->middleware('booking.operations.telemetry')->group(function () {
             Route::get('trace', [BookingObservabilityController::class, 'trace'])

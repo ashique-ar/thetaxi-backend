@@ -150,9 +150,9 @@ Schedule::command('bookings:reconcile-driver-completions')
     ->everyTwoMinutes()
     ->withoutOverlapping(5);
 
-// Schedule::command('bookings:retry-final-pricing')
-//     ->everyFifteenMinutes()
-//     ->withoutOverlapping(10);
+Schedule::command('bookings:retry-final-pricing')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);
 
 if (config('queue.scheduled_worker.enabled')) {
     Schedule::command(sprintf(

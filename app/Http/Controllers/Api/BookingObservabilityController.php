@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking\Booking;
+use App\Models\DriverAssignment;
+use Carbon\Carbon;
 use App\Models\AuditLog;
 use App\Services\BookingObservabilityService;
 use App\Services\BookingOperationsHealthMonitor;
@@ -23,6 +25,48 @@ class BookingObservabilityController extends Controller
         private readonly RouteProviderGateway $routeProviderGateway,
         private readonly WebsiteSettingsService $settingsService,
     ) {}
+
+    public function pickupReliability(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+        $from = Carbon::parse($filters['from'] ?? now()->subDays(30)->toDateString())->startOfDay();
+        $to = Carbon::parse($filters['to'] ?? now()->toDateString())->endOfDay();
+        $assignments = DriverAssignment::query()
+            ->with(['bookingItem:id,booking_id,from_date,from_time', 'booking:id,booking_number'])
+            ->whereNotNull('pickup_arrived_at')
+            ->whereBetween('pickup_arrived_at', [$from, $to])
+            ->whereHas('bookingItem')
+            ->whereHas('booking')
+            ->orderBy('pickup_arrived_at')
+            ->limit(5000)
+            ->get(['id', 'booking_id', 'booking_item_id', 'pickup_arrived_at']);
+
+        $measured = $assignments->map(function (DriverAssignment $assignment): ?array {
+            $item = $assignment->bookingItem;
+            if (!$item?->from_date) return null;
+            $scheduled = Carbon::parse($item->from_date.' '.($item->from_time ?: '00:00:00'));
+            $arrival = $assignment->pickup_arrived_at;
+            return [
+                'booking_number' => $assignment->booking?->booking_number,
+                'scheduled_at' => $scheduled->toIso8601String(),
+                'arrived_at' => $arrival?->toIso8601String(),
+                'minutes_from_schedule' => (int) $scheduled->diffInMinutes($arrival, false),
+            ];
+        })->filter()->values();
+        $onTime = $measured->filter(fn (array $row): bool => $row['minutes_from_schedule'] <= 15)->count();
+        $late = $measured->filter(fn (array $row): bool => $row['minutes_from_schedule'] > 15)->count();
+        return response()->json(['status' => 'success', 'data' => [
+            'window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'measured_pickups' => $measured->count(),
+            'arrived_within_15_minutes' => $onTime,
+            'arrived_over_15_minutes_late' => $late,
+            'on_time_rate_percent' => $measured->count() ? round($onTime * 100 / $measured->count(), 1) : null,
+            'unmeasured_explanation' => 'Bookings without a recorded driver arrival time are excluded.',
+        ]]);
+    }
 
     public function trace(Request $request, Booking $booking): JsonResponse
     {

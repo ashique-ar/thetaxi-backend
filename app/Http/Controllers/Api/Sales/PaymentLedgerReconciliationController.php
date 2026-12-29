@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking\Booking;
 use App\Models\Booking\BookingPaymentReceipt;
 use App\Models\Booking\BookingPaymentReceiptComponent;
+use App\Models\Booking\BookingItem;
 use App\Models\Sales\SalesBookingAttribution;
 use App\Services\BookingPaymentLedgerService;
 use App\Services\Sales\SalesAccessScope;
@@ -26,7 +27,7 @@ class PaymentLedgerReconciliationController extends Controller
             'booking_number' => ['nullable', 'string', 'max:80'],
             'limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
-        $this->scope->assertAccess($request->user(), 'sales.collections.view-all');
+        $this->scope->assertAccess($request->user(), 'sales.payment-ledger.reconcile');
         $limit = $data['limit'] ?? 250;
         $paidWithoutReceipt = Booking::query()
             ->whereIn('payment_status', ['paid', 'success', 'online_paid'])
@@ -77,13 +78,18 @@ class PaymentLedgerReconciliationController extends Controller
             'has_components' => (bool) $receipt->has_components,
         ])->values();
 
+        $finalPricingPending = BookingItem::query()
+            ->where('metadata->final_pricing_audit->status', 'pending_manual_pricing')
+            ->whereNotIn('status', ['cancelled', 'rejected'])
+            ->count();
+
         return response()->json([
             'status' => 'success',
             'data' => [
                 'write_performed' => false,
                 'paid_without_receipt' => $paidWithoutReceipt,
                 'receipt_exceptions' => $receiptExceptions,
-                'counts' => ['paid_without_receipt' => $paidWithoutReceipt->count(), 'receipt_exceptions' => $receiptExceptions->count()],
+                'counts' => ['paid_without_receipt' => $paidWithoutReceipt->count(), 'receipt_exceptions' => $receiptExceptions->count(), 'final_pricing_pending' => $finalPricingPending],
                 'limit' => $limit,
                 'has_more' => ['paid_without_receipt' => $paidHasMore, 'receipt_exceptions' => $receiptsHaveMore],
                 'warning' => 'Preview never creates attribution, FX, finality, commission, or payout facts.',

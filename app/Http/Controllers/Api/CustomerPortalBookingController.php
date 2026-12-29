@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\Booking\BookingFlowController;
 use App\Models\Customer;
 use App\Models\Booking\Booking;
+use App\Models\Booking\BookingActivity;
+use App\Models\Invoice;
 use App\Services\UserContextService;
 use App\Services\WebsiteSettingsService;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +16,144 @@ use Illuminate\Support\Facades\Validator;
 
 class CustomerPortalBookingController extends BookingFlowController
 {
+    public function claimChangeRequest(Request $request, string $activityId): JsonResponse
+    {
+        $activity = DB::transaction(function () use ($activityId, $request): BookingActivity {
+            $activity = BookingActivity::query()->whereKey($activityId)
+                ->where('event_key', 'customer_booking_change_requested')->lockForUpdate()->firstOrFail();
+            abort_if($activity->result_status !== 'pending_review', 409, 'Only pending requests can be claimed.');
+            $meta = (array) $activity->meta;
+            $ownerId = $meta['assigned_user_id'] ?? null;
+            abort_if($ownerId && $ownerId !== (string) $request->user()->id, 409, 'This request is already assigned to another staff member.');
+            $meta['assigned_user_id'] = (string) $request->user()->id;
+            $meta['assigned_at'] = now()->toIso8601String();
+            $meta['due_at'] = now()->addHours(24)->toIso8601String();
+            $activity->forceFill(['meta' => $meta])->save();
+            return $activity;
+        });
+        return response()->json(['status' => 'success', 'data' => [
+            'id' => (string) $activity->id,
+            'assigned_user_id' => data_get($activity->meta, 'assigned_user_id'),
+            'due_at' => data_get($activity->meta, 'due_at'),
+        ]]);
+    }
+
+    public function customerInvoices(Request $request, string $id): JsonResponse
+    {
+        $customer = $this->activeCustomer($request);
+        $booking = Booking::query()->whereKey($id)->where('customer_id', $customer->id)
+            ->where('is_corporate_booking', false)->firstOrFail();
+        $invoices = Invoice::query()->where('booking_id', $booking->id)->where('customer_id', $customer->id)
+            ->latest('issue_date')->get(['id', 'invoice_number', 'currency', 'total_amount', 'status', 'issue_date', 'due_date', 'pdf_path']);
+        return response()->json(['status' => 'success', 'data' => $invoices->map(fn (Invoice $invoice): array => [
+            'id' => (string) $invoice->id,
+            'invoice_number' => $invoice->invoice_number,
+            'currency' => $invoice->currency,
+            'total' => (float) $invoice->total_amount,
+            'status' => $invoice->status,
+            'issue_date' => $invoice->issue_date?->toDateString(),
+            'due_date' => $invoice->due_date?->toDateString(),
+            'download_available' => filled($invoice->pdf_path),
+        ])->values()]);
+    }
+
+    public function downloadCustomerInvoice(Request $request, string $bookingId, string $invoiceId)
+    {
+        $customer = $this->activeCustomer($request);
+        $booking = Booking::query()->whereKey($bookingId)->where('customer_id', $customer->id)
+            ->where('is_corporate_booking', false)->firstOrFail();
+        $invoice = Invoice::query()->whereKey($invoiceId)->where('booking_id', $booking->id)
+            ->where('customer_id', $customer->id)->firstOrFail();
+        abort_unless($invoice->pdf_path && \Illuminate\Support\Facades\Storage::disk($invoice->pdf_disk ?: config('filesystems.default'))->exists($invoice->pdf_path), 404, 'Invoice file is not available.');
+        return \Illuminate\Support\Facades\Storage::disk($invoice->pdf_disk ?: config('filesystems.default'))->download($invoice->pdf_path, $invoice->invoice_number.'.pdf');
+    }
+
+    public function decideChangeRequest(Request $request, string $activityId): JsonResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:accepted,declined'],
+            'note' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+        $activity = DB::transaction(function () use ($activityId, $data, $request): BookingActivity {
+            $activity = BookingActivity::query()->whereKey($activityId)
+                ->where('event_key', 'customer_booking_change_requested')->lockForUpdate()->firstOrFail();
+            abort_if($activity->result_status !== 'pending_review', 409, 'This request has already been reviewed.');
+            $meta = (array) $activity->meta;
+            $meta['staff_decision'] = $data['decision'];
+            $meta['staff_note'] = $data['note'];
+            $meta['decided_by'] = (string) $request->user()->id;
+            $meta['decided_at'] = now()->toIso8601String();
+            $activity->forceFill([
+                'result_status' => $data['decision'],
+                'meta' => $meta,
+            ])->save();
+            return $activity;
+        });
+        return response()->json(['status' => 'success', 'data' => ['id' => (string) $activity->id, 'status' => $activity->result_status]]);
+    }
+
+    public function changeRequests(Request $request): JsonResponse
+    {
+        $data = $request->validate(['per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
+        $requests = BookingActivity::query()
+            ->with('booking:id,booking_number')
+            ->where('event_key', 'customer_booking_change_requested')
+            ->latest('event_at')
+            ->paginate($data['per_page'] ?? 50);
+
+        return response()->json(['status' => 'success', 'data' => [
+            'items' => $requests->getCollection()->map(fn (BookingActivity $activity): array => [
+                'id' => (string) $activity->id,
+                'booking_id' => (string) $activity->booking_id,
+                'booking_number' => $activity->booking?->booking_number,
+                'title' => $activity->title,
+                'reason' => $activity->detail,
+                'status' => $activity->result_status,
+                'staff_note' => data_get($activity->meta, 'staff_note'),
+                'assigned_user_id' => data_get($activity->meta, 'assigned_user_id'),
+                'due_at' => data_get($activity->meta, 'due_at'),
+                'request_type' => data_get($activity->meta, 'request_type'),
+                'requested_date' => data_get($activity->meta, 'requested_date'),
+                'requested_time' => data_get($activity->meta, 'requested_time'),
+                'submitted_at' => $activity->event_at?->toIso8601String(),
+            ])->values(),
+            'total' => $requests->total(),
+            'current_page' => $requests->currentPage(),
+            'last_page' => $requests->lastPage(),
+        ]]);
+    }
+
+    public function requestChange(Request $request, string $id): JsonResponse
+    {
+        $customer = $this->activeCustomer($request);
+        $booking = Booking::query()->whereKey($id)->where('customer_id', $customer->id)
+            ->where('is_corporate_booking', false)->firstOrFail();
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:2000'],
+            'requested_date' => ['nullable', 'date', 'after_or_equal:today'],
+            'requested_time' => ['nullable', 'date_format:H:i'],
+            'request_type' => ['required', 'in:change,cancel'],
+        ]);
+        abort_if(in_array(strtolower((string) $booking->status), ['completed', 'cancelled', 'canceled', 'rejected'], true), 422, 'This booking can no longer be changed.');
+        $key = 'customer-change-request:'.$booking->id.':'.$request->user()->id.':'.hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
+        $activity = BookingActivity::query()->where('idempotency_key', $key)->first();
+        if (!$activity) {
+            $activity = BookingActivity::create([
+                'booking_id' => $booking->id,
+                'event_key' => 'customer_booking_change_requested',
+                'channel' => 'portal',
+                'result_status' => 'pending_review',
+                'source' => 'customer_portal',
+                'title' => $data['request_type'] === 'cancel' ? 'Customer requested cancellation' : 'Customer requested booking change',
+                'detail' => $data['reason'],
+                'idempotency_key' => $key,
+                'meta' => ['request_type' => $data['request_type'], 'requested_date' => $data['requested_date'] ?? null, 'requested_time' => $data['requested_time'] ?? null, 'customer_id' => (string) $customer->id],
+                'event_at' => now(),
+            ]);
+        }
+        return response()->json(['status' => 'success', 'message' => 'Your request was sent to our team for review.', 'data' => ['id' => (string) $activity->id, 'status' => $activity->result_status]], 202);
+    }
+
     /** Read-only, owner-scoped request list. */
     public function index(Request $request): JsonResponse
     {
@@ -34,9 +174,9 @@ class CustomerPortalBookingController extends BookingFlowController
                     'dropoff_location',
                     'currency',
                     'metadata',
-                ])
+                ]),
             ])
-            ->select(['id', 'customer_id', 'booking_number', 'status', 'approval_status', 'created_at'])
+            ->select(['id', 'customer_id', 'booking_number', 'status', 'approval_status', 'created_at', 'currency', 'total_estimated', 'amount_to_pay', 'payment_collection_status', 'payment_status'])
             ->latest('created_at')
             ->paginate(min(25, max(1, (int) $request->integer('per_page', 10))));
 
@@ -72,9 +212,10 @@ class CustomerPortalBookingController extends BookingFlowController
                     'dropoff_location',
                     'currency',
                     'metadata',
-                ])
+                ]),
+                'paymentReceipts' => fn ($query) => $query->select(['id', 'booking_id', 'source_amount', 'source_currency', 'amount', 'payment_method', 'payment_purpose', 'reference', 'received_at', 'finality_status', 'refunded_amount'])->orderByDesc('received_at'),
             ])
-            ->select(['id', 'customer_id', 'booking_number', 'status', 'approval_status', 'created_at'])
+            ->select(['id', 'customer_id', 'booking_number', 'status', 'approval_status', 'created_at', 'currency', 'total_estimated', 'amount_to_pay', 'payment_collection_status', 'payment_status'])
             ->firstOrFail();
 
         return response()->json(['status' => 'success', 'data' => $this->requestSummary($booking)]);
@@ -94,11 +235,45 @@ class CustomerPortalBookingController extends BookingFlowController
             default => 'Received',
         };
 
+        $latestChangeRequest = BookingActivity::query()
+            ->where('booking_id', $booking->id)
+            ->where('event_key', 'customer_booking_change_requested')
+            ->latest('event_at')
+            ->first(['result_status', 'title', 'event_at']);
+        $ledgerSummary = $booking->relationLoaded('paymentReceipts')
+            ? app(\App\Services\BookingPaymentLedgerService::class)->summary($booking)
+            : null;
+
         return [
             'id' => (string) $booking->id,
             'reference' => $booking->booking_number ?: (string) $booking->id,
             'submitted_at' => $booking->created_at?->toIso8601String(),
             'request_status' => $progress,
+            'payment' => [
+                'status' => $this->customerPaymentStatus((string) ($ledgerSummary['payment_status'] ?? $booking->payment_collection_status ?: $booking->payment_status ?: 'pending')),
+                'currency' => $ledgerSummary['currency'] ?? $booking->currency,
+                'total' => (float) ($ledgerSummary['total_amount'] ?? $ledgerSummary['total'] ?? $booking->total_actual ?? $booking->total_estimated ?? 0),
+                'paid' => (float) ($ledgerSummary['paid_amount'] ?? 0),
+                'balance_due' => (float) ($ledgerSummary['due_amount'] ?? $booking->amount_to_pay ?? 0),
+            ],
+            'latest_change_request' => $latestChangeRequest ? [
+                'status' => (string) $latestChangeRequest->result_status,
+                'title' => (string) $latestChangeRequest->title,
+                'submitted_at' => $latestChangeRequest->event_at?->toIso8601String(),
+            ] : null,
+            'receipts' => $booking->relationLoaded('paymentReceipts')
+                ? $booking->paymentReceipts->map(fn ($receipt): array => [
+                    'id' => (string) $receipt->id,
+                    'amount' => (float) ($receipt->source_amount ?? $receipt->amount ?? 0),
+                    'currency' => $receipt->source_currency ?: $booking->currency,
+                    'method' => (string) $receipt->payment_method,
+                    'purpose' => (string) $receipt->payment_purpose,
+                    'reference' => $receipt->reference,
+                    'received_at' => $receipt->received_at?->toIso8601String(),
+                    'status' => (string) $receipt->finality_status,
+                    'refunded_amount' => (float) ($receipt->refunded_amount ?? 0),
+                ])->values()->all()
+                : [],
             'trips' => $booking->bookingItems->map(fn($item) => [
                 'id' => (string) $item->id,
                 'status' => $this->customerTripStatus($item->status),
@@ -177,6 +352,17 @@ class CustomerPortalBookingController extends BookingFlowController
             'return_completed', 'returned', 'qc_pending', 'qc_in_progress', 'qc_issues_found',
             'qc_repair_needed', 'qc_completed', 'completion_pending' => 'Trip ended',
             default => null,
+        };
+    }
+
+    private function customerPaymentStatus(string $status): string
+    {
+        return match (strtolower(trim($status))) {
+            'paid', 'completed', 'online_paid', 'driver_collected', 'collected' => 'Paid',
+            'partially_paid', 'partial', 'partially_collected' => 'Partially paid',
+            'failed', 'declined' => 'Payment failed',
+            'refunded', 'partially_refunded' => 'Refund recorded',
+            default => 'Pending',
         };
     }
 

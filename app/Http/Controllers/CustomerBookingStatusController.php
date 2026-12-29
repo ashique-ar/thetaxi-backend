@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking\Booking;
+use App\Enums\BookingLifecycleStatus;
 use App\Services\BookingLifecycleService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -94,13 +95,22 @@ class CustomerBookingStatusController extends Controller
             return ['label' => 'Vehicle assigned', 'message' => 'A vehicle has been assigned and is being prepared.', 'stage' => 2];
         }
 
-        return ['label' => 'Confirmed', 'message' => 'Your booking is confirmed and scheduled.', 'stage' => 1];
+        if (in_array($lifecycle, [BookingLifecycleStatus::BOOKING_PENDING->value, BookingLifecycleStatus::BOOKING_CONFIRMED->value, BookingLifecycleStatus::BOOKING_APPROVED->value], true)
+            || in_array($booking, ['pending', 'confirmed', 'approved', 'booking_pending', 'booking_confirmed', 'booking_approved'], true)) {
+            return ['label' => 'Confirmed', 'message' => 'Your booking is confirmed and scheduled.', 'stage' => 1];
+        }
+
+        return ['label' => 'Status being checked', 'message' => 'We are checking the latest status of your booking. Please contact our team if you need assistance.', 'stage' => 1];
     }
 
     private function paymentLabel(?string $status): string
     {
-        return in_array(strtolower((string) $status), ['paid', 'collected', 'completed'], true)
-            ? 'Paid'
-            : 'Pending';
+        return match (strtolower((string) $status)) {
+            'paid', 'collected', 'completed', 'online_paid', 'driver_collected' => 'Paid',
+            'partially_paid', 'partial', 'partially_collected' => 'Partially paid',
+            'refunded', 'partially_refunded' => 'Refunded',
+            'failed', 'declined' => 'Payment failed',
+            default => 'Pending',
+        };
     }
 }

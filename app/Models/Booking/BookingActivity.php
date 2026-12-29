@@ -29,6 +29,11 @@ class BookingActivity extends BaseModel
         'event_at' => 'datetime',
     ];
 
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class, 'booking_id');
+    }
+
     public function smsMessage(): BelongsTo
     {
         return $this->belongsTo(SmsMessage::class, 'sms_message_id');
