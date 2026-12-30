@@ -1063,19 +1063,27 @@
         .ht-summary-legs {
             display: flex;
             flex-direction: column;
+            gap: 8px;
         }
 
         .ht-summary-row {
             display: flex;
-            align-items: baseline;
+            align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 10px 0;
-            border-bottom: 1px solid var(--ht-divider);
+            gap: 10px;
+            padding: 11px 12px;
+            border: 1px solid #e5eaf0;
+            border-radius: 10px;
+            background: #f7f9fc;
         }
 
-        .ht-summary-row:last-child {
-            border-bottom: 0;
+        .ht-summary-row-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
         }
 
         .ht-summary-row-copy {
@@ -1109,6 +1117,31 @@
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
             flex-shrink: 0;
+        }
+
+        .ht-summary-row-edit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            flex: 0 0 auto;
+            padding: 5px 8px;
+            border: 1px solid #d8e0ea;
+            border-radius: 7px;
+            background: #fff;
+            color: var(--ht-primary);
+            font-size: 11px;
+            font-weight: 650;
+            cursor: pointer;
+        }
+
+        .ht-summary-row-edit:hover { background: #eef4fb; }
+        .ht-summary-row-edit svg { width: 13px; height: 13px; }
+
+        @media (max-width: 480px) {
+            .ht-summary-row { align-items: flex-start; gap: 7px; padding: 10px; }
+            .ht-summary-row-main { align-items: flex-start; flex-direction: column; gap: 4px; }
+            .ht-summary-row-route { white-space: normal; }
         }
 
         .ht-summary-row-price.is-inquiry {
@@ -1689,7 +1722,6 @@
                 inheritedPickup: !!source, inheritedDate: !!source, inheritedVehicle: !!source,
                 inheritedDropoff: !!(isReturn && state.legs[0]?.pickup),
             });
-            const hotelOnly = (index, field) => field === 'pickup' ? index > 0 : index < state.legs.length - 1;
             const vehicleThumb = (group, className) => {
                 const thumbnail = group?.thumbnail_url || (typeof group?.thumbnail === 'string' ? group.thumbnail : group?.thumbnail?.url || '');
                 if (!thumbnail) {
@@ -1775,14 +1807,12 @@
                 const menu = input.parentElement.querySelector('.ht-place-suggestions');
                 const [legId, field] = input.dataset.place.split(':');
                 const legIndex = state.legs.findIndex(item => item.id === legId);
-                const hotelOnlySearch = hotelOnly(legIndex, field);
                 clearTimeout(placeSearchTimer);
                 menu.hidden = true; menu.innerHTML = '';
                 if (query.length < 2) return;
                 placeSearchTimer = setTimeout(async () => {
                     try {
                         const params = new URLSearchParams({ query, limit: '5' });
-                        if (hotelOnlySearch) ['hotel', 'lodging', 'resort_hotel', 'motel', 'hostel'].forEach(type => params.append('place_types[]', type));
                         const response = await fetch(`/api/places/search?${params.toString()}`, { headers: { Accept: 'application/json' } });
                         const result = await response.json();
                         if (sequence !== placeSearchSequence || !input.isConnected) return;
@@ -1828,6 +1858,19 @@
                         leg.groupQuotes = payload.data?.quotes || {};
                         leg.polyline = payload.data?.polyline || '';
                         leg.duration_seconds = Number(payload.data?.duration_seconds || 0);
+                        const passengers = state.adults + state.children;
+                        const fits = group => passengers <= Number(group.max_passengers || 0) && state.luggage <= Number(group.max_luggage || 0);
+                        const pricedGroups = state.groups
+                            .filter(group => fits(group) && leg.groupQuotes[String(group.id)]?.status === 'priced')
+                            .sort((a, b) => Number(leg.groupQuotes[String(a.id)].total_amount) - Number(leg.groupQuotes[String(b.id)].total_amount));
+                        const selectedGroupFits = state.groups.some(group => String(group.id) === String(leg.vehicle_group_id) && fits(group));
+                        const selectedQuoteNow = leg.groupQuotes[String(leg.vehicle_group_id)];
+                        if ((!selectedGroupFits || !selectedQuoteNow || selectedQuoteNow.status === 'unavailable') && pricedGroups.length) {
+                            leg.vehicle_group_id = String(pricedGroups[0].id);
+                        } else if (!selectedGroupFits && !pricedGroups.length) {
+                            const inquiryGroup = state.groups.find(group => fits(group) && leg.groupQuotes[String(group.id)]?.status === 'inquiry_only');
+                            leg.vehicle_group_id = inquiryGroup ? String(inquiryGroup.id) : '';
+                        }
                         const selectedQuote = leg.groupQuotes[String(leg.vehicle_group_id)];
                         leg.quote = selectedQuote?.status === 'priced' || selectedQuote?.status === 'inquiry_only' ? selectedQuote : null;
                         if (selectedQuote?.status === 'unavailable') leg.error = friendlyVehicleError(selectedQuote.reason);
@@ -2002,10 +2045,10 @@
 
                 <div class="ht-route-row">
                     <div class="ht-field">
-                        <label class="ht-field-label" for="ht-pickup-${esc(leg.id)}">Pickup${hotelOnly(index, 'pickup') ? ' · Hotel' : ''}</label>
+                        <label class="ht-field-label" for="ht-pickup-${esc(leg.id)}">Pickup</label>
                         <div class="ht-place-field">
                             <span class="ht-input-icon" aria-hidden="true">${icons.pin}</span>
-                            <input id="ht-pickup-${esc(leg.id)}" class="ht-input has-icon" type="text" data-place="${esc(leg.id)}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="City, hotel, or airport" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox">
+                            <input id="ht-pickup-${esc(leg.id)}" class="ht-input has-icon" type="text" data-place="${esc(leg.id)}:pickup" value="${esc(leg.pickup?.name || '')}" placeholder="Airport, city, hotel, or other place" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox">
                             <div class="ht-place-suggestions" role="listbox" hidden></div>
                         </div>
                     </div>
@@ -2013,10 +2056,10 @@
                         <button type="button" class="ht-swap-btn" data-swap="${esc(leg.id)}" aria-label="Swap pickup and drop-off" title="Swap pickup and drop-off">${icons.swap}</button>
                     </div>
                     <div class="ht-field">
-                        <label class="ht-field-label" for="ht-dropoff-${esc(leg.id)}">Drop-off${hotelOnly(index, 'dropoff') ? ' · Hotel' : ''}</label>
+                        <label class="ht-field-label" for="ht-dropoff-${esc(leg.id)}">Drop-off</label>
                         <div class="ht-place-field">
                             <span class="ht-input-icon" aria-hidden="true">${icons.pin}</span>
-                            <input id="ht-dropoff-${esc(leg.id)}" class="ht-input has-icon" type="text" data-place="${esc(leg.id)}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Hotel or destination" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox">
+                            <input id="ht-dropoff-${esc(leg.id)}" class="ht-input has-icon" type="text" data-place="${esc(leg.id)}:dropoff" value="${esc(leg.dropoff?.name || '')}" placeholder="Airport, city, hotel, or other place" autocomplete="off" aria-autocomplete="list" aria-haspopup="listbox">
                             <div class="ht-place-suggestions" role="listbox" hidden></div>
                         </div>
                     </div>
@@ -2109,7 +2152,7 @@
                     } else {
                         priceHtml = '<span class="ht-summary-row-price is-muted">—</span>';
                     }
-                    return `<div class="ht-summary-row"><div class="ht-summary-row-copy"><span class="ht-summary-row-title">${label}</span><span class="ht-summary-row-route">${route}</span></div>${priceHtml}</div>`;
+                    return `<div class="ht-summary-row"><div class="ht-summary-row-main"><div class="ht-summary-row-copy"><span class="ht-summary-row-title">${label}</span><span class="ht-summary-row-route">${route}</span></div>${priceHtml}</div><button class="ht-summary-row-edit" type="button" data-edit-leg="${esc(leg.id)}" aria-label="Edit ${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span>Edit</span></button></div>`;
                 }).join('');
 
                 $('ht-summary-count').textContent = `${state.legs.length} transfer${state.legs.length === 1 ? '' : 's'}${state.legs.some(leg => leg.isReturn) ? ' · return included' : ''}`;
@@ -2236,13 +2279,6 @@
                 if (swapBtn) {
                     const leg = state.legs.find(item => item.id === swapBtn.dataset.swap);
                     if (!leg) return;
-                    const index = state.legs.indexOf(leg);
-                    if ((hotelOnly(index, 'pickup') && leg.dropoff && leg.dropoff.type !== 'hotel')
-                        || (hotelOnly(index, 'dropoff') && leg.pickup && leg.pickup.type !== 'hotel')) {
-                        leg.error = 'Choose a hotel for this intermediate transfer location before swapping.';
-                        render();
-                        return;
-                    }
                     const prevPickup = leg.pickup;
                     leg.pickup = leg.dropoff;
                     leg.dropoff = prevPickup;
@@ -2333,11 +2369,6 @@
                                 longitude: Number(place.longitude),
                                 type: (place.types || []).some(type => hotelTypes.includes(type)) ? 'hotel' : 'place'
                             };
-                            if (hotelOnly(state.legs.indexOf(leg), field) && selected.type !== 'hotel') {
-                                leg.error = 'Choose a hotel for this intermediate transfer location.';
-                                render();
-                                return;
-                            }
                             applySelectedPlace(leg, field, selected);
                         })
                         .catch(error => { if (leg) { leg.error = error.message; render(); } });
@@ -2510,33 +2541,8 @@
                 }
             });
 
-            const validateIntermediateHotels = () => {
-                let firstInvalidLeg = null;
-                state.legs.forEach((leg, index) => {
-                    const badPickup = hotelOnly(index, 'pickup') && leg.pickup && leg.pickup.type !== 'hotel';
-                    const badDropoff = hotelOnly(index, 'dropoff') && leg.dropoff && leg.dropoff.type !== 'hotel';
-                    if (badPickup || badDropoff) {
-                        leg.error = badDropoff
-                            ? 'Intermediate transfer drop-offs must be hotels.'
-                            : 'Intermediate transfer pickups must be hotels.';
-                        if (!firstInvalidLeg) firstInvalidLeg = leg;
-                    } else if (/Intermediate transfer (drop-offs|pickups) must be hotels\./i.test(leg.error || '')) {
-                        leg.error = '';
-                    }
-                });
-                return firstInvalidLeg;
-            };
-
             $('ht-checkout').addEventListener('click', async event => {
                 const button = event.currentTarget;
-                const invalidLeg = validateIntermediateHotels();
-                if (invalidLeg) {
-                    state.activeLegId = invalidLeg.id;
-                    render();
-                    $('ht-page-error').textContent = invalidLeg.error;
-                    document.querySelector(`[data-leg="${CSS.escape(invalidLeg.id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    return;
-                }
                 button.disabled = true;
                 $('ht-page-error').textContent = 'Checking your trip details…';
                 try {

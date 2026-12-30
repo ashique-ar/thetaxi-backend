@@ -354,12 +354,6 @@ class HotelTransferController extends Controller
                 if (! $pickupDetails || ! $dropoffDetails) {
                     throw ValidationException::withMessages(["legs.$index.location" => ['Choose a valid location from Google Places.']]);
                 }
-                if ($index > 0 && ! $this->isHotel($pickupDetails['types'] ?? [])) {
-                    throw ValidationException::withMessages(["legs.$index.pickup" => ['Intermediate transfer pickups must be hotels.']]);
-                }
-                if ($index < count($data['legs']) - 1 && ! $this->isHotel($dropoffDetails['types'] ?? [])) {
-                    throw ValidationException::withMessages(["legs.$index.dropoff" => ['Intermediate transfer drop-offs must be hotels.']]);
-                }
 
                 $quoteRequest = Request::create('/api/public/hotel-transfers/quote', 'POST', [
                     'vehicle_group_id' => $leg['vehicle_group_id'],
@@ -479,21 +473,6 @@ class HotelTransferController extends Controller
         }
 
         throw ValidationException::withMessages(['location' => ['Select a location from Google Places.']]);
-    }
-
-    private function isHotel(array $types): bool
-    {
-        return count(array_intersect([
-            'lodging',
-            'hotel',
-            'resort_hotel',
-            'motel',
-            'hostel',
-            'guest_house',
-            'bed_and_breakfast',
-            'inn',
-            'extended_stay_hotel',
-        ], $types)) > 0;
     }
 
     private function capacityForGroup(VehicleGroup $group, string $groupField, string $vehicleField, ?Collection $vehicles = null): int
