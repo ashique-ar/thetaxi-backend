@@ -67,14 +67,27 @@ class WebXPayService
 
     public function canRetrieveTransactions(): bool
     {
-        return $this->merchantApiUrl !== '' && $this->merchantNumber !== ''
-            && $this->apiUsername !== null && $this->apiUsername !== ''
-            && $this->apiPassword !== null && $this->apiPassword !== '';
+        $missing = [];
+        foreach ([
+            'webxpay_merchant_api_url' => $this->merchantApiUrl,
+            'webxpay_merchant_number' => $this->merchantNumber,
+            'webxpay_api_username' => $this->apiUsername,
+            'webxpay_api_password' => $this->apiPassword,
+        ] as $key => $value) {
+            if (! is_string($value) || trim($value) === '') $missing[] = $key;
+        }
+        if ($missing) {
+            Log::warning('WebXPay transaction retrieval is not configured', ['missing_settings' => $missing]);
+            return false;
+        }
+        return true;
     }
 
     public function retrieveTransactionByMerchantReference(string $merchantReference): ?array
     {
+        Log::info('WebXPay transaction retrieval started', ['merchant_reference' => $merchantReference]);
         if (! $this->canRetrieveTransactions()) {
+            Log::error('WebXPay transaction retrieval skipped because configuration is incomplete', ['merchant_reference' => $merchantReference]);
             return null;
         }
 
@@ -87,7 +100,7 @@ class WebXPayService
                 ]);
                 $token = $login->json('token') ?? $login->json('auth_token');
                 if (! $login->successful() || ! is_string($token) || $token === '') {
-                    Log::warning('WebXPay transaction retrieval authentication failed', ['status' => $login->status()]);
+                    Log::error('WebXPay transaction retrieval authentication failed', ['status' => $login->status(), 'merchant_reference' => $merchantReference]);
 
                     return null;
                 }
@@ -100,14 +113,15 @@ class WebXPayService
                     'merchant_reference' => $merchantReference,
                 ]);
             if (! $response->successful() || ! is_array($response->json())) {
-                Log::warning('WebXPay transaction retrieval failed', ['status' => $response->status()]);
+            Log::warning('WebXPay transaction retrieval failed', ['status' => $response->status(), 'merchant_reference' => $merchantReference]);
 
                 return null;
             }
 
+            Log::info('WebXPay transaction retrieval completed', ['merchant_reference' => $merchantReference, 'http_status' => $response->status()]);
             return $response->json();
         } catch (\Throwable $exception) {
-            Log::warning('WebXPay transaction retrieval request failed', ['message' => $exception->getMessage()]);
+            Log::error('WebXPay transaction retrieval request failed', ['merchant_reference' => $merchantReference, 'exception' => get_class($exception), 'message' => $exception->getMessage()]);
 
             return null;
         }
@@ -474,6 +488,7 @@ class WebXPayService
             $encryptedCustomFields = $callbackData['custom_fields'] ?? null;
 
             if (!$encryptedPayment || !$encryptedSignature) {
+                Log::warning('WebXPay callback rejected because required fields are missing', ['has_payment' => (bool) $encryptedPayment, 'has_signature' => (bool) $encryptedSignature]);
                 return [
                     'success' => false,
                     'message' => 'Missing payment or signature data'
@@ -490,10 +505,7 @@ class WebXPayService
 
             // Step 4: Verify signature matches payment data
             if ($decryptedSignature !== $payment) {
-                Log::warning('WebXPay signature verification failed', [
-                    'expected' => substr($payment, 0, 100),
-                    'got' => substr($decryptedSignature, 0, 100)
-                ]);
+                Log::warning('WebXPay signature verification failed');
 
                 return [
                     'success' => false,
@@ -506,6 +518,7 @@ class WebXPayService
             $responseData = explode('|', $payment);
 
             if (count($responseData) < 5) {
+                Log::warning('WebXPay callback rejected because payment response format is invalid', ['field_count' => count($responseData)]);
                 return [
                     'success' => false,
                     'message' => 'Invalid payment response format'
@@ -538,7 +551,7 @@ class WebXPayService
                 'reference_number' => $referenceNumber,
                 'status_code' => $statusCode,
                 'payment_gateway' => $paymentGateway,
-                'custom_fields' => $customData
+                'booking_number' => $customData[2] ?? null
             ]);
 
             // The guide defines 0/00 as approved and 15 as declined. Keep the
@@ -566,7 +579,7 @@ class WebXPayService
         } catch (\Exception $e) {
             Log::error('WebXPay verification exception', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'exception' => get_class($e)
             ]);
 
             return [

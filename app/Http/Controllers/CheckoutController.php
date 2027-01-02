@@ -2476,6 +2476,11 @@ class CheckoutController extends Controller
      */
     public function webxpayNotify(Request $request)
     {
+        Log::info('WebXPay booking notification received', [
+            'order_id' => $request->input('order_id'),
+            'has_payment' => $request->filled('payment'),
+            'has_signature' => $request->filled('signature'),
+        ]);
         if (str_starts_with((string) $request->input('order_id'), 'PL')) {
             return app(StaffPaymentLinkController::class)->notify($request);
         }
@@ -2485,7 +2490,7 @@ class CheckoutController extends Controller
 
             $verificationResult = $this->webxPayService->verifyPayment($callbackData);
 
-            if ($verificationResult['success']) {
+            if (($verificationResult['verified'] ?? false) && ($verificationResult['success'] ?? false)) {
                 $orderId = $verificationResult['order_id'];
 
                 // Extract booking number from the signed order ID (format: BK12345678-timestamp)
@@ -2544,15 +2549,23 @@ class CheckoutController extends Controller
                         }
                     }
 
+                    Log::info('WebXPay booking notification processed successfully', ['order_id' => $orderId, 'booking_number' => $bookingNumber, 'transaction_id' => $verificationResult['transaction_id'] ?? null]);
                     return response()->json(['status' => 'success']);
                 }
             }
 
+            Log::warning('WebXPay booking notification was verified as unsuccessful or could not be matched', [
+                'order_id' => $verificationResult['order_id'] ?? $request->input('order_id'),
+                'verified' => $verificationResult['verified'] ?? false,
+                'payment_success' => $verificationResult['success'] ?? false,
+                'status_code' => $verificationResult['status_code'] ?? null,
+            ]);
             return response()->json(['status' => 'error', 'message' => 'Verification failed'], 400);
         } catch (\Exception $e) {
             Log::error('WebXPay notification error', [
                 'error' => $e->getMessage(),
-                'request' => $request->all()
+                'exception' => get_class($e),
+                'order_id' => $request->input('order_id'),
             ]);
 
             return response()->json(['status' => 'error', 'message' => 'Processing error'], 500);
