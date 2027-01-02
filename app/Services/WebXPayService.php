@@ -118,8 +118,17 @@ class WebXPayService
                 return null;
             }
 
-            Log::info('WebXPay transaction retrieval completed', ['merchant_reference' => $merchantReference, 'http_status' => $response->status()]);
-            return $response->json();
+            $body = $response->json();
+            Log::info('WebXPay transaction retrieval completed', [
+                'merchant_reference' => $merchantReference,
+                'http_status' => $response->status(),
+                'response_keys' => array_keys($body),
+                'response_status' => data_get($body, 'status'),
+                'response_code' => data_get($body, 'status_code') ?? data_get($body, 'code'),
+                'response_reference' => data_get($body, 'merchant_ref') ?? data_get($body, 'merchant_reference') ?? data_get($body, 'order_id'),
+                'transaction_details_keys' => is_array(data_get($body, 'transaction_details')) ? array_keys(data_get($body, 'transaction_details')) : [],
+            ]);
+            return $body;
         } catch (\Throwable $exception) {
             Log::error('WebXPay transaction retrieval request failed', ['merchant_reference' => $merchantReference, 'exception' => get_class($exception), 'message' => $exception->getMessage()]);
 

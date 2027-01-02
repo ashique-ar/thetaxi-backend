@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Log;
+use App\Models\User;
+use Illuminate\Notifications\Messages\BroadcastMessage;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 class StaffPaymentLinkService
@@ -71,6 +74,7 @@ class StaffPaymentLinkService
     {
         $this->expireOne($id);
         $link = StaffPaymentLink::query()->where('status', StaffPaymentLinkStatus::Initiated->value)->findOrFail($id);
+        $this->recordActivity($link, 'link_opened', 'customer_opened_link');
         abort_unless($link->gateway_payload, 410, 'This payment link is no longer available.');
 
         return json_decode(Crypt::decryptString($link->gateway_payload), true, 512, JSON_THROW_ON_ERROR);
@@ -97,6 +101,12 @@ class StaffPaymentLinkService
             $link->update([
                 'customer_contact' => $contact,
                 'gateway_payload' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
+            ]);
+            $this->recordActivity($link, 'customer_details_submitted', 'customer_submitted_details', [
+                'first_name_present' => filled($contact['first_name'] ?? null),
+                'last_name_present' => filled($contact['last_name'] ?? null),
+                'email_present' => filled($contact['email'] ?? null),
+                'phone_present' => filled($contact['contact_number'] ?? null),
             ]);
         });
     }
@@ -313,6 +323,34 @@ class StaffPaymentLinkService
             'occurred_at' => now(),
         ]);
 
+        if ($to === StaffPaymentLinkStatus::Paid && $from !== StaffPaymentLinkStatus::Paid) {
+            $user = User::query()->find($link->created_user_id);
+            if ($user) {
+                $amount = number_format((float) $link->amount, 2).' '.(string) $link->currency;
+                $user->notify(new class($link, $amount) extends Notification implements \Illuminate\Contracts\Broadcasting\ShouldBroadcast {
+                    public function __construct(private readonly StaffPaymentLink $link, private readonly string $amount) {}
+                    public function via(object $notifiable): array { return ['database', 'broadcast']; }
+                    public function toArray(object $notifiable): array
+                    {
+                        return ['title' => 'Payment received', 'description' => "Staff payment link {$this->link->order_id} was paid ({$this->amount}).", 'type' => 'staff_payment_link_paid', 'link' => '/staff/payment-links', 'useRouter' => true, 'data' => ['link_id' => (string) $this->link->id, 'order_id' => $this->link->order_id, 'amount' => $this->amount, 'transaction_id' => $this->link->gateway_transaction_id]];
+                    }
+                    public function toBroadcast(object $notifiable): BroadcastMessage { return new BroadcastMessage($this->toArray($notifiable)); }
+                });
+            }
+        }
+
         return true;
+    }
+
+    public function recordActivity(StaffPaymentLink $link, string $event, string $source, array $metadata = []): void
+    {
+        StaffPaymentLinkStatusEvent::query()->create([
+            'staff_payment_link_id' => $link->id,
+            'from_status' => $link->status,
+            'to_status' => $event,
+            'source' => $source,
+            'metadata' => $metadata,
+            'occurred_at' => now(),
+        ]);
     }
 }
