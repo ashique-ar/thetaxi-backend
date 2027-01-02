@@ -164,6 +164,7 @@ class StaffPaymentLinkController extends Controller
 
     public function callback(Request $request)
     {
+        Log::info('WebXPay staff payment callback received', ['order_id' => $request->input('order_id'), 'has_payment' => $request->filled('payment'), 'has_signature' => $request->filled('signature')]);
         $verification = $this->webXPay->verifyPayment($request->all());
         if (($verification['verified'] ?? false) !== true) {
             $status = $this->reconcileUnsigned($request);
@@ -173,13 +174,13 @@ class StaffPaymentLinkController extends Controller
                 };
                 return redirect()->away(rtrim((string) config('app.portal_url', config('app.url')), '/').'/staff/payment-links?payment='.$result);
             }
-            Log::warning('WebXPay staff payment callback signature or payload validation failed');
+            Log::warning('WebXPay staff payment callback signature or payload validation failed', ['order_id' => $request->input('order_id'), 'verification_message' => $verification['message'] ?? null]);
 
             return response()->view('checkout.callback-error', ['message' => 'Payment verification failed. If you were charged, contact support with your transaction reference.'], 422);
         }
         $result = $this->links->complete($verification, 'browser_callback');
         if ($result === null) {
-            Log::warning('WebXPay staff payment callback did not match a link');
+            Log::warning('WebXPay staff payment callback did not match a link', ['order_id' => $verification['order_id'] ?? null, 'transaction_id' => $verification['transaction_id'] ?? null]);
 
             return response()->view('checkout.callback-error', ['message' => 'Payment could not be matched. If you were charged, contact support with your transaction reference.'], 422);
         }
@@ -189,21 +190,24 @@ class StaffPaymentLinkController extends Controller
 
     public function notify(Request $request)
     {
+        Log::info('WebXPay staff payment notification received', ['order_id' => $request->input('order_id'), 'has_payment' => $request->filled('payment'), 'has_signature' => $request->filled('signature')]);
         $verification = $this->webXPay->verifyPayment($request->all());
         if (($verification['verified'] ?? false) !== true) {
             $status = $this->reconcileUnsigned($request);
             if ($status !== null) {
                 return response()->json(['status' => $status], $status === 'initiated' ? 202 : 200);
             }
-            Log::warning('WebXPay staff payment notification signature or payload validation failed');
+            Log::warning('WebXPay staff payment notification signature or payload validation failed', ['order_id' => $request->input('order_id'), 'verification_message' => $verification['message'] ?? null]);
 
             return response()->json(['status' => 'error', 'message' => 'Payment verification failed.'], 422);
         }
         $result = $this->links->complete($verification, 'server_notification');
         if ($result === null) {
+            Log::error('WebXPay staff payment notification could not be matched to a link', ['order_id' => $verification['order_id'] ?? null, 'transaction_id' => $verification['transaction_id'] ?? null]);
             return response()->json(['status' => 'error', 'message' => 'Payment link not found.'], 404);
         }
 
+        Log::info('WebXPay staff payment notification processed', ['order_id' => $verification['order_id'], 'transaction_id' => $verification['transaction_id'] ?? null, 'paid' => $result, 'status_code' => $verification['status_code'] ?? null]);
         return response()->json(['status' => $result ? 'success' : 'failure_recorded'], 200);
     }
 
@@ -216,7 +220,7 @@ class StaffPaymentLinkController extends Controller
         try {
             return $this->links->reconcileOrder($orderId);
         } catch (\Throwable $error) {
-            Log::warning('WebXPay staff payment reconciliation unavailable');
+            Log::error('WebXPay staff payment reconciliation unavailable', ['order_id' => $orderId, 'exception' => get_class($error), 'message' => $error->getMessage()]);
             return null;
         }
     }

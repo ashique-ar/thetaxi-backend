@@ -8,6 +8,7 @@ use App\Models\Finance\StaffPaymentLinkStatusEvent;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class StaffPaymentLinkService
@@ -16,6 +17,7 @@ class StaffPaymentLinkService
 
     public function create(string $userId, float $amount, bool $includeStaffName = true, ?string $staffName = null, ?string $customerReference = null, bool $customerEntryRequired = false, array $contact = []): array
     {
+        Log::info('Staff payment link creation requested', ['staff_user_id' => $userId, 'amount' => $amount, 'currency' => 'LKR']);
         abort_unless($this->webXPay->isEnabled(), 503, 'WebXPay is not available. Contact an administrator.');
         abort_unless($this->webXPay->currency() === 'LKR', 503, 'Staff payment links require WebXPay to be configured for LKR.');
         $currencyService = app(CurrencyService::class);
@@ -56,6 +58,7 @@ class StaffPaymentLinkService
                 'status' => StaffPaymentLinkStatus::Initiated->value,
             ]);
             $this->recordTransition($link, null, StaffPaymentLinkStatus::Initiated, 'created');
+            Log::info('Staff payment link created', ['link_id' => $id, 'order_id' => $orderId, 'amount' => $amount, 'gateway_amount' => $gateway['amount'], 'currency' => $gateway['currency']]);
 
             return [
                 'id' => $id, 'url' => $redirect, 'amount' => $amount, 'currency' => 'LKR', 'reference' => $reference,
@@ -116,11 +119,13 @@ class StaffPaymentLinkService
     public function complete(array $verification, string $source = 'callback'): ?bool
     {
         if (($verification['verified'] ?? false) !== true || blank($verification['order_id'] ?? null)) {
+            Log::warning('WebXPay staff link completion rejected', ['source' => $source, 'verified' => $verification['verified'] ?? false, 'order_id_present' => filled($verification['order_id'] ?? null)]);
             return null;
         }
 
         $id = StaffPaymentLink::query()->where('order_id', $verification['order_id'])->value('id');
         if (! $id) {
+            Log::warning('WebXPay staff link completion did not match a link', ['source' => $source, 'order_id' => $verification['order_id']]);
             return null;
         }
 
@@ -142,6 +147,7 @@ class StaffPaymentLinkService
                 'status_code' => $verification['status_code'] ?? null,
                 'comment' => $verification['comment'] ?? null,
             ], $verification['transaction_id'] ?? null);
+            Log::info('WebXPay staff payment link status updated', ['link_id' => $link->id, 'order_id' => $link->order_id, 'from_status' => $current->value, 'to_status' => $next->value, 'source' => $source, 'status_code' => $verification['status_code'] ?? null, 'transaction_id' => $verification['transaction_id'] ?? null]);
 
             return $next === StaffPaymentLinkStatus::Paid;
         });
@@ -186,10 +192,12 @@ class StaffPaymentLinkService
         $checked = 0;
         $updated = 0;
         foreach ($links as $link) {
+            Log::info('Staff payment link reconciliation started', ['link_id' => $link->id, 'order_id' => $link->order_id, 'current_status' => $link->status]);
             StaffPaymentLink::query()->whereKey($link->id)->update(['last_reconciled_at' => now()]);
             $checked++;
             $result = $this->webXPay->retrieveTransactionByMerchantReference($link->order_id);
             if (! is_array($result)) {
+                Log::warning('Staff payment link reconciliation returned no transaction', ['link_id' => $link->id, 'order_id' => $link->order_id]);
                 continue;
             }
 
@@ -197,6 +205,7 @@ class StaffPaymentLinkService
                 ?? data_get($result, 'merchant_reference')
                 ?? data_get($result, 'order_id');
             if ($merchantReference !== null && (string) $merchantReference !== $link->order_id) {
+                Log::error('Staff payment link reconciliation reference mismatch', ['link_id' => $link->id, 'order_id' => $link->order_id, 'provider_reference' => $merchantReference]);
                 continue;
             }
 
@@ -205,6 +214,7 @@ class StaffPaymentLinkService
             $successStatuses = ['0', '00', 'approved', 'completed', 'paid', 'success', 'successful'];
             $failureStatuses = ['15', 'cancelled', 'canceled', 'declined', 'failed', 'rejected'];
             if (! in_array($providerStatus, [...$successStatuses, ...$failureStatuses], true)) {
+                Log::warning('Staff payment link reconciliation received unrecognized provider status', ['link_id' => $link->id, 'order_id' => $link->order_id, 'provider_status' => $providerStatus]);
                 continue;
             }
 
@@ -212,10 +222,12 @@ class StaffPaymentLinkService
             $providerCurrency = data_get($details, 'currency') ?? data_get($result, 'currency');
             if (in_array($providerStatus, $successStatuses, true)
                 && ($merchantReference === null || $providerAmount === null || $providerCurrency === null)) {
+                Log::warning('Staff payment link reconciliation lacks required payment details', ['link_id' => $link->id, 'order_id' => $link->order_id, 'has_reference' => $merchantReference !== null, 'has_amount' => $providerAmount !== null, 'has_currency' => $providerCurrency !== null]);
                 continue;
             }
             if (($providerAmount !== null && (float) $providerAmount !== (float) $link->gateway_amount)
                 || ($providerCurrency !== null && strtoupper((string) $providerCurrency) !== strtoupper((string) $link->gateway_currency))) {
+                Log::error('Staff payment link reconciliation amount or currency mismatch', ['link_id' => $link->id, 'order_id' => $link->order_id, 'expected_amount' => $link->gateway_amount, 'received_amount' => $providerAmount, 'expected_currency' => $link->gateway_currency, 'received_currency' => $providerCurrency]);
                 continue;
             }
 
